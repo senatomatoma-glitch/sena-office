@@ -1608,7 +1608,9 @@ def parse_brand_day_labels(text):
     return out
 
 
-NEW_ADAPTERS = ('gal', 'gcms', 'suke', 'spa2')
+NEW_ADAPTERS = ('gal', 'gcms', 'suke', 'spa2', 'sazae', 'yolu', 'tenohira', 'mufufu', 'phpcms')
+# 공식 사이트 1페이지에 오늘~+6일이 모두 들어 있는 어댑터(주간표를 따로 긁지 않는다)
+WEEK_ALL_ADAPTERS = ('tenohira', 'mufufu')
 
 def parse_aromadoll(text):
     """girlypink 계열(Aroma Doll) /cast · /schedule 파싱."""
@@ -1640,6 +1642,303 @@ def parse_aromadoll(text):
     return people
 
 
+# ------------------------------------------------ 2026-11-29 공식 사이트 어댑터
+# 에스타마 어댑터로 남아 있던 가게들의 공식 사이트(공식 홈페이지) 파서.
+#  - sazae    : 在籍一覧(/cast/)·出勤情報(/schedule?p=N)·랭킹(/ranking/, rankno)
+#               Pinkyring 難波/日本橋(pinkyring-osaka.com)·IRIS(iris-spa.jp)·SPA シルビア(spa-silvia.com)
+#  - yolu     : WordPress /セラピスト一覧/ · /スケジュール/?date=YYYY-MM-DD
+#  - tenohira : 정적 HTML /amemura/therapist.html · /amemura/schedule.html (7일치 한 페이지)
+#  - mufufu   : WordPress /staff · /spanist_schedule (7일치 한 페이지)
+#  - phpcms   : exa_userdata 계열 /therapist.php · /schedule.php?day=N
+#               Un Secret(unsecret-osaka.com)·BUSTY OSAKA(busty-osaka.com)·LUXY(luxy-spa.com)
+_RE_SAZAE_ITEM = re.compile(r'<li class="list__item">(.*?)(?=<li class="list__item">|\Z)', re.S)
+
+
+def _time_range(s):
+    m = re.search(r'(\d{1,2}:\d{2})\s*[-~～]\s*(\d{1,2}:\d{2})', s or '')
+    return (m.group(1), m.group(2)) if m else (None, None)
+
+
+def _name_age(raw):
+    raw = re.sub(r'<[^>]+>', ' ', raw or '').replace('\u3000', ' ')
+    raw = re.sub(r'\s+', ' ', raw).strip()
+    am = re.search(r'\((\d{1,2})\)\s*$', raw)
+    age = int(am.group(1)) if am else None
+    name = re.sub(r'\((\d{1,2})\)\s*$', '', raw).strip()
+    return name or None, age
+
+
+def parse_sazae(text, host):
+    """サザエ/マスオ/カツオ 계열 CMS /cast/ — 이름(나이)·컵·키·신인·사진·프로필."""
+    people = {}
+    idx = 0
+    for m in _RE_SAZAE_ITEM.finditer(text):
+        b = m.group(1)
+        pm = re.search(r'href="/profile\?id=(\d+)"', b)
+        if not pm:
+            continue
+        hm = re.search(r'<h3>\s*(.+?)\s*</h3>', b, re.S)
+        if not hm:
+            continue
+        name, age = _name_age(re.sub(r'<[^>]+>', '', hm.group(1)))
+        if not name:
+            continue
+        tags = ' '.join(re.findall(r'<li>\s*([^<]+?)\s*</li>', b))
+        cup = re.search(r'([A-K])\s*カップ', tags)
+        sz = re.search(r'身長\s*(\d{2,3})\s*cm', b)
+        im = re.search(r'data-p1="([^"]+)"', b) or re.search(r'<div class="ph">\s*<img[^>]*src="([^"]+)"', b)
+        pid = pm.group(1)
+        rec = dict(name=name, age=age, cup=cup.group(1) if cup else None,
+                   height=int(sz.group(1)) if sz else None,
+                   new=('icon_new' in b or 'list_new' in b),
+                   order=idx, img=im.group(1) if im else None, pid=pid,
+                   url=f'https://{host}/profile?id={pid}')
+        prev = people.get(norm_name(name))
+        if prev:
+            rec['order'] = prev.get('order', idx)
+        people[norm_name(name)] = rec
+        idx += 1
+    return people
+
+
+def _parse_sazae_schedule_map(text):
+    """サザエ 계열 /schedule?p=N — '予約受付中' + 'HH:MM-HH:MM'."""
+    out = {}
+    for m in _RE_SAZAE_ITEM.finditer(text):
+        b = m.group(1)
+        hm = re.search(r'<h3>\s*(.+?)\s*</h3>', b, re.S)
+        td = re.search(r'<div class="timedata">(.*?)</div>', b, re.S)
+        if not hm or not td:
+            continue
+        name, _ = _name_age(re.sub(r'<[^>]+>', '', hm.group(1)))
+        if not name:
+            continue
+        op = cl = None
+        state = ''
+        for tv in re.findall(r'<p class="time">\s*([^<]*?)\s*</p>', td.group(1)):
+            o, c = _time_range(tv)
+            if o:
+                op, cl = o, c
+            elif tv.strip():
+                state = tv.strip()
+        if not op:
+            continue
+        out[norm_name(name)] = dict(open=op, close=cl, state=state or '出勤',
+                                    soldout=('完売' in b or '受付終了' in b))
+    return out
+
+
+def parse_yolu(text, host):
+    """YOLU SPA /セラピスト一覧/ — therapist-item 카드(이름·나이·T/컵·사진·프로필)."""
+    people = {}
+    idx = 0
+    for m in re.finditer(r'<div class="therapist-item">(.*?)(?=<div class="therapist-item">|\Z)', text, re.S):
+        b = m.group(1)
+        nm = re.search(r'<a[^>]*href="([^"]*)"[^>]*class="name-link"[^>]*>(.*?)</a>', b, re.S) \
+            or re.search(r'<a[^>]*class="name-link"[^>]*href="([^"]*)"[^>]*>(.*?)</a>', b, re.S)
+        if not nm:
+            continue
+        url, inner = nm.group(1), re.sub(r'<[^>]+>', '', nm.group(2))
+        name, age = _name_age(inner)
+        if not name:
+            continue
+        ag = re.search(r'class="therapist-age">\s*(\d{1,2})\s*歳', b)
+        if ag:
+            age = int(ag.group(1))
+        det = re.search(r'class="therapist-details">([^<]*)<', b)
+        det = det.group(1) if det else ''
+        ht = re.search(r'T\.?\s?(\d{2,3})', det)
+        cup = re.search(r'([A-K])\s*cup', det, re.I)
+        im = re.search(r'<img[^>]*src="([^"]+)"[^>]*class="therapist-image"', b) \
+            or re.search(r'<img[^>]*class="therapist-image"[^>]*src="([^"]+)"', b)
+        pmm = re.search(r'/cast/(\d+)/', url or '')
+        pid = pmm.group(1) if pmm else None
+        rec = dict(name=name, age=age, cup=cup.group(1).upper() if cup else None,
+                   height=int(ht.group(1)) if ht else None, new=('new-badge' in b),
+                   order=idx, img=im.group(1) if im else None, pid=pid,
+                   url=url if url.startswith('http') else f'https://{host}/{url.lstrip("/")}')
+        people.setdefault(norm_name(name), rec)
+        idx += 1
+    return people
+
+
+def parse_yolu_schedule(text):
+    """YOLU SPA /スケジュール/?date= — 카드의 therapist-details 가 'HH:MM - HH:MM'."""
+    out = {}
+    for m in re.finditer(r'<div class="therapist-item">(.*?)(?=<div class="therapist-item">|\Z)', text, re.S):
+        b = m.group(1)
+        nm = re.search(r'<a[^>]*class="name-link"[^>]*>(.*?)</a>', b, re.S)
+        det = re.search(r'class="therapist-details">([^<]*)<', b)
+        if not nm or not det:
+            continue
+        name, _ = _name_age(re.sub(r'<[^>]+>', '', nm.group(1)))
+        o, c = _time_range(det.group(1))
+        if not name or not o:
+            continue
+        soldout = ('完売' in b or '受付終了' in b)
+        out[norm_name(name)] = dict(open=o, close=c, state='完売' if soldout else '出勤', soldout=soldout)
+    return out
+
+
+def parse_tenohira(text, host):
+    """天使の手のひら(アメ村店) /therapist.html — ct 카드(이름·나이·T·사진)."""
+    people = {}
+    idx = 0
+    for m in re.finditer(r'<div class="ct">(.*?)(?=<div class="ct">|\Z)', text, re.S):
+        b = m.group(1)
+        nm = re.search(r'<div class="nm">\s*(.*?)\s*</div>', b, re.S)
+        if not nm:
+            continue
+        raw = re.sub(r'<[^>]+>', '', nm.group(1)).strip()
+        name, age = _name_age(raw)
+        if not name:
+            continue
+        raw_name = re.sub(r'\(\d{1,2}\)\s*$', '', raw).strip()
+        sz = re.search(r'<div class="sz">\s*T(\d{2,3})', b)
+        ph = re.search(r'<div class="ph">\s*<img[^>]*src="([^"]+)"', b)
+        img = ph.group(1) if ph else None
+        if img and img.startswith('images/'):
+            img = f'https://{host}/amemura/' + img
+        st = re.search(r'<span class="st">\s*([^<]+?)\s*</span>', b)
+        from urllib.parse import quote as _q
+        rec = dict(name=name, age=age, cup=None,
+                   height=int(sz.group(1)) if sz else None,
+                   new=('新人' in b), today_hint=(st.group(1) if st else None),
+                   order=idx, img=img, pid=None,
+                   url=f'https://{host}/amemura/profile.html?name=' + _q(raw_name))
+        people.setdefault(norm_name(name), rec)
+        idx += 1
+    return people
+
+
+def parse_tenohira_week(text):
+    """天使の手のひら /amemura/schedule.html — data-day=0~6 일곱 덩어리."""
+    days = {}
+    for m in re.finditer(r'<div class="cms-sched-day[^"]*" data-day="(\d)"[^>]*>(.*?)(?=<div class="cms-sched-day|\Z)', text, re.S):
+        di = int(m.group(1))
+        out = {}
+        for sd in re.finditer(r'<div class="sd">(.*?)(?=<div class="sd">|\Z)', m.group(2), re.S):
+            b = sd.group(1)
+            nm = re.search(r'<div class="nm">\s*(.*?)\s*</div>', b, re.S)
+            tm = re.search(r'<div class="tm">\s*([^<]*?)\s*</div>', b)
+            if not nm or not tm:
+                continue
+            name, _ = _name_age(nm.group(1))
+            o, c = _time_range(tm.group(1))
+            if not name or not o:
+                continue
+            stt = re.search(r'<div class="st">\s*([^<]+?)\s*</div>', b)
+            out[norm_name(name)] = (o, c, '完売' if (stt and '完売' in stt.group(1)) else '出勤')
+        days[di] = out
+    return days
+
+
+def parse_mufufu(text, host):
+    """私立ムフフ女学院 /staff — StaffList 카드(이름·사진·스태프 페이지)."""
+    people = {}
+    idx = 0
+    for m in re.finditer(r'<div class="(StaffList__staffWrap[^"]*)">(.*?)(?=<div class="StaffList__staffWrap|\Z)', text, re.S):
+        cls, b = m.group(1), m.group(2)
+        nm = re.search(r'<h2 class="_textBox"[^>]*>\s*<div[^>]*>\s*(.*?)\s*</div>', b, re.S)
+        if not nm:
+            continue
+        name, age = _name_age(nm.group(1))
+        if not name:
+            continue
+        url = re.search(r'<a class="_imgBox" href="([^"]+)"', b)
+        im = re.search(r'<img[^>]*src="([^"]+)"', b)
+        people.setdefault(norm_name(name), dict(
+            name=name, age=age, cup=None, height=None, new=('new_staff' in cls),
+            order=idx, img=im.group(1) if im else None, pid=None,
+            url=(url.group(1) if url else f'https://{host}/staff')))
+        idx += 1
+    return people
+
+
+def parse_mufufu_week(text):
+    """私立ムフフ女学院 /spanist_schedule — targetDay 순서 = staffWrap 순서(30일)."""
+    marks = list(re.finditer(r'<div class="spanistSchedule-Tile__staffWrap ([^"]*)">', text))
+    days = {}
+    di = -1
+    for i, m in enumerate(marks):
+        if 'type1' not in m.group(1):
+            continue
+        di += 1
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        block = text[m.end():end]
+        out = {}
+        for st in re.finditer(r'<div class="spanistSchedule-Tile__staff[^"]*">(.*?)(?=<div class="spanistSchedule-Tile__staff|\Z)', block, re.S):
+            b = st.group(1)
+            nm = re.search(r'<div class="_textBox"[^>]*>\s*<div[^>]*>\s*(.*?)\s*</div>', b, re.S)
+            tm = re.search(r'<div class="_time">\s*<span>\s*([^<]+?)\s*</span>', b)
+            if not nm or not tm:
+                continue
+            name, _ = _name_age(nm.group(1))
+            o, c = _time_range(tm.group(1))
+            if not name or not o:
+                continue
+            out[norm_name(name)] = (o, c, '出勤')
+        days[di] = out
+    return days
+
+
+def parse_phpcms(text, host):
+    """exa_userdata 계열 /therapist.php — name·data(키/나이)·time·프로필."""
+    people = {}
+    idx = 0
+    for m in re.finditer(r'<li>(.*?)</li>', text, re.S):
+        b = m.group(1)
+        pm = re.search(r'profile\.php\?id=(\d+)', b)
+        nm = re.search(r'<div class="name">\s*([^<]+?)\s*</div>', b)
+        if not pm or not nm:
+            continue
+        name, age = _name_age(nm.group(1))
+        if not name:
+            continue
+        dt = re.search(r'<div class="data">\s*([^<]*?)\s*</div>', b)
+        dt = dt.group(1) if dt else ''
+        ht = re.search(r'(\d{2,3})\s*cm', dt)
+        ag = re.search(r'(\d{1,2})\s*歳', dt)
+        if ag:
+            age = int(ag.group(1))
+        im = re.search(r'<div class="image">.*?<img[^>]*src="([^"]+)"', b, re.S)
+        img = im.group(1) if im else None
+        if img and img.startswith('./'):
+            img = f'https://{host}/' + img[2:]
+        elif img and img.startswith('/'):
+            img = f'https://{host}' + img
+        people.setdefault(norm_name(name), dict(
+            name=name, age=age, cup=None, height=int(ht.group(1)) if ht else None,
+            new=('newface' in b or 'NewFace' in b), order=idx, img=img, pid=pm.group(1),
+            url=f'https://{host}/profile.php?id={pm.group(1)}'))
+        idx += 1
+    return people
+
+
+def parse_phpcms_schedule(text):
+    """exa_userdata 계열 /schedule.php?day=N — time 'HH:MM～HH:MM'."""
+    out = {}
+    for m in re.finditer(r'<li>(.*?)</li>', text, re.S):
+        b = m.group(1)
+        nm = re.search(r'<div class="name">\s*([^<]+?)\s*</div>', b)
+        tm = re.search(r'<div class="time">\s*([^<]*?)\s*</div>', b)
+        if not nm or not tm:
+            continue
+        name, _ = _name_age(nm.group(1))
+        o, c = _time_range(tm.group(1))
+        if not name or not o:
+            continue
+        soldout = 'ご予約完売' in b
+        out[norm_name(name)] = dict(open=o, close=c, state='完売' if soldout else '出勤', soldout=soldout)
+    return out
+
+
+WEEK_ALL_PARSERS = {
+    'tenohira': parse_tenohira_week,
+    'mufufu': parse_mufufu_week,
+}
+
+
 OFFICIAL_PARSERS = {
     'brand': parse_brand_therapist,
     'genkaya': parse_genkaya_girl,
@@ -1658,6 +1957,11 @@ OFFICIAL_PARSERS = {
     'suke': parse_suke,
     'spa2': parse_spa2_girl,
     'aromadoll': parse_aromadoll,
+    'sazae': parse_sazae,
+    'yolu': parse_yolu,
+    'tenohira': parse_tenohira,
+    'mufufu': parse_mufufu,
+    'phpcms': parse_phpcms,
 }
 
 
@@ -1743,6 +2047,13 @@ def build_tasks(cache):
                               url=f"https://ranking-mensesthe.jp/shop/{shop['ms']}/"))
         if shop.get('cast_url') and shop.get('adapter') in OFFICIAL_PARSERS:
             tasks.append(dict(kind='official', shop=shop['key'], adapter=shop['adapter'], url=shop['cast_url']))
+        if shop.get('adapter') in WEEK_ALL_ADAPTERS and shop.get('schedule_url'):
+            # 오늘~+6일이 공식 1페이지에 다 있는 가게 — 이 한 건으로 주간표까지 채운다
+            tasks.append(dict(kind='official_week', shop=shop['key'], adapter=shop['adapter'],
+                              url=shop['schedule_url']))
+        elif shop.get('adapter') in ('sazae', 'phpcms', 'yolu') and shop.get('schedule_url'):
+            tasks.append(dict(kind='official_schedule', shop=shop['key'], adapter=shop['adapter'],
+                              url=shop['schedule_url']))
         if shop.get('adapter') == 'genkaya':
             tasks.append(dict(kind='official_schedule', shop=shop['key'], adapter='genkaya',
                               url='https://www.genkaya.net/s/schedule'))
@@ -1810,6 +2121,12 @@ def _parse_week_day(text, r):
     ad = r.get('adapter')
     if ad == 'brand':
         return parse_brand_schedule(text)
+    if ad == 'sazae':
+        return _parse_sazae_schedule_map(text)
+    if ad == 'phpcms':
+        return parse_phpcms_schedule(text)
+    if ad == 'yolu':
+        return parse_yolu_schedule(text)
     if ad == 'sumeragi':
         return parse_sumeragi_schedule(text)
     if ad == 'superhappy':
@@ -1831,10 +2148,11 @@ def _parse_week_day(text, r):
     return {}
 
 
-def week_spec(shop):
+def week_spec(shop, now=None):
     """가게별 7일치 출근표 소스 설계.
     - {'estama': sid}  : 에스타마 出勤表 'セラピスト別' 주간 뷰 (7일 한 번에)
     - {'days': [(i, url)], 'adapter': ..., 'section': ...} : 공식 날짜별 페이지 (i=0..)
+    - {'all': url, 'adapter': ...} : 공식 1페이지에 7일치가 다 있는 사이트
     둘 다 있을 수 있고, 공식 우선 + 에스타마 보충으로 합쳐진다."""
     spec = {}
     adapter = shop.get('adapter')
@@ -1850,6 +2168,23 @@ def week_spec(shop):
         for i in range(1, WEEK_DAYS):
             days.append((i, f"{base}/d{i + 1}/"))
         spec['adapter'] = 'brand'
+    elif adapter == 'sazae' and sched:
+        base = re.sub(r'\?.*$', '', sched.rstrip('/'))
+        for i in range(0, WEEK_DAYS):
+            days.append((i, f"{base}?p={i}"))
+        spec['adapter'] = 'sazae'
+    elif adapter == 'phpcms' and sched:
+        base = re.sub(r'\?.*$', '', sched)
+        for i in range(0, WEEK_DAYS):
+            days.append((i, f"{base}?day={i}"))
+        spec['adapter'] = 'phpcms'
+    elif adapter == 'yolu' and sched:
+        base = re.sub(r'\?.*$', '', sched)
+        _now = now or jst_now()
+        for i in range(0, WEEK_DAYS):
+            d = (_now + datetime.timedelta(days=i)).strftime('%Y-%m-%d')
+            days.append((i, f"{base}?date={d}"))
+        spec['adapter'] = 'yolu'
     elif adapter in ('sumeragi', 'spa2') and sched:
         base = re.sub(r'/schedule/?$', '/schedule', sched.rstrip('/'))
         for i in range(1, WEEK_DAYS):
@@ -1906,7 +2241,7 @@ def plan_week_tasks(cache, wc, now):
     for shop in cache['shops']:
         if not shop.get('active'):
             continue
-        spec = week_spec(shop)
+        spec = week_spec(shop, now)
         if not spec:
             continue
         key = shop['key']
@@ -1984,7 +2319,7 @@ def main():
     if quick:
         tasks = [t for t in tasks if (
             t['kind'] in ('estama_schedule', 'official_schedule', 'ms_rank', 'brand_schedule', 'brand_rank',
-                          'official_rank')
+                          'official_rank', 'official_week')
             or (t['kind'] == 'official' and t.get('adapter') in ('femmefatale', 'zenith'))
         )]
     tasks = tasks + week_todo
@@ -2202,7 +2537,8 @@ def main():
             fn = {'genkaya': parse_genkaya_schedule, 'hihouden': parse_hihouden_schedule,
                   'superhappy': parse_superhappy_schedule, 'orenoie': parse_orenoie_schedule,
                   'gal': parse_gal_schedule, 'gcms': parse_gcms_schedule, 'suke': parse_suke_schedule,
-                  'belle': parse_belle_schedule,
+                  'belle': parse_belle_schedule, 'sazae': _parse_sazae_schedule_map,
+                  'phpcms': parse_phpcms_schedule, 'yolu': parse_yolu_schedule,
                   }.get(r['adapter'])
             if r['adapter'] == 'spa2':
                 host = re.sub(r'^https?://', '', r['url']).split('/')[0]
@@ -2215,6 +2551,27 @@ def main():
                 {nm: dict(open=s['open'], close=s['close'], state=s.get('state', '出勤'),
                           soldout='完売' in (s.get('state') or '')) for nm, s in sched.items()})
             rep['parsed'] = len(sched)
+        elif k == 'official_week':
+            # 공식 1페이지에 오늘~+6일이 다 있는 가게(천사의 손바닥·무후후) — 오늘 출근표 + 주간표를 함께 채운다
+            days_map = WEEK_ALL_PARSERS[r['adapter']](txt)
+            pm_days = {}
+            for di, dm in (days_map or {}).items():
+                pm = {nm: f"{o}~{c}" for nm, (o, c, _st) in dm.items() if o and c}
+                if pm:
+                    pm_days[str(di)] = pm
+                if di == 0 and dm:
+                    schedules.setdefault(r['shop'], {}).update(
+                        {nm: dict(open=o, close=c, state=st, soldout=('完売' in (st or '')))
+                         for nm, (o, c, st) in dm.items()})
+            for di2, pm2 in pm_days.items():
+                if int(di2) < WEEK_DAYS:
+                    week_slot(r['shop']).setdefault(int(di2), {}).update(pm2)
+            if r.get('ck') and pm_days:
+                wc['items'][r['ck']] = dict(ts=time.time(), d=pm_days)
+                _cache_days = week_cached.setdefault(r['shop'], {}).setdefault('days', {})
+                for di2, pm2 in pm_days.items():
+                    _cache_days[int(di2)] = pm2
+            rep['parsed'] = len(days_map.get(0) or {}) if days_map else 0
         elif k == 'estama_alias':
             am = parse_estama_cast_alias(txt)
             alias_map.setdefault(r['shop'], {}).update(am)
@@ -2366,14 +2723,14 @@ def main():
         if slot.get('estama'):
             ws.setdefault('estama', slot['estama'])
         for i, pm in (slot.get('days') or {}).items():
-            ws.setdefault(i, {}).update(pm)
+            ws.setdefault(int(i), {}).update(pm)
     # 수집 실패한 가게는 TTL 지난 예전 값으로라도 메운다
     for shk, slot in week_stale.items():
         ws = week_slot(shk)
         if slot.get('estama') and not ws.get('estama'):
             ws['estama'] = slot['estama']
         for i, pm in (slot.get('days') or {}).items():
-            cur = ws.setdefault(i, {})
+            cur = ws.setdefault(int(i), {})
             for nm, s in pm.items():
                 cur.setdefault(nm, s)
     week_stats = {}
