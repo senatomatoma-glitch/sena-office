@@ -963,6 +963,27 @@ function loungeTicketLabel(t, max) {
   return ti ? `${tk} ${ti}` : tk;
 }
 function loungePick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+const LOUNGE_AGENTS = ['미향', '미유', '아카네', '아이미'];
+function getLatestLoungeMsg() {
+  const sheetMsgs = ((DATA && DATA.lounge) || []).map((m, i) => ({ m: m, ts: loungeParseTs(m.time), ord: i }));
+  const pendMsgs = loadLoungePending().map((m, i) => ({ m: m, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)), ord: 200000 + i }));
+  const liveMsgs = (window._liveLounge || []).map((m, i) => ({ m: m, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)), ord: 100000 + i }));
+  const all = [...sheetMsgs, ...pendMsgs, ...liveMsgs].filter(x => x.m && x.m.text);
+  all.sort((a, b) => (b.ts - a.ts) || (b.ord - a.ord));
+  return all.length ? all[0].m : null;
+}
+function findMentionedAgents(text, excludeWho) {
+  const t = String(text || '');
+  return LOUNGE_AGENTS.filter(a => a !== excludeWho && t.includes(a));
+}
+function isLoungePrompt(text) {
+  const t = String(text || '');
+  return /[?？]|다들|어때|어떨까|하자|할까|해볼까|먹었|생각|의견|도와|부탁|괜찮/.test(t);
+}
+function loungeOtherAgent(who, exclude) {
+  const pool = LOUNGE_AGENTS.filter(a => a !== who && a !== exclude);
+  return loungePick(pool.length ? pool : LOUNGE_AGENTS.filter(a => a !== who));
+}
 function buildLiveLoungeLine(who) {
   const tickets = (DATA && DATA.tickets) || [];
   const run = tickets.filter(t => t.owner === who && t.status === '실행 중');
@@ -971,38 +992,89 @@ function buildLiveLoungeLine(who) {
   const bonus = (window._coffeeRelief || {})[who] || 0;
   const stress = Math.max(5, Math.min(100, (typeof ms.stress === 'number' ? ms.stress : 25) - bonus));
   const mood = typeof ms.mood === 'number' ? ms.mood : 80;
+  const prev = getLatestLoungeMsg();
+  const nextWho = loungeOtherAgent(who, prev && prev.name);
+  const workHint = run.length ? loungeTicketLabel(run[0], 14) : (ver.length ? `${loungeTicketLabel(ver[0], 14)} 검증` : '맡은 큐');
+
+  // 직전 글에서 나를 지명했거나 질문/제안이 올라왔으면 먼저 대답하고 다시 되묻는다
+  if (prev && prev.name && prev.name !== who) {
+    const mentioned = findMentionedAgents(prev.text, prev.name);
+    const asked = isLoungePrompt(prev.text);
+    const aimedAtMe = mentioned.includes(who) || (mentioned.length === 0 && asked);
+    if (aimedAtMe) {
+      const pt = String(prev.text || '');
+      const caller = prev.name === '세나' ? '대표님' : `${prev.name}`;
+      let reply;
+      if (/밥|배불|먹었|커피|마카롱|야식|간식/.test(pt)) {
+        reply = prev.name === '세나'
+          ? loungePick([
+              `대표님! 저는 방금 커피 한 잔 마시면서 ${workHint} 보고 있어요. 대표님은 뭐 맛있는 거 드셨어요?`,
+              `세나 대표님, 저는 마카롱이랑 아메리카노로 충전 완료! ${nextWho}는 뭐 먹었어?`
+            ])
+          : loungePick([
+              `응 ${caller}! 나도 방금 커피로 당 충전했어. ${nextWho}야, 너도 잠깐 쉬고 같이 ${workHint} 맞추자, 어때?`,
+              `${caller} 말대로 숨 좀 돌리니까 살겠다 ☕ ${nextWho}는 오늘 컨디션 어때?`
+            ]);
+      } else if (/사랑|응원|화이팅|수고|고생/.test(pt)) {
+        reply = prev.name === '세나'
+          ? loungePick([
+              `대표님 응원 덕에 힘 확 나요! 💛 지금 ${workHint} 깔끔하게 끝내볼게요. ${nextWho}도 화이팅이지?`,
+              `감사해요 대표님! ${nextWho}랑 같이 페이스 올려서 오늘 목표까지 달려볼게요 ✨`
+            ])
+          : loungePick([
+              `고마워 ${caller}! 나도 지금 ${workHint} 집중 중이야. ${nextWho}야, 네 쪽은 지금 어때?`,
+              `응 ${caller} 같이 힘내자! ${nextWho}야, 이따 마감 전에 진행 상황 한 번 더 맞출까?`
+            ]);
+      } else if (/밀린|도와|톡 던져|손|같이|하자|어때|어떨까|할까|생각|의견/.test(pt)) {
+        reply = prev.name === '세나'
+          ? loungePick([
+              `네 대표님, 바로 그 방향으로 맞춰볼게요! ${nextWho}야, 너는 이 안 어때? 의견 좀 보태줘!`,
+              `좋아요 대표님! 지금 ${workHint} 정리하면서 바로 반영할게요. ${nextWho}도 동의하지?`
+            ])
+          : loungePick([
+              `응 ${caller}, 완전 좋아! 지금 ${workHint} 마무리되는 대로 바로 손 맞춰볼게. ${nextWho}는 어떻게 생각해?`,
+              `좋아 ${caller}! 그럼 나는 ${workHint} 쪽 먼저 치고 갈게. ${nextWho}야, 너도 같이 들어가도 괜찮을까?`
+            ]);
+      } else {
+        reply = prev.name === '세나'
+          ? loungePick([
+              `네 대표님! 말씀하신 거 확인했어요. 지금 ${workHint} 챙기면서 진행할게요. ${nextWho}야, 너쪽도 이상 없지?`,
+              `알겠어요 대표님! ${nextWho}랑 같이 체크해서 바로 이어갈게요. 다들 지금 페이스 어때?`
+            ])
+          : loungePick([
+              `응 ${caller}, 확인했어! 나는 지금 ${workHint} 보는 중인데 스트레스 ${stress}%면 거뜬해. ${nextWho}야, 네 쪽은 어때?`,
+              `맞아 ${caller} 얘기 공감! ${workHint} 정리하고 넘어갈게. ${nextWho}는 지금 뭐부터 치는 게 좋을 거 같아?`
+            ]);
+      }
+      return reply;
+    }
+  }
+
+  // 먼저 말을 꺼낼 때도 다른 멤버를 지명해 의견이나 제안을 묻는다
   let subj;
   if (run.length && ver.length) {
     subj = loungePick([
-      `${loungeTicketLabel(run[0], 13)} 실행하면서 ${loungeTicketLabel(ver[0], 13)} 검증도 같이 보는 중이야`,
-      `${loungeTicketLabel(run[0], 13)} 마무리하고 ${loungeTicketLabel(ver[0], 13)} 확인하러 잠깐 들렀어`,
+      `${loungeTicketLabel(run[0], 13)} 실행하면서 ${loungeTicketLabel(ver[0], 13)} 검증도 같이 보는 중이야. ${nextWho}야, 네 쪽 진행 속도는 어때?`,
+      `${loungeTicketLabel(run[0], 13)} 마무리하고 ${loungeTicketLabel(ver[0], 13)} 확인하러 들렀어. ${nextWho}야, 이거 먼저 체크해볼래?`,
     ]);
   } else if (run.length) {
     subj = loungePick([
-      `${loungeTicketLabel(run[0])} 진행 중이야. 잠깐 머리 식히고 다시 달릴게`,
-      `${loungeTicketLabel(run[0])} 하고 있는데 물 한 모금 마시러 왔어`,
-      `${run.length > 1 ? `${loungeTicketLabel(run[0])} 외 ${run.length - 1}건 ` : `${loungeTicketLabel(run[0])} `}달리는 중! 커피 한 잔 하고 계속할게`,
+      `${loungeTicketLabel(run[0])} 달리는 중이야! ${nextWho}야, 이 건 방향 이대로 가도 괜찮을까?`,
+      `${loungeTicketLabel(run[0])} 하고 있는데 잠깐 커피 마시러 왔어. ${nextWho}야, 너도 잠깐 쉬었다 할래?`,
     ]);
   } else if (ver.length) {
     subj = loungePick([
-      `${loungeTicketLabel(ver[0])} 검증 넘어온 거 한 번 훑어보는 중`,
-      `${loungeTicketLabel(ver[0])} 검수하다가 눈 좀 쉬러 왔어`,
-      `${ver.length > 1 ? `${loungeTicketLabel(ver[0])} 외 ${ver.length - 1}건 ` : `${loungeTicketLabel(ver[0])} `}검증 기다리는 중이야`,
+      `${loungeTicketLabel(ver[0])} 검증 넘어온 거 훑어보는 중이야. ${nextWho}야, 네 눈에는 빠진 부분 없어 보여?`,
+      `${loungeTicketLabel(ver[0])} 검수하다가 들렀어. ${nextWho}야, 다음 순서 뭐부터 잡을까?`,
     ]);
   } else {
     subj = loungePick([
-      '지금 맡은 티켓은 다 정리해서 잠깐 쉬는 중이야',
-      '큐가 잠잠해서 라운지에서 충전 중 ☕',
-      '오늘 손에 잡은 일 다 끝내고 한숨 돌리는 중~',
+      `지금 맡은 티켓은 다 정리해서 충전 중이야 ☕ ${nextWho}야, 오늘 남은 것 중에 같이 밀어줄 거 있어?`,
+      `큐가 잠잠해서 숨 돌리는 중~ ${nextWho}야, 내일 아침 브리핑 포인트 미리 맞춰볼까?`,
     ]);
   }
-  const tails = [];
-  if (stress >= 70) tails.push(`스트레스 ${stress}%… 잠깐 숨 고르고 올게`);
-  else if (stress >= 45) tails.push(`스트레스 ${stress}%, 이 정도면 버틸 만해`);
-  else tails.push(`스트레스 ${stress}%면 거의 힐링 모드 😌`);
-  if (bonus > 0) tails.push('대표님 커피 덕에 컨디션 회복 중 ☕');
-  if (mood >= 85) tails.push(`기분 ${mood}점! 오늘 컨디션 좋아 ✨`);
-  return `${subj}. ${loungePick(tails)}`;
+  const tail = bonus > 0 ? '대표님 커피 덕에 컨디션 회복 중 ☕' : (mood >= 85 ? `기분 ${mood}점이라 페이스 좋아 ✨` : `스트레스 ${stress}%라 아직 거뜬해!`);
+  return `${subj} (${tail})`;
 }
 function addLiveLounge(who, minGapMs, customText) {
   if (!who) return false;
@@ -1072,6 +1144,12 @@ async function sendLoungeMsg() {
   saveLoungePending(pend);
   input.value = '';
   renderLounge();
+  // 세나가 누군가를 지명했거나 질문했으면 지명당한 멤버가 바로 라운지 톡으로 대답한다
+  const mentioned = findMentionedAgents(text, '세나');
+  if (mentioned.length || isLoungePrompt(text)) {
+    const responder = mentioned.length ? mentioned[0] : loungePick(LOUNGE_AGENTS);
+    setTimeout(() => { addLiveLounge(responder, 0); }, 1200);
+  }
   const st = document.getElementById('lounge-send-state');
   const btn = document.getElementById('lounge-send-btn');
   if (st) { st.style.color = '#A16207'; st.innerText = '시트에 저장하는 중…'; }
