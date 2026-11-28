@@ -230,11 +230,11 @@ def main():
     cards = [
         {"id": "card1", "title": "🟢 지금 가능 · 오늘 예정", "items": [person_obj(p, roles) for p, roles in c1]},
         {"id": "card2", "title": "🏪 가게별 랭킹 대표 (공식 랭킹 우선)", "items": [person_obj(p, {'가게 순위'}) for p in c2_people] + [shop_obj(s) for s in (b.get("shop_level") or [])]},
-        {"id": "card3", "title": "🌱 신입·체입 최대 컵 TOP 6", "items": [person_obj(p) for p in c3]},
-        {"id": "card4", "title": "💎 최대 컵 TOP 6", "items": [person_obj(p) for p in c4]},
-        {"id": "card5", "title": "🌸 최연소·최대 컵 TOP 6", "items": [person_obj(p) for p in c5]},
-        {"id": "card6", "title": "✨ 최대 컵·연상 우선 TOP 6", "items": [person_obj(p) for p in c6]},
-        {"id": "card7", "title": "🔥 H컵 이상 · 155cm 이하 TOP 6", "items": [person_obj(p) for p in c7]},
+        {"id": "card3", "title": "🌱 신입·체입 최대 컵 TOP 10", "items": [person_obj(p) for p in c3]},
+        {"id": "card4", "title": "💎 최대 컵 TOP 10", "items": [person_obj(p) for p in c4]},
+        {"id": "card5", "title": "🌸 최연소·최대 컵 TOP 10", "items": [person_obj(p) for p in c5]},
+        {"id": "card6", "title": "✨ 최대 컵·연상 우선 TOP 10", "items": [person_obj(p) for p in c6]},
+        {"id": "card7", "title": "🔥 H컵 이상 · 155cm 이하 TOP 10", "items": [person_obj(p) for p in c7]},
         {"id": "card8", "title": "📋 전체 인원 리스트", "items": [person_obj(v["p"], v.get("roles")) for v in c8]},
         {"id": "card9", "title": "🆓 가게별 프리 (120분 가격순)", "items": [shop_obj(s) for s in (b.get("shops_sorted") or [])]},
     ]

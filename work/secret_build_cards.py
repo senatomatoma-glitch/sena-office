@@ -417,18 +417,18 @@ def build(live, cache, now):
             out.append(p)
         return out
 
-    # card 3 — new / 体입 max cup per shop -> top6
+    # card 3 — new / 体입 max cup per shop -> top10
     new_pool = [p for p in with_photo if p.get('new') or '신입 대표' in (p.get('roles_seed') or []) or '新人' in (p.get('tags') or [])]
-    card3 = sorted(shop_best(dedupe_by_name(new_pool), sort_key_cup), key=sort_key_cup)[:6]
-    # card 4 — max cup per shop -> top6 (나이 어린 순 → 키 작은 순)
-    card4 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_cup), key=lambda p: (p.get('age') or 99, p.get('height') or 999))[:6]
-    # card 5 — youngest per shop -> top6
-    card5 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_young), key=sort_key_young)[:6]
-    # card 6 — max cup oldest per shop -> top6 by age desc
-    card6 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_old_shop), key=sort_key_old)[:6]
-    # card 7 — H+ <=155 global -> top6
+    card3 = sorted(shop_best(dedupe_by_name(new_pool), sort_key_cup), key=sort_key_cup)[:10]
+    # card 4 — max cup per shop -> top10 (나이 어린 순 → 키 작은 순)
+    card4 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_cup), key=lambda p: (p.get('age') or 99, p.get('height') or 999))[:10]
+    # card 5 — youngest per shop -> top10
+    card5 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_young), key=sort_key_young)[:10]
+    # card 6 — max cup oldest per shop -> top10 by age desc
+    card6 = sorted(shop_best(dedupe_by_name(with_photo), sort_key_old_shop), key=sort_key_old)[:10]
+    # card 7 — H+ <=155 global -> top10
     h_pool = [p for p in with_photo if cup_rank(p) >= 8 and (p.get('height') or 999) <= 155]
-    card7 = sorted(h_pool, key=sort_key_young)[:6]
+    card7 = sorted(h_pool, key=sort_key_young)[:10]
 
     card3, card4, card5, card6, card7 = map(dedupe_by_name, (card3, card4, card5, card6, card7))
     survivors = {}
@@ -505,19 +505,19 @@ def render(b, live, cache, now):
         f"## 🏪 가게별 랭킹 1위 ({len(b['reps2'])}명)",
         entries2)
     out['card_3'] = card_wrap(
-        f"## 🌱 신입·체입 최대 컵 TOP 6 (E컵 이상) · {len(b['card3'])}명",
+        f"## 🌱 신입·체입 최대 컵 TOP 10 (E컵 이상) · {len(b['card3'])}명",
         [fmt_person(p, shops, {'신입 대표'}) for p in sorted(b['card3'], key=lambda x: display_order(x, now))])
     out['card_4'] = card_wrap(
-        f"## 💎 최대 컵 TOP 6 (E컵 이상) · {len(b['card4'])}명",
+        f"## 💎 최대 컵 TOP 10 (E컵 이상) · {len(b['card4'])}명",
         [fmt_person(p, shops, {'최대 컵'}) for p in sorted(b['card4'], key=lambda x: display_order(x, now))])
     out['card_5'] = card_wrap(
-        f"## 🌸 최연소·최대 컵 TOP 6 (E컵 이상) · {len(b['card5'])}명",
+        f"## 🌸 최연소·최대 컵 TOP 10 (E컵 이상) · {len(b['card5'])}명",
         [fmt_person(p, shops, {'최연소'}) for p in sorted(b['card5'], key=lambda x: display_order(x, now))])
     out['card_6'] = card_wrap(
-        f"## ✨ 최대 컵·연상 우선 TOP 6 (E컵 이상) · {len(b['card6'])}명",
+        f"## ✨ 최대 컵·연상 우선 TOP 10 (E컵 이상) · {len(b['card6'])}명",
         [fmt_person(p, shops, {'연상 대표'}) for p in sorted(b['card6'], key=lambda x: display_order(x, now))])
     out['card_7'] = card_wrap(
-        f"## 🔥 H컵 이상 · 155cm 이하 TOP 6 · {len(b['card7'])}명",
+        f"## 🔥 H컵 이상 · 155cm 이하 TOP 10 · {len(b['card7'])}명",
         [fmt_person(p, shops, {'H컵 대표'}) for p in sorted(b['card7'], key=lambda x: display_order(x, now))])
     out['card_8'] = card_wrap(
         f"## 📋 전체 인원 리스트 ({len(b['card8'])}명)",
