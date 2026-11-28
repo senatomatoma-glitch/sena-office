@@ -1852,6 +1852,24 @@ def parse_mufufu(text, host):
             order=idx, img=im.group(1) if im else None, pid=None,
             url=(url.group(1) if url else f'https://{host}/staff')))
         idx += 1
+    # 개인 프로필 페이지에서 身長·컵 보강 (20명 내외, 병렬 1~2초)
+    def _fill_mufufu(rec):
+        u = rec.get('url') or ''
+        if not u or u.endswith('/staff'):
+            return
+        try:
+            hp = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=8).read().decode('utf-8', 'ignore')
+            hm = re.search(r'身長[^0-9]{0,12}(\d{2,3})\s*cm(?:\s*\(\s*([A-K])\s*\))?', re.sub(r'<[^>]+>', ' ', hp))
+            if hm:
+                rec['height'] = int(hm.group(1))
+                if hm.group(2):
+                    rec['cup'] = hm.group(2)
+        except Exception:
+            pass
+    if people:
+        import concurrent.futures as _cf
+        with _cf.ThreadPoolExecutor(max_workers=8) as ex:
+            list(ex.map(_fill_mufufu, people.values()))
     return people
 
 
