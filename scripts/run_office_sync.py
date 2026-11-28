@@ -84,6 +84,31 @@ def norm_date(value) -> str:
         return None
 
 
+def norm_stamp(value) -> str:
+    """'2026. 11. 29 08:00'·'11/29/2026 8:00' 류를 'YYYY-MM-DD HH:MM'으로 맞춘다(표기 메모는 보존)."""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?", s)
+    if m:
+        try:
+            base = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).strftime("%Y-%m-%d")
+        except ValueError:
+            return s
+        t = f"{int(m.group(4)):02d}:{m.group(5)}" if m.group(4) else ""
+        rest = s[m.end():].strip()
+        out = base + (f" {t}" if t else "")
+        return out + (f" {rest}" if rest else "")
+    m2 = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})(?:[ T]+(\d{1,2}):(\d{2}))?", s)
+    if m2:
+        try:
+            base = datetime(int(m2.group(3)), int(m2.group(1)), int(m2.group(2))).strftime("%Y-%m-%d")
+        except ValueError:
+            return s
+        return base + (f" {int(m2.group(4)):02d}:{m2.group(5)}" if m2.group(4) else "")
+    return s
+
+
 def clean_name(value) -> str:
     s = re.sub(r"\([^)]*\)|（[^）]*）", "", str(value or ""))
     return re.sub(r"\s+", " ", s).strip()
@@ -235,7 +260,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         if len(r) < 2 or not str(r[1]).strip():
             continue
         opinions.append({
-            "date": r[0] if len(r) > 0 else "",
+            "date": norm_stamp(r[0]) if len(r) > 0 else "",
             "topic": r[1] if len(r) > 1 else "",
             "author": r[2] if len(r) > 2 else "",
             "mihyang": r[3] if len(r) > 3 else "",
@@ -272,18 +297,36 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
     for o in opinions:
         topic = (o.get("topic") or "").strip()
         author = (o.get("author") or "").strip()
+        blob = " ".join(str(o.get(k) or "") for k in ("topic", "author", "conclusion"))
         is_briefing_row = (
-            "CEO 브리핑" in topic
-            or topic.startswith("[CEO 브리핑]")
+            "[CEO 브리핑]" in blob
+            or "[브리핑]" in blob
+            or "CEO 브리핑" in topic
             or (author == "아카네" and re.match(r"^\[[^\]]*브리핑[^\]]*\]", topic))
         )
         if is_briefing_row:
+            concl = str(o.get("conclusion") or "").strip()
+            body = concl if len(concl) >= 20 else max(
+                (str(o.get(k) or "") for k in ("conclusion", "mihyang", "miyu", "aimi")),
+                key=len,
+            )
             ceo_briefings.append({
-                "date": o.get("date", ""),
+                "date": norm_stamp(o.get("date")),
                 "title": topic,
                 "author": author or "아카네",
-                "body": o.get("conclusion") or o.get("mihyang") or o.get("miyu") or o.get("aimi") or "",
+                "body": body,
             })
+    # 회차 순서는 날짜(시각)·제목으로 정렬하고, 같은 회차가 두 번 올라오면 하나만 남긴다.
+    ceo_briefings.sort(key=lambda b: (b.get("date") or "", b.get("title") or ""))
+    seen_brief = set()
+    uniq_brief = []
+    for b in ceo_briefings:
+        k = (b.get("date") or "", b.get("title") or "")
+        if k in seen_brief:
+            continue
+        seen_brief.add(k)
+        uniq_brief.append(b)
+    ceo_briefings = uniq_brief
 
     lounge = []
     for r in (l_rows or [])[1:]:
@@ -349,6 +392,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
 
     return {
         "updated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "today": today_prefix,
         "tickets": tickets,
         "opinions": list(reversed(opinions[-12:])),
         "done_recent": list(reversed(done_recent[-15:])),
