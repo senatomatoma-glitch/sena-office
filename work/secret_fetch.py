@@ -1421,9 +1421,10 @@ def parse_estama_week(text, now):
             start = datetime.date(year, mm, dd)
         except ValueError:
             start = now.date()
-    # 기간 시작일~+6일의 실제 날짜를 먼저 만들어 두고, 라벨의 '일(day)' 숫자로 열을 찾는다.
-    # (전에는 start.year/start.month 로만 날짜를 만들어 말을 넘기는 12/1~ 열이 통째로 빠졌다)
-    dates = [start + datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
+    # 기간 기준은 항상 오늘(now.date())~+6일. 자정~새벽 시간대에 에스타마가 전날을 첫 열로 내려주더라도
+    # 라벨의 '일(day)' 숫자로 오늘부터의 열 인덱스를 찾아 하루 밀림을 막는다.
+    today = now.date()
+    dates = [today + datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
     day_to_idx = {}
     for i, d in enumerate(dates):
         day_to_idx.setdefault(d.day, i)
@@ -1440,10 +1441,10 @@ def parse_estama_week(text, now):
         for ri, row in enumerate(rows[:WEEK_DAYS]):
             tms = re.findall(r'>\s*(\d{1,2}:\d{2})\s*<', row)
             dnum = re.search(r'label-pc">\s*(\d{1,2})', row)
-            idx = ri
-            if dnum:
-                idx = day_to_idx.get(int(dnum.group(1)), ri)
-            if idx < 0 or idx >= WEEK_DAYS or len(tms) < 2:
+            if not dnum:
+                continue
+            idx = day_to_idx.get(int(dnum.group(1)))
+            if idx is None or idx < 0 or idx >= WEEK_DAYS or len(tms) < 2:
                 continue
             wk[idx] = f"{tms[0].zfill(5) if len(tms[0]) == 4 else tms[0]}~{tms[1]}"
         if any(wk):
@@ -1489,6 +1490,38 @@ def fetch_estama_week(sid, timeout=25):
         except Exception:
             html2 = ''
         if len(html2) > 500:
+            # 20명 초과 가게는 page=2, 3... 페이징이 있으므로 다음 페이지까지 모두 합친다.
+            seen_pages = {1}
+            queue_pages = sorted({int(p) for p in re.findall(r'"page":(\d+)', html2) if int(p) > 1})
+            extra_chunks = []
+            while queue_pages and len(seen_pages) < 10:
+                pg = queue_pages.pop(0)
+                if pg in seen_pages:
+                    continue
+                seen_pages.add(pg)
+                time.sleep(0.3)
+                with sem:
+                    rp = subprocess.run(['curl', '-sS', '-m', str(timeout), '-A', UA, '-b', jar, '-c', jar,
+                                         '-H', 'X-Requested-With: XMLHttpRequest', '-H', f'Referer: {page}',
+                                         '-H', 'Origin: https://estama.jp',
+                                         '--data-urlencode', 'ctk=' + m.group(1),
+                                         '--data', f'view=week&week=0&page={pg}&shop_id={sid}',
+                                         'https://estama.jp/post/shop_schedule_ctrl'],
+                                        capture_output=True, timeout=timeout + 5)
+                try:
+                    phtml = (json.loads(rp.stdout.decode('utf-8', errors='replace')) or {}).get('html') or ''
+                except Exception:
+                    phtml = ''
+                pos = phtml.find('<div class="cast-schedule-row">')
+                if pos != -1:
+                    extra_chunks.append(phtml[pos:])
+                    for np in re.findall(r'"page":(\d+)', phtml):
+                        npi = int(np)
+                        if npi > 1 and npi not in seen_pages and npi not in queue_pages:
+                            queue_pages.append(npi)
+                    queue_pages.sort()
+            if extra_chunks:
+                html2 = html2 + '\n' + '\n'.join(extra_chunks)
             out.update(method='curl-post', status=200, text=html2, bytes=len(html2))
         else:
             out['error'] = 'empty week html :: ' + re.sub(r'\s+', ' ', body[:160])
