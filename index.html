@@ -696,25 +696,27 @@ function briefSecStyle(title) {
   }
   return BRIEF_DEFAULT_STYLE;
 }
-// `**제목**` / `■ 제목` 줄을 섹션 헤더로 인식해 나눈다. 헤더가 하나도 없으면 빈 줄 기준으로 나눈다(기존 형식 호환).
+// `**제목**` / `# 제목` / `■ 제목` 줄을 섹션 헤더로 인식해 나눈다. 헤더가 하나도 없으면 빈 줄 기준으로 나눈다(기존 형식 호환).
 function briefSplitSections(raw) {
   const lines = String(raw || '').replace(/\r/g, '').split('\n');
   const out = [];
   let cur = null;
-  const open = title => { cur = { title: title, body: [] }; out.push(cur); };
+  const open = (title, lvl) => { cur = { title: title, lvl: lvl || 2, body: [] }; out.push(cur); };
   lines.forEach(line => {
     const t = line.trim();
     if (!t) { if (cur) cur.body.push(''); return; }
     const h1 = t.match(/^\*\*([^*]{1,30})\*\*\s*[·:：]?$/);
-    if (h1) { open(h1[1].trim()); return; }
-    const h2 = t.match(/^■\s*(.{1,40})$/);
-    if (h2) { open(h2[1].trim()); return; }
-    if (!cur) open('');
+    if (h1) { open(h1[1].trim(), 2); return; }
+    const h2 = t.match(/^#{1,4}\s+(.{1,60})$/);
+    if (h2) { const m = t.match(/^#+/); open(h2[1].trim(), m ? m[0].length : 2); return; }
+    const h3 = t.match(/^■\s*(.{1,40})$/);
+    if (h3) { open(h3[1].trim(), 2); return; }
+    if (!cur) open('', 2);
     cur.body.push(line);
   });
-  let secs = out.map(s => ({ title: s.title, body: s.body.join('\n').trim() })).filter(s => s.title || s.body);
+  let secs = out.map(s => ({ title: s.title, lvl: s.lvl, body: s.body.join('\n').trim() })).filter(s => s.title || s.body);
   if (!secs.some(s => s.title)) {
-    secs = String(raw || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => ({ title: '', body: b }));
+    secs = String(raw || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => ({ title: '', lvl: 2, body: b }));
   }
   return secs;
 }
@@ -722,15 +724,35 @@ function briefBodyHtml(body) {
   const txt = String(body || '').trim();
   if (!txt) return '';
   const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
-  if (lines.length === 1) return `<div class="bf-sec-body">${formatMdRich(lines[0])}</div>`;
-  return `<div class="bf-sec-body">${lines.map(l => {
+  const out = [];
+  let tbl = null;
+  const flushTable = () => {
+    if (!tbl) return;
+    const rows = tbl;
+    tbl = null;
+    const head = rows[0] || [];
+    const rest = rows.slice(1);
+    out.push(`<table class="bf-tbl"><thead><tr>${head.map(c => `<th>${formatMdRich(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => `<tr>${r.map(c => `<td>${formatMdRich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+  };
+  lines.forEach(l => {
+    if (l.charAt(0) === '|') {
+      const cells = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      if (cells.every(c => /^:?-{2,}:?$/.test(c))) return;
+      if (!tbl) tbl = [];
+      tbl.push(cells);
+      return;
+    }
+    flushTable();
     const m = l.match(/^([-•·*]|\d{1,2}[.)])\s+(.*)$/);
     if (m) {
       const mark = /\d/.test(m[1]) ? `<b style="color:#0F766E;">${esc(m[1])}</b> ` : '<span style="color:#94A3B8;">•</span> ';
-      return `<div class="bf-line">${mark}${formatMdRich(m[2])}</div>`;
+      out.push(`<div class="bf-line">${mark}${formatMdRich(m[2])}</div>`);
+      return;
     }
-    return `<div class="bf-line">${formatMdRich(l)}</div>`;
-  }).join('')}</div>`;
+    out.push(`<div class="bf-line">${formatMdRich(l)}</div>`);
+  });
+  flushTable();
+  return `<div class="bf-sec-body">${out.join('')}</div>`;
 }
 function renderCeoPretty(c) {
   const raw = String((c && c.body) || '');
@@ -762,6 +784,14 @@ function renderCeoPretty(c) {
   let stayTableDone = false;
   secs.forEach((sec, i) => {
     const title = String(sec.title || '').trim();
+    if (!title && sec.body && sec.body.indexOf('\n') < 0 && sec.body.length <= 90) {
+      dateHdrHtml += `<div style="font-size:10.5px;color:var(--muted);font-weight:700;margin:-2px 0 8px 2px;">${formatMdRich(sec.body)}</div>`;
+      return;
+    }
+    if (sec.lvl === 1) {
+      dateHdrHtml += `<div style="font-size:12.5px;font-weight:900;color:var(--brown);margin:4px 0 8px 2px;line-height:1.35;">📰 ${esc(title)}</div>`;
+      return;
+    }
     if (/^🗓/.test(title) || /^\d{1,2}\/\d{1,2}/.test(title) || /^\d{4}[-/.]\d{1,2}/.test(title)) {
       dateHdrHtml += `<div style="font-size:11.5px;font-weight:800;color:var(--accent-dark);margin:10px 0 8px 2px;">🗓️ ${esc(title.replace(/^🗓️?\s*/, ''))}</div>`;
       return;
