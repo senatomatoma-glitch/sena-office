@@ -49,6 +49,7 @@ WEEK_BASE_URL = {
     'hihouden': 'https://hihouden.net/schedule',
     'kimiiro': 'https://kimiiro-dress-spa.com/schedule',
     'superhappy': 'https://super-happy.net/schedule',
+    'aromadoll': 'https://aroma-dole.com/schedule',
 }
 # 오늘(day 0) 출근표를 다른 경로로 안 받는 가게 — 날짜별 페이지에 day=0 을 포함시킨다
 DAY0_ADAPTERS = {'cream'}
@@ -1609,6 +1610,36 @@ def parse_brand_day_labels(text):
 
 NEW_ADAPTERS = ('gal', 'gcms', 'suke', 'spa2')
 
+def parse_aromadoll(text):
+    """girlypink 계열(Aroma Doll) /cast · /schedule 파싱."""
+    people = {}
+    for m in re.finditer(r'<li class="list__item">(.*?)</li>', text, re.S):
+        b = m.group(1)
+        pm = re.search(r'href="/profile\?id=(\d+)"', b)
+        nm = re.search(r'<h3>\s*([^<(]+?)\s*\((\d+)\)\s*</h3>', b)
+        if not nm:
+            continue
+        name = nm.group(1).replace('\u3000', ' ').strip()
+        sz = re.search(r'T(\d{2,3})\s*B\d+\s*\(([A-K])\)', b)
+        im = re.search(r'(?:data-p1|src)="(https?://aroma-dole\.com/[^"]+)"', b)
+        tm = re.search(r'(\d{1,2}:\d{2})\s*[-~～]\s*(\d{1,2}:\d{2})', b)
+        st = '今すぐ案内可' if '今すぐ' in b else ('出勤' if tm else '')
+        pid = pm.group(1) if pm else None
+        people[norm_name(name)] = dict(
+            name=name,
+            age=int(nm.group(2)),
+            cup=sz.group(2) if sz else None,
+            height=int(sz.group(1)) if sz else None,
+            pid=pid,
+            url=f'https://aroma-dole.com/profile?id={pid}' if pid else 'https://aroma-dole.com/',
+            img=im.group(1) if im else '',
+            new=('icon_new' in b or '新人' in b or '体入' in b),
+            today=dict(open=tm.group(1), close=tm.group(2), state=st,
+                       soldout=('完売' in b or '受付終了' in b)) if tm else None,
+        )
+    return people
+
+
 OFFICIAL_PARSERS = {
     'brand': parse_brand_therapist,
     'genkaya': parse_genkaya_girl,
@@ -1626,6 +1657,7 @@ OFFICIAL_PARSERS = {
     'gcms': parse_gcms,
     'suke': parse_suke,
     'spa2': parse_spa2_girl,
+    'aromadoll': parse_aromadoll,
 }
 
 
