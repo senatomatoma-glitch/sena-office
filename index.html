@@ -246,6 +246,17 @@
   .char-stack .head-bubble { animation: none; }
   .char-stack .head-bubble::after { display: none; }
   .char-stack > .pin:active, .floor-stack > .pin:active { transform: scale(.95); }
+  .ch-mihyang { left: 15%; top: 22.2%; }
+  .ch-sena    { left: 50%; top: 22.8%; }
+  .ch-miyu    { left: 85%; top: 22.2%; }
+  .ch-akane   { left: 26%; top: 55%; }
+  .ch-aimi    { left: 74%; top: 54.6%; }
+  @media (max-width: 430px) {
+    .pin { font-size: 9px; padding: 3px 7px; }
+    .head-bubble { font-size: 8.5px; }
+    .ch-mihyang { left: 17%; }
+    .ch-miyu { left: 83%; }
+  }
   .floor-stack {
     position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -629,23 +640,23 @@
     <div class="map-wrap">
       <img src="office.png?v=16" alt="MINT Office 한 층 오픈 오피스">
       <div class="sky-fx" id="sky-fx"></div>
-      <div class="char-stack" style="left:15%;top:22.2%;">
+      <div class="char-stack ch-mihyang">
         <button class="head-bubble" id="hb-미향" onclick="openMember('미향')">💬 ...</button>
         <button class="pin" onclick="openMember('미향')"><span class="pulse"></span>💙 총괄책임부장 · 미향</button>
       </div>
-      <div class="char-stack" style="left:50%;top:22.8%;">
+      <div class="char-stack ch-sena">
         <button class="head-bubble boss" id="hb-세나" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 승인 0건</button>
         <button class="pin" onclick="openBoss()"><span class="pulse"></span>👑 CEO · 세나</button>
       </div>
-      <div class="char-stack" style="left:85%;top:22.2%;">
+      <div class="char-stack ch-miyu">
         <button class="head-bubble" id="hb-미유" onclick="openMember('미유')">💬 ...</button>
         <button class="pin" onclick="openMember('미유')"><span class="pulse"></span>🌿 SNS부 · 미유</button>
       </div>
-      <div class="char-stack" style="left:26%;top:55%;">
+      <div class="char-stack ch-akane">
         <button class="head-bubble" id="hb-아카네" onclick="openMember('아카네')">💬 ...</button>
         <button class="pin" onclick="openMember('아카네')"><span class="pulse"></span>🔑 숙박업부 · 아카네</button>
       </div>
-      <div class="char-stack" style="left:74%;top:54.6%;">
+      <div class="char-stack ch-aimi">
         <button class="head-bubble" id="hb-아이미" onclick="openMember('아이미')">💬 ...</button>
         <button class="pin" onclick="openMember('아이미')"><span class="pulse"></span>📊 전략부 · 아이미</button>
       </div>
