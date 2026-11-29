@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, json, base64, subprocess
+import os, sys, json, base64, subprocess, time
 from datetime import datetime, timezone, timedelta
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
@@ -16,6 +16,53 @@ WEEK_CACHE = os.path.join(ROOT, "work", "secret_week_cache.json")
 MONTHLY_STATE = os.path.join(ROOT, "work", "secret_monthly.json")
 MONTHLY_TTL = timedelta(hours=168)      # 마지막 갱신 후 7일
 MONTHLY_REFRESH_HOUR = 4                # 월요일 04:00 JST 이후 이번 주 미갱신이면 갱신
+
+
+def _git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def push_secret_enc(attempts=3):
+    """GitHub Actions 러너에서만: secret_enc.json 을 여기서 바로 커밋·push 한다.
+
+    5분마다 같이 도는 office-sync 가 먼저 main 에 push 하면, 워크플로 마지막 push 단계가
+    `! [rejected] main -> main (fetch first)` 로 죽었다(2026-11-29 run 46262928281).
+    크롤링이 2~4분 걸려 checkout 한 사이에 main 이 앞서기 때문이므로,
+    작업이 끝난 이 시점에서 pull --rebase 후 push 를 재시도해 그 경합을 흡수한다.
+    이미 여기서 push 했으면 워크플로의 마지막 push 단계는 커밋할 것이 없어 그대로 통과한다.
+    """
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    if not os.path.isdir(os.path.join(ROOT, ".git")):
+        print("[push] git 체크아웃 없음 — 건너뜀")
+        return
+    _git("config", "user.name", "github-actions[bot]")
+    _git("config", "user.email", "github-actions[bot]@users.noreply.github.com")
+    if _git("add", "secret_enc.json").returncode != 0:
+        print("[push] git add 실패 — 워크플로 마지막 단계에 맡긴다")
+        return
+    if _git("diff", "--cached", "--quiet").returncode == 0:
+        print("[push] secret_enc.json 변화 없음 — push 생략")
+        return
+    r = _git("commit", "-m", "Update secret_enc.json")
+    if r.returncode != 0:
+        print(f"[push] commit 실패: {r.stderr.strip()[:300]}")
+        return
+    for i in range(1, attempts + 1):
+        r = _git("pull", "--rebase", "origin", "main")
+        if r.returncode != 0:
+            print(f"[push] pull --rebase 실패(시도 {i}): {r.stderr.strip()[:500]}")
+            _git("rebase", "--abort")
+            break
+        r = _git("push", "origin", "main")
+        if r.returncode == 0:
+            print(f"[push] secret_enc.json push 완료(시도 {i})")
+            return
+        print(f"[push] push 거부(시도 {i}): {r.stderr.strip().splitlines()[:3]}")
+        time.sleep(5)
+    # 커밋만 남기고 넘기면 워크플로 마지막 단계가 '변화 없음'으로 통과해 데이터가 조용히 사라진다.
+    # 실패는 실패로 드러내고 다음 5분 실행이 다시 긁게 한다.
+    raise SystemExit("[push] secret_enc.json push 실패 — 다음 실행에서 재시도")
 
 
 def _read_old_payload(pin):
@@ -273,6 +320,7 @@ def main():
             "c": base64.b64encode(ct).decode("ascii"),
         }, f)
     print(f"Wrote secret_enc.json: 9 cards, {len(all_items)} total people")
+    push_secret_enc()
     if mon_out:
         act = [s for s in (live.get("shops") or {}).values() if s.get("active")]
         print(f"[monthly] payload `_monthly_shops` {mon_out.get('updated_at')} — "
