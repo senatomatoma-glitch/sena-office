@@ -529,7 +529,12 @@ async function unlock(autoPw) {
     if (document.getElementById('remember-chk').checked) localStorage.setItem('sena_office_pin', pw);
     document.getElementById('lock-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
-    document.getElementById('hdr-sub').innerText = `부서별 5실 · ${DATA.updated}`;
+    const LAST_CHECKED = "";
+    const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
+    const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
+    document.getElementById('hdr-sub').innerText = chkShort
+      ? `부서별 5실 · 갱신 ${updShort} · 확인 ${chkShort}`
+      : `부서별 5실 · ${DATA.updated}`;
     renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');

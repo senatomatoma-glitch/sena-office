@@ -523,7 +523,18 @@ def main():
     ).hexdigest()
 
     prev_hash = open(HASH_FILE, encoding="utf-8").read().strip() if os.path.exists(HASH_FILE) else ""
+    checked_str = now_jst.strftime("%Y-%m-%d %H:%M JST")
     if core_hash == prev_hash:
+        html = open(INDEX_HTML, encoding="utf-8").read()
+        new_html, n = re.subn(
+            r'const LAST_CHECKED = "[^"]*";',
+            f'const LAST_CHECKED = "{checked_str}";',
+            html,
+            count=1,
+        )
+        if n == 1 and new_html != html:
+            with open(INDEX_HTML, "w", encoding="utf-8") as f:
+                f.write(new_html)
         print("NO_CHANGES")
         return
 
@@ -539,6 +550,12 @@ def main():
     )
     if n != 1:
         raise RuntimeError("Failed to locate ENC block in index.html")
+    new_html, _ = re.subn(
+        r'const LAST_CHECKED = "[^"]*";',
+        f'const LAST_CHECKED = "{checked_str}";',
+        new_html,
+        count=1,
+    )
 
     with open(INDEX_HTML, "w", encoding="utf-8") as f:
         f.write(new_html)
