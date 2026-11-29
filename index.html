@@ -940,11 +940,8 @@ function renderMapQueue() {
     const verC = DATA.tickets.filter(t => t.verifier === name && t.status === '검증 중').length;
     const holdC = DATA.tickets.filter(t => t.owner === name && (t.status === '보류' || t.status === '결정 필요' || t.status === '접수')).length;
     const doneC = (DATA.done_recent || []).filter(d => (d.owner || '').includes(name)).length;
-    // 이 사람 몫(실행·검증·대기)만 상시 / 단발로 나눠 센다
-    const mine = DATA.tickets.filter(t =>
-      (t.status === '실행 중' && t.owner === name) ||
-      (t.status === '검증 중' && t.verifier === name) ||
-      ((t.status === '보류' || t.status === '결정 필요' || t.status === '접수') && t.owner === name));
+    // 이 사람이 실제로 '실행 중'인 건만 상시 / 단발로 나눠 센다 (위 실행 ${runC}와 합이 맞아야 함)
+    const mine = DATA.tickets.filter(t => t.status === '실행 중' && t.owner === name);
     const sangC = mine.filter(t => t.type === '상시').length;
     const danC = mine.filter(t => t.type === '단발').length;
     const totC = runC + verC + holdC;
@@ -960,8 +957,8 @@ function renderMapQueue() {
         <span>대기 <b style="color:#607E74;">${holdC}</b></span>
       </div>
       <div class="dash-split">
-        <span class="sp-pill sp-sang">상시 <b>${sangC}</b></span>
-        <span class="sp-pill sp-dan">단발 <b>${danC}</b></span>
+        <span class="sp-pill sp-sang">상시 실행 <b>${sangC}</b></span>
+        <span class="sp-pill sp-dan">단발 실행 <b>${danC}</b></span>
       </div>
     </div>`;
   }).join('');
