@@ -457,6 +457,15 @@
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .filter-row::-webkit-scrollbar { display: none; }
+  #status-filters {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+    overflow: visible; padding-bottom: 7px;
+  }
+  #status-filters .f-btn {
+    padding: 6px 2px; font-size: 10px; border-radius: 11px; text-align: center;
+    white-space: nowrap; letter-spacing: -.5px;
+  }
+  #status-filters .f-btn .fc { font-size: 8.5px; margin-left: 1px; }
   #sec-filters.sec-grid {
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px; overflow-x: visible; padding-bottom: 6px;
@@ -1815,7 +1824,7 @@ function startLiveOffice() {
     setTimeout(() => { if (sayEl) sayEl.classList.remove('show'); }, 3400);
   };
   setTimeout(step, 900);
-  liveTimer = setInterval(step, 5200);
+  liveTimer = setInterval(step, 6800);
 }
 function memberStats(name) {
   const ms = (DATA.mood_stress || {})[name] || {};
@@ -2381,10 +2390,13 @@ function parseYenDetail(detail) {
 function donutSvg(pct, color) {
   const r = 34, c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(100, pct || 0));
+  const arc = p > 0
+    ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
+      stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"></circle>`
+    : '';
   return `<svg viewBox="0 0 88 88">
     <circle cx="44" cy="44" r="${r}" fill="none" stroke="#EDF2EF" stroke-width="10"></circle>
-    <circle cx="44" cy="44" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
-      stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"></circle>
+    ${arc}
     <text x="44" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#123B33">${Math.round(p)}%</text>
     <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">달성</text>
   </svg>`;
@@ -2399,7 +2411,7 @@ function goalBarRow(label, value, pct, color) {
 function renderMembers() {
   const ab = DATA.airbnb_monthly || [];
   const pick = re => ab.find(m => re.test(String(m.month))) || null;
-  const dec = pick(/^12/), nov = pick(/^11/), jan = pick(/^1/);
+  const dec = pick(/^12월/), nov = pick(/^11월/), jan = pick(/^1월/);
   const dDec = dec ? parseYenDetail(dec.detail) : null;
   const dNov = nov ? parseYenDetail(nov.detail) : null;
   const dJan = jan ? parseYenDetail(jan.detail) : null;
@@ -2512,7 +2524,7 @@ function renderCleaning() {
         <div class="cs-tile"><b>${tmr ? tmr.total || 0 : 0}<em>방</em></b><span>내일 · 담당 ${tmr ? (tmr.staff || []).length : 0}명</span></div>
         <div class="cs-tile"><b>${weekTotal}<em>방</em></b><span>7일 합계</span></div>
       </div>
-      <div class="clean-staff">${staffRank.map(([n, v]) => `<span class="cs-chip">${esc(n)} <b>${v}방</b></span>`).join('')}</div>`;
+      <div class="clean-staff">${staffRank.slice(0, 8).map(([n, v]) => `<span class="cs-chip">${esc(n)} <b>${v}방</b></span>`).join('')}${staffRank.length > 8 ? `<span class="cs-chip">외 ${staffRank.length - 8}명</span>` : ''}</div>`;
   }
   el.innerHTML = days.map(d => {
     const rows = (d.staff || []).map(st => `<div class="cl-row">
@@ -2524,7 +2536,7 @@ function renderCleaning() {
     const isToday = d.date === todayStr;
     return `<div class="card clean-day${isToday ? ' today' : ''}" style="cursor:default;">
       <div class="card-head">
-        <strong>${isToday ? '🟡 오늘 · ' : ''}${d.label ? esc(d.label) + ' ' : ''}${esc((d.date || '').slice(5).replace('-', '/'))} (${esc(d.dow)})</strong>
+        <strong>${isToday ? '🟡 ' : ''}${d.label ? esc(d.label) + ' ' : ''}${esc((d.date || '').slice(5).replace('-', '/'))} (${esc(d.dow)})</strong>
         <span class="badge ${d.total ? 'b-run' : 'b-hold'}">총 ${d.total || 0}방</span>
       </div>
       ${rows || '<div class="t-meta" style="margin-top:2px;">배정 없음</div>'}
