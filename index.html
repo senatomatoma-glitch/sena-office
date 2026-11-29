@@ -259,6 +259,9 @@
     .ch-aimi { left: 78%; }
     /* 폰 화면에서는 앞줄(아카네·아이미) 말풍선이 뒷줄 얼굴을 가려서 이름 핀만 남긴다 */
     .char-stack.ch-akane .head-bubble, .char-stack.ch-aimi .head-bubble { display: none; }
+    /* 폰 화면에서는 캐릭터가 떠드는 말풍선을 아래로 내려 얼굴을 가리지 않게 한다 */
+    .walker { flex-direction: column-reverse; }
+    .walker-say { margin-bottom: 0; margin-top: 3px; }
   }
   .floor-stack {
     position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
