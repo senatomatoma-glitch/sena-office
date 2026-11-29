@@ -2398,9 +2398,12 @@ async function loadOsakaWeather() {
 function parseYenDetail(detail) {
   const s = String(detail || '');
   const num = re => { const m = s.match(re); return m ? parseInt(m[1].replace(/[^\d]/g, ''), 10) : 0; };
+  const confirmed = num(/확정매출\s*¥([\d,]+)/);
+  const expected = num(/예상매출\s*¥([\d,]+)/);
   return {
-    confirmed: num(/확정매출\s*¥([\d,]+)/),
-    expected: num(/예상매출\s*¥([\d,]+)/),
+    confirmed,
+    expected,
+    total: confirmed + expected,
     rate: (s.match(/예약률\s*([^/\s]+)/) || [])[1] || '미확인',
     vacancy: (s.match(/공실률\s*([^/\s]+)/) || [])[1] || '미확인',
   };
@@ -2449,18 +2452,19 @@ function renderMembers() {
     gb.innerHTML = `<div class="goal-hub">
       <div class="gh-head"><strong>🎯 이번 달 목표 달성 현황</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
-        <div class="gauge">${donutSvg(pctOf(dDec && dDec.expected), '#0F9B7F')}
+        <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
           <div class="g-lbl">🔑 에어비앤비 12월</div>
-          <div class="g-val">목표 ${yen(target)} · 예상 ${yen(dDec && dDec.expected)}</div></div>
+          <div class="g-val">목표 ${yen(target)} · 총액 ${yen(dDec && dDec.total)}${dDec ? ` (${Math.round((dDec.total || 0) * 100 / target)}%)` : ''}</div></div>
         <div class="gauge">${donutSvg(0, '#C89A4B')}
           <div class="g-lbl">🌿 블로그 월 수익</div>
           <div class="g-val">목표 ¥100,000 · 수익 집계 전</div></div>
       </div>
       <div class="gh-bars">
-        ${goalBarRow('11월 확정매출', dNov ? yen(dNov.confirmed) : '-', pctOf(dNov && dNov.confirmed), '#0284C7')}
-        ${goalBarRow('12월 확정매출', dDec ? yen(dDec.confirmed) : '-', pctOf(dDec && dDec.confirmed), '#0F9B7F')}
-        ${goalBarRow('1월 예상매출', dJan ? yen(dJan.expected) : '-', pctOf(dJan && dJan.expected), '#8B5CF6')}
+        ${goalBarRow('11월 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
+        ${goalBarRow('12월 총매출', dDec ? yen(dDec.total) : '-', pctOf(dDec && dDec.total), '#0F9B7F')}
+        ${goalBarRow('1월 총매출', dJan ? yen(dJan.total) : '-', pctOf(dJan && dJan.total), '#8B5CF6')}
         ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
+        <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
       <div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
         ${goalBarRow('티켓 완료 비중', `${doneCnt}/${DATA.tickets.length}건`, doneCnt * 100 / qTot, '#14A98B')}
