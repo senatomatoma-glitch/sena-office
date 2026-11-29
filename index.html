@@ -2418,7 +2418,7 @@ function donutSvg(pct, color) {
   return `<svg viewBox="0 0 88 88">
     <circle cx="44" cy="44" r="${r}" fill="none" stroke="#EDF2EF" stroke-width="10"></circle>
     ${arc}
-    <text x="44" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#123B33">${Math.round(p)}%</text>
+    <text x="44" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#123B33">${Math.round(pct || 0)}%</text>
     <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">달성</text>
   </svg>`;
 }
