@@ -639,6 +639,8 @@
 
   .office-img { width: 100%; display: block; border-radius: var(--r-xl); transition: opacity .45s ease, filter .45s ease; }
   .office-img.loading { opacity: .4; filter: saturate(.92); }
+  html[data-tod="night"] .office-img { filter: brightness(1.06) saturate(1.04); }
+  html[data-tod="sunset"] .office-img { filter: brightness(1.02) saturate(1.05); }
 
   .light-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: var(--r-xl); }
   .light-fx > * { position: absolute; }
@@ -1749,6 +1751,7 @@ function startLiveOffice() {
       el.style.left = (h.x + (Math.random() * 4 - 2)) + '%';
       el.style.top = (h.y + (Math.random() * 4 - 2)) + '%';
       sayEl.innerText = h.say[Math.floor(Math.random() * h.say.length)];
+      sayEl.dataset.floor = '';
       setTimeout(() => {
         el.classList.remove('walking');
         chipEl.innerText = `${h.emoji} 💻 ${who}`;
@@ -1762,6 +1765,8 @@ function startLiveOffice() {
       sayEl.innerText = (sp.name === '라운지' && st >= 55)
         ? `😮‍💨 스트레스 ${st}%… 미향이랑 라운지 수다!`
         : sp.lines[Math.floor(Math.random() * sp.lines.length)];
+      // 얼굴·책상을 가리지 않게 트인 바닥 자리에서만 대사를 띄운다
+      if (['라운지', 'CEO 데스크', '회의 코너'].indexOf(sp.name) >= 0) sayEl.dataset.floor = '1'; else sayEl.dataset.floor = '';
       if (sp.name === '라운지' && who !== '미향' && st >= 55) {
         const mh = document.getElementById('wk-미향');
         const mhc = document.getElementById('wkc-미향');
@@ -1805,7 +1810,7 @@ function startLiveOffice() {
         }
       }, 2300);
     }
-    sayEl.classList.add('show');
+    if (sayEl.dataset.floor === '1') sayEl.classList.add('show');
     setTimeout(() => { if (sayEl) sayEl.classList.remove('show'); }, 3400);
   };
   setTimeout(step, 900);
