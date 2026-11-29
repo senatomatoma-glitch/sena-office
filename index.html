@@ -466,6 +466,10 @@
     white-space: nowrap; letter-spacing: -.5px;
   }
   #status-filters .f-btn .fc { font-size: 8.5px; margin-left: 1px; }
+  @media (max-width: 470px) {
+    #status-filters .f-btn { font-size: 9px; padding: 6px 1px; gap: 0; }
+    #status-filters .f-btn .fc { font-size: 8px; }
+  }
   #sec-filters.sec-grid {
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px; overflow-x: visible; padding-bottom: 6px;
@@ -1122,7 +1126,7 @@
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
         <div class="banner-tag">📊 부서 현황 · 목표 달성</div>
-        <div class="weather-pill" id="dept-updated">5분 자동 동기화</div>
+        <div class="weather-pill" id="dept-updated">🔄 5분 자동 동기화</div>
       </div>
       <h2>부서별 목표와 성과를 한눈에</h2>
       <p>에어비앤비·블로그 목표 달성률과 4개 부서의 실행·검증·대기를 모았어요.</p>
@@ -2463,7 +2467,7 @@ function renderMembers() {
     </div>`;
   }
   const du = document.getElementById('dept-updated');
-  if (du) du.innerText = DATA.updated ? '기준 ' + String(DATA.updated).slice(0, 16) : '5분 자동 동기화';
+  if (du) du.innerText = '🔄 5분 자동 동기화';
   const dc = document.getElementById('dept-count');
   if (dc) dc.innerText = `실행 ${runCnt} · 검증 ${verCnt} · 완료 ${doneCnt}`;
 
