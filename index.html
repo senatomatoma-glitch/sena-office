@@ -69,6 +69,13 @@
     content: ""; position: fixed; inset: 0;
     background: linear-gradient(180deg, rgba(251,246,238,.22) 0%, rgba(240,250,245,.5) 62%, rgba(247,242,233,.72) 100%);
   }
+  /* 잠금화면도 시간대 분위기에 맞춰 톤을 바꾼다 */
+  html[data-tod="night"] .lock-screen::after {
+    background: linear-gradient(180deg, rgba(10,18,36,.22) 0%, rgba(18,26,44,.36) 58%, rgba(10,14,26,.55) 100%);
+  }
+  html[data-tod="sunset"] .lock-screen::after {
+    background: linear-gradient(180deg, rgba(255,190,120,.10) 0%, rgba(255,170,100,.16) 58%, rgba(250,235,215,.42) 100%);
+  }
   .lock-box {
     position: relative; z-index: 2;
     width: 100%; max-width: 344px;
