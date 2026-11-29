@@ -59,13 +59,13 @@
     min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
   }
   .lock-screen::before {
-    content: ""; position: absolute; inset: -40px;
+    content: ""; position: fixed; inset: -40px;
     background: url("office-blur.png") center/cover no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
   }
   .lock-screen::after {
-    content: ""; position: absolute; inset: 0;
+    content: ""; position: fixed; inset: 0;
     background: linear-gradient(180deg, rgba(251,246,238,.22) 0%, rgba(240,250,245,.5) 62%, rgba(247,242,233,.72) 100%);
   }
   .lock-box {
