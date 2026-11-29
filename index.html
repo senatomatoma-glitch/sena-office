@@ -60,7 +60,7 @@
   }
   .lock-screen::before {
     content: ""; position: fixed; inset: -40px;
-    background: url("office-blur.png") center/cover no-repeat;
+    background: url("office-blur.png?v=16") center/cover no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
   }
@@ -228,12 +228,12 @@
 
   /* ───────────── 사무실 지도 ───────────── */
   .map-wrap {
-    position: relative; margin: 0 14px 16px; border-radius: var(--r-xl); overflow: hidden;
+    position: relative; margin: 0 14px 16px; border-radius: var(--r-xl); overflow: visible;
     border: 1px solid #ECE5D8;
     box-shadow: 0 26px 54px -38px rgba(18,59,51,.85), inset 0 1px 0 rgba(255,255,255,.7);
     background: #F7F2E9;
   }
-  .map-wrap img { width: 100%; display: block; }
+  .map-wrap img { width: 100%; display: block; border-radius: var(--r-xl); }
   .pin {
     position: absolute; transform: translate(-50%, -50%);
     background: rgba(255,255,255,.93);
@@ -576,7 +576,7 @@
       <div class="crown">👑</div>
       <div>
         <div class="brand-title">MINT Office</div>
-        <div class="brand-sub"><span class="dot-green"></span> <span id="hdr-sub">부서별 5실 + 라운지</span></div>
+        <div class="brand-sub"><span class="dot-green"></span> <span id="hdr-sub">한 층 오픈 오피스</span></div>
       </div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -602,24 +602,24 @@
         <div class="banner-tag">👑 CEO 세나</div>
         <div id="osaka-weather-pill" class="weather-pill">🌤️ 오사카 날씨 불러오는 중...</div>
       </div>
-      <h2>세나 대표님, 각 부서 방을 물어보세요</h2>
-      <p>방 캐릭터를 누르면 담당 업무가, 아래 접수 큐 카드를 누르면 상세 메모까지 전부 열려요.</p>
+      <h2>세나 대표님, 한 층에 다 모여 있어요</h2>
+      <p>캐릭터를 누르면 담당 업무가, 아래 접수 큐 카드를 누르면 상세 메모까지 전부 열려요.</p>
     </div>
     <div class="map-wrap">
-      <img src="office.png?v=15" alt="MINT Office 3층+지하 대회의실 빌딩">
+      <img src="office.png?v=16" alt="MINT Office 한 층 오픈 오피스">
       <div class="sky-fx" id="sky-fx"></div>
-      <button class="head-bubble boss" id="hb-세나" style="left:27%;top:5%;" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 승인 0건</button>
-      <button class="head-bubble" id="hb-미향" style="left:27%;top:30.6%;" onclick="openMember('미향')">💬 ...</button>
-      <button class="head-bubble" id="hb-미유" style="left:73%;top:30.6%;" onclick="openMember('미유')">💬 ...</button>
-      <button class="head-bubble" id="hb-아카네" style="left:27%;top:53.6%;" onclick="openMember('아카네')">💬 ...</button>
-      <button class="head-bubble" id="hb-아이미" style="left:73%;top:53.6%;" onclick="openMember('아이미')">💬 ...</button>
-      <button class="pin" style="left:27%;top:25.5%;" onclick="openBoss()"><span class="pulse"></span>👑 CEO · 세나</button>
-      <button class="pin" style="left:73%;top:25.5%;" onclick="showTab('meeting', document.querySelectorAll('.tab-btn')[4])"><span class="pulse"></span>☕ 라운지 · 수다방</button>
-      <button class="pin" style="left:27%;top:48.5%;" onclick="openMember('미향')"><span class="pulse"></span>💙 총괄책임부장 · 미향</button>
-      <button class="pin" style="left:73%;top:48.5%;" onclick="openMember('미유')"><span class="pulse"></span>🌿 SNS부 · 미유</button>
-      <button class="pin" style="left:27%;top:71.5%;" onclick="openMember('아카네')"><span class="pulse"></span>🔑 숙박업부 · 아카네</button>
-      <button class="pin" style="left:73%;top:71.5%;" onclick="openMember('아이미')"><span class="pulse"></span>📊 전략부 · 아이미</button>
-      <button class="pin" style="left:50%;top:96%;" onclick="openConf()"><span class="pulse"></span>🤝 지하 대회의실 · 의견 정리</button>
+      <button class="head-bubble boss" id="hb-세나" style="left:50%;top:10.6%;" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 승인 0건</button>
+      <button class="head-bubble" id="hb-미향" style="left:15%;top:10.8%;" onclick="openMember('미향')">💬 ...</button>
+      <button class="head-bubble" id="hb-미유" style="left:85%;top:10.8%;" onclick="openMember('미유')">💬 ...</button>
+      <button class="head-bubble" id="hb-아카네" style="left:26%;top:44.6%;" onclick="openMember('아카네')">💬 ...</button>
+      <button class="head-bubble" id="hb-아이미" style="left:74%;top:44.6%;" onclick="openMember('아이미')">💬 ...</button>
+      <button class="pin" style="left:50%;top:17.2%;" onclick="openBoss()"><span class="pulse"></span>👑 CEO · 세나</button>
+      <button class="pin" style="left:15%;top:17.2%;" onclick="openMember('미향')"><span class="pulse"></span>💙 총괄책임부장 · 미향</button>
+      <button class="pin" style="left:85%;top:17.2%;" onclick="openMember('미유')"><span class="pulse"></span>🌿 SNS부 · 미유</button>
+      <button class="pin" style="left:26%;top:51%;" onclick="openMember('아카네')"><span class="pulse"></span>🔑 숙박업부 · 아카네</button>
+      <button class="pin" style="left:74%;top:51%;" onclick="openMember('아이미')"><span class="pulse"></span>📊 전략부 · 아이미</button>
+      <button class="pin" style="left:50%;top:86.5%;" onclick="showTab('meeting', document.querySelectorAll('.tab-btn')[4])"><span class="pulse"></span>☕ 라운지 · 수다방</button>
+      <button class="pin" style="left:50%;top:94%;" onclick="openConf()"><span class="pulse"></span>🤝 회의 코너 · 의견 정리</button>
       <div id="live-walkers"></div>
     </div>
     <div style="padding:0 14px;">
@@ -809,8 +809,8 @@ async function unlock(autoPw) {
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
     document.getElementById('hdr-sub').innerText = chkShort
-      ? `부서별 5실 · 갱신 ${updShort} · 확인 ${chkShort}`
-      : `부서별 5실 · ${DATA.updated}`;
+      ? `한 층 오픈 오피스 · 갱신 ${updShort} · 확인 ${chkShort}`
+      : `한 층 오픈 오피스 · ${DATA.updated}`;
     renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
@@ -1300,19 +1300,19 @@ function startLiveOffice() {
   const layer = document.getElementById('live-walkers');
   if (!layer) return;
   const homes = {
-    '미향': { x: 16, y: 39, emoji: '💙', say: ['오늘도 화이팅!', '일 잘 돌아가나~', '대표님 보고 가야지'] },
-    '미유': { x: 84, y: 39, emoji: '🌿', say: ['블로그 초안 쓰는 중', 'GA4 체크!', '아아 한 잔~'] },
-    '아카네': { x: 16, y: 61, emoji: '🔑', say: ['체크인 확인!', '메일함 이상 무', '게스트 후기 5점~'] },
-    '아이미': { x: 84, y: 61, emoji: '📊', say: ['수익화 분석 중', '교차검증 완료!', 'SEO 체크~'] },
+    '미향': { x: 21, y: 41, emoji: '💙', say: ['오늘도 화이팅!', '일 잘 돌아가나~', '대표님 보고 가야지'] },
+    '미유': { x: 79, y: 41, emoji: '🌿', say: ['블로그 초안 쓰는 중', 'GA4 체크!', '아아 한 잔~'] },
+    '아카네': { x: 33, y: 74, emoji: '🔑', say: ['체크인 확인!', '메일함 이상 무', '게스트 후기 5점~'] },
+    '아이미': { x: 67, y: 74, emoji: '📊', say: ['수익화 분석 중', '교차검증 완료!', 'SEO 체크~'] },
   };
   const spots = [
-    { name: '라운지', x: 72, y: 15, lines: ['☕ 라운지 휴식 중', '🍰 마카롱 꿀맛!', '💡 새 아이디어 떠올랐다!', '🌿 잠깐 쉬어가자~'] },
-    { name: '대표실', x: 36, y: 15, lines: ['👑 대표님 보고 중!', '✨ 잘 진행되고 있어요', '📋 확인 부탁드려요!'] },
-    { name: '대회의실', x: 50, y: 84, lines: ['🤝 지하 대회의실 회의 중!', '📊 주간 전략 맞추는 중', '💡 다 같이 아이디어 회의!'] },
-    { name: '미향방', x: 32, y: 38, lines: ['💬 미향아 잠깐만!', '🙌 오늘도 고생해!'] },
-    { name: '미유방', x: 67, y: 38, lines: ['🌿 미유야 글 잘 써져?', '📸 사진 예쁘다!'] },
-    { name: '아카네방', x: 32, y: 60, lines: ['🔑 아카네 예약 어때?', '📬 메일 확인 중?'] },
-    { name: '아이미방', x: 67, y: 60, lines: ['📊 아이미 숫자 어때?', '💡 전략 회의하자!'] },
+    { name: '라운지', x: 50, y: 70, lines: ['☕ 라운지 휴식 중', '🍰 마카롱 꿀맛!', '💡 새 아이디어 떠올랐다!', '🌿 잠깐 쉬어가자~'] },
+    { name: 'CEO 데스크', x: 39, y: 39, lines: ['👑 대표님 보고 중!', '✨ 잘 진행되고 있어요', '📋 확인 부탁드려요!'] },
+    { name: '회의 코너', x: 50, y: 87, lines: ['🤝 회의 코너에서 회의 중!', '📊 주간 전략 맞추는 중', '💡 다 같이 아이디어 회의!'] },
+    { name: '미향 자리', x: 20, y: 35, lines: ['💬 미향아 잠깐만!', '🙌 오늘도 고생해!'] },
+    { name: '미유 자리', x: 80, y: 35, lines: ['🌿 미유야 글 잘 써져?', '📸 사진 예쁘다!'] },
+    { name: '아카네 자리', x: 30, y: 71, lines: ['🔑 아카네 예약 어때?', '📬 메일 확인 중?'] },
+    { name: '아이미 자리', x: 70, y: 71, lines: ['📊 아이미 숫자 어때?', '💡 전략 회의하자!'] },
   ];
   layer.innerHTML = Object.entries(homes).map(([n, h]) =>
     `<div class="walker" id="wk-${n}" style="left:${h.x}%;top:${h.y}%;" onclick="openMember('${n}')">
