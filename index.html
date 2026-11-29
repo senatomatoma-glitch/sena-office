@@ -257,6 +257,8 @@
     .ch-mihyang { left: 17.5%; }
     .ch-miyu { left: 84%; }
     .ch-aimi { left: 78%; }
+    /* 폰 화면에서는 앞줄(아카네·아이미) 말풍선이 뒷줄 얼굴을 가려서 이름 핀만 남긴다 */
+    .char-stack.ch-akane .head-bubble, .char-stack.ch-aimi .head-bubble { display: none; }
   }
   .floor-stack {
     position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
