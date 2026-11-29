@@ -234,6 +234,25 @@
     background: #F7F2E9;
   }
   .map-wrap img { width: 100%; display: block; border-radius: var(--r-xl); }
+  /* 캐릭터 머리 위에 [상태 말풍선 → 이름 핀]을 묶어 놓는 스택 */
+  .char-stack {
+    position: absolute; transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    z-index: 3; pointer-events: none;
+  }
+  .char-stack > button, .floor-stack > button { position: relative; transform: none; pointer-events: auto; }
+  .char-stack .head-bubble { animation: none; }
+  .char-stack .head-bubble::after { display: none; }
+  .char-stack > .pin:active, .floor-stack > .pin:active { transform: scale(.95); }
+  .floor-stack {
+    position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    z-index: 3; pointer-events: none;
+  }
+  .mvp-pin-tag {
+    position: absolute; top: -8px; right: -6px; margin: 0; padding: 0 4px;
+    font-size: 8px; line-height: 1.3;
+  }
   .pin {
     position: absolute; transform: translate(-50%, -50%);
     background: rgba(255,255,255,.93);
@@ -608,18 +627,30 @@
     <div class="map-wrap">
       <img src="office.png?v=16" alt="MINT Office 한 층 오픈 오피스">
       <div class="sky-fx" id="sky-fx"></div>
-      <button class="head-bubble boss" id="hb-세나" style="left:50%;top:10.6%;" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 승인 0건</button>
-      <button class="head-bubble" id="hb-미향" style="left:15%;top:10.8%;" onclick="openMember('미향')">💬 ...</button>
-      <button class="head-bubble" id="hb-미유" style="left:85%;top:10.8%;" onclick="openMember('미유')">💬 ...</button>
-      <button class="head-bubble" id="hb-아카네" style="left:26%;top:44.6%;" onclick="openMember('아카네')">💬 ...</button>
-      <button class="head-bubble" id="hb-아이미" style="left:74%;top:44.6%;" onclick="openMember('아이미')">💬 ...</button>
-      <button class="pin" style="left:50%;top:17.2%;" onclick="openBoss()"><span class="pulse"></span>👑 CEO · 세나</button>
-      <button class="pin" style="left:15%;top:17.2%;" onclick="openMember('미향')"><span class="pulse"></span>💙 총괄책임부장 · 미향</button>
-      <button class="pin" style="left:85%;top:17.2%;" onclick="openMember('미유')"><span class="pulse"></span>🌿 SNS부 · 미유</button>
-      <button class="pin" style="left:26%;top:51%;" onclick="openMember('아카네')"><span class="pulse"></span>🔑 숙박업부 · 아카네</button>
-      <button class="pin" style="left:74%;top:51%;" onclick="openMember('아이미')"><span class="pulse"></span>📊 전략부 · 아이미</button>
-      <button class="pin" style="left:50%;top:86.5%;" onclick="showTab('meeting', document.querySelectorAll('.tab-btn')[4])"><span class="pulse"></span>☕ 라운지 · 수다방</button>
-      <button class="pin" style="left:50%;top:94%;" onclick="openConf()"><span class="pulse"></span>🤝 회의 코너 · 의견 정리</button>
+      <div class="char-stack" style="left:15%;top:22.2%;">
+        <button class="head-bubble" id="hb-미향" onclick="openMember('미향')">💬 ...</button>
+        <button class="pin" onclick="openMember('미향')"><span class="pulse"></span>💙 총괄책임부장 · 미향</button>
+      </div>
+      <div class="char-stack" style="left:50%;top:22.8%;">
+        <button class="head-bubble boss" id="hb-세나" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 승인 0건</button>
+        <button class="pin" onclick="openBoss()"><span class="pulse"></span>👑 CEO · 세나</button>
+      </div>
+      <div class="char-stack" style="left:85%;top:22.2%;">
+        <button class="head-bubble" id="hb-미유" onclick="openMember('미유')">💬 ...</button>
+        <button class="pin" onclick="openMember('미유')"><span class="pulse"></span>🌿 SNS부 · 미유</button>
+      </div>
+      <div class="char-stack" style="left:26%;top:55%;">
+        <button class="head-bubble" id="hb-아카네" onclick="openMember('아카네')">💬 ...</button>
+        <button class="pin" onclick="openMember('아카네')"><span class="pulse"></span>🔑 숙박업부 · 아카네</button>
+      </div>
+      <div class="char-stack" style="left:74%;top:54.6%;">
+        <button class="head-bubble" id="hb-아이미" onclick="openMember('아이미')">💬 ...</button>
+        <button class="pin" onclick="openMember('아이미')"><span class="pulse"></span>📊 전략부 · 아이미</button>
+      </div>
+      <div class="floor-stack">
+        <button class="pin" onclick="showTab('meeting', document.querySelectorAll('.tab-btn')[4])"><span class="pulse"></span>☕ 라운지 · 수다방</button>
+        <button class="pin" onclick="openConf()"><span class="pulse"></span>🤝 회의 코너 · 의견 정리</button>
+      </div>
       <div id="live-walkers"></div>
     </div>
     <div style="padding:0 14px;">
