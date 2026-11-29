@@ -673,7 +673,7 @@
     filter: blur(10px); mix-blend-mode: screen;
     animation: lampBreath 6.5s ease-in-out infinite;
   }
-  @keyframes lampBreath { 0%,100% { opacity: .55; transform: scale(.96); } 50% { opacity: .95; transform: scale(1.05); } }
+  @keyframes lampBreath { 0%,100% { opacity: .62; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
   .warm-wash {
     inset: 0; border-radius: var(--r-xl);
     background: radial-gradient(120% 90% at 12% -10%, rgba(255,171,88,.45), rgba(255,150,80,.12) 42%, rgba(255,140,90,0) 70%);
@@ -696,7 +696,7 @@
   }
   .screen-glow {
     width: 19%; height: 13%; border-radius: 50%;
-    background: radial-gradient(circle, rgba(186,220,255,.58), rgba(150,190,255,.20) 48%, rgba(140,180,255,0) 74%);
+    background: radial-gradient(circle, rgba(196,226,255,.66), rgba(150,190,255,.24) 48%, rgba(140,180,255,0) 74%);
     filter: blur(8px); mix-blend-mode: screen;
     animation: screenFlicker var(--fl,7s) ease-in-out infinite;
   }
@@ -751,11 +751,12 @@
 
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
   .walker-chip {
-    font-size: 8.5px; padding: 1px 6px; opacity: .72; background: rgba(255,255,255,.78);
-    box-shadow: 0 3px 8px -6px rgba(18,59,51,.7);
+    font-size: 8.5px; padding: 1px 6px; opacity: 0; background: rgba(255,255,255,.82);
+    box-shadow: 0 3px 8px -6px rgba(18,59,51,.7); transition: opacity .35s ease;
   }
-  .walker.walking .walker-chip { opacity: .92; }
-  .walker.sipping .walker-chip { opacity: .86; }
+  /* 자리에 있을 때는 이름 핀과 겹치지 않게 숨기고, 이동·라운지일 때만 살짝 보인다 */
+  .walker.walking .walker-chip { opacity: .9; }
+  .walker.sipping .walker-chip { opacity: .9; }
   .walker-say { font-size: 8.5px; padding: 1px 6px; background: rgba(18,59,51,.84); }
   .walker-say.show { opacity: .92; }
   #live-walkers.off { display: none; }
