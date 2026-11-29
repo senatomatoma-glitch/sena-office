@@ -575,14 +575,23 @@
   .dash-top strong { font-size: 13px; font-weight: 900; letter-spacing: -.3px; }
   .dash-tot { font-size: 10.5px; font-weight: 900; color: var(--accent-dark); white-space: nowrap; }
   .dash-tot em { font-style: normal; color: var(--green); }
-  .dash-row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); font-weight: 700; }
-  .dash-row b { font-weight: 900; }
-  .dash-split { display: flex; gap: 5px; margin-top: 8px; }
-  .sp-pill {
-    flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px;
-    font-size: 10px; font-weight: 900; padding: 4px 0; border-radius: 9px; letter-spacing: -.3px;
+  /* 실행·검증·대기 3줄 × (상시 | 단발) */
+  .dash-split3 { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .sp-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .sp-lbl {
+    flex: 0 0 33px; font-size: 9.5px; font-weight: 900; color: var(--muted);
+    letter-spacing: -.4px; white-space: nowrap; line-height: 1.2;
   }
-  .sp-pill b { font-size: 11.5px; font-weight: 900; }
+  .sp-lbl b { font-size: 11px; font-weight: 900; margin-left: 1px; }
+  .sp-run .sp-lbl b { color: #2A6FB0; }
+  .sp-ver .sp-lbl b { color: #C2761A; }
+  .sp-hld .sp-lbl b { color: #607E74; }
+  .sp-pill {
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px;
+    font-size: 9px; font-weight: 900; padding: 3px 1px; border-radius: 8px;
+    letter-spacing: -.3px; white-space: nowrap;
+  }
+  .sp-pill b { font-size: 10.5px; font-weight: 900; }
   .sp-sang { background: #EDF6FF; color: #2A6FB0; border: 1px solid #D5E7F8; }
   .sp-dan { background: #FFF4E8; color: #B4710F; border: 1px solid #F6E0C2; }
   .sp-sang b { color: #1C5C99; }
@@ -592,6 +601,12 @@
     .tab-btn { font-size: 9.5px; gap: 2px; padding: 8px 1px; }
     .kpi-num { font-size: 19px; }
     .banner h2 { font-size: 15px; }
+    .dash-card { padding: 10px 10px; }
+    .dash-top strong { font-size: 12px; }
+    .sp-lbl { flex-basis: 30px; font-size: 9px; }
+    .sp-lbl b { font-size: 10.5px; }
+    .sp-pill { font-size: 8.5px; gap: 2px; }
+    .sp-pill b { font-size: 10px; }
   }
 </style>
 </head>
@@ -936,14 +951,21 @@ function renderMapQueue() {
   }).join('');
   const mCards = ['미향', '미유', '아카네', '아이미'].map(name => {
     const r = ROLES[name] || {emoji:'👤'};
-    const runC = DATA.tickets.filter(t => t.owner === name && t.status === '실행 중').length;
-    const verC = DATA.tickets.filter(t => t.verifier === name && t.status === '검증 중').length;
-    const holdC = DATA.tickets.filter(t => t.owner === name && (t.status === '보류' || t.status === '결정 필요' || t.status === '접수')).length;
+    const runMine = DATA.tickets.filter(t => t.owner === name && t.status === '실행 중');
+    const verMine = DATA.tickets.filter(t => t.verifier === name && t.status === '검증 중');
+    const waitMine = DATA.tickets.filter(t => t.owner === name && (t.status === '보류' || t.status === '결정 필요' || t.status === '접수'));
+    const runC = runMine.length, verC = verMine.length, holdC = waitMine.length;
     const doneC = (DATA.done_recent || []).filter(d => (d.owner || '').includes(name)).length;
-    // 이 사람이 실제로 '실행 중'인 건만 상시 / 단발로 나눠 센다 (위 실행 ${runC}와 합이 맞아야 함)
-    const mine = DATA.tickets.filter(t => t.status === '실행 중' && t.owner === name);
-    const sangC = mine.filter(t => t.type === '상시').length;
-    const danC = mine.filter(t => t.type === '단발').length;
+    // 실행·검증·대기 각각을 상시 / 단발로 나눠 센다 (상시 + 단발 = 그 줄의 합계)
+    const spRow = (lbl, arr, tone) => {
+      const sang = arr.filter(t => t.type === '상시').length;
+      const dan = arr.length - sang;
+      return `<div class="sp-row ${tone}">
+        <span class="sp-lbl">${lbl} <b>${arr.length}</b></span>
+        <span class="sp-pill sp-sang">상시 <b>${sang}</b></span>
+        <span class="sp-pill sp-dan">단발 <b>${dan}</b></span>
+      </div>`;
+    };
     const totC = runC + verC + holdC;
     const active = curMapOwner === name;
     return `<div class="dash-card${active ? ' active' : ''}" onclick="curMapOwner=(curMapOwner==='${name}'?'전체':'${name}');renderMapQueue();">
@@ -951,14 +973,10 @@ function renderMapQueue() {
         <strong>${r.emoji} ${name}</strong>
         <span class="dash-tot">${totC}건 <em>✅${doneC}</em></span>
       </div>
-      <div class="dash-row">
-        <span>실행 <b style="color:#2A6FB0;">${runC}</b></span>
-        <span>검증 <b style="color:#C2761A;">${verC}</b></span>
-        <span>대기 <b style="color:#607E74;">${holdC}</b></span>
-      </div>
-      <div class="dash-split">
-        <span class="sp-pill sp-sang">상시 실행 <b>${sangC}</b></span>
-        <span class="sp-pill sp-dan">단발 실행 <b>${danC}</b></span>
+      <div class="dash-split3">
+        ${spRow('실행', runMine, 'sp-run')}
+        ${spRow('검증', verMine, 'sp-ver')}
+        ${spRow('대기', waitMine, 'sp-hld')}
       </div>
     </div>`;
   }).join('');
