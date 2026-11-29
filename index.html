@@ -1868,11 +1868,11 @@ function renderMapBubbles() {
     const r = ROLES[name] || { emoji: '👤' };
     const s = stats[name];
     const parts = [];
-    if (s.run) parts.push('실행 ' + s.run);
-    if (s.ver) parts.push('검증 ' + s.ver);
+    if (s.run) parts.push('실 ' + s.run);
+    if (s.ver) parts.push('검 ' + s.ver);
     if (!parts.length && s.wait) parts.push('대기 ' + s.wait);
     if (!parts.length) parts.push('대기 없음');
-    return `<button class="os-tile" onclick="openMember('${name}')" title="${name} · ${parts.join(' · ')} · 스트레스 ${s.st}%">
+    return `<button class="os-tile" onclick="openMember('${name}')" title="${name} · 실행 ${s.run} · 검증 ${s.ver} · 대기 ${s.wait} · 스트레스 ${s.st}%">
       <span class="os-ava">${r.emoji || '👤'}</span>
       <span class="os-txt"><b>${name}</b><i>${parts.join(' · ')} · <em style="color:${stressColor(s.st)}">${s.st}%</em></i></span>
     </button>`;
