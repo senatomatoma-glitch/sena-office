@@ -2438,7 +2438,7 @@ function renderMembers() {
   const dJan = jan ? parseYenDetail(jan.detail) : null;
   const target = 1000000;
   const yen = n => '¥' + Math.round(n || 0).toLocaleString('en-US');
-  const pctOf = v => Math.min(100, (v || 0) * 100 / target);
+  const pctOf = v => (v || 0) * 100 / target;
   const runCnt = DATA.tickets.filter(t => t.status === '실행 중').length;
   const verCnt = DATA.tickets.filter(t => t.status === '검증 중').length;
   const doneCnt = DATA.tickets.filter(t => /완료/.test(t.status)).length;
