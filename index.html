@@ -60,7 +60,7 @@
   }
   .lock-screen::before {
     content: ""; position: fixed; inset: -40px;
-    background-image: var(--lock-bg, url("office-blur.png?v=18"));
+    background-image: var(--lock-bg, url("office-blur.png?v=19"));
     background-position: center; background-size: cover; background-repeat: no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
@@ -261,6 +261,7 @@
   .ch-miyu    { left: 85.0%; top: 23.9%; }
   .ch-akane   { left: 25.5%; top: 50.7%; }
   .ch-aimi    { left: 80.8%; top: 50.8%; }
+  .ch-mochi   { left: 36.7%; top: 76.2%; }
   @media (max-width: 470px) {
     .pin { font-size: 9px; padding: 3px 7px; }
     .head-bubble { font-size: 8.5px; }
@@ -778,6 +779,37 @@
   .pin-mini.boss .pulse { background: #D6A23F; box-shadow: 0 0 0 2.5px rgba(214,162,63,.16); }
   .pin-mini .mvp-pin-tag { top: -7px; right: -5px; font-size: 7px; padding: 0 3px; }
 
+  /* ───────────── 오피스 마스코트 · 모찌(시바견) ───────────── */
+  .pin-mini.mochi { border-color: rgba(224,142,58,.52); background: rgba(255,251,244,.96); color: #8A5A18; }
+  .pin-mini.mochi .pulse { background: #F2A34D; box-shadow: 0 0 0 2.5px rgba(242,163,77,.2); animation: mochiPulse 2.6s ease-in-out infinite; }
+  @keyframes mochiPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: .75; } }
+  #mochi-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .mochi-heart {
+    position: absolute; font-size: 14px; line-height: 1; opacity: 0;
+    transform: translate(-50%, 0) scale(.6); animation: mochiHeart 1.3s ease-out forwards; will-change: transform, opacity;
+  }
+  @keyframes mochiHeart {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(.5) rotate(0deg); }
+    20% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -44px) scale(1.15) rotate(var(--rot, 0deg)); }
+  }
+  .mem-hero.mochi { background: linear-gradient(150deg,#FFF9EF,#FFF3E2); border-color: #F6E4C9; }
+  .mem-hero.mochi .ava { background: #FFF6E8; }
+  .mem-hero.mochi .who div { color: #B47A2C; }
+  .mochi-bubble {
+    position: relative; background: #FFFBF3; border: 1px solid #F4E3C8; border-radius: 16px;
+    padding: 12px 13px; font-size: 12.5px; font-weight: 800; color: #7A5423; line-height: 1.55; margin-bottom: 10px;
+  }
+  .mochi-bubble.pop { animation: mochiPop .32s ease; }
+  @keyframes mochiPop { 0% { transform: scale(.96); } 55% { transform: scale(1.02); } 100% { transform: scale(1); } }
+  .mochi-btn {
+    flex: 1 1 auto; background: linear-gradient(150deg,#FFC978,#F5A54A); color: #57360C; border: 0;
+    border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 900; font-family: inherit; cursor: pointer;
+    box-shadow: 0 8px 18px -12px rgba(180,110,20,.9);
+  }
+  .mochi-btn:active { transform: scale(.98); }
+  .mochi-hint { font-size: 10px; font-weight: 700; color: #8A9C93; margin-top: 9px; text-align: center; }
+
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
   .walker-chip {
     font-size: 8.5px; padding: 1px 6px; opacity: 0; background: rgba(255,255,255,.82);
@@ -1002,8 +1034,8 @@
         var m = 'day', h = new Date().getHours();
         try { h = parseInt(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo', hour: '2-digit', hour12: false }), 10) % 24; } catch (e) {}
         if (h >= 6 && h < 17) m = 'day'; else if (h >= 17 && h < 19) m = 'sunset'; else m = 'night';
-        var F = { day: 'office.png?v=19', sunset: 'office-sunset.png?v=1', night: 'office-night.png?v=1' };
-        var B = { day: 'office-blur.png?v=18', sunset: 'office-blur-sunset.png?v=1', night: 'office-blur-night.png?v=1' };
+        var F = { day: 'office.png?v=20', sunset: 'office-sunset.png?v=2', night: 'office-night.png?v=2' };
+        var B = { day: 'office-blur.png?v=19', sunset: 'office-blur-sunset.png?v=2', night: 'office-blur-night.png?v=2' };
         var img = document.getElementById('office-img');
         if (img) { img.setAttribute('data-src', F[m]); img.src = F[m]; }
         document.documentElement.style.setProperty('--lock-bg', 'url("' + B[m] + '")');
@@ -1027,7 +1059,11 @@
       <div class="char-stack ch-aimi">
         <button class="pin pin-mini" id="pin-아이미" onclick="openMember('아이미')" title="전략부 · 아이미"><span class="pulse"></span>📊 아이미</button>
       </div>
+      <div class="char-stack ch-mochi">
+        <button class="pin pin-mini mochi" id="pin-모찌" onclick="openMochi()" title="오피스 마스코트 · 시바견 모찌"><span class="pulse"></span>🐾 모찌</button>
+      </div>
       <div id="live-walkers"></div>
+      <div id="mochi-fx"></div>
     </div>
     <div class="office-status-bar" id="office-status-bar"></div>
     <div class="office-quick">
@@ -2674,6 +2710,117 @@ function openBoss() {
 }
 function closeModal() { const bg = document.getElementById('modal-bg'); if (bg) bg.classList.remove('open'); }
 
+/* ===== 오피스 마스코트 · 모찌(시바견) ===== */
+const MOCHI = {
+  emoji: '🐕', role: '오피스 마스코트 · 시바견',
+  lines: {
+    morning: [
+      '아침이야! 컵에 커피 향이 솔솔~ 오늘도 같이 힘내자 멍!',
+      '꼬리 흔들흔들! 대표님 출근 기다렸어. 러그 자리 비워뒀어 🐾',
+      '아침엔 마카롱보다 산책이 좋아. 오늘 일정 화이팅!'
+    ],
+    day: [
+      '책상 앞에서 다들 열심히 일하는 중! 나는 러그에서 응원할게 🐾',
+      '멍! 커피 식기 전에 마셔. 나는 소파 발치가 제일 좋아.',
+      '오늘도 5명 다 바쁘네. 내가 이 층 분위기 담당이야 😤',
+      '살금살금… 아카네 발밑에서 낮잠 자도 돼? 🐾'
+    ],
+    sunset: [
+      '노을이 예뻐… 잠깐 같이 쉬자 멍~',
+      '해 질 때 러그가 제일 따뜻해. 배 깔고 눈만 감을래.',
+      '하루 잘 보냈어! 나는 여기서 뒹굴뒹굴 🍂'
+    ],
+    night: [
+      '스탠드 불빛 아래가 포근해. 꼬리 말고 있을게 🌙',
+      '야근은 안 돼! 나는 먼저 잘 준비 중이야 🐾',
+      '창밖 츠텐카쿠 불빛 예쁘다… 슬슬 불 끄자 멍.'
+    ],
+    late: [
+      '쿨쿨… zZ (나 자는 중. 대표님도 얼른 자!) 🌙',
+      '…멍? 아직 안 잤어? 나는 꿈에서 마카롱 먹는 중이야 💤',
+      '조용한 사무실 좋아… 내일 아침에 보자 🐾'
+    ]
+  },
+  thanks: [
+    '멍! 멍! 고마워어~ 꼬리 멈출 수가 없어! 🦴',
+    '냠냠… 이거 최고야! 역시 대표님이야 멍!',
+    '한 번 더? 한 번만 더? …농담이야! 고마워 🐾',
+    '간식 받으면 기분이 200%! 오늘도 열심히 응원할게 💗'
+  ]
+};
+function mochiLine() {
+  const h = typeof jstHour === 'function' ? jstHour() : new Date().getHours();
+  let bucket;
+  if (curTod === 'sunset') bucket = 'sunset';
+  else if (curTod === 'night') bucket = (h >= 23 || h < 5) ? 'late' : 'night';
+  else if (h >= 5 && h < 10) bucket = 'morning';
+  else if (h >= 10 && h < 17) bucket = 'day';
+  else bucket = 'day';
+  const arr = MOCHI.lines[bucket] || MOCHI.lines.day;
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function mochiToday() {
+  try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); }
+  catch (e) { return new Date().toISOString().slice(0, 10); }
+}
+function mochiTreats() {
+  const today = mochiToday();
+  try {
+    const o = JSON.parse(localStorage.getItem('sena_mochi') || '{}');
+    if (o && o.date === today && typeof o.n === 'number') return { date: today, n: o.n };
+  } catch (e) {}
+  return { date: today, n: 0 };
+}
+function openMochi() {
+  const t = mochiTreats();
+  document.getElementById('modal-title').innerText = '🐾 오피스 마스코트 · 모찌';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="mem-hero mochi">
+      <div class="ava">${MOCHI.emoji}</div>
+      <div class="who"><b>모찌 <span style="font-size:10px;font-weight:800;color:#B47A2C;">Mochi</span></b><div>${MOCHI.role}</div></div>
+      <div class="nums">오늘 간식<br><b id="mochi-count">${t.n}</b>개 🦴</div>
+    </div>
+    <div class="mochi-bubble" id="mochi-bubble">${esc(mochiLine())}</div>
+    <div style="display:flex;gap:6px;margin-bottom:4px;">
+      <button class="mochi-btn" onclick="mochiTreat()">🦴 간식 주기</button>
+      <button class="f-btn" style="font-size:11px;padding:6px 12px;" onclick="closeModal()">닫기</button>
+    </div>
+    <p class="mochi-hint">가운데 소파 앞 러그에서 대표님을 지키고 있어요 · 민트 스카프가 트레이드마크 🐾</p>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function mochiTreat() {
+  const today = mochiToday();
+  const t = mochiTreats();
+  const next = { date: today, n: t.n + 1 };
+  try { localStorage.setItem('sena_mochi', JSON.stringify(next)); } catch (e) {}
+  const c = document.getElementById('mochi-count'); if (c) c.innerText = next.n;
+  const bub = document.getElementById('mochi-bubble');
+  if (bub) {
+    bub.innerText = MOCHI.thanks[Math.floor(Math.random() * MOCHI.thanks.length)];
+    bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
+  }
+  mochiHearts(7, bub);
+  mochiHearts(6, null);
+}
+function mochiHearts(n, host) {
+  const hearts = ['💗', '💖', '❤️', '🤍', '💛'];
+  const box = host || document.getElementById('mochi-fx');
+  if (!box) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'mochi-heart';
+    s.innerText = hearts[Math.floor(Math.random() * hearts.length)];
+    s.style.left = (host ? (18 + Math.random() * 64) : (36.7 + (Math.random() * 11 - 5.5))) + '%';
+    s.style.top = (host ? (12 + Math.random() * 58) : (72 + Math.random() * 5)) + '%';
+    s.style.fontSize = (11 + Math.random() * 9).toFixed(0) + 'px';
+    s.style.setProperty('--dx', (Math.random() * 40 - 20).toFixed(0) + 'px');
+    s.style.setProperty('--rot', (Math.random() * 40 - 20).toFixed(0) + 'deg');
+    s.style.animationDelay = (i * 70) + 'ms';
+    box.appendChild(s);
+    setTimeout(() => s.remove(), 1700 + i * 70);
+  }
+}
+
 let SEC_DATA = null, curSecFilter = '전체';
 async function unlockSecret() {
   const pw = document.getElementById('sec-pin').value.trim();
@@ -2797,9 +2944,9 @@ function renderSecret() {
 
 /* ===== 시간대(낮·노을·야경) 전환 + 살아 움직이는 빛 ===== */
 const TOD_MODES = {
-  day:    { file: 'office.png',        v: 19, label: '☀️ 낮',   blur: 'office-blur.png?v=18' },
-  sunset: { file: 'office-sunset.png', v: 1,  label: '🌇 노을', blur: 'office-blur-sunset.png?v=1' },
-  night:  { file: 'office-night.png',  v: 1,  label: '🌙 야경', blur: 'office-blur-night.png?v=1' },
+  day:    { file: 'office.png',        v: 20, label: '☀️ 낮',   blur: 'office-blur.png?v=19' },
+  sunset: { file: 'office-sunset.png', v: 2,  label: '🌇 노을', blur: 'office-blur-sunset.png?v=2' },
+  night:  { file: 'office-night.png',  v: 2,  label: '🌙 야경', blur: 'office-blur-night.png?v=2' },
 };
 let todOverride = null;
 let curTod = 'day';
