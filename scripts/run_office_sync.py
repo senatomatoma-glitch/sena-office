@@ -497,11 +497,11 @@ def main():
 
     sa_info = json.loads(sa_raw)
     token = get_google_token(sa_info)
-    q_rows = fetch_range(token, "접수 큐!A5:Q80")
-    o_rows = fetch_range(token, "의견 정리!A1:G80")
-    d_rows = fetch_range(token, "완료 보관!A1:R250")
+    q_rows = fetch_range(token, "접수 큐!A5:Q500")
+    o_rows = fetch_range(token, "의견 정리!A1:G500")
+    d_rows = fetch_range(token, "완료 보관!A1:R1000")
     try:
-        l_rows = fetch_range(token, "💬 라운지!A1:D150")
+        l_rows = fetch_range(token, "💬 라운지!A1:D500")
     except Exception:
         l_rows = []
 
