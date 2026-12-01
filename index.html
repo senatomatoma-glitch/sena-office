@@ -2542,52 +2542,54 @@ function renderMembers() {
   const reb = document.getElementById('real-estate-board');
   if (reb) {
     const reData = DATA.real_estate || {};
+    const fm = reData.form || {};
     const months = reData.months || [];
-    const staff = reData.staff || [];
-    const latestM = reData.latest_month || (months[0] ? months[0].month : '');
-    const latestObj = months.find(m => m.month === latestM) || months[0];
-    const maxRev = Math.max(1, ...months.map(m => m.revenue || 0));
-    const stObj = latestObj ? (latestObj.statuses || {}) : {};
-    const stChips = Object.entries(stObj).map(([k, v]) => `<span style="background:#ECF7F2;color:#146C57;padding:3px 7px;border-radius:8px;font-size:9.5px;font-weight:800;">${esc(k)} ${v}건</span>`).join(' ');
-    // 전월·전주·전일 대비 안건수 카드
-    const cmp = reData.comparisons || {};
+    const fmtN = n => Number(n || 0).toLocaleString('en-US');
     const cmpDelta = (delta, pct) => {
-      const cls = delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat');
-      const icon = delta > 0 ? '▲' : (delta < 0 ? '▼' : '–');
-      const sign = delta > 0 ? '+' : '';
-      const pctTxt = (pct === null || pct === undefined || pct === '') ? (delta > 0 ? '신규' : (delta === 0 ? '0%' : '—')) : `${sign}${pct}%`;
-      return `<span class="cmp-delta ${cls}">${icon} ${sign}${delta}건 (${pctTxt})</span>`;
+      const d = Number(delta || 0);
+      const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'flat');
+      const icon = d > 0 ? '▲' : (d < 0 ? '▼' : '–');
+      const sign = d > 0 ? '+' : '';
+      const pctTxt = (pct === null || pct === undefined || pct === '') ? (d > 0 ? '신규' : (d === 0 ? '0%' : '—')) : `${sign}${pct}%`;
+      return `<span class="cmp-delta ${cls}">${icon} ${sign}${d}건 (${pctTxt})</span>`;
     };
     const cmpCard = (label, num, unit, deltaHtml, subs) => `<div class="cmp-card">
       <div class="cmp-lbl">${label}</div>
-      <div class="cmp-num">${num}<small>${unit}</small></div>
+      <div class="cmp-num">${fmtN(num)}<small>${unit}</small></div>
       ${deltaHtml}
       ${subs.filter(Boolean).map(s => `<div class="cmp-sub">${s}</div>`).join('')}
     </div>`;
-    let cmpBlock = '';
-    if (cmp.mom && cmp.wow && cmp.dod) {
-      const mo = cmp.mom, wo = cmp.wow, dd = cmp.dod;
-      const daily = cmp.daily || [];
+    const secHead = (title, sub, top) => `<div style="margin-top:${top ? '11px' : '12px'};padding-top:9px;${top ? 'border-top:1px dashed var(--border);' : ''}display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+        <span style="font-size:10.5px;font-weight:900;color:#33564D;white-space:nowrap;">${title}</span>
+        <span style="font-size:8.5px;font-weight:800;color:var(--muted);text-align:right;line-height:1.3;">${sub || ''}</span>
+      </div>`;
+
+    // ── ① 설문 접수 (설문지 응답 시트3) ──
+    let formBlock = '';
+    if (fm && fm.mom && fm.wow && fm.dod) {
+      const mo = fm.mom, wo = fm.wow, dd = fm.dod;
+      const daily = fm.daily || [];
       const maxD = Math.max(1, ...daily.map(d => d.total || 0));
       const stripSum = daily.reduce((a, d) => a + (d.total || 0), 0);
-      cmpBlock = `
+      formBlock = `
+      ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> · 누적 ${fmtN(fm.total)}건`)}
       <div class="cmp-grid">
         ${cmpCard('📅 전월 대비', mo.cur, '건', cmpDelta(mo.delta, mo.pct), [
-          `전월 ${mo.prev_month} <b>${mo.prev}건</b>(${mo.prev_rev}건 확정)`,
-          `같은 기간(${mo.mtd_label}) <b>${mo.mtd_cur}건</b> vs ${mo.mtd_prev}건`,
+          `전월 같은 기간(${esc(mo.label_prev)}) <b>${mo.prev}건</b>`,
+          `전월 전체(${esc(mo.prev_month)}) <b>${mo.prev_full}건</b>`,
         ])}
         ${cmpCard('🗓 전주 대비', wo.cur, '건', cmpDelta(wo.delta, wo.pct), [
-          `전주 같은 기간 ${wo.label_prev} <b>${wo.prev}건</b>`,
-          `지난주 전체 ${wo.label_prev_full} ${wo.prev_full}건`,
+          `전주 같은 기간(${esc(wo.label_prev)}) <b>${wo.prev}건</b>`,
+          `지난주 전체(${esc(wo.label_prev_full)}) <b>${wo.prev_full}건</b>`,
         ])}
         ${cmpCard('📆 전일 대비', dd.cur, '건', cmpDelta(dd.delta, dd.pct), [
-          `전일 ${dd.label_prev} <b>${dd.prev}건</b>`,
-          `매출 확정 ${dd.cur_rev}건 vs ${dd.prev_rev}건`,
+          `전일(${esc(dd.label_prev)}) <b>${dd.prev}건</b>`,
+          `오늘(${esc(dd.label_cur)}) <b>${dd.cur}건</b>`,
         ])}
       </div>
       ${daily.length ? `<div style="margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
-          <span style="font-size:10px;font-weight:900;color:#33564D;">📈 최근 14일 안건수</span>
+          <span style="font-size:10px;font-weight:900;color:#33564D;">📈 최근 14일 설문 접수</span>
           <span style="font-size:8.5px;font-weight:800;color:var(--muted);">${esc(daily[0].md)}~${esc(daily[daily.length - 1].md)} · 합 ${stripSum}건</span>
         </div>
         <div class="cmp-strip">
@@ -2598,27 +2600,52 @@ function renderMembers() {
         </div>
         <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
       </div>` : ''}
-      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 안건 = 접수 1건 기준, 날짜는 시트 '모시코미 넣은 날짜'(전월은 월 표기) · 기준 ${esc(cmp.as_of || '')}(${esc(cmp.dow || '')})</div>`;
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 설문 1건 = 응답 1행, 날짜는 제출 일시(JST) · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
+    } else {
+      formBlock = `${secHead('📝 설문 접수', '설문지 응답 시트3')}
+      <div class="cmp-sub" style="margin-top:8px;">설문 데이터를 아직 못 불러왔어. 다음 자동 갱신(5분)을 기다려 줘.</div>`;
     }
-    reb.innerHTML = months.length ? `<div class="goal-hub">
-      <div class="gh-head"><strong>🏠 민트부동산 실적</strong><span class="gh-sub">${esc(latestM)} 기준 · 미수금 ${yen(reData.uncollected || 0)}</span></div>
-      ${cmpBlock}
-      <div class="gh-bars" style="margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);">
-        <div style="font-size:10px;font-weight:900;color:#33564D;">💰 월별 매출 · (확정/전체 건수)</div>
-        ${months.slice(0, 3).map(m => goalBarRow(
-          `${m.month} (${m.rev_cases}/${m.total_cases}건 · 단가 ${yen(m.avg_unit)})`,
+
+    // ── ② 매출 (FY24관리용시트) ──
+    let revBlock = '';
+    if (months.length) {
+      const maxRev = Math.max(1, ...months.map(m => m.revenue || 0));
+      const st = reData.staff || [];
+      const curSt = reData.cur_staff || [];
+      const stCases = st.reduce((a, s) => a + (s.cases || 0), 0);
+      const stRev = st.reduce((a, s) => a + (s.revenue || 0), 0);
+      revBlock = `
+      ${secHead('💰 매출', `<span style="color:#C2673A;font-weight:900;">미수금 ${yen(reData.uncollected || 0)}</span>`, true)}
+      <div class="gh-bars" style="margin-top:8px;">
+        <div style="font-size:9.5px;font-weight:900;color:#33564D;">월별 매출 (매출 확정건수 · 평균단가)</div>
+        ${months.map(m => goalBarRow(
+          `${m.month} (${m.rev_cases}건 · 단가 ${yen(m.avg_unit)})`,
           yen(m.revenue),
           (m.revenue || 0) * 100 / maxRev,
-          m.month === latestM ? '#0F9B7F' : '#0284C7'
+          m.month === (months[0] || {}).month ? '#0F9B7F' : '#0284C7'
         )).join('')}
       </div>
-      ${staff.length ? `<div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
-        <div style="font-size:10.5px;font-weight:900;color:#33564D;">👥 ${esc(latestM)} 담당자별 실적</div>
-        ${staff.map(s => goalBarRow(`${s.name} (${s.cases}건 · ${s.share}%)`, yen(s.revenue), s.share, '#8B5CF6')).join('')}
+      ${st.length ? `<div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+          <span style="font-size:9.5px;font-weight:900;color:#33564D;">👥 담당자별 매출 · ${esc(reData.staff_month || '')} (완료월)</span>
+          <span style="font-size:8.2px;font-weight:800;color:var(--muted);">${stCases}건 · ${yen(stRev)}</span>
+        </div>
+        ${st.map(s => goalBarRow(`${s.name} (${s.cases}건 · ${s.share}%)`, yen(s.revenue), s.share, '#8B5CF6')).join('')}
       </div>` : ''}
-      ${stChips ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;">${stChips}</div>` : ''}
-    </div>` : '';
+      ${curSt.length && reData.cur_month !== reData.staff_month ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+        <span style="font-size:8.8px;font-weight:900;color:#33564D;">${esc(reData.cur_month || '')} 진행분</span>
+        ${curSt.map(s => `<span style="background:#F1ECFC;color:#7C5CC4;padding:2px 7px;border-radius:8px;font-size:9px;font-weight:800;">${esc(s.name)} ${s.cases}건 ${yen(s.revenue)}</span>`).join('')}
+      </div>` : ''}
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 매출은 FY24관리용시트의 '모시코미 들어간 달' 기준 · 매출 칸이 비어 있는 행은 제외 · 미수금은 AB2</div>`;
+    }
+
+    reb.innerHTML = `<div class="goal-hub">
+      <div class="gh-head"><strong>🏠 민트부동산 실적</strong><span class="gh-sub">${esc(reData.as_of || fm.as_of || '')} 기준</span></div>
+      ${formBlock}
+      ${revBlock}
+    </div>`;
   }
+
   const du = document.getElementById('dept-updated');
   if (du) du.innerText = '🔄 5분 자동 동기화';
   const dc = document.getElementById('dept-count');

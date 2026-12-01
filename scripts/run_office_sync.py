@@ -18,6 +18,7 @@ SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
 CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
 MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
 REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
+FORM_TAB = "설문지 응답 시트3"
 CLEAN_TABS = [
     {"tab": "shiwa", "start": 98, "end": 3100},
     {"tab": "safe", "start": 2, "end": 1018},
@@ -278,17 +279,22 @@ def _delta(cur: int, prev: int) -> tuple:
     return cur - prev, pct
 
 
-def build_comparisons(daily: dict, by_month: dict, today_d) -> dict:
-    """전월·전주·전일 대비 안건수. 기준일은 JST 오늘."""
-    KOR = KOR_DOW
-
+def build_form_comparisons(daily: dict, today_d) -> dict:
+    """설문 접수 건수의 전월·전주·전일 대비와 최근 14일 추이. 기준일은 JST 오늘."""
     def md(d):
         return f"{d.month}/{d.day}"
 
+    def ps(start, end) -> int:
+        total = 0
+        day = start
+        while day <= end:
+            total += daily.get(day.strftime("%Y-%m-%d"), 0)
+            day += timedelta(days=1)
+        return total
+
     # ── 전일 대비 ──
     yest = today_d - timedelta(days=1)
-    dod_cur, dod_cur_rev = _period_sum(daily, today_d, today_d)
-    dod_prev, dod_prev_rev = _period_sum(daily, yest, yest)
+    dod_cur, dod_prev = ps(today_d, today_d), ps(yest, yest)
     dod_delta, dod_pct = _delta(dod_cur, dod_prev)
 
     # ── 전주 대비 (월~오늘 vs 지난주 같은 요일까지, 참고로 지난주 전체도) ──
@@ -296,73 +302,113 @@ def build_comparisons(daily: dict, by_month: dict, today_d) -> dict:
     prev_week_start = week_start - timedelta(days=7)
     prev_same_end = today_d - timedelta(days=7)
     prev_week_end = week_start - timedelta(days=1)
-    wow_cur, wow_cur_rev = _period_sum(daily, week_start, today_d)
-    wow_prev, wow_prev_rev = _period_sum(daily, prev_week_start, prev_same_end)
-    wow_prev_full, _ = _period_sum(daily, prev_week_start, prev_week_end)
+    wow_cur = ps(week_start, today_d)
+    wow_prev = ps(prev_week_start, prev_same_end)
+    wow_prev_full = ps(prev_week_start, prev_week_end)
     wow_delta, wow_pct = _delta(wow_cur, wow_prev)
 
-    # ── 전월 대비 (이번 달 누적 vs 전월 전체, 같은 기간(1일~오늘) 비교도 함께) ──
+    # ── 전월 대비 (이번 달 1일~오늘 vs 전월 같은 기간, 전월 전체도 함께) ──
     first_of_month = today_d.replace(day=1)
     prev_month_end = first_of_month - timedelta(days=1)
     prev_month_start = prev_month_end.replace(day=1)
-    mtd_days = min(today_d.day, prev_month_end.day)
-    prev_mtd_end = prev_month_start + timedelta(days=mtd_days - 1)
-    cur_m_key = today_d.strftime("%y/%m")
-    prev_m_key = prev_month_end.strftime("%y/%m")
-    mom_cur = (by_month.get(cur_m_key) or {}).get("total_cases", 0)
-    mom_prev = (by_month.get(prev_m_key) or {}).get("total_cases", 0)
-    mom_cur_rev = (by_month.get(cur_m_key) or {}).get("rev_cases", 0)
-    mom_prev_rev = (by_month.get(prev_m_key) or {}).get("rev_cases", 0)
-    mtd_cur, mtd_cur_rev = _period_sum(daily, first_of_month, today_d)
-    mtd_prev, mtd_prev_rev = _period_sum(daily, prev_month_start, prev_mtd_end)
-    mom_delta, mom_pct = _delta(mom_cur, mom_prev)
-    mtd_delta, mtd_pct = _delta(mtd_cur, mtd_prev)
+    same_days = min(today_d.day, prev_month_end.day)
+    prev_same_end_m = prev_month_start + timedelta(days=same_days - 1)
+    mon_cur = ps(first_of_month, today_d)
+    mon_prev = ps(prev_month_start, prev_same_end_m)
+    mon_prev_full = ps(prev_month_start, prev_month_end)
+    mon_delta, mon_pct = _delta(mon_cur, mon_prev)
 
     daily_out = []
     for i in range(13, -1, -1):
         dd = today_d - timedelta(days=i)
-        c = daily.get(dd.strftime("%Y-%m-%d")) or {"total": 0, "rev": 0}
         daily_out.append({
             "date": dd.strftime("%Y-%m-%d"),
             "md": md(dd),
-            "dow": KOR[dd.weekday()],
-            "total": c["total"],
-            "rev": c["rev"],
+            "dow": KOR_DOW[dd.weekday()],
+            "total": daily.get(dd.strftime("%Y-%m-%d"), 0),
             "today": i == 0,
         })
 
     return {
         "as_of": today_d.strftime("%Y-%m-%d"),
-        "dow": KOR[today_d.weekday()],
+        "dow": KOR_DOW[today_d.weekday()],
+        "today": daily.get(today_d.strftime("%Y-%m-%d"), 0),
+        "total": sum(daily.values()),
+        "first": min(daily) if daily else "",
         "dod": {
-            "cur": dod_cur, "cur_rev": dod_cur_rev, "prev": dod_prev, "prev_rev": dod_prev_rev,
-            "label_cur": f"{md(today_d)}({KOR[today_d.weekday()]})",
-            "label_prev": f"{md(yest)}({KOR[yest.weekday()]})",
+            "cur": dod_cur, "prev": dod_prev,
+            "label_cur": f"{md(today_d)}({KOR_DOW[today_d.weekday()]})",
+            "label_prev": f"{md(yest)}({KOR_DOW[yest.weekday()]})",
             "delta": dod_delta, "pct": dod_pct,
         },
         "wow": {
-            "cur": wow_cur, "cur_rev": wow_cur_rev, "prev": wow_prev, "prev_rev": wow_prev_rev,
-            "prev_full": wow_prev_full,
+            "cur": wow_cur, "prev": wow_prev, "prev_full": wow_prev_full,
             "label_cur": f"{md(week_start)}~{md(today_d)}",
             "label_prev": f"{md(prev_week_start)}~{md(prev_same_end)}",
             "label_prev_full": f"{md(prev_week_start)}~{md(prev_week_end)}",
             "delta": wow_delta, "pct": wow_pct,
         },
         "mom": {
-            "cur": mom_cur, "cur_rev": mom_cur_rev, "prev": mom_prev, "prev_rev": mom_prev_rev,
-            "cur_month": f"{int(cur_m_key[3:])}월", "prev_month": f"{int(prev_m_key[3:])}월",
-            "delta": mom_delta, "pct": mom_pct,
-            "mtd_cur": mtd_cur, "mtd_cur_rev": mtd_cur_rev,
-            "mtd_prev": mtd_prev, "mtd_prev_rev": mtd_prev_rev,
-            "mtd_delta": mtd_delta, "mtd_pct": mtd_pct,
-            "mtd_label": f"{md(first_of_month)}~{md(today_d)}",
-            "mtd_prev_label": f"{md(prev_month_start)}~{md(prev_mtd_end)}",
+            "cur": mon_cur, "prev": mon_prev, "prev_full": mon_prev_full,
+            "cur_month": f"{today_d.month}월", "prev_month": f"{prev_month_end.month}월",
+            "label_cur": f"{md(first_of_month)}~{md(today_d)}",
+            "label_prev": f"{md(prev_month_start)}~{md(prev_same_end_m)}",
+            "label_prev_full": f"{md(prev_month_start)}~{md(prev_month_end)}",
+            "delta": mon_delta, "pct": mon_pct,
         },
         "daily": daily_out,
     }
 
 
+def parse_form_stamp(value) -> str:
+    """'2026. 12. 1 오전 11:58:12' 같은 설문 제출 일시를 'YYYY-MM-DD'로 맞춘다."""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    nd = norm_date(s)
+    if nd:
+        return nd
+    m = re.fullmatch(r"(\d{5})(?:\.\d+)?", s)  # 서식이 풀린 시트 날짜 시리얼값
+    if m:
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    return ""
+
+
+def build_form_inquiries(token: str) -> dict:
+    """'설문지 응답 시트3'의 제출 일시(B열)만 세어 전월·전주·전일 대비와 14일 추이를 만든다.
+
+    안건 시트(모시코미)와 무관하게 '설문이 들어온 수'만 본다.
+    """
+    rows = []
+    last_err = None
+    for rng in (f"'{FORM_TAB}'!B1:B6000", f"{FORM_TAB}!B1:B6000"):
+        try:
+            rows = fetch_range(token, rng, sheet_id=REAL_ESTATE_SHEET_ID)
+            break
+        except Exception as e:  # 탭 이름 따옴표 표기는 서버가 어느 쪽을 받는지 달라 대비
+            last_err = e
+            rows = []
+    if not rows:
+        if last_err:
+            raise last_err
+        return {}
+
+    daily = {}
+    for row in rows:
+        d = parse_form_stamp(row[0] if row else "")
+        if not d:
+            continue
+        daily[d] = daily.get(d, 0) + 1
+    if not daily:
+        return {}
+    return build_form_comparisons(daily, datetime.now(JST).date())
+
+
 def build_real_estate(token: str) -> dict:
+    """'FY24관리용시트(24.11~)'의 매출 정보만 뽑는다(미수금·월별 매출·담당자별 매출)."""
     tab = "FY24관리용시트(24.11~)"
     rows = fetch_range(token, f"{tab}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
     if not rows or len(rows) < 13:
@@ -371,95 +417,69 @@ def build_real_estate(token: str) -> dict:
     uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
 
     by_month = {}
-    daily = {}
     for row in rows[12:]:
         m = str(row[3] if len(row) > 3 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", m):
             continue
         staff = str(row[4] if len(row) > 4 else "").strip() or "미지정"
-        status = str(row[11] if len(row) > 11 else "").strip()
         rev1 = _parse_num(row[30] if len(row) > 30 else 0)
         rev2 = _parse_num(row[39] if len(row) > 39 else 0)
         rev = rev1 if rev1 > 0 else rev2
-        case_date = _sheet_case_date(row[14] if len(row) > 14 else "", m)
-        if case_date:
-            day_b = daily.setdefault(case_date, {"total": 0, "rev": 0})
-            day_b["total"] += 1
-            if rev > 0:
-                day_b["rev"] += 1
-
-        bucket = by_month.setdefault(m, {
-            "month": m,
-            "total_cases": 0,
-            "rev_cases": 0,
-            "revenue": 0.0,
-            "staff": {},
-            "statuses": {},
-        })
-        bucket["total_cases"] += 1
-        if rev > 0:
-            bucket["rev_cases"] += 1
-            bucket["revenue"] += rev
-            st_b = bucket["staff"].setdefault(staff, {"name": staff, "cases": 0, "revenue": 0.0})
-            st_b["cases"] += 1
-            st_b["revenue"] += rev
-        if status:
-            if "모시코미" in status:
-                key = "모시코미중"
-            elif "입주대기" in status:
-                key = "입주대기"
-            elif "입금대기" in status or "미입금" in status:
-                key = "AD입금대기"
-            elif "입금완료" in status or "입주완료" in status:
-                key = "입금·입주완료"
-            elif "타사" in status or "캔슬" in status or "취소" in status:
-                key = "취소·타사"
-            else:
-                key = "기타"
-            bucket["statuses"][key] = bucket["statuses"].get(key, 0) + 1
+        if rev <= 0:  # 매출이 잡히지 않은 행은 매출 지표에서 뺀다
+            continue
+        b = by_month.setdefault(m, {"month": m, "rev_cases": 0, "revenue": 0.0, "staff": {}})
+        b["rev_cases"] += 1
+        b["revenue"] += rev
+        s = b["staff"].setdefault(staff, {"name": staff, "cases": 0, "revenue": 0.0})
+        s["cases"] += 1
+        s["revenue"] += rev
 
     months_sorted = sorted(by_month.keys(), reverse=True)
     recent_months = []
-    for m in months_sorted[:4]:
+    for m in months_sorted[:3]:
         b = by_month[m]
         avg = (b["revenue"] / b["rev_cases"]) if b["rev_cases"] else 0.0
         recent_months.append({
             "month": m,
-            "total_cases": b["total_cases"],
             "rev_cases": b["rev_cases"],
             "revenue": round(b["revenue"]),
             "avg_unit": round(avg),
-            "statuses": b["statuses"],
         })
 
-    latest_rev_m = next((m for m in months_sorted if by_month[m]["revenue"] > 0), months_sorted[0] if months_sorted else None)
-    staff_list = []
-    if latest_rev_m:
-        tot_rev = by_month[latest_rev_m]["revenue"] or 1.0
-        for s in sorted(by_month[latest_rev_m]["staff"].values(), key=lambda x: -x["revenue"]):
-            staff_list.append({
+    def staff_list_of(month_key):
+        b = by_month.get(month_key)
+        if not b:
+            return []
+        tot = b["revenue"] or 1.0
+        out = []
+        for s in sorted(b["staff"].values(), key=lambda x: -x["revenue"]):
+            out.append({
                 "name": s["name"],
                 "cases": s["cases"],
                 "revenue": round(s["revenue"]),
-                "share": round(s["revenue"] * 100 / tot_rev),
+                "share": round(s["revenue"] * 100 / tot),
             })
+        return out
 
     today_d = datetime.now(JST).date()
-    try:
-        comparisons = build_comparisons(daily, by_month, today_d)
-    except Exception as e:
-        print("REAL_ESTATE_CMP_ERR", e)
-        comparisons = {}
+    cur_key = today_d.strftime("%y/%m")
+    prev_key = (today_d.replace(day=1) - timedelta(days=1)).strftime("%y/%m")
+    # 담당자별 매출은 '완료된 지난달'을 기본으로, 이번 달 진행분은 따로 붙인다.
+    full_key = prev_key if by_month.get(prev_key) else next(
+        (m for m in months_sorted if m != cur_key), (months_sorted[0] if months_sorted else "")
+    )
+    cur_info = by_month.get(cur_key) or {}
 
     return {
-        "latest_month": latest_rev_m or "",
         "uncollected": round(uncollected),
         "months": recent_months,
-        "staff": staff_list,
-        "dated_cases": sum(v["total"] for v in daily.values()),
-        "dated_days": len(daily),
-        "today_cases": (daily.get(today_d.strftime("%Y-%m-%d")) or {}).get("total", 0),
-        "comparisons": comparisons,
+        "staff_month": full_key,
+        "staff": staff_list_of(full_key),
+        "cur_month": cur_key if cur_info else "",
+        "cur_staff": staff_list_of(cur_key),
+        "cur_revenue": round(cur_info.get("revenue", 0)),
+        "cur_rev_cases": cur_info.get("rev_cases", 0),
+        "as_of": today_d.strftime("%Y-%m-%d"),
     }
 
 
@@ -757,6 +777,12 @@ def main():
     except Exception as e:
         print("REAL_ESTATE_ERR", e)
         real_estate = {}
+
+    try:
+        real_estate["form"] = build_form_inquiries(token)
+    except Exception as e:
+        print("FORM_ERR", e)
+        real_estate.setdefault("form", {})
 
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
