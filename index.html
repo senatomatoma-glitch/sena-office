@@ -846,6 +846,29 @@
   .mini-bar { height: 7px; border-radius: 999px; background: #EAF0EC; overflow: hidden; }
   .mini-bar > span { display: block; height: 100%; border-radius: 999px; transition: width .5s ease; }
 
+  /* 부서 탭 · 전월·전주·전일 대비 안건수 */
+  .cmp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 11px; }
+  .cmp-card {
+    background: #fff; border: 1px solid var(--border-soft); border-radius: 15px;
+    padding: 9px 8px 8px; box-shadow: var(--sh-1); min-width: 0;
+  }
+  .cmp-lbl { font-size: 8.8px; font-weight: 900; color: var(--muted); letter-spacing: -.3px; white-space: nowrap; }
+  .cmp-num { font-size: 19px; font-weight: 900; letter-spacing: -1.1px; color: #123B33; line-height: 1.05; margin-top: 3px; }
+  .cmp-num small { font-size: 9px; font-weight: 900; color: var(--muted); letter-spacing: 0; margin-left: 1px; }
+  .cmp-delta { display: inline-block; font-size: 9px; font-weight: 900; padding: 2px 5px; border-radius: 8px; margin-top: 4px; letter-spacing: -.3px; }
+  .cmp-delta.up { background: #E7F8F1; color: #0E8F6E; }
+  .cmp-delta.down { background: #FDF0EC; color: #C2673A; }
+  .cmp-delta.flat { background: #F1F5F3; color: #7E948C; }
+  .cmp-sub { font-size: 8.4px; font-weight: 800; color: #8A9C93; line-height: 1.32; letter-spacing: -.25px; margin-top: 4px; }
+  .cmp-sub b { color: #33564D; font-weight: 900; }
+  .cmp-strip { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 7px; }
+  .cmp-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+  .cmp-bar i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: #D7E9E1; }
+  .cmp-bar.now i { background: #0F9B7F; }
+  .cmp-bar b { font-size: 7.5px; font-weight: 900; color: #9AAEA5; line-height: 1; }
+  .cmp-bar.now b { color: #0F9B7F; }
+  .cmp-foot { display: flex; justify-content: space-between; font-size: 8px; font-weight: 800; color: #A3B4AC; margin-top: 3px; }
+
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .dept-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg);
@@ -2526,9 +2549,62 @@ function renderMembers() {
     const maxRev = Math.max(1, ...months.map(m => m.revenue || 0));
     const stObj = latestObj ? (latestObj.statuses || {}) : {};
     const stChips = Object.entries(stObj).map(([k, v]) => `<span style="background:#ECF7F2;color:#146C57;padding:3px 7px;border-radius:8px;font-size:9.5px;font-weight:800;">${esc(k)} ${v}건</span>`).join(' ');
+    // 전월·전주·전일 대비 안건수 카드
+    const cmp = reData.comparisons || {};
+    const cmpDelta = (delta, pct) => {
+      const cls = delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat');
+      const icon = delta > 0 ? '▲' : (delta < 0 ? '▼' : '–');
+      const sign = delta > 0 ? '+' : '';
+      const pctTxt = (pct === null || pct === undefined || pct === '') ? (delta > 0 ? '신규' : (delta === 0 ? '0%' : '—')) : `${sign}${pct}%`;
+      return `<span class="cmp-delta ${cls}">${icon} ${sign}${delta}건 (${pctTxt})</span>`;
+    };
+    const cmpCard = (label, num, unit, deltaHtml, subs) => `<div class="cmp-card">
+      <div class="cmp-lbl">${label}</div>
+      <div class="cmp-num">${num}<small>${unit}</small></div>
+      ${deltaHtml}
+      ${subs.filter(Boolean).map(s => `<div class="cmp-sub">${s}</div>`).join('')}
+    </div>`;
+    let cmpBlock = '';
+    if (cmp.mom && cmp.wow && cmp.dod) {
+      const mo = cmp.mom, wo = cmp.wow, dd = cmp.dod;
+      const daily = cmp.daily || [];
+      const maxD = Math.max(1, ...daily.map(d => d.total || 0));
+      const stripSum = daily.reduce((a, d) => a + (d.total || 0), 0);
+      cmpBlock = `
+      <div class="cmp-grid">
+        ${cmpCard('📅 전월 대비', mo.cur, '건', cmpDelta(mo.delta, mo.pct), [
+          `전월 ${mo.prev_month} <b>${mo.prev}건</b>(${mo.prev_rev}건 확정)`,
+          `같은 기간 ${mo.mtd_label} <b>${mo.mtd_cur}건</b> vs ${mo.mtd_prev_label} ${mo.mtd_prev}건`,
+        ])}
+        ${cmpCard('🗓 전주 대비', wo.cur, '건', cmpDelta(wo.delta, wo.pct), [
+          `전주 같은 기간 ${wo.label_prev} <b>${wo.prev}건</b>`,
+          `지난주 전체 ${wo.label_prev_full} ${wo.prev_full}건`,
+        ])}
+        ${cmpCard('📆 전일 대비', dd.cur, '건', cmpDelta(dd.delta, dd.pct), [
+          `전일 ${dd.label_prev} <b>${dd.prev}건</b>`,
+          `매출 확정 ${dd.cur_rev}건 vs ${dd.prev_rev}건`,
+        ])}
+      </div>
+      ${daily.length ? `<div style="margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+          <span style="font-size:10px;font-weight:900;color:#33564D;">📈 최근 14일 안건수</span>
+          <span style="font-size:8.5px;font-weight:800;color:var(--muted);">${esc(daily[0].md)}~${esc(daily[daily.length - 1].md)} · 합 ${stripSum}건</span>
+        </div>
+        <div class="cmp-strip">
+          ${daily.map(d => `<div class="cmp-bar${d.today ? ' now' : ''}" title="${esc(d.md)}(${esc(d.dow)}) ${d.total}건">
+            <b>${d.total || ''}</b>
+            <i style="height:${Math.max(2, Math.round((d.total || 0) / maxD * 34))}px"></i>
+          </div>`).join('')}
+        </div>
+        <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
+      </div>` : ''}
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 안건 = 접수 1건 기준, 날짜는 시트 '모시코미 넣은 날짜'(전월은 월 표기) · 기준 ${esc(cmp.as_of || '')}(${esc(cmp.dow || '')})</div>`;
+    }
     reb.innerHTML = months.length ? `<div class="goal-hub">
       <div class="gh-head"><strong>🏠 민트부동산 실적</strong><span class="gh-sub">${esc(latestM)} 기준 · 미수금 ${yen(reData.uncollected || 0)}</span></div>
-      <div class="gh-bars">
+      ${cmpBlock}
+      <div class="gh-bars" style="margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);">
+        <div style="font-size:10px;font-weight:900;color:#33564D;">💰 월별 매출 · (확정/전체 건수)</div>
         ${months.slice(0, 3).map(m => goalBarRow(
           `${m.month} (${m.rev_cases}/${m.total_cases}건 · 단가 ${yen(m.avg_unit)})`,
           yen(m.revenue),

@@ -235,6 +235,133 @@ def _parse_num(val) -> float:
         return 0.0
 
 
+def _sheet_case_date(value, month_key: str = "") -> str:
+    """'모시코미 넣은 날짜'(O열)를 'YYYY-MM-DD'로 맞춘다. 못 읽으면 ''.
+
+    시트 표기는 '2026. 10. 21' 같은 서식 문자열이 기본이지만, 서식이 풀린
+    구글 시리얼값이나 '10/21' 같은 짧은 표기가 들어와도 읽는다.
+    """
+    nd = norm_date(value)
+    if nd:
+        return nd
+    s = str(value or "").strip()
+    m = re.fullmatch(r"(\d{5})(?:\.\d+)?", s)  # 구글 시트 날짜 시리얼값
+    if m:
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    m = re.match(r"^(\d{1,2})\s*[/.\-]\s*(\d{1,2})$", s)  # '10/21' (연도는 해당 월에서)
+    if m and re.match(r"^\d{2}/\d{2}$", month_key or ""):
+        try:
+            return datetime(2000 + int(month_key[:2]), int(m.group(1)), int(m.group(2))).strftime("%Y-%m-%d")
+        except ValueError:
+            return ""
+    return ""
+
+
+def _period_sum(daily: dict, start, end) -> tuple:
+    """날짜 구간(양끝 포함)의 안건수·매출확정 건수 합계."""
+    total = rev = 0
+    day = start
+    while day <= end:
+        c = daily.get(day.strftime("%Y-%m-%d"))
+        if c:
+            total += c["total"]
+            rev += c["rev"]
+        day += timedelta(days=1)
+    return total, rev
+
+
+def _delta(cur: int, prev: int) -> tuple:
+    pct = round((cur - prev) * 100.0 / prev, 1) if prev else None
+    return cur - prev, pct
+
+
+def build_comparisons(daily: dict, by_month: dict, today_d) -> dict:
+    """전월·전주·전일 대비 안건수. 기준일은 JST 오늘."""
+    KOR = KOR_DOW
+
+    def md(d):
+        return f"{d.month}/{d.day}"
+
+    # ── 전일 대비 ──
+    yest = today_d - timedelta(days=1)
+    dod_cur, dod_cur_rev = _period_sum(daily, today_d, today_d)
+    dod_prev, dod_prev_rev = _period_sum(daily, yest, yest)
+    dod_delta, dod_pct = _delta(dod_cur, dod_prev)
+
+    # ── 전주 대비 (월~오늘 vs 지난주 같은 요일까지, 참고로 지난주 전체도) ──
+    week_start = today_d - timedelta(days=today_d.weekday())
+    prev_week_start = week_start - timedelta(days=7)
+    prev_same_end = today_d - timedelta(days=7)
+    prev_week_end = week_start - timedelta(days=1)
+    wow_cur, wow_cur_rev = _period_sum(daily, week_start, today_d)
+    wow_prev, wow_prev_rev = _period_sum(daily, prev_week_start, prev_same_end)
+    wow_prev_full, _ = _period_sum(daily, prev_week_start, prev_week_end)
+    wow_delta, wow_pct = _delta(wow_cur, wow_prev)
+
+    # ── 전월 대비 (이번 달 누적 vs 전월 전체, 같은 기간(1일~오늘) 비교도 함께) ──
+    first_of_month = today_d.replace(day=1)
+    prev_month_end = first_of_month - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+    mtd_days = min(today_d.day, prev_month_end.day)
+    prev_mtd_end = prev_month_start + timedelta(days=mtd_days - 1)
+    cur_m_key = today_d.strftime("%y/%m")
+    prev_m_key = prev_month_end.strftime("%y/%m")
+    mom_cur = (by_month.get(cur_m_key) or {}).get("total_cases", 0)
+    mom_prev = (by_month.get(prev_m_key) or {}).get("total_cases", 0)
+    mom_cur_rev = (by_month.get(cur_m_key) or {}).get("rev_cases", 0)
+    mom_prev_rev = (by_month.get(prev_m_key) or {}).get("rev_cases", 0)
+    mtd_cur, mtd_cur_rev = _period_sum(daily, first_of_month, today_d)
+    mtd_prev, mtd_prev_rev = _period_sum(daily, prev_month_start, prev_mtd_end)
+    mom_delta, mom_pct = _delta(mom_cur, mom_prev)
+    mtd_delta, mtd_pct = _delta(mtd_cur, mtd_prev)
+
+    daily_out = []
+    for i in range(13, -1, -1):
+        dd = today_d - timedelta(days=i)
+        c = daily.get(dd.strftime("%Y-%m-%d")) or {"total": 0, "rev": 0}
+        daily_out.append({
+            "date": dd.strftime("%Y-%m-%d"),
+            "md": md(dd),
+            "dow": KOR[dd.weekday()],
+            "total": c["total"],
+            "rev": c["rev"],
+            "today": i == 0,
+        })
+
+    return {
+        "as_of": today_d.strftime("%Y-%m-%d"),
+        "dow": KOR[today_d.weekday()],
+        "dod": {
+            "cur": dod_cur, "cur_rev": dod_cur_rev, "prev": dod_prev, "prev_rev": dod_prev_rev,
+            "label_cur": f"{md(today_d)}({KOR[today_d.weekday()]})",
+            "label_prev": f"{md(yest)}({KOR[yest.weekday()]})",
+            "delta": dod_delta, "pct": dod_pct,
+        },
+        "wow": {
+            "cur": wow_cur, "cur_rev": wow_cur_rev, "prev": wow_prev, "prev_rev": wow_prev_rev,
+            "prev_full": wow_prev_full,
+            "label_cur": f"{md(week_start)}~{md(today_d)}",
+            "label_prev": f"{md(prev_week_start)}~{md(prev_same_end)}",
+            "label_prev_full": f"{md(prev_week_start)}~{md(prev_week_end)}",
+            "delta": wow_delta, "pct": wow_pct,
+        },
+        "mom": {
+            "cur": mom_cur, "cur_rev": mom_cur_rev, "prev": mom_prev, "prev_rev": mom_prev_rev,
+            "cur_month": f"{int(cur_m_key[3:])}월", "prev_month": f"{int(prev_m_key[3:])}월",
+            "delta": mom_delta, "pct": mom_pct,
+            "mtd_cur": mtd_cur, "mtd_cur_rev": mtd_cur_rev,
+            "mtd_prev": mtd_prev, "mtd_prev_rev": mtd_prev_rev,
+            "mtd_delta": mtd_delta, "mtd_pct": mtd_pct,
+            "mtd_label": f"{md(first_of_month)}~{md(today_d)}",
+            "mtd_prev_label": f"{md(prev_month_start)}~{md(prev_mtd_end)}",
+        },
+        "daily": daily_out,
+    }
+
+
 def build_real_estate(token: str) -> dict:
     tab = "FY24관리용시트(24.11~)"
     rows = fetch_range(token, f"{tab}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
@@ -244,6 +371,7 @@ def build_real_estate(token: str) -> dict:
     uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
 
     by_month = {}
+    daily = {}
     for row in rows[12:]:
         m = str(row[3] if len(row) > 3 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", m):
@@ -253,6 +381,12 @@ def build_real_estate(token: str) -> dict:
         rev1 = _parse_num(row[30] if len(row) > 30 else 0)
         rev2 = _parse_num(row[39] if len(row) > 39 else 0)
         rev = rev1 if rev1 > 0 else rev2
+        case_date = _sheet_case_date(row[14] if len(row) > 14 else "", m)
+        if case_date:
+            day_b = daily.setdefault(case_date, {"total": 0, "rev": 0})
+            day_b["total"] += 1
+            if rev > 0:
+                day_b["rev"] += 1
 
         bucket = by_month.setdefault(m, {
             "month": m,
@@ -310,11 +444,22 @@ def build_real_estate(token: str) -> dict:
                 "share": round(s["revenue"] * 100 / tot_rev),
             })
 
+    today_d = datetime.now(JST).date()
+    try:
+        comparisons = build_comparisons(daily, by_month, today_d)
+    except Exception as e:
+        print("REAL_ESTATE_CMP_ERR", e)
+        comparisons = {}
+
     return {
         "latest_month": latest_rev_m or "",
         "uncollected": round(uncollected),
         "months": recent_months,
         "staff": staff_list,
+        "dated_cases": sum(v["total"] for v in daily.values()),
+        "dated_days": len(daily),
+        "today_cases": (daily.get(today_d.strftime("%Y-%m-%d")) or {}).get("total", 0),
+        "comparisons": comparisons,
     }
 
 
