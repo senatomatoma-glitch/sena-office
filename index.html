@@ -860,7 +860,7 @@
   .cmp-delta.down { background: #FDF0EC; color: #C2673A; }
   .cmp-delta.flat { background: #F1F5F3; color: #7E948C; }
   .cmp-sub { font-size: 8.4px; font-weight: 800; color: #8A9C93; line-height: 1.32; letter-spacing: -.25px; margin-top: 4px; }
-  .cmp-sub b { color: #33564D; font-weight: 900; }
+  .cmp-sub b { color: #33564D; font-weight: 900; white-space: nowrap; }
   .cmp-strip { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 7px; }
   .cmp-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
   .cmp-bar i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: #D7E9E1; }
@@ -2574,7 +2574,7 @@ function renderMembers() {
       <div class="cmp-grid">
         ${cmpCard('📅 전월 대비', mo.cur, '건', cmpDelta(mo.delta, mo.pct), [
           `전월 ${mo.prev_month} <b>${mo.prev}건</b>(${mo.prev_rev}건 확정)`,
-          `같은 기간 ${mo.mtd_label} <b>${mo.mtd_cur}건</b> vs ${mo.mtd_prev_label} ${mo.mtd_prev}건`,
+          `같은 기간(${mo.mtd_label}) <b>${mo.mtd_cur}건</b> vs ${mo.mtd_prev}건`,
         ])}
         ${cmpCard('🗓 전주 대비', wo.cur, '건', cmpDelta(wo.delta, wo.pct), [
           `전주 같은 기간 ${wo.label_prev} <b>${wo.prev}건</b>`,
