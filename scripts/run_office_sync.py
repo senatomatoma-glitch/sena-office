@@ -483,7 +483,65 @@ def build_real_estate(token: str) -> dict:
     }
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None) -> dict:
+AIRBNB_TAB = "에어비앤비 매출"
+
+
+def build_airbnb_monthly(token: str) -> list:
+    """`에어비앤비 매출` 탭의 월별 요약을 읽어 대시보드용 3~4줄로 만든다.
+
+    반환 형식: [{"month": "12월", "detail": "확정매출 ¥... / 예상매출 ¥... / 예약률 81.9% / 공실률 18.1%"}]
+    탭이 없거나 비어 있으면 빈 리스트(기존 `의견 정리` 폴백 유지).
+    """
+    try:
+        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I40")
+    except Exception as e:
+        print("AIRBNB_TAB_ERR", str(e)[:150])
+        return []
+    table = []
+    for r in rows:
+        if len(r) < 7 or not re.match(r"^\d{4}-\d{2}$", str(r[0]).strip()):
+            continue
+        table.append({
+            "key": str(r[0]).strip(),
+            "confirmed": _num(r[1]),
+            "expected": _num(r[2]),
+            "total": _num(r[3]),
+            "nights": str(r[4] or "").strip(),
+            "occ": str(r[5] or "").strip(),
+            "vac": str(r[6] or "").strip(),
+        })
+    if not table:
+        return []
+    now = datetime.now(JST)
+    want = []
+    y, m = now.year, now.month
+    for delta in (-1, 0, 1, 2):
+        mm = m + delta
+        yy = y + (mm - 1) // 12
+        mm = (mm - 1) % 12 + 1
+        want.append(f"{yy}-{mm:02d}")
+    by_key = {t["key"]: t for t in table}
+    out = []
+    for k in want:
+        t = by_key.get(k)
+        if not t:
+            continue
+        month_label = f"{int(k[5:7])}월"
+        detail = (f"확정매출 ¥{t['confirmed']:,} / 예상매출 ¥{t['expected']:,} / "
+                  f"예약률 {t['occ']} / 공실률 {t['vac']} / 숙박 {t['nights']}박")
+        out.append({"month": month_label, "detail": detail})
+    return out
+
+
+def _num(v) -> int:
+    s = re.sub(r"[^0-9-]", "", str(v or ""))
+    try:
+        return int(s or 0)
+    except ValueError:
+        return 0
+
+
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -598,18 +656,19 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
             "text": r[3] if len(r) > 3 else "",
         })
 
-    airbnb_monthly = []
-    for o in reversed(opinions):
-        txt = "\n".join([o.get("topic") or "", o.get("conclusion") or "", o.get("mihyang") or "", o.get("miyu") or "", o.get("aimi") or ""])
-        if "[에어비앤비 월별 실적]" in txt or "월별 실적" in txt:
-            rows = []
-            for line in txt.splitlines():
-                m = re.match(r"^\s*(\d+월)\s*[:：]\s*(.+)$", line.strip())
-                if m:
-                    rows.append({"month": m.group(1), "detail": m.group(2).strip()})
-            if rows:
-                airbnb_monthly = rows[:3]
-                break
+    airbnb_monthly = airbnb_rows or []
+    if not airbnb_monthly:
+        for o in reversed(opinions):
+            txt = "\n".join([o.get("topic") or "", o.get("conclusion") or "", o.get("mihyang") or "", o.get("miyu") or "", o.get("aimi") or ""])
+            if "[에어비앤비 월별 실적]" in txt or "월별 실적" in txt:
+                rows = []
+                for line in txt.splitlines():
+                    m = re.match(r"^\s*(\d+월)\s*[:：]\s*(.+)$", line.strip())
+                    if m:
+                        rows.append({"month": m.group(1), "detail": m.group(2).strip()})
+                if rows:
+                    airbnb_monthly = rows[:3]
+                    break
 
     # Compute mood & stress per member from queue workload + lounge posts
     now_str = datetime.now(JST).strftime("%Y-%m-%d %H:%M")
@@ -784,11 +843,14 @@ def main():
         print("FORM_ERR", e)
         real_estate.setdefault("form", {})
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate)
+    airbnb_monthly = build_airbnb_monthly(token)
+    print("AIRBNB_MONTHLY", len(airbnb_monthly))
+
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"]},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or []},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
