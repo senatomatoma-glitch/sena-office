@@ -2492,7 +2492,14 @@ function goalBarRow(label, value, pct, color) {
 function renderMembers() {
   const ab = DATA.airbnb_monthly || [];
   const pick = re => ab.find(m => re.test(String(m.month))) || null;
-  const dec = pick(/^12월/), nov = pick(/^11월/), jan = pick(/^1월/);
+  // 시트는 [직전월, 당월, 익월, 익익월] 순으로 온다. 달이 바뀌어도 그대로 쓰도록
+  // 고정 '12월/11월/1월' 매칭이 빗나가면 순서대로 대체한다.
+  const dec = pick(/^12월/) || (ab.length > 1 ? ab[1] : null);
+  const nov = pick(/^11월/) || (ab.length ? ab[0] : null);
+  const jan = pick(/^1월/) || (ab.length > 2 ? ab[2] : null);
+  const lblNov = nov && nov.month ? nov.month : '11월';
+  const lblDec = dec && dec.month ? dec.month : '12월';
+  const lblJan = jan && jan.month ? jan.month : '1월';
   const dDec = dec ? parseYenDetail(dec.detail) : null;
   const dNov = nov ? parseYenDetail(nov.detail) : null;
   const dJan = jan ? parseYenDetail(jan.detail) : null;
@@ -2513,16 +2520,16 @@ function renderMembers() {
       <div class="gh-head"><strong>🎯 이번 달 목표 달성 현황</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
-          <div class="g-lbl">🔑 에어비앤비 12월</div>
+          <div class="g-lbl">🔑 에어비앤비 ${esc(lblDec)}</div>
           <div class="g-val">목표 ${yen(target)} · 총액 ${yen(dDec && dDec.total)}${dDec ? ` (${Math.round((dDec.total || 0) * 100 / target)}%)` : ''}</div></div>
         <div class="gauge">${donutSvg(0, '#C89A4B')}
           <div class="g-lbl">🌿 블로그 월 수익</div>
           <div class="g-val">목표 ¥100,000 · 수익 집계 전</div></div>
       </div>
       <div class="gh-bars">
-        ${goalBarRow('11월 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
-        ${goalBarRow('12월 총매출', dDec ? yen(dDec.total) : '-', pctOf(dDec && dDec.total), '#0F9B7F')}
-        ${goalBarRow('1월 총매출', dJan ? yen(dJan.total) : '-', pctOf(dJan && dJan.total), '#8B5CF6')}
+        ${goalBarRow(lblNov + ' 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
+        ${goalBarRow(lblDec + ' 총매출', dDec ? yen(dDec.total) : '-', pctOf(dDec && dDec.total), '#0F9B7F')}
+        ${goalBarRow(lblJan + ' 총매출', dJan ? yen(dJan.total) : '-', pctOf(dJan && dJan.total), '#8B5CF6')}
         ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
@@ -2530,7 +2537,7 @@ function renderMembers() {
         ${goalBarRow('티켓 완료 비중', `${doneCnt}/${DATA.tickets.length}건`, doneCnt * 100 / qTot, '#14A98B')}
         <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
           <span>차기 예약 현황</span>
-          <b style="text-align:right;">${dDec ? `12월 예약률 ${esc(dDec.rate)} · 공실 ${esc(dDec.vacancy)}` : '시트 집계 대기'}</b>
+          <b style="text-align:right;">${dDec ? `${esc(lblDec)} 예약률 ${esc(dDec.rate)} · 공실 ${esc(dDec.vacancy)}` : '시트 집계 대기'}</b>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
           <span>현재 진행</span>
