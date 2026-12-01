@@ -1177,6 +1177,7 @@
       <p>에어비앤비·블로그 목표 달성률과 4개 부서의 실행·검증·대기를 모았어요.</p>
     </div>
     <div id="goal-board"></div>
+    <div id="real-estate-board"></div>
     <div class="subhead"><h3>🏢 부서별 현황</h3><span id="dept-count"></span></div>
     <div class="dept-grid" id="member-cards"></div>
   </div>
@@ -2514,6 +2515,33 @@ function renderMembers() {
         </div>
       </div>
     </div>`;
+  }
+  const reb = document.getElementById('real-estate-board');
+  if (reb) {
+    const reData = DATA.real_estate || {};
+    const months = reData.months || [];
+    const staff = reData.staff || [];
+    const latestM = reData.latest_month || (months[0] ? months[0].month : '');
+    const latestObj = months.find(m => m.month === latestM) || months[0];
+    const maxRev = Math.max(1, ...months.map(m => m.revenue || 0));
+    const stObj = latestObj ? (latestObj.statuses || {}) : {};
+    const stChips = Object.entries(stObj).map(([k, v]) => `<span style="background:#ECF7F2;color:#146C57;padding:3px 7px;border-radius:8px;font-size:9.5px;font-weight:800;">${esc(k)} ${v}건</span>`).join(' ');
+    reb.innerHTML = months.length ? `<div class="goal-hub">
+      <div class="gh-head"><strong>🏠 민트부동산 실적</strong><span class="gh-sub">${esc(latestM)} 기준 · 미수금 ${yen(reData.uncollected || 0)}</span></div>
+      <div class="gh-bars">
+        ${months.slice(0, 3).map(m => goalBarRow(
+          `${m.month} (${m.rev_cases}/${m.total_cases}건 · 단가 ${yen(m.avg_unit)})`,
+          yen(m.revenue),
+          (m.revenue || 0) * 100 / maxRev,
+          m.month === latestM ? '#0F9B7F' : '#0284C7'
+        )).join('')}
+      </div>
+      ${staff.length ? `<div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
+        <div style="font-size:10.5px;font-weight:900;color:#33564D;">👥 ${esc(latestM)} 담당자별 실적</div>
+        ${staff.map(s => goalBarRow(`${s.name} (${s.cases}건 · ${s.share}%)`, yen(s.revenue), s.share, '#8B5CF6')).join('')}
+      </div>` : ''}
+      ${stChips ? `<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;">${stChips}</div>` : ''}
+    </div>` : '';
   }
   const du = document.getElementById('dept-updated');
   if (du) du.innerText = '🔄 5분 자동 동기화';

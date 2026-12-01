@@ -17,6 +17,7 @@ JST = timezone(timedelta(hours=9))
 SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
 CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
 MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
+REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
 CLEAN_TABS = [
     {"tab": "shiwa", "start": 98, "end": 3100},
     {"tab": "safe", "start": 2, "end": 1018},
@@ -224,7 +225,100 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     return {"generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"), "days": days}
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None) -> dict:
+def _parse_num(val) -> float:
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = re.sub(r"[^\d.-]", "", str(val or ""))
+    try:
+        return float(s) if s else 0.0
+    except ValueError:
+        return 0.0
+
+
+def build_real_estate(token: str) -> dict:
+    tab = "FY24관리용시트(24.11~)"
+    rows = fetch_range(token, f"{tab}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
+    if not rows or len(rows) < 13:
+        return {}
+
+    uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
+
+    by_month = {}
+    for row in rows[12:]:
+        m = str(row[3] if len(row) > 3 else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", m):
+            continue
+        staff = str(row[4] if len(row) > 4 else "").strip() or "미지정"
+        status = str(row[11] if len(row) > 11 else "").strip()
+        rev1 = _parse_num(row[30] if len(row) > 30 else 0)
+        rev2 = _parse_num(row[39] if len(row) > 39 else 0)
+        rev = rev1 if rev1 > 0 else rev2
+
+        bucket = by_month.setdefault(m, {
+            "month": m,
+            "total_cases": 0,
+            "rev_cases": 0,
+            "revenue": 0.0,
+            "staff": {},
+            "statuses": {},
+        })
+        bucket["total_cases"] += 1
+        if rev > 0:
+            bucket["rev_cases"] += 1
+            bucket["revenue"] += rev
+            st_b = bucket["staff"].setdefault(staff, {"name": staff, "cases": 0, "revenue": 0.0})
+            st_b["cases"] += 1
+            st_b["revenue"] += rev
+        if status:
+            if "모시코미" in status:
+                key = "모시코미중"
+            elif "입주대기" in status:
+                key = "입주대기"
+            elif "입금대기" in status or "미입금" in status:
+                key = "AD입금대기"
+            elif "입금완료" in status or "입주완료" in status:
+                key = "입금·입주완료"
+            elif "타사" in status or "캔슬" in status or "취소" in status:
+                key = "취소·타사"
+            else:
+                key = "기타"
+            bucket["statuses"][key] = bucket["statuses"].get(key, 0) + 1
+
+    months_sorted = sorted(by_month.keys(), reverse=True)
+    recent_months = []
+    for m in months_sorted[:4]:
+        b = by_month[m]
+        avg = (b["revenue"] / b["rev_cases"]) if b["rev_cases"] else 0.0
+        recent_months.append({
+            "month": m,
+            "total_cases": b["total_cases"],
+            "rev_cases": b["rev_cases"],
+            "revenue": round(b["revenue"]),
+            "avg_unit": round(avg),
+            "statuses": b["statuses"],
+        })
+
+    latest_rev_m = next((m for m in months_sorted if by_month[m]["revenue"] > 0), months_sorted[0] if months_sorted else None)
+    staff_list = []
+    if latest_rev_m:
+        tot_rev = by_month[latest_rev_m]["revenue"] or 1.0
+        for s in sorted(by_month[latest_rev_m]["staff"].values(), key=lambda x: -x["revenue"]):
+            staff_list.append({
+                "name": s["name"],
+                "cases": s["cases"],
+                "revenue": round(s["revenue"]),
+                "share": round(s["revenue"] * 100 / tot_rev),
+            })
+
+    return {
+        "latest_month": latest_rev_m or "",
+        "uncollected": round(uncollected),
+        "months": recent_months,
+        "staff": staff_list,
+    }
+
+
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -402,6 +496,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "airbnb_monthly": airbnb_monthly,
         "mood_stress": mood_stress,
         "cleaning": cleaning or {"days": []},
+        "real_estate": real_estate or {},
     }
 
 
@@ -512,11 +607,17 @@ def main():
         print("CLEANING_ERR", e)
         cleaning = {"error": str(e)[:200], "days": []}
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning)
+    try:
+        real_estate = build_real_estate(token)
+    except Exception as e:
+        print("REAL_ESTATE_ERR", e)
+        real_estate = {}
+
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"]},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
