@@ -2595,7 +2595,7 @@ function renderMembers() {
         <div class="cmp-strip">
           ${daily.map(d => `<div class="cmp-bar${d.today ? ' now' : ''}" title="${esc(d.md)}(${esc(d.dow)}) ${d.total}건">
             <b>${d.total || ''}</b>
-            <i style="height:${Math.max(2, Math.round((d.total || 0) / maxD * 34))}px"></i>
+            <i style="height:${(d.total || 0) === 0 ? 2 : Math.max(7, Math.round((d.total || 0) / maxD * 34))}px"></i>
           </div>`).join('')}
         </div>
         <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
