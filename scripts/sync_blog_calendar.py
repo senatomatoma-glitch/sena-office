@@ -2,18 +2,18 @@
 """Nook 예약가능일 — 에어비앤비 iCal 5개(+805 보조 1개) → 구글시트 'Nook 예약가능일' 갱신.
 
 `blog-availability/refresh.py`의 핵심 로직을 GitHub Actions에서 그대로 돌도록 옮긴 것.
-- iCal 주소(.ics)는 공개 저장소에 넣지 않는다. Google Drive의 비공개 JSON(서비스 계정만 읽기)에서 받는다.
+- iCal 주소(.ics)는 공개 저장소에 넣지 않는다. 사용자의 비공개 시트 `Nook 달력 ics 설정`(ics 탭)에서 읽는다.
 - 시트에는 `room,date,blocked` 를 5개 방 × 창(이번 달 1일~다다음 달 말일) 순서로 쓰고, 700행까지 빈 줄로 메운다.
   blocked = 0 기본 리스팅으로 예약 가능 / 1 어느 리스팅으로도 불가(지난 날 포함) / 2 기본은 막혔고 보조(805(2))만 빈 날
 
 환경변수
-  GOOGLE_SA_JSON       서비스 계정 키 JSON (Secrets) — 필수
-  ICS_CONFIG_FILE_ID   ics 주소 JSON의 Drive 파일 ID (기본: config/nook_listings.json 값)
-  SHEET_ID             대상 스프레드시트 ID (기본: config 값)
-  GATE_MINUTES         마지막 시트 변경 후 이 분이 지나지 않았으면 건너뜀 (기본 25, 0=게이트 없음)
-  DRY_RUN=1            시트에 쓰지 않고 계산 결과만 출력
+  GOOGLE_SA_JSON   서비스 계정 키 JSON (Secrets) — 필수
+  SHEET_ID         대상 스프레드시트 ID (기본: config/nook_listings.json 값)
+  ICS_SHEET_ID     ics 주소를 담은 비공개 시트 ID (기본: config 값)
+  GATE_MINUTES     마지막 기록 후 이 분이 지나지 않았으면 건너뜀 (기본 25, 0=게이트 없음)
+  DRY_RUN=1        시트에 쓰지 않고 계산 결과만 출력
 
-종료코드: 0 정상 / 2 ics 취득·파싱 또는 설정 실패(시트는 건드리지 않음) / 3 시트 쓰기 실패
+종료코드: 0 정상(게이트로 건너뛴 경우 포함) / 2 설정·ics 취득/파싱 실패(시트는 건드리지 않음) / 3 시트 쓰기 실패
 """
 import base64
 import datetime
@@ -32,8 +32,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JST = datetime.timezone(datetime.timedelta(hours=9))
 UA = "Mozilla/5.0 (compatible; nook-availability-sync/1.0)"
-SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
-DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
+SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 
 
 def scrub(text) -> str:
@@ -72,22 +71,22 @@ def get_token(sa_info: dict, scope: str) -> str:
         return json.loads(resp.read().decode("utf-8"))["access_token"]
 
 
-def drive_modified(token: str, file_id: str):
-    """파일의 마지막 수정 시각(UTC aware). 실패하면 None."""
-    url = (f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(file_id)}"
-           "?fields=modifiedTime")
+def sheets_get(token: str, sheet_id: str, rng: str) -> list:
+    url = ("https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s"
+           % (urllib.parse.quote(sheet_id), urllib.parse.quote(rng, safe="!:")))
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        raw = json.loads(resp.read().decode("utf-8")).get("modifiedTime", "")
-    if not raw:
-        return None
-    return datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return json.loads(resp.read().decode("utf-8")).get("values", [])
 
 
-def drive_get_json(token: str, file_id: str) -> dict:
-    url = f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(file_id)}?alt=media"
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+def sheets_put(token: str, sheet_id: str, rng: str, rows: list) -> dict:
+    url = ("https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s?valueInputOption=RAW"
+           % (urllib.parse.quote(sheet_id), urllib.parse.quote(rng, safe="!:")))
+    body = json.dumps({"range": rng, "majorDimension": "ROWS", "values": rows}).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, method="PUT",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -187,25 +186,31 @@ def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
     return rows, summary
 
 
-def put_values(token: str, sheet_id: str, tab: str, rows: list) -> dict:
-    rng = "%s!A1:C%d" % (tab, len(rows))
-    url = ("https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s"
-           % (urllib.parse.quote(sheet_id), urllib.parse.quote(rng, safe="!:")))
-    body = json.dumps({"range": rng, "majorDimension": "ROWS", "values": rows}).encode("utf-8")
-    req = urllib.request.Request(
-        url + "?valueInputOption=RAW", data=body, method="PUT",
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def load_ics_map(token: str, ics_sheet_id: str, tab: str) -> dict:
+    values = sheets_get(token, ics_sheet_id, "%s!A1:B100" % tab)
+    out = {}
+    for row in values[1:] if values and values[0] and values[0][0].lower() == "calendar" else values:
+        if len(row) >= 2 and row[0].strip() and row[1].startswith("http"):
+            out[row[0].strip()] = row[1].strip()
+    return out
+
+
+def read_last_write(token: str, ics_sheet_id: str, state_tab: str):
+    values = sheets_get(token, ics_sheet_id, "%s!A1:B1" % state_tab)
+    try:
+        return values[0][1]
+    except Exception:
+        return ""
 
 
 def main() -> int:
-    cfg_path = os.path.join(BASE, "config/nook_listings.json")
-    with open(cfg_path, encoding="utf-8") as f:
+    with open(os.path.join(BASE, "config/nook_listings.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     sheet_id = (os.environ.get("SHEET_ID") or cfg["sheet_id"]).strip()
     tab = cfg.get("sheet_tab", "시트1")
-    file_id = (os.environ.get("ICS_CONFIG_FILE_ID") or cfg.get("ics_config_file_id", "")).strip()
+    ics_sheet_id = (os.environ.get("ICS_SHEET_ID") or cfg.get("ics_sheet_id", "")).strip()
+    ics_tab = cfg.get("ics_tab", "ics")
+    state_tab = cfg.get("state_tab", "state")
     dry = os.environ.get("DRY_RUN", "") == "1"
     try:
         gate = int(os.environ.get("GATE_MINUTES", "25"))
@@ -223,34 +228,35 @@ def main() -> int:
     except Exception:
         print("FAIL GOOGLE_SA_JSON is not valid JSON")
         return 2
-    if not file_id:
-        print("FAIL ICS_CONFIG_FILE_ID is empty")
+    if not ics_sheet_id:
+        print("FAIL ICS_SHEET_ID is empty")
         return 2
 
     try:
-        token = get_token(sa_info, SHEETS_SCOPE + " " + DRIVE_SCOPE)
+        token = get_token(sa_info, SCOPE)
     except Exception as e:
         print("FAIL google auth: " + scrub(f"{type(e).__name__}: {e}"))
         return 2
 
-    # 게이트: 다른 실행(예: 사무실 동기화 5분 크론)이 방금 시트를 썼으면 이번은 건너뛴다
+    # 게이트: 마지막으로 이 스크립트가 시트를 쓴 시각이 gate분 안이면 건너뛴다(5분 크론에 얹혀 30분 간격이 되게)
     if gate > 0 and not dry:
         try:
-            mod = drive_modified(token, sheet_id)
+            last = read_last_write(token, ics_sheet_id, state_tab)
+            if last:
+                age = (now.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+                       - datetime.datetime.fromisoformat(last.replace("Z", ""))).total_seconds() / 60.0
+                if 0 <= age < gate:
+                    print("SKIP last write %.0f min ago (< %d min)" % (age, gate))
+                    return 0
         except Exception as e:
-            mod = None
-            print("gate: modifiedTime read failed, running anyway: " + scrub(type(e).__name__))
-        if mod is not None:
-            age = (datetime.datetime.now(datetime.timezone.utc) - mod).total_seconds() / 60.0
-            if age < gate:
-                print("SKIP sheet was updated %.0f min ago (< %d min)" % (age, gate))
-                return 0
+            print("gate: state read failed, running anyway: " + scrub(type(e).__name__))
 
     try:
-        secret_cfg = drive_get_json(token, file_id)
-        ics_map = {k: v for k, v in (secret_cfg.get("ics") or {}).items() if isinstance(v, str)}
+        ics_map = load_ics_map(token, ics_sheet_id, ics_tab)
+        if not ics_map:
+            raise RuntimeError("ics sheet has no rows")
     except Exception as e:
-        print("FAIL ics config download: " + scrub(f"{type(e).__name__}: {e}"))
+        print("FAIL ics config read: " + scrub(f"{type(e).__name__}: {e}"))
         return 2
 
     try:
@@ -271,7 +277,7 @@ def main() -> int:
         return 0
 
     try:
-        res = put_values(token, sheet_id, tab, rows)
+        res = sheets_put(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)), rows)
     except urllib.error.HTTPError as e:
         detail = ""
         try:
@@ -285,6 +291,11 @@ def main() -> int:
         return 3
 
     print("sheet: %s updated %s cells" % (res.get("updatedRange", "?"), res.get("updatedCells", "?")))
+    try:
+        sheets_put(token, ics_sheet_id, "%s!B1" % state_tab,
+                   [[now.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")]])
+    except Exception as e:
+        print("warn: state write failed: " + scrub(type(e).__name__))
     print("OK " + now.strftime("%Y-%m-%d %H:%M") + " free=" +
           json.dumps({k: v["free"] for k, v in summary["rooms"].items()}, ensure_ascii=False))
     return 0
