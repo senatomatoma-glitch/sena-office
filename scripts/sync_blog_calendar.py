@@ -8,8 +8,9 @@
 
 환경변수
   GOOGLE_SA_JSON       서비스 계정 키 JSON (Secrets) — 필수
-  ICS_CONFIG_FILE_ID   ics 주소 JSON의 Drive 파일 ID
-  SHEET_ID             대상 스프레드시트 ID
+  ICS_CONFIG_FILE_ID   ics 주소 JSON의 Drive 파일 ID (기본: config/nook_listings.json 값)
+  SHEET_ID             대상 스프레드시트 ID (기본: config 값)
+  GATE_MINUTES         마지막 시트 변경 후 이 분이 지나지 않았으면 건너뜀 (기본 25, 0=게이트 없음)
   DRY_RUN=1            시트에 쓰지 않고 계산 결과만 출력
 
 종료코드: 0 정상 / 2 ics 취득·파싱 또는 설정 실패(시트는 건드리지 않음) / 3 시트 쓰기 실패
@@ -69,6 +70,18 @@ def get_token(sa_info: dict, scope: str) -> str:
         headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))["access_token"]
+
+
+def drive_modified(token: str, file_id: str):
+    """파일의 마지막 수정 시각(UTC aware). 실패하면 None."""
+    url = (f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(file_id)}"
+           "?fields=modifiedTime")
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        raw = json.loads(resp.read().decode("utf-8")).get("modifiedTime", "")
+    if not raw:
+        return None
+    return datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
 
 
 def drive_get_json(token: str, file_id: str) -> dict:
@@ -190,10 +203,14 @@ def main() -> int:
     cfg_path = os.path.join(BASE, "config/nook_listings.json")
     with open(cfg_path, encoding="utf-8") as f:
         cfg = json.load(f)
-    sheet_id = os.environ.get("SHEET_ID") or cfg["sheet_id"]
+    sheet_id = (os.environ.get("SHEET_ID") or cfg["sheet_id"]).strip()
     tab = cfg.get("sheet_tab", "시트1")
-    file_id = os.environ.get("ICS_CONFIG_FILE_ID", "").strip()
+    file_id = (os.environ.get("ICS_CONFIG_FILE_ID") or cfg.get("ics_config_file_id", "")).strip()
     dry = os.environ.get("DRY_RUN", "") == "1"
+    try:
+        gate = int(os.environ.get("GATE_MINUTES", "25"))
+    except ValueError:
+        gate = 25
     now = datetime.datetime.now(JST)
     today = now.date()
 
@@ -215,6 +232,19 @@ def main() -> int:
     except Exception as e:
         print("FAIL google auth: " + scrub(f"{type(e).__name__}: {e}"))
         return 2
+
+    # 게이트: 다른 실행(예: 사무실 동기화 5분 크론)이 방금 시트를 썼으면 이번은 건너뛴다
+    if gate > 0 and not dry:
+        try:
+            mod = drive_modified(token, sheet_id)
+        except Exception as e:
+            mod = None
+            print("gate: modifiedTime read failed, running anyway: " + scrub(type(e).__name__))
+        if mod is not None:
+            age = (datetime.datetime.now(datetime.timezone.utc) - mod).total_seconds() / 60.0
+            if age < gate:
+                print("SKIP sheet was updated %.0f min ago (< %d min)" % (age, gate))
+                return 0
 
     try:
         secret_cfg = drive_get_json(token, file_id)

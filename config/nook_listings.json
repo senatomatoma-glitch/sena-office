@@ -1,6 +1,7 @@
 {
  "_note": "Nook 5개 리스팅의 공개 가능한 설정. iCal 내보내기 주소(.ics)는 여기에 넣지 않는다. ics 주소는 Google Drive의 비공개 파일(nook-ics-config.json, 서비스 계정만 읽기)에 있다. 호실 번호는 내부 식별용이며 시트·블로그에는 slug(balcony/america/paper/terrace/morning)만 쓴다.",
  "sheet_id": "1Psxo47bfFRI5zTHkRrWMjGbYbi1QhJnoPG6O68uCCU0",
+ "ics_config_file_id": "1_lVdTfmTK8NAzrWXB6DJ_mw91-hiNLiD",
  "sheet_tab": "시트1",
  "sheet_rows": 700,
  "months_shown": 3,

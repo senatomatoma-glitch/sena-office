@@ -898,5 +898,25 @@ def main():
     print(f"UPDATED tickets={len(payload['tickets'])} done={len(payload['done_recent'])}")
 
 
+def _run_nook_availability():
+    """블로그 숙소 소개 글의 예약가능일 시트를 에어비앤비 호스트 캘린더 기준으로 다시 쓴다.
+    별도 워크플로 없이 이 5분 크론에 얹어 돌리고, sync_blog_calendar 쪽 GATE_MINUTES(기본 25분)로
+    실제 쓰기는 30분 간격이 되게 한다. 여기서 실패해도 사무실 대시보드 동기화는 막지 않는다.
+    """
+    try:
+        import sync_blog_calendar as nook
+    except Exception as e:  # 모듈이 없거나 import 실패
+        print("NOOK_AVAIL import_error", type(e).__name__)
+        return
+    try:
+        rc = nook.main()
+        print("NOOK_AVAIL rc=%s" % rc)
+    except Exception as e:
+        print("NOOK_AVAIL error", type(e).__name__)
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        _run_nook_availability()
