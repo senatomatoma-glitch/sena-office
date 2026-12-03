@@ -421,7 +421,7 @@
   }
   .wx-layer.on { opacity: 1; }
   .wx-sky { mix-blend-mode: multiply; background: linear-gradient(180deg, #D0BEC8 0%, #C4B2BD 46%, #B9A9B5 100%); }
-  .wx-haze { mix-blend-mode: screen; background: linear-gradient(180deg, rgba(255,229,237,.52) 0%, rgba(255,234,241,.46) 20%, rgba(252,238,243,.34) 38%, rgba(255,240,245,.14) 58%, rgba(255,240,245,0) 100%); }
+  .wx-haze { mix-blend-mode: screen; background: linear-gradient(180deg, rgba(255,232,239,.26) 0%, rgba(255,236,242,.46) 22%, rgba(252,238,243,.34) 42%, rgba(255,240,245,.13) 62%, rgba(255,240,245,0) 100%); }
   /* 빗줄기 = 위아래로 이어지는 타일을 transform 으로 굴린다(리페인트 없이 합성만). */
   .wx-rain i, .wx-snow i { position: absolute; left: -16%; right: -16%; top: -105%; height: 310%; display: block; }
   .wx-rain.mode-drizzle i.a {
@@ -2545,7 +2545,7 @@ const WX_STYLE = {
   partly:  { sky: .12,  haze: .05,  rain: 0,    drops: 0,   snow: 0,    bright: .99,  sat: .96 },
   cloudy:  { sky: .38,  haze: .14,  rain: 0,    drops: 0,   snow: 0,    bright: .90,  sat: .84 },
   fog:     { sky: .44,  haze: .22,  rain: 0,    drops: 0,   snow: 0,    bright: .94,  sat: .72 },
-  drizzle: { sky: .44,  haze: .16,  rain: .40,  drops: .45, snow: 0,    bright: .88,  sat: .79 },
+  drizzle: { sky: .46,  haze: .12,  rain: .40,  drops: .45, snow: 0,    bright: .88,  sat: .79 },
   rain:    { sky: .50,  haze: .12,  rain: .58,  drops: .58, snow: 0,    bright: .84,  sat: .73 },
   showers: { sky: .48,  haze: .12,  rain: .54,  drops: .52, snow: 0,    bright: .86,  sat: .75 },
   thunder: { sky: .56,  haze: .10,  rain: .62,  drops: .58, snow: 0,    bright: .80,  sat: .70 },
