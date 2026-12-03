@@ -13,7 +13,7 @@
   const TZ = 'Asia/Tokyo';
   const NAMES = ['미향', '미유', '아카네', '아이미'];
   const ART_KEY = { '미향': 'mihyang', '미유': 'miyu', '아카네': 'akane', '아이미': 'aimi' };
-  const ART_VER = '3'; // 초상화 교체 시 올리면 브라우저 캐시를 비운다
+  const ART_VER = '4'; // 초상화 교체 시 올리면 브라우저 캐시를 비운다
   const STAT_KEYS = ['vit', 'focus', 'work', 'comm', 'crea', 'know'];
   const STAT_SHORT = { vit: '체력', focus: '집중', work: '업무', comm: '대화', crea: '창의', know: '지식' };
   const STAT_FULL = { vit: '체력', focus: '집중력', work: '컴퓨터·업무력', comm: '커뮤니케이션', crea: '창의력', know: '지식' };
