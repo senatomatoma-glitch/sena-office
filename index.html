@@ -403,11 +403,86 @@
   .walker-say.show { opacity: 1; }
   @keyframes walkBounce { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-2.5px) scale(1.03); } }
 
-  .sky-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; border-radius: var(--r-xl); }
-  .rain-drop { position: absolute; width: 1.5px; height: 14px; background: linear-gradient(transparent, rgba(125,211,252,.75)); animation: rainFall .9s linear infinite; }
-  @keyframes rainFall { 0% { transform: translateY(-20px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(420px); opacity: 0; } }
-  .sky-sun { background: radial-gradient(circle at 80% 10%, rgba(253,224,71,.26), transparent 52%); mix-blend-mode: soft-light; }
-  .sky-night { background: linear-gradient(180deg, rgba(15,23,42,.26), rgba(30,41,59,.12) 60%, transparent); mix-blend-mode: multiply; }
+  /* ───────────── 창밖 날씨 연동 ─────────────
+     유리창 자리만 골라 칠하는 마스크(wx-window-mask.png)를 쓴다.
+     마스크는 office.png − office-empty.png 로 사람·가구를 빼고 유리만 남겨 만든 것이라
+     빗줄기가 캐릭터 얼굴을 지나지 않는다. 흐림·비는 회색이 아니라 오피스 팔레트에 맞춘
+     더스티 핑크 그레이로 얹는다. */
+  .wx-layer {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+    border-radius: var(--r-xl);
+    -webkit-mask-image: url("wx-window-mask.png?v=1");
+    mask-image: url("wx-window-mask.png?v=1");
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    opacity: 0; transition: opacity .8s ease;
+    contain: paint;
+  }
+  .wx-layer.on { opacity: 1; }
+  .wx-sky { mix-blend-mode: multiply; background: linear-gradient(180deg, #D0BEC8 0%, #C4B2BD 46%, #B9A9B5 100%); }
+  .wx-haze { mix-blend-mode: screen; background: linear-gradient(180deg, rgba(255,228,236,.7) 0%, rgba(255,233,241,.3) 55%, rgba(255,238,243,0) 100%); }
+  /* 빗줄기 = 위아래로 이어지는 타일을 transform 으로 굴린다(리페인트 없이 합성만). */
+  .wx-rain i, .wx-snow i { position: absolute; left: -16%; right: -16%; top: -105%; height: 310%; display: block; }
+  .wx-rain.mode-drizzle i.a {
+    background-image: repeating-linear-gradient(90deg, rgba(240,246,252,0) 0 45px, rgba(240,246,252,.36) 45px 45.9px, rgba(240,246,252,0) 45.9px 90px);
+    background-size: 100% 200px; animation: wxRainL 1.15s linear infinite;
+  }
+  .wx-rain.mode-rain i.a {
+    background-image: repeating-linear-gradient(90deg, rgba(238,245,252,0) 0 27px, rgba(238,245,252,.5) 27px 28.1px, rgba(238,245,252,0) 28.1px 55px);
+    background-size: 100% 160px; animation: wxRainM .7s linear infinite;
+  }
+  .wx-rain.mode-rain i.b {
+    background-image: repeating-linear-gradient(90deg, rgba(246,250,255,0) 0 55px, rgba(246,250,255,.28) 55px 55.9px, rgba(246,250,255,0) 55.9px 110px);
+    background-size: 100% 230px; animation: wxRainM2 1.05s linear infinite;
+  }
+  .wx-rain.mode-heavy i.a {
+    background-image: repeating-linear-gradient(90deg, rgba(238,245,252,0) 0 20px, rgba(238,245,252,.55) 20px 21.2px, rgba(238,245,252,0) 21.2px 41px);
+    background-size: 100% 150px; animation: wxRainM .58s linear infinite;
+  }
+  .wx-rain.mode-heavy i.b {
+    background-image: repeating-linear-gradient(90deg, rgba(246,250,255,0) 0 43px, rgba(246,250,255,.3) 43px 44px, rgba(246,250,255,0) 44px 86px);
+    background-size: 100% 210px; animation: wxRainM2 .92s linear infinite;
+  }
+  @keyframes wxRainL  { from { transform: translate3d(0,-200px,0) skewX(-5deg); } to { transform: translate3d(0,0,0) skewX(-5deg); } }
+  @keyframes wxRainM  { from { transform: translate3d(0,-160px,0) skewX(-5deg); } to { transform: translate3d(0,0,0) skewX(-5deg); } }
+  @keyframes wxRainM2 { from { transform: translate3d(0,-230px,0) skewX(-4deg); } to { transform: translate3d(0,0,0) skewX(-4deg); } }
+  /* 유리에 맺혀 흐르는 물방울 — 몇 개만 아주 느리게 */
+  .wx-drops i {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.9), rgba(233,243,251,.4) 58%, rgba(222,236,248,0) 100%);
+    box-shadow: 0 0 3px rgba(255,255,255,.35);
+    opacity: 0; animation: wxDrip var(--dr, 12s) ease-in infinite; animation-delay: var(--dl, 0s);
+  }
+  @keyframes wxDrip {
+    0% { transform: translateY(0); opacity: 0; }
+    6% { opacity: var(--do, .55); }
+    86% { opacity: var(--do, .4); }
+    100% { transform: translateY(130px); opacity: 0; }
+  }
+  .wx-snow i.a {
+    background-image: radial-gradient(circle, rgba(255,255,255,.95) 1.2px, rgba(255,255,255,0) 1.9px);
+    background-size: 46px 54px; animation: wxSnowA 8s linear infinite;
+  }
+  .wx-snow i.b {
+    background-image: radial-gradient(circle, rgba(255,255,255,.7) 0.9px, rgba(255,255,255,0) 1.6px);
+    background-size: 33px 38px; animation: wxSnowB 5.6s linear infinite;
+  }
+  @keyframes wxSnowA { from { transform: translate3d(0,-54px,0); } to { transform: translate3d(16px,0,0); } }
+  @keyframes wxSnowB { from { transform: translate3d(0,-38px,0); } to { transform: translate3d(-10px,0,0); } }
+  .wx-flash { mix-blend-mode: screen; background: radial-gradient(circle at 64% 16%, rgba(255,247,241,.9), rgba(255,247,241,0) 58%); opacity: 0; }
+  .wx-flash.run { animation: wxFlash 19s ease-in-out infinite; }
+  @keyframes wxFlash {
+    0%, 90%, 100% { opacity: 0; }
+    90.6% { opacity: .5; }
+    91.4% { opacity: .06; }
+    92.3% { opacity: .62; }
+    94% { opacity: 0; }
+  }
+  .wx-layer.wx-paused i, .wx-layer.wx-paused { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .wx-rain i, .wx-snow i, .wx-drops i, .wx-flash.run { animation: none !important; }
+    .wx-rain { display: none; }
+  }
 
   .mvp-badge {
     display: inline-block; background: linear-gradient(90deg,#E7B04A,#F6CE6E); color: #4A3512;
@@ -758,6 +833,38 @@
   }
   .os-txt i em { font-style: normal; font-weight: 900; }
   .office-quick { display: flex; gap: 5px; margin: 0 14px 4px; flex-wrap: wrap; }
+
+  /* 오피스 그림 바로 옆(아래)에 붙는 날씨 카드 — data/weather.json 값을 그린다 */
+  .wx-card {
+    margin: 0 14px 9px; padding: 9px 11px 8px;
+    border-radius: 16px; border: 1px solid #F0DEE4;
+    background:
+      radial-gradient(120% 160% at 100% 0%, rgba(255,214,226,.55), rgba(255,214,226,0) 62%),
+      linear-gradient(180deg, #FFF8FA 0%, #FBF3F5 100%);
+    box-shadow: 0 8px 20px -18px rgba(191,120,140,.9), inset 0 1px 0 rgba(255,255,255,.9);
+    transition: opacity .5s ease;
+  }
+  .wx-card[hidden] { display: none; }
+  .wx-card.stale { opacity: .62; }
+  .wx-card.stale .wx-temp { color: #7A8C86; }
+  .wx-row1 { display: flex; align-items: center; gap: 9px; }
+  .wx-ico { font-size: 23px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(150,110,120,.25)); flex-shrink: 0; }
+  .wx-now { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; }
+  .wx-temp { font-size: 23px; font-weight: 900; letter-spacing: -1.2px; color: #123B33; line-height: 1; }
+  .wx-desc { font-size: 11px; font-weight: 900; color: #7A5A66; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wx-mm { display: flex; gap: 7px; font-size: 10px; font-weight: 800; color: #8A6F78; flex-shrink: 0; }
+  .wx-mm b { font-weight: 900; color: #123B33; }
+  .wx-row2 { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .wx-chip {
+    font-size: 9.5px; font-weight: 800; color: #6E8580; letter-spacing: -.25px;
+    background: rgba(255,255,255,.86); border: 1px solid #F0E3E7; border-radius: 999px;
+    padding: 2px 7px; white-space: nowrap;
+  }
+  .wx-chip b { font-weight: 900; color: #2C4A43; }
+  .wx-chip.wx-upd { color: #A08D94; background: transparent; border-color: transparent; padding-left: 2px; }
+  @media (max-width: 400px) {
+    .wx-mm { flex-direction: column; gap: 1px; align-items: flex-end; }
+  }
   .oq {
     font-size: 10.5px; font-weight: 800; color: #2C4A43; background: rgba(255,255,255,.94);
     border: 1px solid var(--border-soft); border-radius: 999px; padding: 5px 10px; cursor: pointer;
@@ -1066,7 +1173,12 @@
       })();
       </script>
       <div class="light-fx" id="light-fx"></div>
-      <div class="sky-fx" id="sky-fx"></div>
+      <div class="wx-layer wx-sky" id="wx-sky"></div>
+      <div class="wx-layer wx-haze" id="wx-haze"></div>
+      <div class="wx-layer wx-rain" id="wx-rain"><i class="a"></i><i class="b"></i></div>
+      <div class="wx-layer wx-drops" id="wx-drops"></div>
+      <div class="wx-layer wx-snow" id="wx-snow"><i class="a"></i><i class="b"></i></div>
+      <div class="wx-layer wx-flash" id="wx-flash"></div>
       <div class="char-stack ch-mihyang">
         <button class="pin pin-mini" id="pin-미향" onclick="openMember('미향')" title="총괄책임부장 · 미향"><span class="pulse"></span>💙 미향</button>
       </div>
@@ -1087,6 +1199,14 @@
       </div>
       <div id="live-walkers"></div>
       <div id="mochi-fx"></div>
+    </div>
+    <div class="wx-card" id="wx-card" hidden aria-live="polite">
+      <div class="wx-row1">
+        <span class="wx-ico" id="wx-ico">🌦️</span>
+        <span class="wx-now"><span class="wx-temp" id="wx-temp">--°</span><span class="wx-desc" id="wx-desc">오사카 날씨</span></span>
+        <span class="wx-mm"><span>최저 <b id="wx-min">--°</b></span><span>최고 <b id="wx-max">--°</b></span></span>
+      </div>
+      <div class="wx-row2" id="wx-chips"></div>
     </div>
     <div class="office-status-bar" id="office-status-bar"></div>
     <div class="office-quick">
@@ -1302,7 +1422,7 @@ async function unlock(autoPw) {
     document.getElementById('hdr-sub').innerText = chkShort
       ? `한 층 오픈 오피스 · 갱신 ${updShort} · 확인 ${chkShort}`
       : `한 층 오픈 오피스 · ${DATA.updated}`;
-    applyTod(todOverride || todForHour(jstHour()));
+    applyTod(todOverride || todForNow());
     renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
@@ -1334,6 +1454,7 @@ function showTab(name, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
+  if (typeof wxSyncAnim === 'function') wxSyncAnim();
 }
 function ticketCardHtml(t, idx) {
   const m = esc((t.memo || '').replace(/\n+/g, ' ').slice(0, 140));
@@ -2415,46 +2536,210 @@ function applyMvpPins() {
     }
   });
 }
-async function applyWeatherTint() {
-  const fx = document.getElementById('sky-fx');
-  if (!fx) return;
-  const w = window._wxState || {};
-  fx.innerHTML = w.rain ? Array.from({ length: 18 }).map((_, i) =>
-    `<div class="rain-drop" style="left:${(i * 5.5 + 2) % 98}%;animation-delay:${(i * 0.17) % 1.2}s;animation-duration:${0.75 + (i % 3) * 0.15}s"></div>`
-  ).join('') : '';
-  const cls = ['sky-fx'];
-  if (curTod === 'day') {
-    if (w.isDay === false) cls.push('sky-night');
-    else if (!w.rain && !w.cloud) cls.push('sky-sun');
+/* ===== 날씨: data/weather.json(파이썬이 갱신) → 창밖 풍경 + 날씨 카드 ===== */
+// condition 별 창밖 톤. sky/haze/rain/drops/snow 는 레이어 불투명도,
+// bright/sat 는 오피스 그림 전체의 광량·채도(흐리면 방 안도 어두워지는 게 자연스럽다).
+const WX_STYLE = {
+  clear:   { sky: 0,    haze: 0,    rain: 0,    drops: 0,   snow: 0,    bright: 1.00, sat: 1.00 },
+  partly:  { sky: .10,  haze: .05,  rain: 0,    drops: 0,   snow: 0,    bright: .99,  sat: .97 },
+  cloudy:  { sky: .34,  haze: .12,  rain: 0,    drops: 0,   snow: 0,    bright: .93,  sat: .86 },
+  fog:     { sky: .40,  haze: .20,  rain: 0,    drops: 0,   snow: 0,    bright: .96,  sat: .74 },
+  drizzle: { sky: .38,  haze: .14,  rain: .30,  drops: .40, snow: 0,    bright: .91,  sat: .84 },
+  rain:    { sky: .46,  haze: .10,  rain: .50,  drops: .58, snow: 0,    bright: .87,  sat: .78 },
+  showers: { sky: .44,  haze: .10,  rain: .46,  drops: .52, snow: 0,    bright: .89,  sat: .80 },
+  thunder: { sky: .52,  haze: .08,  rain: .58,  drops: .58, snow: 0,    bright: .83,  sat: .74 },
+  snow:    { sky: .28,  haze: .24,  rain: 0,    drops: .18, snow: .85,  bright: 1.00, sat: .62 },
+};
+let wxData = null;
+
+function jstNowMinutes() {
+  try {
+    const s = new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hour12: false });
+    const m = s.match(/(\d{1,2}):(\d{2})/);
+    if (m) return (parseInt(m[1], 10) % 24) * 60 + parseInt(m[2], 10);
+  } catch (e) {}
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+function wxSunMinutes(d) {
+  const t = (d && d.today) || {};
+  const toMin = s => parseInt(String(s).slice(0, 2), 10) * 60 + parseInt(String(s).slice(3, 5), 10);
+  if (!t.sunrise || !t.sunset) return null;
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  if (t.date && t.date !== today) return null; // 하루 이상 묵은 값은 쓰지 않는다
+  const rise = toMin(t.sunrise), set = toMin(t.sunset);
+  if (!isFinite(rise) || !isFinite(set) || set <= rise) return null;
+  return { rise, set };
+}
+function wxIsDay(d) {
+  const s = wxSunMinutes(d);
+  if (!s) return null;
+  const m = jstNowMinutes();
+  return m >= s.rise && m < s.set;
+}
+// 해가 진 뒤·뜨기 전에는 노을 톤을 잠깐 유지한다(고정 시각 추정 대신 실제 일출·일몰 기준)
+function todForNow() {
+  const s = wxSunMinutes(wxData);
+  if (!s) return todForHour(jstHour());
+  const m = jstNowMinutes();
+  if (m >= s.set - 50 && m < s.set + 35) return 'sunset';
+  if (m >= s.rise - 30 && m < s.rise + 25) return 'sunset';
+  if (m >= s.rise && m < s.set) return 'day';
+  return 'night';
+}
+function wxTheme() {
+  const q = new URLSearchParams(location.search);
+  const f = (q.get('wx') || '').toLowerCase();
+  const map = { rain: 'rain', drizzle: 'drizzle', showers: 'showers', thunder: 'thunder', snow: 'snow', fog: 'fog', cloud: 'cloudy', cloudy: 'cloudy', clear: 'clear', sunny: 'clear', partly: 'partly' };
+  if (f && map[f]) return { condition: map[f], intensity: q.get('i') || '', night: q.get('night') === '1', test: true };
+  const d = wxData;
+  if (!d || !d.current) return { condition: 'clear', night: curTod === 'night', test: false };
+  const day = wxIsDay(d);
+  return {
+    condition: d.current.condition || 'clear',
+    intensity: d.current.intensity || '',
+    night: day === null ? curTod === 'night' : !day,
+    test: false,
+  };
+}
+function setWxLayer(id, op) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.opacity = op > 0.001 ? String(op) : '0';
+  el.classList.toggle('on', op > 0.001);
+}
+function resetWxDrops(st) {
+  const box = document.getElementById('wx-drops');
+  if (!box) return;
+  if (box._n === st) return;
+  box._n = st;
+  box.innerHTML = '';
+  if (!st) return;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const n = st === 'light' ? 4 : 6;
+  for (let i = 0; i < n; i++) {
+    const x = 6 + rnd() * 86, y = 4 + rnd() * 26;
+    const w = (1.6 + rnd() * 1.6).toFixed(1);
+    const h = (w * (1.5 + rnd() * 0.9)).toFixed(1);
+    const dr = (9 + rnd() * 8).toFixed(1);
+    const dl = (-rnd() * 10).toFixed(1);
+    box.insertAdjacentHTML('beforeend',
+      `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w}px;height:${h}px;--dr:${dr}s;--dl:${dl}s;--do:${(0.35 + rnd() * 0.3).toFixed(2)}"></i>`);
   }
-  fx.className = cls.join(' ');
+}
+function applyWeatherTint() {
+  const wrap = document.querySelector('.map-wrap');
+  if (!wrap) return;
+  const st = wxTheme();
+  const c = WX_STYLE[st.condition] ? st.condition : 'clear';
+  ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'showers', 'thunder', 'snow'].forEach(k => wrap.classList.remove('wx-' + k));
+  wrap.classList.add('wx-' + c);
+  wrap.classList.toggle('wx-night', !!st.night);
+  const P = WX_STYLE[c];
+  const nf = st.night ? 0.62 : 1;        // 밤에는 틴트를 줄여 도시 불빛을 살린다
+  setWxLayer('wx-sky', P.sky * nf);
+  setWxLayer('wx-haze', P.haze * (st.night ? 0.6 : 1));
+  setWxLayer('wx-rain', P.rain);
+  setWxLayer('wx-snow', P.snow);
+  setWxLayer('wx-drops', P.drops);
+
+  const rainEl = document.getElementById('wx-rain');
+  if (rainEl) {
+    rainEl.classList.remove('mode-drizzle', 'mode-rain', 'mode-heavy');
+    let mode = 'mode-rain';
+    if (c === 'drizzle') mode = 'mode-drizzle';
+    else if (c === 'thunder') mode = 'mode-heavy';
+    else if (c === 'showers') mode = st.intensity === 'heavy' ? 'mode-heavy' : 'mode-rain';
+    else if (c === 'rain') mode = st.intensity === 'heavy' ? 'mode-heavy' : (st.intensity === 'light' ? 'mode-drizzle' : 'mode-rain');
+    rainEl.classList.add(mode);
+  }
+  resetWxDrops(c === 'drizzle' ? 'light' : 'heavy');
+
+  const flash = document.getElementById('wx-flash');
+  if (flash) flash.classList.toggle('run', c === 'thunder');
+
+  const img = document.getElementById('office-img');
+  if (img) {
+    let b = P.bright, s = P.sat;
+    if (curTod === 'night') { b *= 1.06; s *= 1.04; }
+    else if (curTod === 'sunset') { b *= 1.02; s *= 1.05; }
+    img.style.filter = (Math.abs(b - 1) < 0.005 && Math.abs(s - 1) < 0.005) ? '' : `brightness(${b.toFixed(3)}) saturate(${s.toFixed(3)})`;
+  }
+  wxSyncAnim();
+}
+function wxSyncAnim() {
+  const sec = document.getElementById('tab-map');
+  const visible = !document.hidden && (!sec || sec.classList.contains('active'));
+  document.querySelectorAll('.wx-layer').forEach(el => el.classList.toggle('wx-paused', !visible));
+}
+document.addEventListener('visibilitychange', wxSyncAnim);
+
+function wxSetText(id, txt) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = txt;
+}
+function renderWeatherPanel(d) {
+  const card = document.getElementById('wx-card');
+  if (!card) return;
+  const c = (d && d.current) || {};
+  const t = (d && d.today) || {};
+  if (c.temp == null) { card.hidden = true; return; }
+  const ageMs = d.updated_at_unix ? (Date.now() - d.updated_at_unix * 1000) : 0;
+  const stale = ageMs > 3 * 3600 * 1000;
+  card.hidden = false;
+  card.classList.toggle('stale', stale);
+  wxSetText('wx-ico', c.icon || '🌤️');
+  wxSetText('wx-temp', `${c.temp}°`);
+  wxSetText('wx-desc', [c.label_ko || '오사카', c.label_ja ? `· ${c.label_ja}` : ''].join(' ').trim());
+  wxSetText('wx-min', t.min != null ? `${t.min}°` : '--°');
+  wxSetText('wx-max', t.max != null ? `${t.max}°` : '--°');
+  const chips = [];
+  if (c.precip_prob != null) chips.push(`<span class="wx-chip">💧 강수 <b>${c.precip_prob}%</b></span>`);
+  if (c.humidity != null) chips.push(`<span class="wx-chip">💦 습도 <b>${c.humidity}%</b></span>`);
+  if (c.wind_dir || c.wind_speed != null) chips.push(`<span class="wx-chip">💨 ${c.wind_dir || ''} <b>${c.wind_speed != null ? c.wind_speed : '-'}km/h</b></span>`);
+  if (t.sunrise) chips.push(`<span class="wx-chip">🌅 일출 <b>${t.sunrise}</b></span>`);
+  if (t.sunset) chips.push(`<span class="wx-chip">🌇 일몰 <b>${t.sunset}</b></span>`);
+  const hm = String(d.updated_at || '').slice(11, 16);
+  if (hm) chips.push(`<span class="wx-chip wx-upd">${hm} 갱신${stale ? ' · 지연' : ''}</span>`);
+  const box = document.getElementById('wx-chips');
+  if (box) box.innerHTML = chips.join('');
 }
 async function loadOsakaWeather() {
   const pill = document.getElementById('osaka-weather-pill');
+  const briefPill = document.getElementById('briefing-weather-pill');
+  let d = null;
   try {
-    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&current=temperature_2m,weather_code,is_day&timezone=Asia%2FTokyo');
-    const j = await res.json();
-    const cur = j.current || {};
-    const temp = Math.round(cur.temperature_2m ?? 15);
-    const code = cur.weather_code ?? 0;
-    const isDay = cur.is_day ?? 1;
-    const isRain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-    const isCloud = code >= 2 && code <= 48;
-    const icon = isRain ? '🌧️' : (isCloud ? '⛅' : (isDay ? '☀️' : '🌙'));
-    const desc = isRain ? '비' : (isCloud ? '구름' : (isDay ? '맑음' : '야경'));
-    window._weatherTxt = `${icon} 오사카 ${temp}°C · ${desc}`;
-    window._wxState = { rain: isRain, cloud: isCloud, isDay: isDay };
+    const res = await fetch('data/weather.json?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) d = await res.json();
+  } catch (e) { d = null; }
+  if (!d || !d.current) {
+    // 서버 JSON 이 없거나 깨졌을 때: 마지막으로 받은 값을 흐리게 보여준다(깨진 표시 금지)
+    try {
+      const cached = localStorage.getItem('sena_wx_cache');
+      if (cached) { d = JSON.parse(cached); if (d) d._cached = true; }
+    } catch (e) {}
+  }
+  if (d && d.current && d.current.temp != null) {
+    wxData = d;
+    try { localStorage.setItem('sena_wx_cache', JSON.stringify(d)); } catch (e) {}
+    const c = d.current;
+    window._weatherTxt = `${c.icon || '🌤️'} 오사카 ${c.temp}°C · ${c.label_ko || ''}`.trim();
     if (pill) pill.innerText = window._weatherTxt;
-    const briefPill = document.getElementById('briefing-weather-pill');
     if (briefPill) briefPill.innerText = window._weatherTxt;
+    renderWeatherPanel(d);
     applyWeatherTint();
-  } catch (e) {
-    window._weatherTxt = window._weatherTxt || '🌤️ 오사카';
-    if (pill) pill.innerText = window._weatherTxt;
-    const briefPill = document.getElementById('briefing-weather-pill');
-    if (briefPill) briefPill.innerText = window._weatherTxt;
+    if (!todOverride) {
+      const want = todForNow();
+      if (want !== curTod) applyTod(want);
+    }
+  } else {
+    const card = document.getElementById('wx-card');
+    if (card) card.hidden = true;
+    applyWeatherTint();
   }
 }
+setInterval(() => { if (!document.hidden) loadOsakaWeather(); }, 10 * 60 * 1000);
 function parseYenDetail(detail) {
   const s = String(detail || '');
   const num = re => { const m = s.match(re); return m ? parseInt(m[1].replace(/[^\d]/g, ''), 10) : 0; };
@@ -3122,8 +3407,8 @@ function applyTod(mode) {
   if (typeof applyWeatherTint === 'function') applyWeatherTint();
 }
 function setTod(mode) {
-  if (mode === 'auto') { todOverride = null; applyTod(todForHour(jstHour())); }
-  else { todOverride = TOD_MODES[mode] ? mode : null; applyTod(todOverride || todForHour(jstHour())); }
+  if (mode === 'auto') { todOverride = null; applyTod(todForNow()); }
+  else { todOverride = TOD_MODES[mode] ? mode : null; applyTod(todOverride || todForNow()); }
   preloadOtherTod();
 }
 function preloadOtherTod() {
@@ -3184,7 +3469,7 @@ function toggleWalkers() {
 // 자동 모드에서 17시·19시를 넘기면 알아서 배경이 바뀐다
 setInterval(() => {
   if (todOverride) return;
-  const want = todForHour(jstHour());
+  const want = todForNow();
   if (want !== curTod) applyTod(want);
 }, 60000);
 setTimeout(() => {

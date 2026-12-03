@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "place": {
+    "name": "오사카",
+    "name_ja": "大阪",
+    "lat": 34.6699,
+    "lon": 135.4975,
+    "timezone": "Asia/Tokyo"
+  },
+  "source": {
+    "provider": "open-meteo",
+    "model": "ecmwf_ifs025",
+    "endpoint": "https://api.open-meteo.com/v1/forecast",
+    "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
+  },
+  "updated_at": "2026-12-03T14:28:38+09:00",
+  "updated_at_unix": 1796275718,
+  "current": {
+    "time": "2026-12-03T14:15",
+    "temp": 16,
+    "temp_raw": 15.8,
+    "feels": 17,
+    "humidity": 92,
+    "code": 55,
+    "condition": "drizzle",
+    "intensity": "heavy",
+    "label_ko": "이슬비",
+    "label_ja": "霧雨",
+    "icon": "🌦️",
+    "precip": 0.31,
+    "precip_prob": 100,
+    "cloud": 86,
+    "wind_speed": 2.1,
+    "wind_dir_deg": 301.0,
+    "wind_dir": "서북서",
+    "is_day": true
+  },
+  "today": {
+    "date": "2026-12-03",
+    "min": 10,
+    "max": 16,
+    "min_raw": 9.8,
+    "max_raw": 16.1,
+    "precip_prob_max": 100,
+    "sunrise": "06:48",
+    "sunset": "16:46",
+    "code": 55
+  }
+}
