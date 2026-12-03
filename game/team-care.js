@@ -436,7 +436,7 @@
     });
     if (out.length) {
       out.forEach(o => state.pendingReport.push(o.text));
-      if (state.pendingReport.length > 8) state.pendingReport = state.pendingReport.slice(-8);
+      if (state.pendingReport.length > 12) state.pendingReport = state.pendingReport.slice(-12);
       evaluateBadges(true);
       syncOffice();
     }
@@ -480,12 +480,14 @@
     // 지난 일과 정산 (자리를 비운 사이 결과)
     if (prevDay !== t) settleSchedule(true, true);
     if (prevDay !== t) {
+      const keepActive = {};
+      NAMES.forEach(n => { keepActive[n] = !!(state.members[n].sched && state.members[n].sched.active); });
       NAMES.forEach(n => {
         const m = state.members[n];
         m.prev = Object.assign({}, m.stats);
         m.dayGain = {};
         m.today = { actions: 0, byAction: {}, relief: false };
-        m.sched.active = false;
+        m.sched.active = keepActive[n];
         m.sched.done = [false, false, false];
         m.sched.day = t;
       });
@@ -1245,7 +1247,7 @@
 
   function reportHtml() {
     if (!state.pendingReport || !state.pendingReport.length) return '';
-    const items = state.pendingReport.slice(-4);
+    const items = state.pendingReport.slice(-6);
     return '<div class="tc-report"><div class="rt">📋 일과 정산 — 이만큼 자랐어요</div>' +
       items.map(l => '<div class="rl">' + esc(l) + '</div>').join('') +
       '<button class="rbtn" onclick="TeamCare.clearReport()">확인했어요</button></div>';
