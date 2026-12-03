@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Care dev check</title>
+<link rel="stylesheet" href="game/team-care-dev.css?v=dev">
+<style>
+  html,body{margin:0;height:100%;background:#F4F1EA;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif}
+  .office-quick{display:flex;gap:8px;padding:12px}
+  .oq{border:0;border-radius:12px;padding:8px 12px;background:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<div class="office-quick"><button class="oq" onclick="TeamCare.open()">🎮 팀 육성</button></div>
+<script src="game/team-care-dev.js?v=dev"></script>
+<script>
+  window.addEventListener('error', function (e) { document.title = 'ERR ' + e.message; });
+  window.addEventListener('load', function () {
+    setTimeout(function () { try { TeamCare.open(); } catch (e) { document.title = 'ERR ' + e.message; } }, 150);
+  });
+</script>
+</body>
+</html>
