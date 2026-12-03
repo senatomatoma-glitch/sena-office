@@ -479,11 +479,11 @@
   function rollover() {
     const t = ymd();
     const prevDay = state.day || t;
+    const keepActive = {};
+    NAMES.forEach(n => { keepActive[n] = !!(state.members[n].sched && state.members[n].sched.active); });
     // 지난 일과 정산 (자리를 비운 사이 결과)
     if (prevDay !== t) settleSchedule(true, true);
     if (prevDay !== t) {
-      const keepActive = {};
-      NAMES.forEach(n => { keepActive[n] = !!(state.members[n].sched && state.members[n].sched.active); });
       NAMES.forEach(n => {
         const m = state.members[n];
         m.prev = Object.assign({}, m.stats);

@@ -15,7 +15,7 @@
 .tc-root.open{display:flex; align-items:flex-end; justify-content:center}
 .tc-root *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 .tc-sheet{
-  position:relative; width:100%; max-width:560px; height:94vh; max-height:940px;
+  position:relative; width:100%; max-width:560px; height:94vh; height:94dvh; max-height:940px;
   display:flex; flex-direction:column; overflow:hidden;
   border-radius:28px 28px 0 0;
   background:
