@@ -2417,12 +2417,14 @@ function renderTodayOps() {
   } else {
     c2 = `<button class="to-chip warn" onclick="openOps('clean')"><span class="to-k">🧹 오늘 청소</span><span class="to-v">확인 필요</span></button>`;
   }
-  if (air.ok) {
-    c3 = vac.length
-      ? `<button class="to-chip" onclick="openOps('room')" title="${esc(vac.join(' · '))}"><span class="to-k">🌙 오늘 밤</span><span class="to-v">빈방 <b>${vac.length}</b></span></button>`
-      : `<button class="to-chip full" onclick="openOps('room')" title="5개 호실 모두 예약"><span class="to-k">🌙 오늘 밤</span><span class="to-v">만실 🎉</span></button>`;
+  const tm = o.tomorrow || {};
+  if (tm.ok) {
+    const tmTip = (tm.staff || []).map(s => s.name + ' ' + s.count + '방').join(' · ');
+    c3 = tm.total > 0
+      ? `<button class="to-chip" onclick="openOps('tmr')" title="${esc(tmTip || '내일 청소 예정')}"><span class="to-k">🧹 내일 청소</span><span class="to-v"><b>${tm.total}</b>방 예정</span></button>`
+      : `<button class="to-chip warn" onclick="openOps('tmr')"><span class="to-k">🧹 내일 청소</span><span class="to-v">배정 전</span></button>`;
   } else {
-    c3 = `<button class="to-chip warn" onclick="openOps('room')"><span class="to-k">🌙 오늘 밤</span><span class="to-v">확인 필요</span></button>`;
+    c3 = `<button class="to-chip warn" onclick="openOps('tmr')"><span class="to-k">🧹 내일 청소</span><span class="to-v">확인 필요</span></button>`;
   }
   box.innerHTML = `<div class="to-head"><b>📍 오늘 현장</b><span>${md}${upd ? ' · ' + upd + ' 확인' : ''}</span></div><div class="to-grid">${c1}${c2}${c3}</div>`;
 }
@@ -2434,8 +2436,12 @@ function openOps(kind) {
   const rows = (arr, fmt) => (arr || []).map(fmt).join('') || '<p class="t-meta">없음</p>';
   let title = '', body = '';
   if (kind === 'air') {
+    const nightLine = air.ok
+      ? ((air.vacant || []).length ? `오늘 밤 ${5 - (air.vacant || []).length}/5실 · 빈방 <b>${esc(air.vacant.join(' · '))}</b>` : '오늘 밤 5/5실 · 만실 🎉')
+      : '오늘 밤 현황 확인 필요';
     title = '🧳 오늘 체크인 · 체크아웃';
-    body = `<h4 style="font-size:12.5px;margin-bottom:6px;">체크인 ${air.checkin || 0}건</h4>`
+    body = `<div class="card" style="cursor:default;margin-bottom:8px;"><div class="card-head"><strong>🌙 ${nightLine}</strong></div></div>`
+      + `<h4 style="font-size:12.5px;margin-bottom:6px;">체크인 ${air.checkin || 0}건</h4>`
       + rows(air.checkin_rows, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkout)} 까지</div></div>`)
       + `<h4 style="font-size:12.5px;margin:12px 0 6px;">체크아웃 ${air.checkout || 0}건</h4>`
       + rows(air.checkout_rows, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkin)} 체크인</div></div>`)
@@ -2448,6 +2454,19 @@ function openOps(kind) {
         + `<h4 style="font-size:12.5px;margin:12px 0 6px;">담당별</h4>`
         + (cl.staff || []).map(s => `<div class="card" style="cursor:default;margin-bottom:6px;display:flex;justify-content:space-between;"><strong style="font-size:12.5px;">${esc(s.name)}</strong><span class="t-meta">${s.count}방</span></div>`).join('')
       : '<p class="t-meta">청소 배정 시트를 읽지 못했어요.</p>';
+  } else if (kind === 'tmr') {
+    const t = o.tomorrow || {};
+    let tDow = '';
+    try { tDow = ['일', '월', '화', '수', '목', '금', '토'][new Date(t.date + 'T00:00:00+09:00').getDay()] || ''; } catch (e) {}
+    const tmd = t.date ? t.date.slice(5).replace('-', '/') + ' (' + tDow + ')' : '';
+    title = '🧹 내일 청소 예정';
+    body = t.ok
+      ? `<div class="card" style="cursor:default;"><div class="card-head"><strong>${tmd} · ${t.total}방 예정</strong><span class="t-meta">${t.total > 0 ? '리더 ' + esc(t.leader || '-') + ' (' + (t.leader_count || 0) + '방)' : '아직 배정 전'}</span></div><div class="t-meta">휴무 ${t.off_count || 0}명${(t.off || []).length ? ' · ' + esc((t.off || []).join(', ')) : ''} · 출처: 클리닝 관리 시트</div></div>`
+        + ((t.staff || []).length ? `<h4 style="font-size:12.5px;margin:12px 0 6px;">담당별</h4>`
+          + (t.staff || []).map(s => `<div class="card" style="cursor:default;margin-bottom:6px;display:flex;justify-content:space-between;"><strong style="font-size:12.5px;">${esc(s.name)}</strong><span class="t-meta">${s.count}방</span></div>`).join('') : '')
+        + (t.total > 0 ? '' : `<p class="t-meta" style="margin-top:8px;">내일 청소 배정이 시트에 아직 올라오지 않았어요.</p>`)
+        + `<p class="t-meta" style="margin-top:8px;">${esc(o.generated || '')} 동기화</p>`
+      : '<p class="t-meta">내일 청소 배정을 읽지 못했어요.</p>';
   } else {
     title = '🌙 오늘 밤 5개 호실';
     const occ = air.occupied || [];

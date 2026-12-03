@@ -617,10 +617,30 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
             "canceled": 0, "error": "",
         },
         "cleaning": {"ok": False, "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off_count": 0},
+        "tomorrow": {"ok": False, "date": "", "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off": [], "off_count": 0},
     }
+    try:
+        out["tomorrow"]["date"] = (datetime.strptime(today, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+    except Exception:
+        pass
 
     days = (cleaning or {}).get("days") or []
     day0 = days[0] if days else {}
+    day1 = days[1] if len(days) > 1 else {}
+    if day1 and day1.get("date") == out["tomorrow"]["date"]:
+        staff1 = [{"name": s.get("name", ""), "count": int(s.get("count") or 0)} for s in (day1.get("staff") or [])]
+        total1 = int(day1.get("total") or 0)
+        leader1 = staff1[0] if staff1 and total1 else {"name": "", "count": 0}
+        out["tomorrow"].update({
+            "ok": True,
+            "total": total1,
+            "leader": leader1.get("name", ""),
+            "leader_count": leader1.get("count", 0),
+            "assigned": total1 > 0,
+            "staff": staff1,
+            "off": list(day1.get("off") or []),
+            "off_count": len(day1.get("off") or []),
+        })
     if day0 and day0.get("date") == today:
         staff = [{"name": s.get("name", ""), "count": s.get("count", 0)} for s in (day0.get("staff") or [])]
         total = int(day0.get("total") or 0)
@@ -1010,6 +1030,7 @@ def main():
     print("TODAY_OPS", json.dumps(
         {"in": (today_ops.get("airbnb") or {}).get("checkin"), "out": (today_ops.get("airbnb") or {}).get("checkout"),
          "vacant": (today_ops.get("airbnb") or {}).get("vacant"), "clean": (today_ops.get("cleaning") or {}).get("total"),
+         "tmr": (today_ops.get("tomorrow") or {}).get("total"), "tmr_ok": (today_ops.get("tomorrow") or {}).get("ok"),
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
