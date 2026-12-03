@@ -13,6 +13,7 @@
   const TZ = 'Asia/Tokyo';
   const NAMES = ['미향', '미유', '아카네', '아이미'];
   const ART_KEY = { '미향': 'mihyang', '미유': 'miyu', '아카네': 'akane', '아이미': 'aimi' };
+  const ART_VER = '3'; // 초상화 교체 시 올리면 브라우저 캐시를 비운다
   const STAT_KEYS = ['vit', 'focus', 'work', 'comm', 'crea', 'know'];
   const STAT_SHORT = { vit: '체력', focus: '집중', work: '업무', comm: '대화', crea: '창의', know: '지식' };
   const STAT_FULL = { vit: '체력', focus: '집중력', work: '컴퓨터·업무력', comm: '커뮤니케이션', crea: '창의력', know: '지식' };
@@ -371,7 +372,7 @@
   }
   function artOf(name, lv) {
     const key = ART_KEY[name] || 'miyang';
-    return 'game/art/' + key + '-' + stageOf(lv).art + '.jpg';
+    return 'game/art/' + key + '-' + stageOf(lv).art + '.jpg?v=' + ART_VER;
   }
   function tierOf(lv) { return lv <= 2 ? 0 : (lv <= 5 ? 1 : 2); }
   function lineFor(name, key, lv, alt) {
@@ -1496,7 +1497,7 @@
     state.lastOpenDay = state.lastOpenDay || ymd();
     save();
     // 아트 프리로드
-    NAMES.forEach(n => { [1, 2, 3].forEach(a => { const im = new Image(); im.src = 'game/art/' + ART_KEY[n] + '-' + a + '.jpg'; }); });
+    NAMES.forEach(n => { [1, 2, 3].forEach(a => { const im = new Image(); im.src = 'game/art/' + ART_KEY[n] + '-' + a + '.jpg?v=' + ART_VER; }); });
     ensureStrip();
     paintStrip();
     syncOffice();
