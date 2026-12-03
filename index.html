@@ -2293,17 +2293,20 @@ function renderRealEstateBoard() {
   const newApps = (re.cur_stages || [])
     .filter(s => String(s.code || '').indexOf('10') === 0)
     .reduce((a, s) => a + (s.count || 0), 0);
+  const prevExtra = prev && (prev.all_cases || 0) > (prev.rev_cases || 0) ? ` · 등록 ${prev.all_cases}건` : '';
   const c1 = cur
-    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(curLbl)} 모시코미 들어간 달 기준 매출">
+    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(curLbl)} 모시코미 들어간 달 기준 · 등록 ${cur.all_cases || 0}건 · 매출 입력 ${cur.rev_cases || 0}건 · ${reYen(cur.revenue)}">
         <span class="re-k">📈 이번 달 ${esc(curLbl)}</span>
-        <span class="re-v">${reYen(cur.revenue)}</span>
-        <span class="re-s">${cur.rev_cases || 0}건 · 단가 ${reYen(cur.avg_unit)}</span></button>`
+        <span class="re-v">${cur.rev_cases || 0}건</span>
+        <span class="re-s">${reYen(cur.revenue)}</span>
+        <span class="re-s">단가 ${reYen(cur.avg_unit)}</span></button>`
     : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📈 이번 달</span><span class="re-v">매출 집계 전</span></button>`;
   const c2 = prev
-    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(prevLbl)} 등록 ${prev.all_cases || 0}건 · 매출 입력 ${prev.rev_cases || 0}건">
+    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(prevLbl)} 등록 ${prev.all_cases || 0}건 · 매출 입력 ${prev.rev_cases || 0}건 · ${reYen(prev.revenue)}">
         <span class="re-k">📊 지난달 ${esc(prevLbl)}</span>
-        <span class="re-v">${reYen(prev.revenue)}</span>
-        <span class="re-s">${prev.rev_cases || 0}건 · 단가 ${reYen(prev.avg_unit)}</span></button>`
+        <span class="re-v">${prev.rev_cases || 0}건</span>
+        <span class="re-s">${reYen(prev.revenue)}</span>
+        <span class="re-s">단가 ${reYen(prev.avg_unit)}${prevExtra}</span></button>`
     : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📊 지난달</span><span class="re-v">매출 집계 전</span></button>`;
   const c3 = `<button class="re-chip gold" onclick="openRealEstate()" title="시트 AB2 미수금 · 회수 대기">
       <span class="re-k">💸 미수금</span>
@@ -2338,7 +2341,7 @@ function openRealEstate() {
   };
   const monthCard = b => b
     ? `<div class="card" style="cursor:default;">
-        <div class="card-head"><strong>${esc(reMonthLbl(b.month))} · ${reYen(b.revenue)}</strong><span class="t-meta">${b.rev_cases || 0}건</span></div>
+        <div class="card-head"><strong>${esc(reMonthLbl(b.month)) · ${b.rev_cases || 0}건</strong><span class="t-meta">${reYen(b.revenue)}</span></div>
         <div class="t-meta" style="margin-top:2px;">등록 안건 ${b.all_cases || 0}건 · 매출 입력 ${b.rev_cases || 0}건 · 평균 단가 ${reYen(b.avg_unit)}</div>
       </div>`
     : `<p class="t-meta">집계된 안건이 없어요.</p>`;
