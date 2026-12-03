@@ -2341,7 +2341,7 @@ function openRealEstate() {
   };
   const monthCard = b => b
     ? `<div class="card" style="cursor:default;">
-        <div class="card-head"><strong>${esc(reMonthLbl(b.month)) · ${b.rev_cases || 0}건</strong><span class="t-meta">${reYen(b.revenue)}</span></div>
+        <div class="card-head"><strong>${esc(reMonthLbl(b.month))} · ${b.rev_cases || 0}건</strong><span class="t-meta">${reYen(b.revenue)}</span></div>
         <div class="t-meta" style="margin-top:2px;">등록 안건 ${b.all_cases || 0}건 · 매출 입력 ${b.rev_cases || 0}건 · 평균 단가 ${reYen(b.avg_unit)}</div>
       </div>`
     : `<p class="t-meta">집계된 안건이 없어요.</p>`;
