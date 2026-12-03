@@ -1093,12 +1093,30 @@
   .cmp-delta.flat { background: #F1F5F3; color: #7E948C; }
   .cmp-sub { font-size: 8.4px; font-weight: 800; color: #8A9C93; line-height: 1.32; letter-spacing: -.25px; margin-top: 4px; }
   .cmp-sub b { color: #33564D; font-weight: 900; white-space: nowrap; }
-  .cmp-strip { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 7px; }
+  .cmp-strip { display: flex; align-items: flex-end; gap: 7px; height: 46px; margin-top: 6px; }
+  .cmp-week { display: flex; align-items: flex-end; gap: 3px; height: 100%; min-width: 0; }
   .cmp-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
   .cmp-bar i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: #D7E9E1; }
-  .cmp-bar.now i { background: #0F9B7F; }
+  .cmp-bar.w-old i { background: #CFC7EA; }
+  .cmp-bar.w-prev i { background: #F7C7A4; }
+  .cmp-bar.w-now i { background: #8FDCBF; }
+  .cmp-bar.now i { background: #0F9B7F; box-shadow: 0 0 0 1.5px #FFFFFF, 0 0 0 3px rgba(15,155,127,.24); }
   .cmp-bar b { font-size: 7.5px; font-weight: 900; color: #9AAEA5; line-height: 1; }
-  .cmp-bar.now b { color: #0F9B7F; }
+  .cmp-bar.w-old b { color: #8A80BC; }
+  .cmp-bar.w-prev b { color: #C57A46; }
+  .cmp-bar.w-now b { color: #0E8F6E; }
+  .cmp-bar.now b { color: #0B7C64; }
+  .cmp-legend { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+  .wk-key { display: inline-flex; align-items: center; gap: 3.5px; padding: 2px 6px 2px 5px; border-radius: 999px; font-size: 8px; font-weight: 900; letter-spacing: -.3px; line-height: 1.15; background: #F4F8F6; color: #7E948C; white-space: nowrap; }
+  .wk-key i { display: block; width: 7px; height: 7px; border-radius: 2.5px; background: #D7E9E1; }
+  .wk-key b { font-weight: 900; opacity: .85; }
+  .wk-key.w-old { background: #F3F1FB; color: #7A70AE; }
+  .wk-key.w-old i { background: #CFC7EA; }
+  .wk-key.w-prev { background: #FDF3EC; color: #B9743F; }
+  .wk-key.w-prev i { background: #F7C7A4; }
+  .wk-key.w-now { background: #EAF8F2; color: #0E8F6E; }
+  .wk-key.w-now i { background: #8FDCBF; }
+  .wk-key.w-today i { background: #0F9B7F; }
   .cmp-foot { display: flex; justify-content: space-between; font-size: 8px; font-weight: 800; color: #A3B4AC; margin-top: 3px; }
 
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -3264,6 +3282,28 @@ function renderMembers() {
       const daily = fm.daily || [];
       const maxD = Math.max(1, ...daily.map(d => d.total || 0));
       const stripSum = daily.reduce((a, d) => a + (d.total || 0), 0);
+      // 주(월~일) 단위로 나눠 색을 달리한다
+      const mondayOf = (d) => {
+        let y, m, dd;
+        const iso = String(d.date || '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) { y = +iso.slice(0, 4); m = +iso.slice(5, 7); dd = +iso.slice(8, 10); }
+        else { const p = String(d.md || '').split('/').map(Number); y = +(String(fm.as_of || '').slice(0, 4)) || new Date().getFullYear(); m = p[0]; dd = p[1]; }
+        const t = Date.UTC(y, m - 1, dd);
+        return t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000;
+      };
+      const wkGroups = [];
+      daily.forEach(d => {
+        const ws = mondayOf(d);
+        const lastG = wkGroups[wkGroups.length - 1];
+        if (lastG && lastG.start === ws) lastG.days.push(d);
+        else wkGroups.push({ start: ws, days: [d] });
+      });
+      const nowWs = wkGroups.length ? wkGroups[wkGroups.length - 1].start : 0;
+      const wkTone = g => {
+        const back = Math.round((nowWs - g.start) / 604800000);
+        return back <= 0 ? 'now' : (back === 1 ? 'prev' : 'old');
+      };
+      const wkName = t => { const dt = new Date(t); return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}주`; };
       formBlock = `
       ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> · 누적 ${fmtN(fm.total)}건`)}
       <div class="cmp-grid">
@@ -3285,11 +3325,15 @@ function renderMembers() {
           <span style="font-size:10px;font-weight:900;color:#33564D;">📈 최근 14일 설문 접수</span>
           <span style="font-size:8.5px;font-weight:800;color:var(--muted);">${esc(daily[0].md)}~${esc(daily[daily.length - 1].md)} · 합 ${stripSum}건</span>
         </div>
+        <div class="cmp-legend">
+          ${wkGroups.map(g => `<span class="wk-key wk-${wkTone(g)}"><i></i>${esc(wkName(g.start))}<b>${g.days.reduce((a, d) => a + (d.total || 0), 0)}</b></span>`).join('')}
+          <span class="wk-key w-today"><i></i>오늘 ${esc(daily[daily.length - 1].md)}</span>
+        </div>
         <div class="cmp-strip">
-          ${daily.map(d => `<div class="cmp-bar${d.today ? ' now' : ''}" title="${esc(d.md)}(${esc(d.dow)}) ${d.total}건">
+          ${wkGroups.map(g => `<div class="cmp-week" style="flex:${g.days.length} 1 0;">${g.days.map(d => `<div class="cmp-bar w-${wkTone(g)}${d.today ? ' now' : ''}" title="${esc(d.md)}(${esc(d.dow)}) ${d.total}건${d.today ? ' · 오늘' : ''}">
             <b>${d.total || ''}</b>
             <i style="height:${(d.total || 0) === 0 ? 2 : Math.max(7, Math.round((d.total || 0) / maxD * 34))}px"></i>
-          </div>`).join('')}
+          </div>`).join('')}</div>`).join('')}
         </div>
         <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
       </div>` : ''}
