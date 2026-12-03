@@ -316,9 +316,12 @@
   function tierOf(lv) { return lv <= 2 ? 0 : (lv <= 5 ? 1 : 2); }
   function lineFor(name, key, lv, alt) {
     const bucket = (LINES[name] || {})[key] || [];
-    const t = tierOf(lv);
-    const arr = bucket[t] || bucket[0] || ['…'];
-    return alt ? arr[(arr.length - 1)] : arr[Math.floor(Math.random() * arr.length)];
+    if (!bucket.length) return '…';
+    // 액션 대사는 [단계별 배열], lv·idle 같은 대사는 [문장 배열]
+    const tiered = Array.isArray(bucket[0]);
+    const arr = tiered ? (bucket[tierOf(lv)] || bucket[0] || ['…']) : bucket;
+    if (!arr || !arr.length) return '…';
+    return alt ? arr[arr.length - 1] : arr[Math.floor(Math.random() * arr.length)];
   }
 
   /* ───────── 상태 ───────── */
@@ -1094,7 +1097,7 @@
       '<div class="tc-dname"><b>' + name + '</b><div>' + meta.emoji + ' ' + meta.dept + ' · Lv.' + m.lv + ' ' + st.ic + ' ' + st.n + '</div></div>' +
       '<div class="tc-dxp"><span data-xp>다음 Lv까지 ' + Math.floor(m.xp) + '/' + need + '</span><div class="bar"><i data-xpbar style="width:' + xpPct + '%"></i></div></div>' +
       '</div>' +
-      '<div style="font-size:8.5px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">👑 세나의 지시 — 버튼을 눌러 ' + name + '에게 일을 맡겨 보세요</div>' +
+      '<div style="font-size:8.5px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">👑 세나의 지시 — 1회 AP 1 · 버튼을 눌러 ' + name + '에게 일을 맡기세요</div>' +
       '<div class="tc-stats">' + STAT_KEYS.map(k => {
         const dv = m.stats[k] - m.prev[k];
         return '<div class="tc-g" data-g="' + k + '"><div class="top"><span class="ic">' + STAT_ICON[k] + '</span>' + STAT_FULL[k] +

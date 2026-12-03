@@ -283,8 +283,8 @@
 /* 레벨업 연출 */
 .tc-lvup{
   position:absolute; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(circle at 50% 45%,rgba(255,247,228,.97),rgba(255,238,244,.94) 55%,rgba(255,232,240,.9));
-  animation:tcFade .25s ease both; cursor:pointer;
+  background:radial-gradient(circle at 50% 45%,#FFF7E4,#FFEEF4 55%,#FFE8F0);
+  cursor:pointer;
 }
 .tc-lvup-card{width:82%; max-width:330px; text-align:center; position:relative}
 .tc-lvup-rays{
@@ -296,7 +296,6 @@
 .tc-lvup-img{
   width:148px; height:186px; border-radius:20px; overflow:hidden; margin:0 auto 10px; position:relative;
   box-shadow:0 22px 40px -24px rgba(140,60,90,.9); border:3px solid #fff;
-  animation:tcLvImg .9s cubic-bezier(.2,.9,.3,1) both;
 }
 @keyframes tcLvImg{0%{transform:scale(.7) rotate(-4deg); opacity:0}50%{transform:scale(1.06) rotate(1.5deg)}100%{transform:scale(1); opacity:1}}
 .tc-lvup-img img{width:100%; height:100%; object-fit:cover; object-position:50% 15%}
@@ -306,8 +305,8 @@
 .tc-lvup .tap{margin-top:12px; font-size:9px; font-weight:900; color:#C09AA5}
 
 /* 이벤트 카드 */
-.tc-event{position:absolute; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(60,25,35,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); animation:tcFade .2s ease both}
-.tc-event-card{width:100%; max-width:390px; max-height:88vh; overflow-y:auto; border-radius:24px; background:#FFFDFB; box-shadow:0 30px 70px -30px rgba(70,20,40,.9); animation:tcEvIn .35s cubic-bezier(.2,.9,.3,1) both}
+.tc-event{position:absolute; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(60,25,35,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px)}
+.tc-event-card{width:100%; max-width:390px; max-height:88vh; overflow-y:auto; border-radius:24px; background:#FFFDFB; box-shadow:0 30px 70px -30px rgba(70,20,40,.9)}
 @keyframes tcEvIn{from{transform:translateY(16px) scale(.97); opacity:0}to{transform:none; opacity:1}}
 .tc-event-scene{
   position:relative; height:178px; overflow:hidden; border-radius:24px 24px 0 0;
@@ -350,7 +349,7 @@
 .tc-jelly-hint{position:absolute; left:0; right:0; top:10px; text-align:center; font-size:10px; font-weight:900; color:#B2798B; letter-spacing:-.2px; pointer-events:none; transition:opacity .4s}
 .tc-jelly-timer{position:absolute; left:12px; right:12px; bottom:10px; height:5px; border-radius:99px; background:rgba(255,255,255,.6); overflow:hidden; pointer-events:none}
 .tc-jelly-timer i{display:block; height:100%; background:linear-gradient(90deg,#F8B7C8,#E4638A); border-radius:99px; transition:width .2s linear}
-.tc-jelly-result{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(255,248,250,.94); z-index:5; animation:tcFade .25s ease both}
+.tc-jelly-result{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#FFF8FA; z-index:5}
 .tc-jelly-result .box{text-align:center; padding:20px}
 .tc-jelly-result .big{font-size:46px}
 .tc-jelly-result h4{font-size:21px; font-weight:900; color:#B3476C; letter-spacing:-.6px; margin-top:4px}
