@@ -304,6 +304,13 @@ def push_weather(attempts: int = 3) -> None:
     if r.returncode != 0:
         print(f"[push] commit 실패: {r.stderr.strip()[:300]}")
         return
+    # 사무실 동기화가 index.html 을 방금 다시 썼으면(아직 커밋 전) 작업트리가 더러워
+    # pull --rebase 가 거부된다. 그때는 커밋만 해두고 push 는 워크플로 마지막 단계에 맡긴다
+    # (그 단계가 index.html 과 함께 한 번에 올린다).
+    dirty = [l for l in (_git("status", "--porcelain").stdout or "").splitlines() if l.strip()]
+    if dirty:
+        print("[push] 작업트리에 다른 변경 %d건 — push 는 워크플로 마지막 단계에 위임" % len(dirty))
+        return
     for i in range(1, attempts + 1):
         r = _git("pull", "--rebase", "origin", "main")
         if r.returncode != 0:
