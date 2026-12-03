@@ -1118,6 +1118,13 @@
   .wk-key.w-now i { background: #8FDCBF; }
   .wk-key.w-today i { background: #0F9B7F; }
   .cmp-foot { display: flex; justify-content: space-between; font-size: 8px; font-weight: 800; color: #A3B4AC; margin-top: 3px; }
+  /* 막대 아래 요일 한 줄 — 막대와 같은 주/날짜 묶음 구조로 폭을 맞춘다 */
+  .cmp-dows { display: flex; gap: 7px; margin-top: 4px; padding-bottom: 1px; }
+  .cmp-dow-week { display: flex; gap: 3px; min-width: 0; }
+  .cmp-dow { flex: 1 1 0; min-width: 0; text-align: center; font-size: 8px; font-weight: 900; line-height: 1; letter-spacing: 0; color: #A7B9B0; white-space: nowrap; }
+  .cmp-dow.sat { color: #6E9FD1; }
+  .cmp-dow.sun { color: #E08A72; }
+  .cmp-dow.now { color: #0B7C64; }
 
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .dept-card {
@@ -1534,7 +1541,7 @@
     <span>AES-256 암호화 · 5분마다 자동 동기화 · 날씨 Open-Meteo</span>
   </footer>
 </div>
-<script src="game/team-care.js?v=8"></script>
+<script src="game/team-care.js?v=9"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-top"><h3 id="modal-title" style="font-size:16px;"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>
@@ -3291,6 +3298,12 @@ function renderMembers() {
         const t = Date.UTC(y, m - 1, dd);
         return t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000;
       };
+      // 요일 한 글자(일~토) — date 값이 있으면 그걸로 계산하고, 없으면 서버가 준 dow를 쓴다
+      const dowOf = (d) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d.date || ''));
+        if (m) return ['일', '월', '화', '수', '목', '금', '토'][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+        return String(d.dow || '').slice(0, 1);
+      };
       const wkGroups = [];
       daily.forEach(d => {
         const ws = mondayOf(d);
@@ -3334,6 +3347,12 @@ function renderMembers() {
             <b>${d.total || ''}</b>
             <i style="height:${(d.total || 0) === 0 ? 2 : Math.max(7, Math.round((d.total || 0) / maxD * 34))}px"></i>
           </div>`).join('')}</div>`).join('')}
+        </div>
+        <div class="cmp-dows">
+          ${wkGroups.map(g => `<div class="cmp-dow-week" style="flex:${g.days.length} 1 0;">${g.days.map(d => {
+            const dw = dowOf(d);
+            return `<span class="cmp-dow${dw === '토' ? ' sat' : dw === '일' ? ' sun' : ''}${d.today ? ' now' : ''}">${esc(dw)}</span>`;
+          }).join('')}</div>`).join('')}
         </div>
         <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
       </div>` : ''}
