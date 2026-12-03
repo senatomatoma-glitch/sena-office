@@ -424,7 +424,7 @@
   /* 빗줄기 = 위아래로 이어지는 타일을 transform 으로 굴린다(리페인트 없이 합성만). */
   .wx-rain i, .wx-snow i { position: absolute; left: -16%; right: -16%; top: -105%; height: 310%; display: block; }
   .wx-rain.mode-drizzle i.a {
-    background-image: repeating-linear-gradient(90deg, rgba(244,249,254,0) 0 45px, rgba(244,249,254,.62) 45px 46.8px, rgba(244,249,254,0) 46.8px 90px);
+    background-image: repeating-linear-gradient(90deg, rgba(244,249,254,0) 0 45px, rgba(244,249,254,.7) 45px 47.2px, rgba(244,249,254,0) 47.2px 90px);
     background-size: 100% 200px; animation: wxRainL 1.15s linear infinite;
   }
   .wx-rain.mode-rain i.a {
@@ -1372,7 +1372,7 @@
   <footer class="app-foot">
     <span>👑 <b>MINT Office</b> · SENA AI OFFICE</span>
     <span>·</span>
-    <span>AES-256 암호화 · 5분마다 자동 동기화</span>
+    <span>AES-256 암호화 · 5분마다 자동 동기화 · 날씨 Open-Meteo</span>
   </footer>
 </div>
 <script src="game/team-care.js?v=1"></script>
@@ -2552,7 +2552,7 @@ const WX_STYLE = {
   partly:  { sky: .12,  haze: .05,  rain: 0,    drops: 0,   snow: 0,    bright: .99,  sat: .96 },
   cloudy:  { sky: .38,  haze: .14,  rain: 0,    drops: 0,   snow: 0,    bright: .90,  sat: .84 },
   fog:     { sky: .44,  haze: .22,  rain: 0,    drops: 0,   snow: 0,    bright: .94,  sat: .72 },
-  drizzle: { sky: .46,  haze: .12,  rain: .40,  drops: .45, snow: 0,    bright: .88,  sat: .79 },
+  drizzle: { sky: .46,  haze: .12,  rain: .46,  drops: .5,  snow: 0,    bright: .88,  sat: .79 },
   rain:    { sky: .50,  haze: .12,  rain: .58,  drops: .58, snow: 0,    bright: .84,  sat: .73 },
   showers: { sky: .48,  haze: .12,  rain: .54,  drops: .52, snow: 0,    bright: .86,  sat: .75 },
   thunder: { sky: .56,  haze: .10,  rain: .62,  drops: .58, snow: 0,    bright: .80,  sat: .70 },
