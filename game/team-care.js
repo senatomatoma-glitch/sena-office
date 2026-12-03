@@ -662,6 +662,7 @@
       '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
       '<span class="tc-chip" style="height:22px;font-size:9px">기분 ' + (fx.mood ? '+' + fx.mood : '–') + '</span>' +
       '<span class="tc-chip" style="height:22px;font-size:9px">친밀 ' + (fx.aff ? '+' + fx.aff : '–') + '</span>' +
+      '<span class="tc-chip" style="height:22px;font-size:9px">컨디션 ' + (fx.cond ? '+' + fx.cond : '–') + '</span>' +
       (fx.stats ? Object.keys(fx.stats).map(k => '<span class="tc-chip" style="height:22px;font-size:9px">' + STAT_SHORT[k] + ' +' + fx.stats[k] + '</span>').join('') : '') +
       '</div>' +
       '<button class="tc-choice" id="tc-ev-ok" style="margin-top:10px;justify-content:center"><span class="tx"><b>좋아, 계속 키우자</b></span></button>';
@@ -687,7 +688,8 @@
       '<div class="tc-jelly-top"><b>🍮 젤리 캐치</b><span style="font-size:9px;font-weight:900;color:#B2798B">' + name + '와 놀이</span>' +
       '<div class="sc"><span id="tc-j-score">0</span><span id="tc-j-combo">COMBO 0</span></div>' +
       '<button class="tc-j-x" aria-label="그만두기">✕</button></div>' +
-      '<div class="tc-jelly-stage"><canvas></canvas><div class="tc-jelly-hint" id="tc-j-hint">좌우로 움직여 젤리를 받아요! 20초</div><div class="tc-jelly-timer"><i id="tc-j-bar" style="width:100%"></i></div></div>';
+      '<div class="tc-jelly-stage"><canvas></canvas><div class="tc-jelly-hint" id="tc-j-hint">좌우로 움직여 젤리를 받아요! 20초</div><div class="tc-jelly-timer"><i id="tc-j-bar" style="width:100%"></i></div></div>' +
+      '<div class="tc-jelly-foot"><div class="em">🍮</div><div class="t1">' + name + ', 젤리를 놓치지 마세요!</div><div class="t2">드래그 · 탭 둘 다 돼요 · <b>10개 이상이면 성공</b></div></div>';
     ui.sheet.appendChild(ov);
     const canvas = ov.querySelector('canvas'), stage = ov.querySelector('.tc-jelly-stage');
     const hint = ov.querySelector('#tc-j-hint'), bar = ov.querySelector('#tc-j-bar');
@@ -704,18 +706,18 @@
       if (!plateX) plateX = W / 2;
     }
     function plateGeom() {
-      const pw = Math.min(118, W * 0.36), ph = 16;
-      return { pw: pw, ph: ph, y: H - 44 };
+      const pw = Math.min(126, W * 0.38), ph = 17;
+      return { pw: pw, ph: ph, y: H - 48 };
     }
     function spawn() {
-      const size = rnd(20, 27) * Math.min(1.12, W / 330 + 0.55);
+      const size = Math.max(22, Math.min(33, W * 0.066));
       const gold = Math.random() < 0.12;
-      items.push({ x: rnd(size + 6, W - size - 6), y: -size, vy: rnd(105, 165), s: size, c: gold ? '#FFD25E' : pick(COLORS), gold: gold, rot: rnd(-0.2, 0.2), ph: Math.random() * 6.28 });
+      items.push({ x: rnd(size + 6, W - size - 6), y: -size, vy: rnd(H * 0.16, H * 0.25), s: size, c: gold ? '#FFD25E' : pick(COLORS), gold: gold, rot: rnd(-0.2, 0.2), ph: Math.random() * 6.28 });
     }
     function update(dt) {
       t -= dt;
       acc += dt;
-      const spawnGap = t > 12 ? 0.46 : (t > 6 ? 0.38 : 0.32);
+      const spawnGap = t > 12 ? 0.44 : (t > 6 ? 0.36 : 0.30);
       while (acc > spawnGap) { acc -= spawnGap; spawn(); }
       const g = plateGeom();
       for (let i = items.length - 1; i >= 0; i--) {
@@ -879,7 +881,7 @@
     canvas.addEventListener('touchmove', function (e) { if (e.touches[0]) moveTo(e.touches[0].clientX); }, { passive: true });
     size();
     window.addEventListener('resize', size);
-    requestAnimationFrame(function () { size(); hint.style.opacity = '0'; last = performance.now(); requestAnimationFrame(loop); });
+    requestAnimationFrame(function () { size(); last = performance.now(); requestAnimationFrame(loop); setTimeout(function(){ if (hint) hint.style.opacity = '0'; }, 2400); });
     jelly = { ov: ov, stop: function () { alive = false; } };
   }
 

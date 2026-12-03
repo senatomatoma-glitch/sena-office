@@ -344,9 +344,14 @@
 .tc-jelly-top b{font-size:14px; font-weight:900; letter-spacing:-.4px}
 .tc-jelly-top .sc{margin-left:auto; display:flex; gap:5px; align-items:center}
 .tc-jelly-top .sc span{font-size:10px; font-weight:900; background:#fff; border:1px solid #F7D3DF; border-radius:999px; padding:3px 9px; color:#B3476C}
-.tc-jelly-stage{position:relative; flex:1 1 auto; margin:0 12px 12px; border-radius:22px; overflow:hidden; background:linear-gradient(180deg,#FFEFF5,#FFF9F1 60%,#FFE9E2); border:1px solid #F8D8E2}
+.tc-jelly-stage{position:relative; flex:0 0 auto; height:min(54vh,470px); margin:0 12px 8px; border-radius:22px; overflow:hidden; background:linear-gradient(180deg,#FFEFF5,#FFF9F1 60%,#FFE9E2); border:1px solid #F8D8E2}
 .tc-jelly-stage canvas{display:block; width:100%; height:100%; touch-action:none}
 .tc-jelly-hint{position:absolute; left:0; right:0; top:10px; text-align:center; font-size:10px; font-weight:900; color:#B2798B; letter-spacing:-.2px; pointer-events:none; transition:opacity .4s}
+.tc-jelly-foot{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:4px 20px 18px; text-align:center}
+.tc-jelly-foot .em{font-size:38px; filter:drop-shadow(0 8px 10px rgba(200,90,130,.22))}
+.tc-jelly-foot .t1{font-size:12px; font-weight:900; color:#8E5A6C; letter-spacing:-.2px}
+.tc-jelly-foot .t2{font-size:10px; font-weight:800; color:#B2798B; line-height:1.5}
+.tc-jelly-foot .t2 b{color:#E4638A}
 .tc-jelly-timer{position:absolute; left:12px; right:12px; bottom:10px; height:5px; border-radius:99px; background:rgba(255,255,255,.6); overflow:hidden; pointer-events:none}
 .tc-jelly-timer i{display:block; height:100%; background:linear-gradient(90deg,#F8B7C8,#E4638A); border-radius:99px; transition:width .2s linear}
 .tc-jelly-result{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#FFF8FA; z-index:5}
