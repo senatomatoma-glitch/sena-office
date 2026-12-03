@@ -2517,7 +2517,7 @@ function openAirbnb(idx) {
   const ledgerNote = (m.ledger_nights === null || m.ledger_nights === undefined)
     ? '원장 재계산 없음'
     : `원장 재계산 ${m.ledger_nights}박 ${m.ledger_nights === m.nights ? '(일치)' : '(요약 ' + m.nights + '박과 다름)'}`;
-  body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">공실률 = (총 가용 박수 − 예약 박수) / 총 가용 박수 · 취소 예약 제외, 월 경계는 날짜로 나눠 셈<br>${esc(ledgerNote)} · 시트 갱신 ${esc(b.as_of || '–')} · 원천 ${esc(b.source || '에어비앤비 매출 시트')}</p>`;
+  body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">공실률 = (총 가용 박수 − 예약 박수) / 총 가용 박수 · 취소 예약 제외, 월 경계는 날짜로 나눠 셈<br>매출 = 확정(이미 정산된 지급) + 예정(앞으로 들어올 지급) · <b>지급일이 그 달인 건</b> 기준이라 숙박월과 다를 수 있어요<br>${esc(ledgerNote)} · 시트 갱신 ${esc(b.as_of || '–')} · 원천 ${esc(b.source || '에어비앤비 매출 시트')}</p>`;
   document.getElementById('modal-title').innerText = `🏠 숙소업 실적 · ${m.role} ${m.label}`;
   document.getElementById('modal-body').innerHTML = body;
   document.getElementById('modal-bg').classList.add('open');
