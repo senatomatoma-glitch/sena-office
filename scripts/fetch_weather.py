@@ -96,10 +96,21 @@ def hhmm(value: str) -> str:
     return s[11:16] if len(s) >= 16 and "T" in s else ""
 
 
-def fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "MINT-Office-weather/1.0"})
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def fetch_json(url: str, attempts: int = 3) -> dict:
+    """Open-Meteo 는 GitHub Actions 러너에서 SSL 핸드셰이크가 가끔 끊긴다(2026-12-03 확인).
+    3회까지 조용히 재시도하고, 모두 실패하면 호출부가 마지막 JSON 을 유지한다."""
+    last = None
+    for i in range(1, attempts + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "MINT-Office-weather/1.0"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print(f"WEATHER_RETRY {i}/{attempts} {type(e).__name__}: {str(e)[:120]}")
+            if i < attempts:
+                time.sleep(3 * i)
+    raise last  # type: ignore[misc]
 
 
 def build_url(lat: float, lon: float) -> str:
