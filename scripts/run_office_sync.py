@@ -1,4 +1,5 @@
 import base64
+import calendar
 import hashlib
 import json
 import os
@@ -585,6 +586,206 @@ def build_airbnb_monthly(token: str) -> list:
     return out
 
 
+HOSTING_GOAL = 1000000
+
+
+def _pct(value) -> float:
+    """'12.90%' → 12.9, '0.00%' → 0.0. 읽을 수 없으면 -1."""
+    m = re.search(r"(-?\d+(?:\.\d+)?)\s*%", str(value or ""))
+    if not m:
+        return -1.0
+    try:
+        return round(float(m.group(1)), 1)
+    except ValueError:
+        return -1.0
+
+
+def _month_key_shift(now: datetime, delta: int) -> str:
+    mm = now.month + delta
+    yy = now.year + (mm - 1) // 12
+    mm = (mm - 1) % 12 + 1
+    return f"{yy}-{mm:02d}"
+
+
+def _nook_reservations(token: str) -> list:
+    """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
+
+    예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 (코드·호실·체크인·체크아웃)로 묶고
+    취소 행(상태에 '취소')은 버린다.
+    """
+    rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+    h_idx = None
+    for i, r in enumerate(rows):
+        if r and str(r[0]).strip() == "예약코드":
+            h_idx = i
+            break
+    if h_idx is None:
+        raise RuntimeError("원장 헤더(예약코드) 없음")
+    by_key = {}
+    for r in rows[h_idx + 1:]:
+        if not r or len(r) < 4:
+            continue
+        code = str(r[0]).strip()
+        if not code.startswith("HM"):
+            continue
+        m = re.search(r"(\d{3})", str(r[1]))
+        room = m.group(1) if m and m.group(1) in NOOK_ROOMS else ""
+        ci, co = norm_date(r[2]), norm_date(r[3])
+        if not (room and ci and co) or co <= ci:
+            continue
+        status = str(r[8]).strip() if len(r) > 8 else ""
+        canceled = "취소" in status
+        key = (code, room, ci, co)
+        cur = by_key.get(key)
+        if cur is None or (cur["canceled"] and not canceled):
+            by_key[key] = {
+                "room": room,
+                "ci": datetime.strptime(ci, "%Y-%m-%d").date(),
+                "co": datetime.strptime(co, "%Y-%m-%d").date(),
+                "paid": datetime.strptime(norm_date(r[7]), "%Y-%m-%d").date() if len(r) > 7 and norm_date(r[7]) else None,
+                "amount": _num(r[6]) if len(r) > 6 else 0,
+                "canceled": canceled,
+            }
+    return [v for v in by_key.values() if not v["canceled"]]
+
+
+def _month_room_split(reservations: list, key: str) -> dict:
+    """한 달의 호실별 숙박 박수와 정산월 매출."""
+    y, m = int(key[:4]), int(key[5:7])
+    days = calendar.monthrange(y, m)[1]
+    first = datetime(y, m, 1).date()
+    last = datetime(y, m, days).date()
+    rooms = {r: {"room": r, "nights": 0, "available": days, "vac": 100.0, "revenue": 0} for r in NOOK_ROOMS}
+    nights_total = 0
+    bookings = 0
+    for x in reservations:
+        if x["ci"].year == y and x["ci"].month == m:
+            bookings += 1
+        s, e = max(x["ci"], first), min(x["co"], last + timedelta(days=1))
+        if e > s:
+            n = (e - s).days
+            rooms[x["room"]]["nights"] += n
+            nights_total += n
+        if x["paid"] and x["paid"].year == y and x["paid"].month == m:
+            rooms[x["room"]]["revenue"] += x["amount"]
+    for r in rooms.values():
+        r["vac"] = round((r["available"] - r["nights"]) * 100 / r["available"], 1)
+    return {
+        "nights": nights_total,
+        "available": days * len(NOOK_ROOMS),
+        "bookings": bookings,
+        "rooms": [rooms[r] for r in NOOK_ROOMS],
+    }
+
+
+def build_airbnb_board(token: str) -> dict:
+    """숙소업 실적 미니 보드용: 전달·당월·익월의 공실률과 매출(확정+예정).
+
+    원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭이다. 월 요약 행(월·확정매출·예상매출·
+    합계·숙박/판매가능·예약률·공실률·예약건수)을 그대로 쓰고, 같은 탭 예약 원장으로
+    숙박 박수를 다시 세어 `ledger_nights` 에 남겨 화면에서 교차 확인할 수 있게 한다.
+    요약 행이 없는 달은 원장에서 계산하고 매출은 '집계 전'(has_rev=False)으로 둔다.
+    """
+    now = datetime.now(JST)
+    out = {
+        "ok": False,
+        "generated": now.strftime("%Y-%m-%d %H:%M JST"),
+        "as_of": "",
+        "goal": HOSTING_GOAL,
+        "rooms": list(NOOK_ROOMS),
+        "source": "에어비앤비 매출 시트",
+        "months": [],
+        "error": "",
+    }
+    try:
+        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I60")
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        return out
+    for r in rows[:4]:
+        for c in r:
+            m = re.search(r"갱신\s*(\d{4}-\d{2}-\d{2}[ T]+\d{1,2}:\d{2})", str(c))
+            if m:
+                out["as_of"] = re.sub(r"\s+", " ", m.group(1))
+                break
+        if out["as_of"]:
+            break
+
+    summary = {}
+    for r in rows:
+        if len(r) < 7 or not re.match(r"^\d{4}-\d{2}$", str(r[0]).strip()):
+            continue
+        key = str(r[0]).strip()
+        nights_raw = str(r[4] or "").strip()
+        nm = re.match(r"^(\d+)\s*/\s*(\d+)$", nights_raw)
+        summary[key] = {
+            "confirmed": _num(r[1]),
+            "expected": _num(r[2]),
+            "total": _num(r[3]),
+            "nights": int(nm.group(1)) if nm else 0,
+            "available": int(nm.group(2)) if nm else 0,
+            "occ": _pct(r[5]),
+            "vac": _pct(r[6]),
+            "bookings": _num(r[7]) if len(r) > 7 and str(r[7]).strip() else 0,
+        }
+
+    try:
+        reservations = _nook_reservations(token)
+    except Exception as e:
+        print("AIRBNB_LEDGER_ERR", type(e).__name__, str(e)[:150])
+        reservations = None
+
+    roles = {-1: "전달", 0: "당월", 1: "익월"}
+    for delta in (-1, 0, 1):
+        key = _month_key_shift(now, delta)
+        s = summary.get(key)
+        split = _month_room_split(reservations, key) if reservations is not None else None
+        if s:
+            month = {
+                "key": key,
+                "label": f"{int(key[5:7])}월",
+                "year": int(key[:4]),
+                "role": roles[delta],
+                "confirmed": s["confirmed"],
+                "expected": s["expected"],
+                "total": s["total"],
+                "nights": s["nights"],
+                "available": s["available"],
+                "occ": s["occ"],
+                "vac": s["vac"],
+                "bookings": s["bookings"],
+                "has_rev": True,
+                "source": "시트 월 요약",
+            }
+        else:
+            base = split or {"nights": 0, "available": 0, "bookings": 0, "rooms": []}
+            available = base["available"] or (calendar.monthrange(int(key[:4]), int(key[5:7]))[1] * len(NOOK_ROOMS))
+            month = {
+                "key": key,
+                "label": f"{int(key[5:7])}월",
+                "year": int(key[:4]),
+                "role": roles[delta],
+                "confirmed": 0,
+                "expected": 0,
+                "total": 0,
+                "nights": base["nights"],
+                "available": available,
+                "occ": round(base["nights"] * 100 / available, 1) if available else -1.0,
+                "vac": round((available - base["nights"]) * 100 / available, 1) if available else -1.0,
+                "bookings": base["bookings"],
+                "has_rev": False,
+                "source": "원장 계산(매출 집계 전)",
+            }
+        month["rooms"] = split["rooms"] if split else []
+        month["ledger_nights"] = split["nights"] if split else None
+        out["months"].append(month)
+
+    out["ok"] = bool(out["months"])
+    if not out["ok"] and not out["error"]:
+        out["error"] = "월 요약·원장 모두 비어 있음"
+    return out
+
+
 def _num(v) -> int:
     s = re.sub(r"[^0-9-]", "", str(v or ""))
     try:
@@ -716,7 +917,7 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
     return out
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -897,6 +1098,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "cleaning": cleaning or {"days": []},
         "real_estate": real_estate or {},
         "today_ops": today_ops or {},
+        "airbnb_board": airbnb_board or {},
     }
 
 
@@ -1023,6 +1225,16 @@ def main():
     print("AIRBNB_MONTHLY", len(airbnb_monthly))
 
     try:
+        airbnb_board = build_airbnb_board(token)
+    except Exception as e:
+        print("AIRBNB_BOARD_ERR", type(e).__name__, str(e)[:200])
+        airbnb_board = {"ok": False, "months": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
+    print("AIRBNB_BOARD", json.dumps(
+        [{"k": m.get("key"), "vac": m.get("vac"), "total": m.get("total"), "src": m.get("source"),
+          "ledger": m.get("ledger_nights")} for m in (airbnb_board.get("months") or [])],
+        ensure_ascii=False))
+
+    try:
         today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"))
     except Exception as e:
         print("TODAY_OPS_ERR", type(e).__name__, str(e)[:200])
@@ -1034,11 +1246,11 @@ def main():
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops)
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
