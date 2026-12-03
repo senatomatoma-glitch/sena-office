@@ -1099,7 +1099,7 @@
   .mem-hero .nums { margin-left: auto; text-align: right; font-size: 9.5px; font-weight: 800; color: var(--muted); line-height: 1.4; }
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
-<link rel="stylesheet" href="game/team-care.css?v=2">
+<link rel="stylesheet" href="game/team-care.css?v=3">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1215,7 +1215,7 @@
       <button class="oq" onclick="openConf()">🤝 회의 코너</button>
       <button class="oq" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 대표승인 <b id="oq-app-cnt">0</b></button>
       <button class="oq on" id="oq-walk" onclick="toggleWalkers()">🚶 산책 중</button>
-      <button class="oq" id="oq-teamcare" onclick="TeamCare.open()">🎮 팀 육성</button>
+      <button class="oq" id="oq-teamcare" onclick="window.TeamCare&&TeamCare.open()">🎮 팀 육성</button>
     </div>
     <div style="padding:0 14px;">
       <div id="briefing-box" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px;"></div>
@@ -1375,7 +1375,7 @@
     <span>AES-256 암호화 · 5분마다 자동 동기화 · 날씨 Open-Meteo</span>
   </footer>
 </div>
-<script src="game/team-care.js?v=2"></script>
+<script src="game/team-care.js?v=3"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-top"><h3 id="modal-title" style="font-size:16px;"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>

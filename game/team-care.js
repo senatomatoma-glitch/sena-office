@@ -427,6 +427,7 @@
         state.logs[t].sched += 1;
         state.total.sched += 1;
         const ups = checkLv(n, m, true);
+        if (ups && !silent) queueLvUp(n, m.lv, ups);
         out.push({
           name: n, slot: i, key, gains, day: sc.day, at: Date.now(),
           text: (sc.day < t ? '어제 ' : '') + josa(n, '이', '가') + ' ' + SLOT_NAMES[i] + ' ' + josa(A.label, '을', '를') + ' 마쳤어요' + gainText(gains) + ' · XP +' + xp + (ups ? ' · Lv.' + m.lv : ''),
@@ -439,6 +440,7 @@
       if (state.pendingReport.length > 12) state.pendingReport = state.pendingReport.slice(-12);
       evaluateBadges(true);
       syncOffice();
+      if (!silent && lvQueue.length && ui.root && ui.root.classList.contains('open')) setTimeout(showNextLvUp, 500);
     }
     save();
     return out;
@@ -929,6 +931,7 @@
       toast('🎯 오늘 목표 달성! 지시 포인트 +1');
       save();
       paintHud();
+      paintValues();
     }
   }
 
@@ -1400,7 +1403,7 @@
     if (first) toast('👑 세나 대표, 첫 지시를 내려 보세요');
     evaluateBadges(false);
     // 첫 방문/오랜만 이벤트
-    setTimeout(function () { maybeEvent(first ? 0 : 0.5); }, 700);
+    setTimeout(function () { maybeEvent(first ? 0 : 0.35); }, 700);
   }
   function close() {
     if (!ui.root) return;
