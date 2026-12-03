@@ -300,6 +300,12 @@
     return STAT_KEYS.reduce((a, k) => a + m.stats[k], 0) / STAT_KEYS.length;
   }
   function needFor(lv) { return 50 + 20 * (lv - 1); }
+  function josa(word, withB, withoutB) {
+    const s = String(word || '');
+    const ch = s.charCodeAt(s.length - 1);
+    if (ch >= 0xAC00 && ch <= 0xD7A3) return s + (((ch - 0xAC00) % 28) ? withB : withoutB);
+    return s + withoutB;
+  }
   function apMaxFor(streak) { return 6 + (streak >= 3 ? 1 : 0) + (streak >= 7 ? 1 : 0); }
   function stageOf(lv) {
     if (lv >= 12) return { n: '마스터', ic: '🌟', art: 3 };
@@ -423,7 +429,7 @@
         const ups = checkLv(n, m, true);
         out.push({
           name: n, slot: i, key, gains, day: sc.day, at: Date.now(),
-          text: (sc.day < t ? '어제 ' : '') + n + '이 ' + SLOT_NAMES[i] + ' ' + A.label + '를 마쳤어요' + gainText(gains) + ' · XP +' + xp + (ups ? ' · Lv.' + m.lv : ''),
+          text: (sc.day < t ? '어제 ' : '') + josa(n, '이', '가') + ' ' + SLOT_NAMES[i] + ' ' + josa(A.label, '을', '를') + ' 마쳤어요' + gainText(gains) + ' · XP +' + xp + (ups ? ' · Lv.' + m.lv : ''),
         });
       }
       if (sc.day < t) { sc.active = false; sc.done = [false, false, false]; sc.day = t; }
@@ -696,7 +702,7 @@
     const scEl = ov.querySelector('#tc-j-score'), cbEl = ov.querySelector('#tc-j-combo');
     const ctx = canvas.getContext('2d');
     let W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
-    let plateX = 0, score = 0, combo = 0, bestCombo = 0, t = 20, last = performance.now(), acc = 0, items = [], pops = [], alive = true;
+    let plateX = 0, score = 0, combo = 0, bestCombo = 0, misses = 0, t = 20, last = performance.now(), acc = 0, items = [], pops = [], alive = true;
     const COLORS = ['#FFB3C7', '#A8E6CF', '#FFE0A3', '#C7B8F5', '#FFC7A8', '#A8D8F0'];
     function size() {
       const r = stage.getBoundingClientRect();
@@ -706,7 +712,7 @@
       if (!plateX) plateX = W / 2;
     }
     function plateGeom() {
-      const pw = Math.min(126, W * 0.38), ph = 17;
+      const pw = Math.min(142, W * 0.42), ph = 17;
       return { pw: pw, ph: ph, y: H - 48 };
     }
     function spawn() {
@@ -728,13 +734,17 @@
         const caught = it.y + it.s > g.y - 2 && it.y < g.y + g.ph + 8 && Math.abs(it.x - plateX) < g.pw / 2 + it.s * 0.35;
         if (caught) {
           score += it.gold ? 3 : 1;
-          combo += 1;
+          combo += 1; misses = 0;
           if (combo > bestCombo) bestCombo = combo;
           pops.push({ x: it.x, y: g.y - 6, txt: '+' + (it.gold ? 3 : 1), life: 0.8, gold: it.gold });
           items.splice(i, 1);
           continue;
         }
-        if (it.y > H + 40) { items.splice(i, 1); if (combo > 2) { combo = 0; } else combo = 0; }
+        if (it.y > H + 40) {
+          items.splice(i, 1);
+          misses += 1;
+          if (misses >= 3) { combo = 0; misses = 0; }
+        }
       }
       for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 26 * dt; if (pops[i].life <= 0) pops.splice(i, 1); }
       scEl.textContent = String(score);
@@ -1099,7 +1109,7 @@
       '<div class="tc-dname"><b>' + name + '</b><div>' + meta.emoji + ' ' + meta.dept + ' · Lv.' + m.lv + ' ' + st.ic + ' ' + st.n + '</div></div>' +
       '<div class="tc-dxp"><span data-xp>다음 Lv까지 ' + Math.floor(m.xp) + '/' + need + '</span><div class="bar"><i data-xpbar style="width:' + xpPct + '%"></i></div></div>' +
       '</div>' +
-      '<div style="font-size:8.5px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">👑 세나의 지시 — 1회 AP 1 · 버튼을 눌러 ' + name + '에게 일을 맡기세요</div>' +
+      '<div style="font-size:8.5px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">' + (state.ap <= 0 ? '🌙 오늘 지시 포인트를 다 썼어요 — 내일 다시, 일과표는 계속 돌아가요' : '👑 세나의 지시 — 1회 AP 1 · 버튼을 눌러 ' + name + '에게 일을 맡기세요') + '</div>' +
       '<div class="tc-stats">' + STAT_KEYS.map(k => {
         const dv = m.stats[k] - m.prev[k];
         return '<div class="tc-g" data-g="' + k + '"><div class="top"><span class="ic">' + STAT_ICON[k] + '</span>' + STAT_FULL[k] +
@@ -1236,7 +1246,7 @@
   function reportHtml() {
     if (!state.pendingReport || !state.pendingReport.length) return '';
     const items = state.pendingReport.slice(-4);
-    return '<div class="tc-report"><div class="rt">📋 자리를 비운 사이, 이만큼 자랐어요</div>' +
+    return '<div class="tc-report"><div class="rt">📋 일과 정산 — 이만큼 자랐어요</div>' +
       items.map(l => '<div class="rl">' + esc(l) + '</div>').join('') +
       '<button class="rbtn" onclick="TeamCare.clearReport()">확인했어요</button></div>';
   }
