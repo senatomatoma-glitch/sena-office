@@ -424,23 +424,23 @@
   /* 빗줄기 = 위아래로 이어지는 타일을 transform 으로 굴린다(리페인트 없이 합성만). */
   .wx-rain i, .wx-snow i { position: absolute; left: -16%; right: -16%; top: -105%; height: 310%; display: block; }
   .wx-rain.mode-drizzle i.a {
-    background-image: repeating-linear-gradient(90deg, rgba(240,246,252,0) 0 45px, rgba(240,246,252,.36) 45px 45.9px, rgba(240,246,252,0) 45.9px 90px);
+    background-image: repeating-linear-gradient(90deg, rgba(244,249,254,0) 0 45px, rgba(244,249,254,.62) 45px 46.8px, rgba(244,249,254,0) 46.8px 90px);
     background-size: 100% 200px; animation: wxRainL 1.15s linear infinite;
   }
   .wx-rain.mode-rain i.a {
-    background-image: repeating-linear-gradient(90deg, rgba(238,245,252,0) 0 27px, rgba(238,245,252,.5) 27px 28.1px, rgba(238,245,252,0) 28.1px 55px);
+    background-image: repeating-linear-gradient(90deg, rgba(241,247,253,0) 0 27px, rgba(241,247,253,.68) 27px 28.9px, rgba(241,247,253,0) 28.9px 55px);
     background-size: 100% 160px; animation: wxRainM .7s linear infinite;
   }
   .wx-rain.mode-rain i.b {
-    background-image: repeating-linear-gradient(90deg, rgba(246,250,255,0) 0 55px, rgba(246,250,255,.28) 55px 55.9px, rgba(246,250,255,0) 55.9px 110px);
+    background-image: repeating-linear-gradient(90deg, rgba(248,251,255,0) 0 55px, rgba(248,251,255,.42) 55px 56.6px, rgba(248,251,255,0) 56.6px 110px);
     background-size: 100% 230px; animation: wxRainM2 1.05s linear infinite;
   }
   .wx-rain.mode-heavy i.a {
-    background-image: repeating-linear-gradient(90deg, rgba(238,245,252,0) 0 20px, rgba(238,245,252,.55) 20px 21.2px, rgba(238,245,252,0) 21.2px 41px);
+    background-image: repeating-linear-gradient(90deg, rgba(241,247,253,0) 0 20px, rgba(241,247,253,.72) 20px 22.2px, rgba(241,247,253,0) 22.2px 41px);
     background-size: 100% 150px; animation: wxRainM .58s linear infinite;
   }
   .wx-rain.mode-heavy i.b {
-    background-image: repeating-linear-gradient(90deg, rgba(246,250,255,0) 0 43px, rgba(246,250,255,.3) 43px 44px, rgba(246,250,255,0) 44px 86px);
+    background-image: repeating-linear-gradient(90deg, rgba(248,251,255,0) 0 43px, rgba(248,251,255,.44) 43px 44.8px, rgba(248,251,255,0) 44.8px 86px);
     background-size: 100% 210px; animation: wxRainM2 .92s linear infinite;
   }
   @keyframes wxRainL  { from { transform: translate3d(0,-200px,0) skewX(-5deg); } to { transform: translate3d(0,0,0) skewX(-5deg); } }
@@ -2541,13 +2541,13 @@ function applyMvpPins() {
 // bright/sat 는 오피스 그림 전체의 광량·채도(흐리면 방 안도 어두워지는 게 자연스럽다).
 const WX_STYLE = {
   clear:   { sky: 0,    haze: 0,    rain: 0,    drops: 0,   snow: 0,    bright: 1.00, sat: 1.00 },
-  partly:  { sky: .10,  haze: .05,  rain: 0,    drops: 0,   snow: 0,    bright: .99,  sat: .97 },
-  cloudy:  { sky: .34,  haze: .12,  rain: 0,    drops: 0,   snow: 0,    bright: .93,  sat: .86 },
-  fog:     { sky: .40,  haze: .20,  rain: 0,    drops: 0,   snow: 0,    bright: .96,  sat: .74 },
-  drizzle: { sky: .38,  haze: .14,  rain: .30,  drops: .40, snow: 0,    bright: .91,  sat: .84 },
-  rain:    { sky: .46,  haze: .10,  rain: .50,  drops: .58, snow: 0,    bright: .87,  sat: .78 },
-  showers: { sky: .44,  haze: .10,  rain: .46,  drops: .52, snow: 0,    bright: .89,  sat: .80 },
-  thunder: { sky: .52,  haze: .08,  rain: .58,  drops: .58, snow: 0,    bright: .83,  sat: .74 },
+  partly:  { sky: .12,  haze: .05,  rain: 0,    drops: 0,   snow: 0,    bright: .99,  sat: .96 },
+  cloudy:  { sky: .38,  haze: .14,  rain: 0,    drops: 0,   snow: 0,    bright: .90,  sat: .84 },
+  fog:     { sky: .44,  haze: .22,  rain: 0,    drops: 0,   snow: 0,    bright: .94,  sat: .72 },
+  drizzle: { sky: .44,  haze: .16,  rain: .40,  drops: .45, snow: 0,    bright: .88,  sat: .79 },
+  rain:    { sky: .50,  haze: .12,  rain: .58,  drops: .58, snow: 0,    bright: .84,  sat: .73 },
+  showers: { sky: .48,  haze: .12,  rain: .54,  drops: .52, snow: 0,    bright: .86,  sat: .75 },
+  thunder: { sky: .56,  haze: .10,  rain: .62,  drops: .58, snow: 0,    bright: .80,  sat: .70 },
   snow:    { sky: .28,  haze: .24,  rain: 0,    drops: .18, snow: .85,  bright: 1.00, sat: .62 },
 };
 let wxData = null;
