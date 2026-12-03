@@ -1099,6 +1099,7 @@
   .mem-hero .nums { margin-left: auto; text-align: right; font-size: 9.5px; font-weight: 800; color: var(--muted); line-height: 1.4; }
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
+<link rel="stylesheet" href="game/team-care.css?v=1">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1214,6 +1215,7 @@
       <button class="oq" onclick="openConf()">🤝 회의 코너</button>
       <button class="oq" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 대표승인 <b id="oq-app-cnt">0</b></button>
       <button class="oq on" id="oq-walk" onclick="toggleWalkers()">🚶 산책 중</button>
+      <button class="oq" id="oq-teamcare" onclick="TeamCare.open()">🎮 팀 육성</button>
     </div>
     <div style="padding:0 14px;">
       <div id="briefing-box" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px;"></div>
@@ -1373,6 +1375,7 @@
     <span>AES-256 암호화 · 5분마다 자동 동기화</span>
   </footer>
 </div>
+<script src="game/team-care.js?v=1"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-top"><h3 id="modal-title" style="font-size:16px;"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>
@@ -1939,7 +1942,7 @@ function startLiveOffice() {
   const drinks = ['☕', '🧋', '🍵', '🥤'];
   const getStress = n => {
     const base = ((DATA.mood_stress || {})[n] || {}).stress ?? 25;
-    const rel = (window._coffeeRelief || {})[n] || 0;
+    const rel = ((window._coffeeRelief || {})[n] || 0) + ((window._gameRelief || {})[n] || 0);
     return Math.max(5, base - rel);
   };
   const step = () => {
@@ -2029,7 +2032,7 @@ function startLiveOffice() {
 }
 function memberStats(name) {
   const ms = (DATA.mood_stress || {})[name] || {};
-  const bonus = (window._coffeeRelief || {})[name] || 0;
+  const bonus = ((window._coffeeRelief || {})[name] || 0) + ((window._gameRelief || {})[name] || 0);
   const st = Math.max(5, Math.min(100, (typeof ms.stress === 'number' ? ms.stress : 25) - bonus));
   return {
     run: DATA.tickets.filter(t => t.owner === name && t.status === '실행 중').length,
@@ -2042,6 +2045,11 @@ function memberStats(name) {
   };
 }
 function stressColor(st) { return st >= 70 ? '#DC2626' : (st >= 45 ? '#C2761A' : '#0F9B7F'); }
+function tcLvBadge(name) {
+  const t = window.TeamCare;
+  const lv = t && t.memberLv ? t.memberLv(name) : 0;
+  return lv ? `<i class="tc-os-lv">Lv.${lv}</i>` : '';
+}
 function renderMapBubbles() {
   const appCnt = DATA.tickets.filter(t => isNeedApproval(t)).length;
   const badge = document.getElementById('pin-app-cnt');
@@ -2068,7 +2076,7 @@ function renderMapBubbles() {
     if (!parts.length) parts.push('대기 없음');
     return `<button class="os-tile" onclick="openMember('${name}')" title="${name} · 실행 ${s.run} · 검증 ${s.ver} · 대기 ${s.wait} · 스트레스 ${s.st}%">
       <span class="os-ava">${r.emoji || '👤'}</span>
-      <span class="os-txt"><b>${name}</b><i>${parts.join(' · ')} · <em style="color:${stressColor(s.st)}">${s.st}%</em></i></span>
+      <span class="os-txt"><b>${name}${tcLvBadge(name)}</b><i>${parts.join(' · ')} · <em style="color:${stressColor(s.st)}">${s.st}%</em></i></span>
     </button>`;
   }).join('');
   const boss = `<button class="os-tile" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])" title="세나 · 대표승인 ${appCnt}건">
@@ -2958,7 +2966,7 @@ function renderMembers() {
       <div class="dc-top">
         <div class="dc-ava" style="background:${pal.bg};color:${pal.ink};">${r.emoji}</div>
         <div style="min-width:0;">
-          <div class="dc-name">${name}${isMvp ? ' <span class="mvp-badge" style="font-size:8px;padding:0 5px;">🏆</span>' : ''}</div>
+          <div class="dc-name">${name}${tcLvBadge(name)}${isMvp ? ' <span class="mvp-badge" style="font-size:8px;padding:0 5px;">🏆</span>' : ''}</div>
           <div class="dc-dept">${r.dept}</div>
         </div>
       </div>
@@ -3108,7 +3116,7 @@ function openMember(name) {
   document.getElementById('modal-body').innerHTML = `
     <div class="mem-hero">
       <div class="ava">${r.emoji}</div>
-      <div class="who"><b>${name}</b><div>${esc(r.title || r.dept)}</div></div>
+      <div class="who"><b>${name}${tcLvBadge(name)}</b><div>${esc(r.title || r.dept)}</div></div>
       <div class="nums">실행 <b>${s.run}</b> · 검증 <b>${s.ver}</b><br>대기 <b>${s.wait}</b> · 최근완료 <b>${s.done}</b></div>
     </div>
     <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;color:#607E74;margin:0 2px 10px;">
