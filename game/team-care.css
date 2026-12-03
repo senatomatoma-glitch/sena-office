@@ -73,8 +73,9 @@
 .tc-sena-txt div{font-size:12px; font-weight:800; color:#6B4B2A; letter-spacing:-.2px; margin-top:1px}
 .tc-sena-txt div em{font-style:normal; color:var(--tc-pink-deep)}
 
-/* 멤버 3인 */
-.tc-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:10px}
+/* 멤버 4인 (미향·미유·아카네·아이미) — 폰은 2×2, 넓은 화면은 4열 */
+.tc-row{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px}
+@media (min-width:460px){ .tc-row{grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px} }
 .tc-card{
   position:relative; min-width:0; border-radius:18px; padding:7px 6px 8px; cursor:pointer; overflow:hidden;
   background:#fff; border:1.5px solid #F4E4E8;
@@ -94,6 +95,7 @@
   position:relative; width:100%; aspect-ratio:1/1.22; border-radius:12px; overflow:hidden;
   background:linear-gradient(180deg,#FFF3F5,#FDE7EC);
 }
+@media (max-width:459px){ .tc-portrait{aspect-ratio:1/1.06} }
 .tc-portrait img{
   width:100%; height:100%; object-fit:cover; object-position:50% 18%; display:block;
   transition:filter .35s, transform .6s cubic-bezier(.2,.9,.3,1);
