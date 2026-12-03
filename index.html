@@ -917,6 +917,96 @@
   .mochi-btn:active { transform: scale(.98); }
   .mochi-hint { font-size: 10px; font-weight: 700; color: #8A9C93; margin-top: 9px; text-align: center; }
 
+  /* ───────────── 살아있는 리액션 · 표정 배지 ───────────── */
+  .rx {
+    position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 2px;
+    border-radius: 999px; background: rgba(255,253,249,.97); border: 1px solid #F3D9E2;
+    font-size: 8.5px; font-weight: 900; color: #8A4A62; letter-spacing: -.3px;
+    white-space: nowrap; box-shadow: 0 7px 16px -10px rgba(140,70,90,.9), inset 0 1px 0 #fff;
+    pointer-events: auto; cursor: pointer; z-index: 1;
+    animation: rxBob 3.6s ease-in-out infinite;
+  }
+  .rx .rx-ico {
+    width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 11.5px; line-height: 1; background: linear-gradient(160deg,#FFF9FB,#FFE9EF);
+    transition: transform .18s; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  .rx.hot { border-color: #F6C3CF; color: #A83E63; background: rgba(255,250,250,.98); }
+  .rx.hot .rx-ico { background: linear-gradient(160deg,#FFF1F3,#FFDCE5); }
+  .rx.calm { border-color: #E8DFD3; color: #8A6A52; background: rgba(255,253,246,.98); }
+  .rx.calm .rx-ico { background: linear-gradient(160deg,#FFFBF1,#FDEED8); }
+  .rx.happy { border-color: #F5DFA9; color: #97701F; background: rgba(255,253,242,.98); }
+  .rx.happy .rx-ico { background: linear-gradient(160deg,#FFFCEB,#FFF1C9); }
+  .rx.poke { animation: rxPop .42s ease-out, rxBob 3.6s ease-in-out .42s infinite; }
+  .rx.poke .rx-ico { transform: scale(1.22); }
+  @keyframes rxBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -2.5px); } }
+  @keyframes rxPop { 0% { transform: translateX(-50%) scale(.86); } 55% { transform: translateX(-50%) scale(1.04); } 100% { transform: translateX(-50%) scale(1); } }
+  @media (max-width: 470px) {
+    .rx { width: 22px; height: 22px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
+    .rx .rx-ico { width: 20px; height: 20px; font-size: 12.5px; }
+    .rx .rx-txt { display: none; }
+    .rx.open { width: auto; height: auto; padding: 2px 9px 2px 2px; gap: 4px; border-radius: 999px; }
+    .rx.open .rx-ico { width: 18px; height: 18px; font-size: 11.5px; }
+    .rx.open .rx-txt { display: inline; font-size: 8.5px; }
+  }
+
+  /* ───────────── 모찌 간식 말풍선 ───────────── */
+  .mochi-pop {
+    position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+    width: 158px; padding: 9px 10px 8px; border-radius: 14px;
+    background: rgba(255,251,243,.98); border: 1px solid #F4E0C4;
+    box-shadow: 0 14px 28px -18px rgba(150,95,30,.9), inset 0 1px 0 #fff;
+    z-index: 5; pointer-events: auto;
+  }
+  .mochi-pop::after {
+    content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+    border-width: 6px 5px 0 5px; border-style: solid; border-color: rgba(255,251,243,.98) transparent transparent transparent;
+  }
+  .mochi-pop .mp-say { font-size: 10.5px; font-weight: 900; color: #7A5423; line-height: 1.45; letter-spacing: -.2px; }
+  .mochi-pop .mp-row { display: flex; gap: 4px; margin-top: 7px; }
+  .mochi-pop .mp-btn {
+    flex: 1 1 auto; border: 0; border-radius: 9px; padding: 6px 4px; font-family: inherit;
+    font-size: 10px; font-weight: 900; color: #57360C; cursor: pointer;
+    background: linear-gradient(150deg,#FFC978,#F5A54A); box-shadow: 0 6px 14px -10px rgba(180,110,20,.95);
+  }
+  .mochi-pop .mp-x, .mochi-pop .mp-more {
+    border: 1px solid #F0E1CA; background: #FFFDF8; color: #8A6A45; border-radius: 9px;
+    padding: 6px 7px; font-family: inherit; font-size: 9.5px; font-weight: 900; cursor: pointer;
+  }
+  .mochi-pop .mp-more { margin-top: 5px; width: 100%; }
+  .mochi-pop[hidden] { display: none; }
+
+  /* ───────────── 오늘 현장 미니 보드 ───────────── */
+  .today-ops {
+    margin: 0 14px 12px; padding: 10px 11px 11px; border-radius: var(--r-lg);
+    background: linear-gradient(145deg, #FFFDFA 0%, #FFF7F9 55%, #FDF3F0 100%);
+    border: 1px solid #F3E5E6; box-shadow: var(--sh-1), inset 0 1px 0 #fff;
+  }
+  .to-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+  .to-head b { font-size: 11px; font-weight: 900; color: #7B4459; letter-spacing: -.3px; }
+  .to-head span { font-size: 8.5px; font-weight: 800; color: #A9919A; white-space: nowrap; }
+  .to-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .to-chip {
+    min-width: 0; text-align: left; cursor: pointer; font-family: inherit;
+    background: rgba(255,255,255,.92); border: 1px solid #F1E4E8; border-radius: 13px;
+    padding: 7px 8px 8px; box-shadow: 0 5px 12px -11px rgba(140,80,100,.9);
+    transition: transform .16s, border-color .16s;
+  }
+  .to-chip:active { transform: scale(.98); }
+  .to-chip .to-k { display: block; font-size: 8.6px; font-weight: 900; color: #A9899A; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .to-chip .to-v { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 900; color: #43313A; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .to-chip .to-v b { font-size: 15px; letter-spacing: -1px; color: #B4557A; }
+  .to-chip.full { background: linear-gradient(150deg,#FFF8FB,#FFEFF4); border-color: #F3D6E0; }
+  .to-chip.full .to-v { color: #A83E63; }
+  .to-chip.warn { background: #FFFCF3; border-color: #F0E2BF; }
+  .to-chip.warn .to-v { color: #97701F; }
+  @media (max-width: 400px) {
+    .to-chip { padding: 6px 6px 7px; border-radius: 11px; }
+    .to-chip .to-v { font-size: 10.5px; }
+    .to-chip .to-v b { font-size: 13.5px; }
+  }
+
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
   .walker-chip {
     font-size: 8.5px; padding: 1px 6px; opacity: 0; background: rgba(255,255,255,.82);
@@ -1149,6 +1239,7 @@
       <h2>세나 대표님, 한 층에 다 모여 있어요</h2>
       <p>캐릭터를 누르면 담당 업무가, 아래 접수 큐 카드를 누르면 상세 메모까지 전부 열려요.</p>
     </div>
+    <div class="today-ops" id="today-ops"></div>
     <div class="tod-bar">
       <div class="tod-lbl">🕒 지금 사무실 · <b id="tod-now">낮</b></div>
       <div class="tod-seg" id="tod-seg">
@@ -1181,22 +1272,36 @@
       <div class="wx-layer wx-snow" id="wx-snow"><i class="a"></i><i class="b"></i></div>
       <div class="wx-layer wx-flash" id="wx-flash"></div>
       <div class="char-stack ch-mihyang">
-        <button class="pin pin-mini" id="pin-미향" onclick="openMember('미향')" title="총괄책임부장 · 미향"><span class="pulse"></span>💙 미향</button>
+        <div class="rx calm" id="rx-미향" onclick="rxTap('미향')" title="미향 리액션"><span class="rx-ico" id="rxi-미향">💻</span><span class="rx-txt" id="rxt-미향">지금 처리 중!</span></div>
+        <button class="pin pin-mini" id="pin-미향" onclick="memberTap('미향')" title="총괄책임부장 · 미향"><span class="pulse"></span>💙 미향</button>
       </div>
       <div class="char-stack ch-sena">
-        <button class="pin pin-mini boss" id="pin-세나" onclick="openBoss()" title="CEO · 세나"><span class="pulse"></span>👑 세나<span class="pin-app" id="pin-app-cnt" style="display:none;">0</span></button>
+        <div class="rx happy" id="rx-세나" onclick="rxTap('세나')" title="세나 리액션"><span class="rx-ico" id="rxi-세나">✨</span><span class="rx-txt" id="rxt-세나">오늘도 화이팅</span></div>
+        <button class="pin pin-mini boss" id="pin-세나" onclick="memberTap('세나')" title="CEO · 세나"><span class="pulse"></span>👑 세나<span class="pin-app" id="pin-app-cnt" style="display:none;">0</span></button>
       </div>
       <div class="char-stack ch-miyu">
-        <button class="pin pin-mini" id="pin-미유" onclick="openMember('미유')" title="SNS부 · 미유"><span class="pulse"></span>🌿 미유</button>
+        <div class="rx hot" id="rx-미유" onclick="rxTap('미유')" title="미유 리액션"><span class="rx-ico" id="rxi-미유">💦</span><span class="rx-txt" id="rxt-미유">밀린 게 좀 있네…</span></div>
+        <button class="pin pin-mini" id="pin-미유" onclick="memberTap('미유')" title="SNS부 · 미유"><span class="pulse"></span>🌿 미유</button>
       </div>
       <div class="char-stack ch-akane">
-        <button class="pin pin-mini" id="pin-아카네" onclick="openMember('아카네')" title="숙박업부 · 아카네"><span class="pulse"></span>🔑 아카네</button>
+        <div class="rx hot" id="rx-아카네" onclick="rxTap('아카네')" title="아카네 리액션"><span class="rx-ico" id="rxi-아카네">💦</span><span class="rx-txt" id="rxt-아카네">지금 처리 중!</span></div>
+        <button class="pin pin-mini" id="pin-아카네" onclick="memberTap('아카네')" title="숙박업부 · 아카네"><span class="pulse"></span>🔑 아카네</button>
       </div>
       <div class="char-stack ch-aimi">
-        <button class="pin pin-mini" id="pin-아이미" onclick="openMember('아이미')" title="전략부 · 아이미"><span class="pulse"></span>📊 아이미</button>
+        <div class="rx happy" id="rx-아이미" onclick="rxTap('아이미')" title="아이미 리액션"><span class="rx-ico" id="rxi-아이미">✨</span><span class="rx-txt" id="rxt-아이미">기분 좋아요 ✨</span></div>
+        <button class="pin pin-mini" id="pin-아이미" onclick="memberTap('아이미')" title="전략부 · 아이미"><span class="pulse"></span>📊 아이미</button>
       </div>
       <div class="char-stack ch-mochi">
-        <button class="pin pin-mini mochi" id="pin-모찌" onclick="openMochi()" title="오피스 마스코트 · 시바견 모찌"><span class="pulse"></span>🐾 모찌</button>
+        <div class="rx happy" id="rx-모찌" onclick="mochiTap(event)" title="모찌에게 간식 주기"><span class="rx-ico" id="rxi-모찌">🐾</span><span class="rx-txt" id="rxt-모찌">간식 줄래?</span></div>
+        <div class="mochi-pop" id="mochi-pop" hidden>
+          <div class="mp-say" id="mochi-pop-say">멍! 간식 줄래? 꼬리 살랑살랑 🐾</div>
+          <div class="mp-row">
+            <button class="mp-btn" onclick="mochiTreat(event)">🦴 간식 주기</button>
+            <button class="mp-x" onclick="mochiPop(event)" title="닫기">✕</button>
+          </div>
+          <button class="mp-more" onclick="mochiPop(event);openMochi()">모찌 이야기 보기</button>
+        </div>
+        <button class="pin pin-mini mochi" id="pin-모찌" onclick="mochiTap(event)" title="오피스 마스코트 · 시바견 모찌"><span class="pulse"></span>🐾 모찌</button>
       </div>
       <div id="live-walkers"></div>
       <div id="mochi-fx"></div>
@@ -1420,13 +1525,15 @@ async function unlock(autoPw) {
     document.getElementById('lock-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     const LAST_CHECKED = "2026-12-03 15:12 JST";
+    try { window._lastChecked = LAST_CHECKED; } catch (e) {}
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
     document.getElementById('hdr-sub').innerText = chkShort
       ? `한 층 오픈 오피스 · 갱신 ${updShort} · 확인 ${chkShort}`
       : `한 층 오픈 오피스 · ${DATA.updated}`;
     applyTod(todOverride || todForNow());
-    renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    applyMochiBoost();
+    renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
     document.getElementById('err-msg').innerText = '비밀번호가 맞지 않아!';
@@ -1922,7 +2029,7 @@ function startLiveOffice() {
     '아이미': { x: 67, y: 74, emoji: '📊', say: ['수익화 분석 중', '교차검증 완료!', 'SEO 체크~'] },
   };
   const spots = [
-    { name: '라운지', x: 50, y: 70, lines: ['☕ 라운지 휴식 중', '🍰 마카롱 꿀맛!', '💡 새 아이디어 떠올랐다!', '🌿 잠깐 쉬어가자~'] },
+    { name: '라운지', x: 55, y: 69, lines: ['☕ 라운지 휴식 중', '🍰 마카롱 꿀맛!', '💡 새 아이디어 떠올랐다!', '🌿 잠깐 쉬어가자~'] },
     { name: 'CEO 데스크', x: 39, y: 39, lines: ['👑 대표님 보고 중!', '✨ 잘 진행되고 있어요', '📋 확인 부탁드려요!'] },
     { name: '회의 코너', x: 50, y: 87, lines: ['🤝 회의 코너에서 회의 중!', '📊 주간 전략 맞추는 중', '💡 다 같이 아이디어 회의!'] },
     { name: '미향 자리', x: 20, y: 35, lines: ['💬 미향아 잠깐만!', '🙌 오늘도 고생해!'] },
@@ -2032,7 +2139,7 @@ function startLiveOffice() {
 }
 function memberStats(name) {
   const ms = (DATA.mood_stress || {})[name] || {};
-  const bonus = ((window._coffeeRelief || {})[name] || 0) + ((window._gameRelief || {})[name] || 0);
+  const bonus = ((window._coffeeRelief || {})[name] || 0) + ((window._gameRelief || {})[name] || 0) + mochiBoost();
   const st = Math.max(5, Math.min(100, (typeof ms.stress === 'number' ? ms.stress : 25) - bonus));
   return {
     run: DATA.tickets.filter(t => t.owner === name && t.status === '실행 중').length,
@@ -2045,12 +2152,173 @@ function memberStats(name) {
   };
 }
 function stressColor(st) { return st >= 70 ? '#DC2626' : (st >= 45 ? '#C2761A' : '#0F9B7F'); }
+
+/* ===== 살아있는 리액션 · 오늘 현장 미니 보드 ===== */
+const RX_POOL = {
+  hot:   { ico: ['💦', '😤', '🔥', '🫠'], say: ['밀린 게 좀 있네…', '지금 처리 중!', '집중 모드 🔥', '숨 좀 돌리자 💦'] },
+  calm:  { ico: ['💻', '☕', '📋', '🍵'], say: ['차분하게 업무 중', '한 건씩 정리 중', '오늘도 순조로워', '집중 잘 돼요'] },
+  happy: { ico: ['✨', '😊', '💖', '🌸'], say: ['기분 좋아요 ✨', '오늘 컨디션 최고!', '반짝반짝 ✨', '일할 맛 나네 💖'] },
+};
+function mochiBoost() {
+  const b = window._mochiBoost;
+  return (b && Date.now() < b.until) ? b.v : 0;
+}
+function rxState(name) {
+  if (name === '세나') {
+    const app = DATA.tickets.filter(t => isNeedApproval(t)).length;
+    return app ? { cls: 'hot', ico: '👑', say: `승인 ${app}건 확인!` }
+               : { cls: 'happy', ico: '✨', say: '오늘도 화이팅' };
+  }
+  const s = memberStats(name);
+  let cls = 'happy';
+  if (s.st >= 50 || s.wait >= 6) cls = 'hot';
+  else if (s.st >= 30) cls = 'calm';
+  const pool = RX_POOL[cls];
+  // 45초마다 같은 상태 안에서 말투만 바꾼다 (자주 다시 그려도 깜빡이지 않게 시각 기반)
+  const turn = Math.floor(Date.now() / 45000) + name.length;
+  return { cls, ico: pool.ico[turn % pool.ico.length], say: pool.say[turn % pool.say.length] };
+}
+function renderReactions() {
+  ['미향', '미유', '아카네', '아이미', '세나'].forEach(name => {
+    const el = document.getElementById('rx-' + name);
+    if (!el) return;
+    const st = rxState(name);
+    el.classList.remove('hot', 'calm', 'happy');
+    el.classList.add(st.cls);
+    const ico = document.getElementById('rxi-' + name);
+    const txt = document.getElementById('rxt-' + name);
+    if (ico) ico.textContent = st.ico;
+    if (txt) txt.textContent = st.say;
+  });
+  const mo = document.getElementById('rx-모찌');
+  if (mo) {
+    const n = (typeof mochiTreats === 'function') ? mochiTreats().n : 0;
+    const txt = document.getElementById('rxt-모찌');
+    if (txt) txt.textContent = n ? '간식 고마워! 🐾' : '간식 줄래?';
+    const ico = document.getElementById('rxi-모찌');
+    if (ico) ico.textContent = n ? '🦴' : '🐾';
+    mo.classList.toggle('happy', !n);
+    mo.classList.toggle('calm', !!n);
+  }
+}
+function rxTap(name, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const el = document.getElementById('rx-' + name);
+  if (!el) return;
+  const st = rxState(name);
+  const pool = RX_POOL[st.cls] || RX_POOL.happy;
+  const i = Math.floor(Math.random() * pool.say.length);
+  const ico = document.getElementById('rxi-' + name);
+  const txt = document.getElementById('rxt-' + name);
+  if (ico) ico.textContent = pool.ico[i % pool.ico.length];
+  if (txt) txt.textContent = pool.say[i];
+  el.classList.remove('poke');
+  void el.offsetWidth;
+  el.classList.add('poke', 'open');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('open'), 4200);
+}
+function memberTap(name) {
+  rxTap(name);
+  if (name === '세나') openBoss(); else openMember(name);
+}
+function mochiTap(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = document.getElementById('mochi-pop');
+  if (!p) return;
+  p.hidden = !p.hidden;
+  if (!p.hidden) {
+    const s = document.getElementById('mochi-pop-say');
+    if (s) s.textContent = '멍! 간식 줄래? 꼬리 살랑살랑 🐾';
+  }
+}
+function mochiPop(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = document.getElementById('mochi-pop');
+  if (p) p.hidden = true;
+}
+function renderTodayOps() {
+  const box = document.getElementById('today-ops');
+  if (!box || !DATA) return;
+  const o = DATA.today_ops || {};
+  const air = o.airbnb || {};
+  const cl = o.cleaning || {};
+  const d = o.date || DATA.today || '';
+  let dow = '';
+  try { dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(d + 'T00:00:00+09:00').getDay()] || ''; } catch (e) {}
+  const md = d ? d.slice(5).replace('-', '/') + ' (' + dow + ')' : '';
+  const upd = String(window._lastChecked || o.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '');
+  const inN = air.ok ? air.checkin : null;
+  const outN = air.ok ? air.checkout : null;
+  const vac = air.ok ? (air.vacant || []) : null;
+  let c1, c2, c3;
+  if (air.ok) {
+    const tip = (air.checkin_rows || []).map(r => `IN ${r.room} ${r.code}`).concat((air.checkout_rows || []).map(r => `OUT ${r.room} ${r.code}`)).join(' · ');
+    c1 = `<button class="to-chip" onclick="openOps('air')" title="${esc(tip || '오늘 체크인·체크아웃 없음')}"><span class="to-k">🧳 체크인 / 체크아웃</span><span class="to-v"><b>${inN}</b> / ${outN}</span></button>`;
+  } else {
+    c1 = `<button class="to-chip warn" onclick="openOps('air')" title="${esc(air.error || '원장을 읽지 못했습니다')}"><span class="to-k">🧳 체크인 / 체크아웃</span><span class="to-v">확인 필요</span></button>`;
+  }
+  if (cl.ok) {
+    if (cl.total > 0) {
+      c2 = `<button class="to-chip" onclick="openOps('clean')" title="${esc((cl.staff || []).map(s => s.name + ' ' + s.count + '방').join(' · '))}"><span class="to-k">🧹 오늘 청소</span><span class="to-v"><b>${cl.total}</b>방 · ${esc(cl.leader || '-')}</span></button>`;
+    } else {
+      c2 = `<button class="to-chip warn" onclick="openOps('clean')"><span class="to-k">🧹 오늘 청소</span><span class="to-v">배정 없음</span></button>`;
+    }
+  } else {
+    c2 = `<button class="to-chip warn" onclick="openOps('clean')"><span class="to-k">🧹 오늘 청소</span><span class="to-v">확인 필요</span></button>`;
+  }
+  if (air.ok) {
+    c3 = vac.length
+      ? `<button class="to-chip" onclick="openOps('room')" title="${esc(vac.join(' · '))}"><span class="to-k">🌙 오늘 밤</span><span class="to-v">빈방 <b>${vac.length}</b></span></button>`
+      : `<button class="to-chip full" onclick="openOps('room')" title="5개 호실 모두 예약"><span class="to-k">🌙 오늘 밤</span><span class="to-v">만실 🎉</span></button>`;
+  } else {
+    c3 = `<button class="to-chip warn" onclick="openOps('room')"><span class="to-k">🌙 오늘 밤</span><span class="to-v">확인 필요</span></button>`;
+  }
+  box.innerHTML = `<div class="to-head"><b>📍 오늘 현장</b><span>${md}${upd ? ' · ' + upd + ' 확인' : ''}</span></div><div class="to-grid">${c1}${c2}${c3}</div>`;
+}
+function openOps(kind) {
+  if (!DATA || !DATA.today_ops) return;
+  const o = DATA.today_ops;
+  const air = o.airbnb || {};
+  const cl = o.cleaning || {};
+  const rows = (arr, fmt) => (arr || []).map(fmt).join('') || '<p class="t-meta">없음</p>';
+  let title = '', body = '';
+  if (kind === 'air') {
+    title = '🧳 오늘 체크인 · 체크아웃';
+    body = `<h4 style="font-size:12.5px;margin-bottom:6px;">체크인 ${air.checkin || 0}건</h4>`
+      + rows(air.checkin_rows, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkout)} 까지</div></div>`)
+      + `<h4 style="font-size:12.5px;margin:12px 0 6px;">체크아웃 ${air.checkout || 0}건</h4>`
+      + rows(air.checkout_rows, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkin)} 체크인</div></div>`)
+      + (air.canceled ? `<p class="t-meta" style="margin-top:8px;">오늘 날짜 취소 ${air.canceled}건은 제외했어요.</p>` : '')
+      + `<p class="t-meta" style="margin-top:8px;">원장 기준(지급일 무관) · ${esc(o.generated || '')}</p>`;
+  } else if (kind === 'clean') {
+    title = '🧹 오늘 청소 배정';
+    body = cl.ok
+      ? `<div class="card" style="cursor:default;"><div class="card-head"><strong>${cl.total}방 · 리더 ${esc(cl.leader || '-')} (${cl.leader_count || 0}방)</strong></div><div class="t-meta">휴무 ${cl.off_count || 0}명 · 출처: 클리닝 관리 시트</div></div>`
+        + `<h4 style="font-size:12.5px;margin:12px 0 6px;">담당별</h4>`
+        + (cl.staff || []).map(s => `<div class="card" style="cursor:default;margin-bottom:6px;display:flex;justify-content:space-between;"><strong style="font-size:12.5px;">${esc(s.name)}</strong><span class="t-meta">${s.count}방</span></div>`).join('')
+      : '<p class="t-meta">청소 배정 시트를 읽지 못했어요.</p>';
+  } else {
+    title = '🌙 오늘 밤 5개 호실';
+    const occ = air.occupied || [];
+    body = air.ok
+      ? `<div class="card" style="cursor:default;"><div class="card-head"><strong>${occ.length}/5실 예약 · ${(air.vacant || []).length ? '빈방 ' + air.vacant.join(', ') : '만실 🎉'}</strong></div></div>`
+        + `<h4 style="font-size:12.5px;margin:12px 0 6px;">투숙 중</h4>`
+        + rows(occ, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkout)} 체크아웃</div></div>`)
+        + ((air.vacant || []).length ? `<h4 style="font-size:12.5px;margin:12px 0 6px;">빈방</h4><p class="t-meta">${esc(air.vacant.join(' · '))}</p>` : '')
+      : '<p class="t-meta">에어비앤비 원장을 읽지 못했어요.</p>';
+  }
+  document.getElementById('modal-title').innerText = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-bg').classList.add('open');
+}
 function tcLvBadge(name) {
   const t = window.TeamCare;
   const lv = t && t.memberLv ? t.memberLv(name) : 0;
   return lv ? `<i class="tc-os-lv">Lv.${lv}</i>` : '';
 }
 function renderMapBubbles() {
+  renderReactions();
   const appCnt = DATA.tickets.filter(t => isNeedApproval(t)).length;
   const badge = document.getElementById('pin-app-cnt');
   if (badge) { badge.innerText = appCnt; badge.style.display = appCnt ? 'inline-block' : 'none'; }
@@ -3198,9 +3466,18 @@ function mochiTreats() {
   const today = mochiToday();
   try {
     const o = JSON.parse(localStorage.getItem('sena_mochi') || '{}');
-    if (o && o.date === today && typeof o.n === 'number') return { date: today, n: o.n };
+    if (o && o.date === today && typeof o.n === 'number') return { date: today, n: o.n, last: o.last || 0 };
   } catch (e) {}
-  return { date: today, n: 0 };
+  return { date: today, n: 0, last: 0 };
+}
+/* 간식을 준 뒤 10분 동안은 오피스 전체가 살짝 들떠 있게 (새로고침해도 localStorage 로 이어진다) */
+function applyMochiBoost() {
+  try {
+    const t = mochiTreats();
+    if (t.last && Date.now() - t.last < 10 * 60 * 1000) {
+      window._mochiBoost = { v: 3, until: t.last + 10 * 60 * 1000 };
+    }
+  } catch (e) {}
 }
 function openMochi() {
   const t = mochiTreats();
@@ -3219,19 +3496,25 @@ function openMochi() {
     <p class="mochi-hint">가운데 소파 앞 러그에서 대표님을 지키고 있어요 · 민트 스카프가 트레이드마크 🐾</p>`;
   document.getElementById('modal-bg').classList.add('open');
 }
-function mochiTreat() {
+function mochiTreat(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
   const today = mochiToday();
   const t = mochiTreats();
-  const next = { date: today, n: t.n + 1 };
+  const next = { date: today, n: t.n + 1, last: Date.now() };
   try { localStorage.setItem('sena_mochi', JSON.stringify(next)); } catch (e) {}
+  const msg = MOCHI.thanks[Math.floor(Math.random() * MOCHI.thanks.length)];
   const c = document.getElementById('mochi-count'); if (c) c.innerText = next.n;
   const bub = document.getElementById('mochi-bubble');
   if (bub) {
-    bub.innerText = MOCHI.thanks[Math.floor(Math.random() * MOCHI.thanks.length)];
+    bub.innerText = msg;
     bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
   }
+  const ps = document.getElementById('mochi-pop-say');
+  if (ps) ps.textContent = msg;
+  window._mochiBoost = { v: 6, until: Date.now() + 90 * 1000 };
   mochiHearts(7, bub);
   mochiHearts(6, null);
+  if (typeof renderMapBubbles === 'function') renderMapBubbles(); else renderReactions();
 }
 function mochiHearts(n, host) {
   const hearts = ['💗', '💖', '❤️', '🤍', '💛'];

@@ -484,6 +484,7 @@ def build_real_estate(token: str) -> dict:
 
 
 AIRBNB_TAB = "에어비앤비 매출"
+NOOK_ROOMS = ["702", "705", "802", "803", "805"]
 
 
 def build_airbnb_monthly(token: str) -> list:
@@ -541,7 +542,110 @@ def _num(v) -> int:
         return 0
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None) -> dict:
+def _ops_who(text: str) -> str:
+    """원장의 '게스트' 칸을 짧게. 메일 원천 행은 게스트 대신 리스팅명이 들어와 그대로 보인다."""
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    return s[:26] + "…" if len(s) > 26 else s
+
+
+def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
+    """오늘 현장 미니 보드: 오늘 체크인/체크아웃·오늘 밤 빈방·오늘 청소 배정.
+
+    원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭 원장(예약코드·호실·체크인·체크아웃·상태)
+    과 같은 실행에서 이미 읽은 청소 배정(cleaning)이다. 읽지 못한 값은 0으로 채우지 않고
+    ok=False 로 두어 화면이 '확인 필요'로 표시하게 한다.
+    """
+    out = {
+        "date": today,
+        "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "rooms": NOOK_ROOMS,
+        "source": "에어비앤비 매출 원장 · 청소 배정",
+        "airbnb": {
+            "ok": False, "checkin": 0, "checkout": 0,
+            "checkin_rows": [], "checkout_rows": [], "occupied": [], "vacant": list(NOOK_ROOMS),
+            "canceled": 0, "error": "",
+        },
+        "cleaning": {"ok": False, "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off_count": 0},
+    }
+
+    days = (cleaning or {}).get("days") or []
+    day0 = days[0] if days else {}
+    if day0 and day0.get("date") == today:
+        staff = [{"name": s.get("name", ""), "count": s.get("count", 0)} for s in (day0.get("staff") or [])]
+        total = int(day0.get("total") or 0)
+        leader = staff[0] if staff and total else {"name": "", "count": 0}
+        out["cleaning"] = {
+            "ok": True,
+            "total": total,
+            "leader": leader.get("name", ""),
+            "leader_count": leader.get("count", 0),
+            "assigned": total > 0,
+            "staff": staff,
+            "off_count": len(day0.get("off") or []),
+        }
+    elif (cleaning or {}).get("error"):
+        out["cleaning"]["error"] = str(cleaning.get("error"))[:120]
+
+    try:
+        rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+    except Exception as e:
+        out["airbnb"]["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        return out
+
+    h_idx = None
+    for i, r in enumerate(rows):
+        if r and str(r[0]).strip() == "예약코드":
+            h_idx = i
+            break
+    if h_idx is None:
+        out["airbnb"]["error"] = "원장 헤더(예약코드) 없음"
+        return out
+
+    # 예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 코드+체크인+체크아웃으로 묶고,
+    # 취소가 아닌 행을 우선한다.
+    by_key = {}
+    for r in rows[h_idx + 1:]:
+        if not r or len(r) < 4:
+            continue
+        code = str(r[0]).strip()
+        if not code.startswith("HM"):
+            continue
+        m = re.search(r"(\d{3})", str(r[1]))
+        room = m.group(1) if m and m.group(1) in NOOK_ROOMS else ""
+        ci, co = norm_date(r[2]), norm_date(r[3])
+        if not (room and ci and co):
+            continue
+        status = str(r[8]).strip() if len(r) > 8 else ""
+        key = (code, ci, co, room)
+        cur = by_key.get(key)
+        canceled = "취소" in status
+        if cur is None or (cur["canceled"] and not canceled):
+            by_key[key] = {
+                "code": code, "room": room, "checkin": ci, "checkout": co,
+                "who": _ops_who(r[5] if len(r) > 5 else ""), "status": status, "canceled": canceled,
+            }
+
+    valid = [v for v in by_key.values() if not v["canceled"]]
+    canceled = [v for v in by_key.values() if v["canceled"]]
+    checkins = sorted([v for v in valid if v["checkin"] == today], key=lambda x: x["room"])
+    checkouts = sorted([v for v in valid if v["checkout"] == today], key=lambda x: x["room"])
+    occupied = sorted([v for v in valid if v["checkin"] <= today < v["checkout"]], key=lambda x: x["room"])
+    occupied_rooms = {v["room"] for v in occupied}
+    out["airbnb"] = {
+        "ok": True,
+        "checkin": len(checkins),
+        "checkout": len(checkouts),
+        "checkin_rows": [{"room": v["room"], "code": v["code"], "checkout": v["checkout"], "who": v["who"]} for v in checkins],
+        "checkout_rows": [{"room": v["room"], "code": v["code"], "checkin": v["checkin"], "who": v["who"]} for v in checkouts],
+        "occupied": [{"room": v["room"], "code": v["code"], "checkout": v["checkout"], "who": v["who"]} for v in occupied],
+        "vacant": [r for r in NOOK_ROOMS if r not in occupied_rooms],
+        "canceled": len([v for v in canceled if v["checkin"] == today or v["checkout"] == today]),
+        "error": "",
+    }
+    return out
+
+
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -721,6 +825,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "mood_stress": mood_stress,
         "cleaning": cleaning or {"days": []},
         "real_estate": real_estate or {},
+        "today_ops": today_ops or {},
     }
 
 
@@ -846,11 +951,22 @@ def main():
     airbnb_monthly = build_airbnb_monthly(token)
     print("AIRBNB_MONTHLY", len(airbnb_monthly))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly)
+    try:
+        today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"))
+    except Exception as e:
+        print("TODAY_OPS_ERR", type(e).__name__, str(e)[:200])
+        today_ops = {}
+    print("TODAY_OPS", json.dumps(
+        {"in": (today_ops.get("airbnb") or {}).get("checkin"), "out": (today_ops.get("airbnb") or {}).get("checkout"),
+         "vacant": (today_ops.get("airbnb") or {}).get("vacant"), "clean": (today_ops.get("cleaning") or {}).get("total"),
+         "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
+        ensure_ascii=False))
+
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or []},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
