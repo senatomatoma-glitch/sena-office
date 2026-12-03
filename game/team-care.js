@@ -977,7 +977,7 @@
     el.innerHTML =
       '<span class="em">🌱</span>' +
       '<span class="tx"><b>팀 육성</b><span>' + lvs + '</span></span>' +
-      '<span class="go">' + (rel ? '💙 -' + rel + '% · ' : '') + '지시 ' + Math.min(state.apMax, Math.max(0, state.apMax - state.ap)) + '/' + state.apMax + '</span>';
+      '<span class="go">' + (rel ? '💙 -' + rel + '% · ' : '') + (badgeCount() ? '🏅' + badgeCount() + ' · ' : '') + '지시 ' + Math.min(state.apMax, Math.max(0, state.apMax - state.ap)) + '/' + state.apMax + '</span>';
   }
 
   /* ───────── UI ───────── */
@@ -1032,7 +1032,7 @@
     if (!hud) return;
     const g = goalState();
     hud.innerHTML =
-      '<span class="tc-chip ap">🍮 <b>' + state.ap + '</b>/' + state.apMax + '</span>' +
+      '<span class="tc-chip ap">🍮 <b>' + state.ap + '</b>' + (state.ap > state.apMax ? '<em style="font-style:normal;font-size:8px">+1</em>' : '/' + state.apMax) + '</span>' +
       '<span class="tc-chip hot">🔥 <b>' + state.streak + '</b>일</span>' +
       '<span class="tc-chip' + (state.goalBonus ? ' ap' : '') + '" title="오늘 지시 ' + g.a + '/' + g.aMax + (state.goalBonus ? ' · 목표 달성' : '') + '">🎯 <b>' + (state.goalBonus ? '+1 완료' : g.a + '/' + g.aMax) + '</b></span>' +
       '<button class="tc-close" onclick="TeamCare.close()">✕</button>';
