@@ -952,16 +952,18 @@
   }
 
   /* ───────────── 모찌 간식 말풍선 ───────────── */
+  /* 모찌 인물을 가리지 않게 핀 오른쪽 아래로 띄운다 (아카네 얼굴 위를 덮지 않도록) */
   .mochi-pop {
-    position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
-    width: 158px; padding: 9px 10px 8px; border-radius: 14px;
+    position: absolute; left: calc(50% + 26px); bottom: -52px; transform: none;
+    width: 150px; padding: 9px 10px 8px; border-radius: 14px;
     background: rgba(255,251,243,.98); border: 1px solid #F4E0C4;
     box-shadow: 0 14px 28px -18px rgba(150,95,30,.9), inset 0 1px 0 #fff;
     z-index: 5; pointer-events: auto;
   }
   .mochi-pop::after {
-    content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
-    border-width: 6px 5px 0 5px; border-style: solid; border-color: rgba(255,251,243,.98) transparent transparent transparent;
+    content: ""; position: absolute; left: -6px; bottom: 24px;
+    border-width: 5px 6px 5px 0; border-style: solid;
+    border-color: transparent rgba(255,251,243,.98) transparent transparent;
   }
   .mochi-pop .mp-say { font-size: 10.5px; font-weight: 900; color: #7A5423; line-height: 1.45; letter-spacing: -.2px; }
   .mochi-pop .mp-row { display: flex; gap: 4px; margin-top: 7px; }
