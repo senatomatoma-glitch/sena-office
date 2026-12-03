@@ -1009,6 +1009,39 @@
     .to-chip .to-v b { font-size: 13.5px; }
   }
 
+  /* ───────────── 🏢 부동산 안건 실적 미니 보드 (오늘 현장 바로 위) ───────────── */
+  .re-board {
+    margin: 0 14px 12px; padding: 10px 11px 11px; border-radius: var(--r-lg);
+    background: linear-gradient(145deg, #FFFDFA 0%, #F8FBF7 55%, #EEF7F1 100%);
+    border: 1px solid #E3EFE7; box-shadow: var(--sh-1), inset 0 1px 0 #fff;
+  }
+  .re-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+  .re-head b { font-size: 11px; font-weight: 900; color: #2F6B57; letter-spacing: -.3px; white-space: nowrap; }
+  .re-head span { font-size: 8.5px; font-weight: 800; color: #94A89D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .re-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .re-chip {
+    min-width: 0; text-align: left; cursor: pointer; font-family: inherit;
+    background: rgba(255,255,255,.94); border: 1px solid #E1EDE5; border-radius: 13px;
+    padding: 7px 8px 8px; box-shadow: 0 5px 12px -11px rgba(40,105,80,.9);
+    transition: transform .16s, border-color .16s;
+  }
+  .re-chip:active { transform: scale(.98); }
+  .re-chip .re-k { display: block; font-size: 8.6px; font-weight: 900; color: #8FA79A; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .re-chip .re-v { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 900; color: #1D4636; letter-spacing: -.7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .re-chip .re-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #9CADA4; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .re-chip.gold { background: linear-gradient(150deg,#FFFDF6,#FFF6E6); border-color: #F0E3C6; }
+  .re-chip.gold .re-v { color: #9A6C15; }
+  .re-chip.warn { background: #FFFCF3; border-color: #F0E2BF; }
+  .re-chip.warn .re-v { font-size: 11px; color: #97701F; }
+  .re-stage { display: inline-block; background: #F1F8F4; color: #2F6B57; border: 1px solid #E1EFE7; border-radius: 9px; padding: 3px 7px; font-size: 9px; font-weight: 900; letter-spacing: -.3px; }
+  .re-stage b { color: #0F8F6E; }
+  @media (max-width: 400px) {
+    .re-chip { padding: 6px 6px 7px; border-radius: 11px; }
+    .re-chip .re-v { font-size: 12.5px; }
+    .re-chip .re-s { font-size: 7.8px; letter-spacing: -.4px; }
+    .re-head span { font-size: 8px; }
+  }
+
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
   .walker-chip {
     font-size: 8.5px; padding: 1px 6px; opacity: 0; background: rgba(255,255,255,.82);
@@ -1241,6 +1274,7 @@
       <h2>세나 대표님, 한 층에 다 모여 있어요</h2>
       <p>캐릭터를 누르면 담당 업무가, 아래 접수 큐 카드를 누르면 상세 메모까지 전부 열려요.</p>
     </div>
+    <div class="re-board" id="re-board"></div>
     <div class="today-ops" id="today-ops"></div>
     <div class="tod-bar">
       <div class="tod-lbl">🕒 지금 사무실 · <b id="tod-now">낮</b></div>
@@ -1535,7 +1569,7 @@ async function unlock(autoPw) {
       : `한 층 오픈 오피스 · ${DATA.updated}`;
     applyTod(todOverride || todForNow());
     applyMochiBoost();
-    renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    renderBriefing(); renderMapQueue(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderRealEstateBoard(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
     document.getElementById('err-msg').innerText = '비밀번호가 맞지 않아!';
@@ -2238,6 +2272,92 @@ function mochiPop(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   const p = document.getElementById('mochi-pop');
   if (p) p.hidden = true;
+}
+function reYen(n) { return '¥' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
+function reMonthLbl(k) {
+  const mm = String(k || '').slice(3);
+  const n = parseInt(mm, 10);
+  return isNaN(n) ? '' : n + '월';
+}
+function renderRealEstateBoard() {
+  const box = document.getElementById('re-board');
+  if (!box) return;
+  const re = (DATA && DATA.real_estate) || {};
+  const cur = re.cur_block || null;
+  const prev = re.prev_block || null;
+  if (!cur && !prev) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  const asof = String(re.as_of || '').slice(5).replace('-', '/');
+  const curLbl = reMonthLbl((cur || {}).month);
+  const prevLbl = reMonthLbl((prev || {}).month);
+  const newApps = (re.cur_stages || [])
+    .filter(s => String(s.code || '').indexOf('10') === 0)
+    .reduce((a, s) => a + (s.count || 0), 0);
+  const c1 = cur
+    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(curLbl)} 모시코미 들어간 달 기준 매출">
+        <span class="re-k">📈 이번 달 ${esc(curLbl)}</span>
+        <span class="re-v">${reYen(cur.revenue)}</span>
+        <span class="re-s">${cur.rev_cases || 0}건 · 단가 ${reYen(cur.avg_unit)}</span></button>`
+    : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📈 이번 달</span><span class="re-v">매출 집계 전</span></button>`;
+  const c2 = prev
+    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(prevLbl)} 등록 ${prev.all_cases || 0}건 · 매출 입력 ${prev.rev_cases || 0}건">
+        <span class="re-k">📊 지난달 ${esc(prevLbl)}</span>
+        <span class="re-v">${reYen(prev.revenue)}</span>
+        <span class="re-s">${prev.rev_cases || 0}건 · 단가 ${reYen(prev.avg_unit)}</span></button>`
+    : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📊 지난달</span><span class="re-v">매출 집계 전</span></button>`;
+  const c3 = `<button class="re-chip gold" onclick="openRealEstate()" title="시트 AB2 미수금 · 회수 대기">
+      <span class="re-k">💸 미수금</span>
+      <span class="re-v">${reYen(re.uncollected)}</span>
+      <span class="re-s">회수 대기</span></button>`;
+  const headRight = (cur && newApps ? `${curLbl} 신청중 ${newApps}건 · ` : '') + (asof ? asof + ' 기준' : 'FY24 시트');
+  box.innerHTML = `<div class="re-head"><b>🏢 민트부동산 안건 실적</b><span>${esc(headRight)}</span></div>`
+    + `<div class="re-grid">${c1}${c2}${c3}</div>`;
+}
+function openRealEstate() {
+  const re = (DATA && DATA.real_estate) || {};
+  const cur = re.cur_block || null;
+  const prev = re.prev_block || null;
+  const months = re.months || [];
+  const maxRev = Math.max(1, ...months.map(m => m.revenue || 0));
+  const curLbl = reMonthLbl((cur || {}).month);
+  const prevLbl = reMonthLbl((prev || {}).month);
+  const h4 = t => `<h4 style="font-size:12.5px;margin:13px 0 6px;">${t}</h4>`;
+  const bar = (label, val, pct, color) => `<div class="gh-bar-row">
+      <div class="r"><span>${esc(label)}</span><b>${esc(val)}</b></div>
+      <div class="mini-bar"><span style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${color};"></span></div>
+    </div>`;
+  const stages = list => (list || []).length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">${list.map(s => `<span class="re-stage">${esc(s.label)} <b>${s.count}</b></span>`).join('')}</div>`
+    : '';
+  const staffBlock = (title, list) => {
+    if (!list || !list.length) return '';
+    const cases = list.reduce((a, s) => a + (s.cases || 0), 0);
+    const rev = list.reduce((a, s) => a + (s.revenue || 0), 0);
+    return h4(title) + list.map(s => bar(`${s.name} (${s.cases}건)`, reYen(s.revenue), s.share, '#8B5CF6')).join('')
+      + `<div class="t-meta">합계 ${cases}건 · ${reYen(rev)}</div>`;
+  };
+  const monthCard = b => b
+    ? `<div class="card" style="cursor:default;">
+        <div class="card-head"><strong>${esc(reMonthLbl(b.month))} · ${reYen(b.revenue)}</strong><span class="t-meta">${b.rev_cases || 0}건</span></div>
+        <div class="t-meta" style="margin-top:2px;">등록 안건 ${b.all_cases || 0}건 · 매출 입력 ${b.rev_cases || 0}건 · 평균 단가 ${reYen(b.avg_unit)}</div>
+      </div>`
+    : `<p class="t-meta">집계된 안건이 없어요.</p>`;
+  let body = '';
+  body += h4('📈 이번 달') + monthCard(cur) + stages(re.cur_stages);
+  body += h4('📊 지난달') + monthCard(prev) + stages(re.prev_stages);
+  if (months.length) {
+    body += h4('💰 최근 3개월 매출');
+    body += months.map(m => bar(`${reMonthLbl(m.month) || m.month} (${m.rev_cases}건 · 단가 ${reYen(m.avg_unit)})`, reYen(m.revenue), (m.revenue || 0) * 100 / maxRev, m.month === (cur || {}).month ? '#0F9B7F' : '#0284C7')).join('');
+  }
+  body += staffBlock(`👥 담당자별 · 이번 달 ${curLbl}`.trim(), re.cur_staff);
+  body += staffBlock(`👥 담당자별 · ${reMonthLbl(re.staff_month) || '확정월'} 확정분`, re.staff);
+  body += h4('💸 미수금');
+  body += `<div class="card" style="cursor:default;background:#FFFBF3;border-color:#F2E4C6;">
+      <div class="card-head"><strong style="color:#9A6C15;">${reYen(re.uncollected)}</strong><span class="t-meta">시트 AB2 · 회수 대기</span></div></div>`;
+  body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">※ 출처 FY24관리용시트(24.11~) · 매출은 '모시코미 들어간 달' 기준, 매출 칸이 빈 행은 매출에서 제외 · 진행도는 L열 값 · ${esc(re.as_of || '')} 동기화</p>`;
+  document.getElementById('modal-title').innerText = '🏢 민트부동산 안건 실적';
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-bg').classList.add('open');
 }
 function renderTodayOps() {
   const box = document.getElementById('today-ops');

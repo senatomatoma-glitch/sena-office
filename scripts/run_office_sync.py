@@ -407,8 +407,28 @@ def build_form_inquiries(token: str) -> dict:
     return build_form_comparisons(daily, datetime.now(JST).date())
 
 
+# 진행도(L열) 앞머리 코드 → 화면에 쓸 짧은 이름. 시트 표기를 그대로 옮긴 것만 쓴다.
+RE_STAGES = [
+    ("10-1", "① 신청중"),
+    ("10-2", "② 서류 작성중"),
+    ("10-3", "③ 重説 대기"),
+    ("13", "④ 입주 대기"),
+    ("14", "⑤ 중개료 입금·AD 미입금"),
+    ("15", "⑥ 입주완료·AD 대기"),
+    ("16", "⑦ 중개료·AD 입금완료"),
+    ("17", "⑧ AD서류 미입수"),
+    ("18", "⑨ 완료"),
+]
+
+
+def _re_stage_code(status: str) -> str:
+    """'10-1. 모시코미중（①申し込む中）' → '10-1'."""
+    m = re.match(r"^\s*(\d{2}(?:-\d)?)\s*\.", str(status or ""))
+    return m.group(1) if m else ""
+
+
 def build_real_estate(token: str) -> dict:
-    """'FY24관리용시트(24.11~)'의 매출 정보만 뽑는다(미수금·월별 매출·담당자별 매출)."""
+    """'FY24관리용시트(24.11~)'의 매출·진행 정보를 뽑는다(미수금·월별 매출·담당자별 매출)."""
     tab = "FY24관리용시트(24.11~)"
     rows = fetch_range(token, f"{tab}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
     if not rows or len(rows) < 13:
@@ -417,10 +437,17 @@ def build_real_estate(token: str) -> dict:
     uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
 
     by_month = {}
+    all_cases = {}  # 매출이 비어 있어도 이번 달 신청 건수는 세기 위해 따로 센다
+    stages = {}  # month -> {code: count}
     for row in rows[12:]:
         m = str(row[3] if len(row) > 3 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", m):
             continue
+        all_cases[m] = all_cases.get(m, 0) + 1
+        code = _re_stage_code(row[11] if len(row) > 11 else "")
+        if code:
+            c = stages.setdefault(m, {})
+            c[code] = c.get(code, 0) + 1
         staff = str(row[4] if len(row) > 4 else "").strip() or "미지정"
         rev1 = _parse_num(row[30] if len(row) > 30 else 0)
         rev2 = _parse_num(row[39] if len(row) > 39 else 0)
@@ -469,16 +496,40 @@ def build_real_estate(token: str) -> dict:
         (m for m in months_sorted if m != cur_key), (months_sorted[0] if months_sorted else "")
     )
     cur_info = by_month.get(cur_key) or {}
+    prev_info = by_month.get(prev_key) or {}
+
+    def stage_list_of(month_key):
+        counts = stages.get(month_key) or {}
+        return [
+            {"code": code, "label": label, "count": counts[code]}
+            for code, label in RE_STAGES if counts.get(code)
+        ]
+
+    def month_block(month_key, info):
+        cases = info.get("rev_cases", 0) or 0
+        rev = info.get("revenue", 0.0) or 0.0
+        return {
+            "month": month_key,
+            "rev_cases": cases,
+            "revenue": round(rev),
+            "avg_unit": round(rev / cases) if cases else 0,
+            "all_cases": all_cases.get(month_key, 0),
+        }
 
     return {
         "uncollected": round(uncollected),
         "months": recent_months,
         "staff_month": full_key,
         "staff": staff_list_of(full_key),
-        "cur_month": cur_key if cur_info else "",
+        "cur_month": cur_key if (cur_info or all_cases.get(cur_key)) else "",
         "cur_staff": staff_list_of(cur_key),
         "cur_revenue": round(cur_info.get("revenue", 0)),
         "cur_rev_cases": cur_info.get("rev_cases", 0),
+        "cur_block": month_block(cur_key, cur_info),
+        "cur_stages": stage_list_of(cur_key),
+        "prev_month": prev_key,
+        "prev_block": month_block(prev_key, prev_info),
+        "prev_stages": stage_list_of(prev_key),
         "as_of": today_d.strftime("%Y-%m-%d"),
     }
 
