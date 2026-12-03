@@ -915,8 +915,32 @@ def _run_nook_availability():
         print("NOOK_AVAIL error", type(e).__name__)
 
 
+def _run_weather_sync():
+    """오사카 날씨 JSON(data/weather.json)을 이 5분 크론에 얹어 갱신한다.
+
+    별도 weather-sync 워크플로를 만들려면 GitHub App 에 workflows 권한이 있어야 하는데
+    이 저장소 앱에는 없어 yml 을 새로 push 할 수 없다. 그래서 블로그 예약 달력
+    (sync_blog_calendar)과 같은 방식으로 office-sync.yml 의 크론·workflow_dispatch 에
+    얹는다. 실제 쓰기는 fetch_weather.GATE_MINUTES(기본 20분)로 묶여 커밋이 남발되지 않고,
+    여기서 실패해도 사무실 동기화는 막지 않는다.
+    """
+    try:
+        import fetch_weather
+    except Exception as e:
+        print("WEATHER import_error", type(e).__name__)
+        return
+    try:
+        rc = fetch_weather.main([])
+        print("WEATHER rc=%s" % rc)
+    except SystemExit as e:
+        print("WEATHER exit", e)
+    except Exception as e:
+        print("WEATHER error", type(e).__name__, str(e)[:200])
+
+
 if __name__ == "__main__":
     try:
         main()
     finally:
+        _run_weather_sync()
         _run_nook_availability()
