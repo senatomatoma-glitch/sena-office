@@ -236,6 +236,14 @@
   .banner h2 { font-size: 16px; font-weight: 900; letter-spacing: -.5px; margin: 10px 0 5px; line-height: 1.35; }
   .banner p { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.55; }
 
+  /* 사무실 맨 위 · 결정 필요(대표님 판단 대기) */
+  .map-approval { margin: 12px 14px 2px; scroll-margin-top: 74px; }
+  .map-approval[hidden] { display: none; }
+  .map-approval .ma-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
+  .map-approval .ma-head b { font-size: 12.5px; font-weight: 900; color: #B92B27; letter-spacing: -.4px; }
+  .map-approval .card { border-color: #F7CFCB; }
+  .map-approval .card:last-child { margin-bottom: 0; }
+
   /* ───────────── 사무실 지도 ───────────── */
   .map-wrap {
     position: relative; margin: 0 14px 16px; border-radius: var(--r-xl); overflow: visible;
@@ -1321,7 +1329,6 @@
   <nav>
     <button class="tab-btn active" onclick="showTab('map', this)">🏢 사무실</button>
     <button class="tab-btn" onclick="showTab('briefing', this)">📰 브리핑</button>
-    <button class="tab-btn" onclick="showTab('approval', this)">👑 승인 <span id="nav-app-cnt" class="nav-badge">0</span></button>
     <button class="tab-btn" onclick="showTab('queue', this)">📋 접수큐</button>
     <button class="tab-btn" onclick="showTab('meeting', this)">💬 라운지</button>
     <button class="tab-btn" onclick="showTab('status', this)">📊 부서</button>
@@ -1330,6 +1337,7 @@
   </nav>
 
   <div id="tab-map" class="section active" style="padding:0;">
+    <div id="map-approval" class="map-approval" hidden></div>
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
         <div class="banner-tag">👑 CEO 세나</div>
@@ -1417,9 +1425,8 @@
     </div>
     <div class="office-status-bar" id="office-status-bar"></div>
     <div class="office-quick">
-      <button class="oq" onclick="showTab('meeting', document.querySelectorAll('.tab-btn')[4])">☕ 라운지</button>
+      <button class="oq" onclick="goTab('meeting')">☕ 라운지</button>
       <button class="oq" onclick="openConf()">🤝 회의 코너</button>
-      <button class="oq" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])">👑 대표승인 <b id="oq-app-cnt">0</b></button>
       <button class="oq on" id="oq-walk" onclick="toggleWalkers()">🚶 산책 중</button>
       <button class="oq" id="oq-teamcare" onclick="window.TeamCare&&TeamCare.open()">🎮 팀 육성</button>
     </div>
@@ -1447,16 +1454,6 @@
     <div id="ceo-briefing-list"></div>
     <div class="subhead" style="margin-top:14px;"><h3>✅ 오늘 완료 · 현황 브리핑</h3></div>
     <div id="briefing-tab-done" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;"></div>
-  </div>
-
-  <div id="tab-approval" class="section">
-    <div class="banner">
-      <div class="banner-tag">👑 대표 최종 승인 · 적용 대기</div>
-      <h2>세나야가 직접 확인·적용할 건만 모았어</h2>
-      <p>상태가 ‘결정 필요’이거나 최종 적용·승인이 필요한 티켓이야. 누르면 상세 내용과 링크가 열려요.</p>
-    </div>
-    <div id="approval-summary"></div>
-    <div id="approval-list"></div>
   </div>
 
   <div id="tab-queue" class="section">
@@ -1755,12 +1752,19 @@ function formatMdRich(txt) {
   return s.replace(/\n/g, '<br>');
 }
 /* ===== 📰 브리핑 탭 · CEO 데스크 ===== */
-const BRIEF_TABS = ['map', 'briefing', 'approval', 'queue', 'meeting', 'status', 'clean', 'secret'];
+const BRIEF_TABS = ['map', 'briefing', 'queue', 'meeting', 'status', 'clean', 'secret'];
 function goTab(name) {
   const btns = document.querySelectorAll('.tab-btn');
   const i = BRIEF_TABS.indexOf(name);
   showTab(name, i >= 0 && btns[i] ? btns[i] : null);
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+}
+function showApprovalTop() {
+  goTab('map');
+  const el = document.getElementById('map-approval');
+  if (el && !el.hidden) {
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { window.scrollTo(0, 0); }
+  }
 }
 function strHash36(s) {
   let h = 5381;
@@ -2014,7 +2018,7 @@ function renderBriefing() {
   const cleanRooms = cleanDay ? (cleanDay.total || 0) : 0;
   const cleanStaff = cleanDay ? (cleanDay.staff || []).length : 0;
   const kpi = [
-    { ico: '🔴', num: decItems.length, unit: '건', lbl: '결정 필요', sub: decItems.length ? '대표님 판단 대기' : '지금은 없음', bg: '#FEF2F2', ink: '#DC2626', tab: 'approval' },
+    { ico: '🔴', num: decItems.length, unit: '건', lbl: '결정 필요', sub: decItems.length ? '대표님 판단 대기' : '지금은 없음', bg: '#FEF2F2', ink: '#DC2626', tab: 'map' },
     { ico: '⏰', num: todayDueItems.length, unit: '건', lbl: '오늘 마감', sub: todayDueItems.length ? '오늘 안에 끝내야' : '오늘 마감 없음', bg: '#FFF7ED', ink: '#D97706', tab: 'queue' },
     { ico: '🧹', num: cleanRooms, unit: '방', lbl: '오늘 청소', sub: cleanDay ? (cleanStaff ? '담당 ' + cleanStaff + '명' : '배정 없음') : '배정 미업로드', bg: '#EFF6FF', ink: '#2563EB', tab: 'clean' },
     { ico: '✅', num: todayDone.length, unit: '건', lbl: '오늘 완료', sub: '누적 ' + doneTotal + '건', bg: '#ECFDF5', ink: '#059669', tab: '' },
@@ -2039,7 +2043,7 @@ function renderBriefing() {
     const parts = [];
     if (decItems.length) {
       parts.push(briefGroupCard('🔴', '대표님 결정이 필요한 건 · ' + decItems.length + '건', '#B91C1C', '#FEF2F2', '#FCA5A5',
-        briefTicketRows(decItems.slice(0, 6)), decItems.length > 6 ? '외 ' + (decItems.length - 6) + '건은 👑 승인 탭에서 볼 수 있어요.' : ''));
+        briefTicketRows(decItems.slice(0, 6)), decItems.length > 6 ? '외 ' + (decItems.length - 6) + '건은 사무실 맨 위에 있어요.' : ''));
     }
     if (overdueItems.length) {
       const sorted = overdueItems.slice().sort((a, b) => (ticketDueDate(a.t) + ticketDueTime(a.t)).localeCompare(ticketDueDate(b.t) + ticketDueTime(b.t)));
@@ -2113,7 +2117,7 @@ function renderBriefing() {
 }
 
 function openConf() {
-  showTab('queue', document.querySelectorAll('.tab-btn')[3]);
+  goTab('queue');
   document.getElementById('queue-wrap').style.display='none';
   document.getElementById('opinions-wrap').style.display='block';
   document.getElementById('subtab-o-btn').classList.add('active');
@@ -2321,7 +2325,10 @@ function rxTap(name, ev) {
 }
 function memberTap(name) {
   rxTap(name);
-  if (name === '세나') openBoss(); else openMember(name);
+  if (name === '세나') {
+    const dec = (DATA && DATA.tickets || []).some(t => t.status === '결정 필요');
+    if (dec) showApprovalTop(); else openBoss();
+  } else openMember(name);
 }
 function mochiTap(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -2630,8 +2637,6 @@ function renderMapBubbles() {
   const appCnt = DATA.tickets.filter(t => isNeedApproval(t)).length;
   const badge = document.getElementById('pin-app-cnt');
   if (badge) { badge.innerText = appCnt; badge.style.display = appCnt ? 'inline-block' : 'none'; }
-  const oq = document.getElementById('oq-app-cnt');
-  if (oq) oq.innerText = appCnt;
   const stats = {};
   ['미향', '미유', '아카네', '아이미'].forEach(name => {
     const s = memberStats(name);
@@ -2655,9 +2660,9 @@ function renderMapBubbles() {
       <span class="os-txt"><b>${name}${tcLvBadge(name)}</b><i>${parts.join(' · ')} · <em style="color:${stressColor(s.st)}">${s.st}%</em></i></span>
     </button>`;
   }).join('');
-  const boss = `<button class="os-tile" onclick="showTab('approval', document.querySelectorAll('.tab-btn')[2])" title="세나 · 대표승인 ${appCnt}건">
+  const boss = `<button class="os-tile" onclick="showApprovalTop()" title="세나 · 결정 필요 ${appCnt}건">
     <span class="os-ava" style="background:#FFF7E6">👑</span>
-    <span class="os-txt"><b>세나</b><i>대표승인 <em style="color:#C89A4B">${appCnt}건</em></i></span>
+    <span class="os-txt"><b>세나</b><i>결정 필요 <em style="color:#C89A4B">${appCnt}건</em></i></span>
   </button>`;
   bar.innerHTML = boss + tiles;
 }
@@ -2692,31 +2697,14 @@ function approvalCardHtml(t, idx) {
 }
 function renderApproval() {
   const list = DATA.tickets.map((t, i) => ({ t, i })).filter(({ t }) => isNeedApproval(t));
-  const badge = document.getElementById('nav-app-cnt');
-  if (badge) {
-    badge.innerText = list.length;
-    badge.style.display = list.length > 0 ? 'inline-block' : 'none';
-  }
-  const sum = document.getElementById('approval-summary');
-  if (sum) {
-    if (!list.length) { sum.innerHTML = ''; }
-    else {
-      const owners = {};
-      list.forEach(({ t }) => { owners[t.owner || '-'] = (owners[t.owner || '-'] || 0) + 1; });
-      sum.innerHTML = `<div class="q-sum">
-        <div class="qs-top"><b>👑 대표님 판단이 필요한 ${list.length}건</b><span>누르면 전체 내용</span></div>
-        <div class="qs-legend" style="margin-top:2px;">
-          <i><span class="sw" style="background:#EF4444;"></span>결정 필요</i>
-          ${Object.keys(owners).map(n => `<i>담당 ${esc(n)} ${owners[n]}</i>`).join('')}
-        </div>
-      </div>`;
-    }
-  }
-  const el = document.getElementById('approval-list');
-  if (el) {
-    el.innerHTML = list.map(({ t, i }) => approvalCardHtml(t, i)).join('')
-      || `<div class="empty-card"><div class="empty-ico">👑</div><b>지금 대표 승인·적용 대기 중인 건이 없어</b><p>결정 필요 티켓이 생기면 이 화면과 사무실 세나 핀에 바로 표시돼요.</p></div>`;
-  }
+  const pin = document.getElementById('pin-app-cnt');
+  if (pin) { pin.innerText = list.length; pin.style.display = list.length ? 'inline-block' : 'none'; }
+  const box = document.getElementById('map-approval');
+  if (!box) return;
+  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="ma-head"><b>👑 결정 필요 ${list.length}건</b></div>`
+    + list.map(({ t, i }) => approvalCardHtml(t, i)).join('');
 }
 function setQStatus(st, btn) { curQStatus=st; document.querySelectorAll('#status-filters .f-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderQueue(); }
 function setQOwner(ow, btn) { curQOwner=ow; document.querySelectorAll('#owner-filters .f-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderQueue(); }
@@ -3742,7 +3730,7 @@ function openMember(name) {
     <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
       <button class="f-btn ${isMvp ? 'active' : ''}" style="font-size:11px;padding:5px 9px;" onclick="setMvp('${name}')">🏆 ${isMvp ? '오늘의 MVP!' : '오늘의 MVP 지정'}</button>
       <button class="f-btn" style="font-size:11px;padding:5px 9px;" onclick="sendCoffee('${name}')">☕ 커피 쏘기</button>
-      <button class="f-btn" style="font-size:11px;padding:5px 9px;" onclick="closeModal();showTab('queue', document.querySelectorAll('.tab-btn')[3]);">📋 큐에서 보기</button>
+      <button class="f-btn" style="font-size:11px;padding:5px 9px;" onclick="closeModal();goTab('queue');">📋 큐에서 보기</button>
     </div>
     <h4 style="font-size:12.5px;margin-bottom:8px;">담당 티켓 (${own.length}건)</h4>${own.map(({ t, i }) => ticketCardHtml(t, i)).join('') || '<p class="t-meta">배정 없음</p>'}${ver.length ? `<h4 style="font-size:12.5px;margin:12px 0 8px;">검증 대기 (${ver.length}건)</h4>` + ver.map(({ t, i }) => ticketCardHtml(t, i)).join('') : ''}`;
   document.getElementById('modal-bg').classList.add('open');
