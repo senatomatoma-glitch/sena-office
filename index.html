@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=10">
+<link rel="stylesheet" href="assets/mint-ux.css?v=11">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3567,7 +3567,7 @@ function renderMembers() {
       <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
         <div class="rm-head"><span>🏠 ${esc(occLbl)} 호실별</span><b>합계 ${yen((curBoard && curBoard.total) || 0)}</b></div>
         ${roomCards ? `<div class="rm-grid">${roomCards}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
-        <div class="rm-note">도넛 = 가동률(숙박 박수/판매가능 박) · 매출 = 지급일 기준 정산액 · 805(2)는 805호로 합산</div>
+        <div class="rm-note"><span class="rm-note-i">도넛 = 가동률(숙박 박수/판매가능 박)</span> <span class="rm-note-i">· 매출 = 지급일 기준 정산액</span> <span class="rm-note-i">· 805(2)는 805호로 합산</span></div>
       </div>
     </div>`;
   }
