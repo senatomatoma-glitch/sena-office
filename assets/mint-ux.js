@@ -668,10 +668,20 @@
     });
   }
 
-  function convOption(m, kind, col) {
+  // 지역별 차트는 5대 지역만 — 5대 밖(교토·카나가와·효고·공란 등)을 묶은 '기타'는 그리지 않는다(사용자 지시 2026-12-05).
+  var CV_ETC = '기타';
+
+  function cvBuckets(m, kind) {
     // 배정 자체가 없는 연도·월·지역은 축에 남기지 않고 통째로 뺀다 (0 항목 숨김).
     // 배정이 있는데 성약 0건인 달은 축에 남기고 막대 위 숫자만 비운다.
-    var buckets = (m[CVK[kind]] || []).filter(function (b) { return Number(b.total) > 0; });
+    return (m[CVK[kind]] || []).filter(function (b) {
+      if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
+      return Number(b.total) > 0;
+    });
+  }
+
+  function convOption(m, kind, col) {
+    var buckets = cvBuckets(m, kind);
     var n = buckets.length;
     var showCnt = n <= 6;                     // 연도·지역은 막대 위에 비율과 건수를 같이
     var labels = buckets.map(function (b) { return String(b.label || ''); });
@@ -744,7 +754,7 @@
     var card = el('cvcard-' + i);
     var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
     var node = chartEl('mx-cv-' + i);
-    var left = (m[CVK[kind]] || []).filter(function (b) { return Number(b.total) > 0; });
+    var left = cvBuckets(m, kind);
     if (!left.length && node) {                        // 남는 항목이 없으면 차트 대신 안내 문구만
       if (window.echarts) {
         var old = window.echarts.getInstanceByDom(node);
