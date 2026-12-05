@@ -569,7 +569,9 @@
   function cleanDayModal(day) {
     var html = '<div class="mx-cal-detail">' +
       '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">' +
-        '<span class="badge b-run">총 ' + (day.total || 0) + '방</span>' +
+        ((day.total || 0) > 0
+          ? '<span class="badge b-run">총 ' + (day.total || 0) + '방</span>'
+          : (day.mint_ok ? '<span class="badge b-hold">일정만 · OK ' + day.mint_ok + '명</span>' : '<span class="badge b-hold">총 0방</span>')) +
         '<span class="t-meta" style="margin:0;">' + esc(day.date) + ' (' + esc(day.dow) + ')' + (day.label ? ' · ' + esc(day.label) : '') + (day.past ? ' · 지난 배정' : '') + '</span>' +
       '</div>' +
       ((day.staff || []).map(function (st) {
@@ -578,7 +580,7 @@
           '<div class="cl-cnt">' + (st.count || 0) + '방</div>' +
           '<div class="cl-rooms">' + ((st.rooms || []).map(function (r) { return '<span class="rm-tag">' + esc(r) + '</span>'; }).join('') || '<span class="t-meta">호실 미기재</span>') + '</div>' +
         '</div>';
-      }).join('') || '<p class="t-meta">배정 없음</p>') +
+      }).join('') || (day.mint_ok ? '' : '<p class="t-meta">배정 없음</p>')) +
       (day.mint_ok ? '<p class="t-meta" style="margin-top:6px;">MINT 일정표 담당 확정(OK) ' + day.mint_ok + '명 · 호실/담당 상세는 아직 입력 전</p>' : '') +
       ((day.off || []).length ? '<div style="margin-top:8px;font-size:10.5px;font-weight:800;color:#8A5A12;">🌙 휴무 ' + day.off.length + '명 · ' + day.off.map(esc).join(' · ') + '</div>' : '') +
       '</div>';
