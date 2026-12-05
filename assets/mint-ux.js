@@ -462,8 +462,8 @@
   }
 
   function formAxis(kind, buckets) {
-    // 12칸을 390px 폭에 넣으면 '26/01' 같은 5글자가 붙어 버린다 → 주/월은 두 줄(26⏎01)로 쪼갠다.
-    var split = (kind === 'week' || kind === 'month');
+    // 390px 폭에 12칸을 넣으면 5글자 라벨이 붙는다 → 주/일은 한 칸씩 건너서 적고, 월은 숫자만 적는다.
+    // (월의 연도는 카드 머리말 26/01~26/12 와 툴팁이 알려 준다.)
     return {
       type: 'category',
       data: buckets.map(function (b) { return b.label; }),
@@ -471,11 +471,8 @@
       axisTick: { show: false },
       axisLabel: {
         fontSize: 7.8, fontWeight: 800, color: '#8AA096',
-        interval: kind === 'day' ? 1 : (buckets.length > 14 ? 1 : 0),
-        lineHeight: 9, margin: 5,
-        formatter: split
-          ? function (v) { return String(v).replace('/', '\n'); }
-          : function (v) { return String(v); }
+        interval: (kind === 'day' || kind === 'week') ? 1 : 0,
+        margin: 5
       }
     };
   }

@@ -457,7 +457,7 @@ def _form_buckets(today_d, kind: str, periods: list) -> list:
         for (yy, mm) in reversed(keys):
             out.append({
                 "key": f"{yy}-{mm:02d}",
-                "label": f"{str(yy)[2:]}/{mm:02d}",
+                "label": f"{mm}",
                 "full": f"{yy}년 {mm}월",
             })
         return out
