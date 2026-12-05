@@ -297,7 +297,9 @@ header .lock-mini { padding: 0 6px; }
   font-size: 11px; font-weight: 900; color: #0A6F5B; letter-spacing: -.3px;
   background: #E7F8F1; border: 1px solid #C9EADF; border-radius: 999px; padding: 2px 9px 3px;
 }
-.rm-roomhd .rs { font-size: 9px; font-weight: 800; color: #8AA096; text-align: right; white-space: nowrap; }
+.rm-roomhd .rs { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; white-space: nowrap; line-height: 1.25; }
+.rm-roomhd .rs-d { font-size: 9px; font-weight: 800; color: #8AA096; }
+.rm-roomhd .rs-adr { font-size: 9.6px; font-weight: 900; color: #0F9B7F; letter-spacing: -.2px; }
 
 /* 호실별 미니 카드: 전체 요약(112px)보다 한 단계 컴팩트한 88px */
 .rm-mini { gap: 7px; }

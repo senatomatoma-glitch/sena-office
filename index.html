@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=15">
+<link rel="stylesheet" href="assets/mint-ux.css?v=16">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3534,11 +3534,12 @@ function renderMembers() {
       const vac = Number(r.vac);
       const rev = Number(r.revenue) || 0;
       const ach = Math.round(rev * 100 / goal);
+      const adr = n ? Math.round(rev / n) : null; // 1박 평균 단가(ADR) = 매출 ÷ 숙박일
       const rid = String(r.room);
       return `<div class="rm-roomgroup">
         <div class="rm-roomhd">
           <span class="rb">🏠 ${esc(rid)}호</span>
-          <span class="rs">${abYen(rev)} · ${n}/${days}박</span>
+          <span class="rs"><span class="rs-d">${abYen(rev)} · ${n}/${days}박</span><span class="rs-adr">평균 ${adr === null ? '—' : abYen(adr) + '/박'}</span></span>
         </div>
         <div class="mx-gauges rm-mini rm-roomrow">
           <div class="mx-gauge-card">
@@ -4360,6 +4361,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=15"></script>
+<script src="assets/mint-ux.js?v=16"></script>
 </body>
 </html>
