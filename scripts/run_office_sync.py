@@ -1258,6 +1258,30 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
     return out
 
 
+DEADLINE_FULL_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})[\sT]+(\d{1,2}):(\d{2})$")
+DEADLINE_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})$")
+
+
+def deadline_is_overdue(raw, now_str: str) -> bool:
+    """마감 셀이 실제 날짜·시각일 때만 기한 초과로 센다.
+
+    빈 칸, `상시`, `미정` 같은 글자, 날짜만 있는 셀을 문자열 비교로 넘기면
+    전부 기한 초과로 잡힌다(2026-12-05 정리). 규칙 6 개정으로 `상시` 티켓은
+    마감을 비우므로, 마감이 없거나 날짜가 아니면 기한 초과가 아니다.
+    """
+    v = str(raw or "").strip()
+    if not v:
+        return False
+    m = DEADLINE_FULL_RE.match(v)
+    if m:
+        norm = f"{m.group(1)} {int(m.group(2)):02d}:{m.group(3)}"
+        return norm < now_str
+    m2 = DEADLINE_DATE_RE.match(v)
+    if m2:
+        return m2.group(1) < now_str[:10]
+    return False
+
+
 def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
@@ -1397,7 +1421,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         over_c = sum(
             1 for t in tickets
             if t.get("owner") == m_name and t.get("status") in ("실행 중", "접수")
-            and t.get("deadline") and str(t.get("deadline")).strip() < now_str
+            and deadline_is_overdue(t.get("deadline"), now_str)
         )
         lounge_today = [l for l in lounge if l.get("name") == m_name and str(l.get("time", "")).startswith(today_prefix)]
         stress = 12 + run_c * 4 + ver_c * 3 + over_c * 9 - min(len(lounge_today) * 6, 18)
