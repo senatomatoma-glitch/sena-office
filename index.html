@@ -3832,7 +3832,7 @@ function renderMembers() {
             <span class="cv-rate">누적 <b>${cvPct(m.rate)}</b> <em>(${fmtN(m.won)}/${fmtN(m.total)}건)</em></span>
           </div>
           <div class="cv-sub">종료 ${fmtN((m.won || 0) + (m.lost || 0))}건 중 성약 <b>${cvPct(m.closed_rate)}</b>${m.open ? ` · 진행중 ${fmtN(m.open)}건` : ''}</div>
-          <div class="fseg cvseg" id="cvseg-${i}">${[['year', '연도별'], ['month', '월별'], ['region', '지역별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'year' ? ' on' : ''}" data-cv="${i}:${k}">${l}</button>`).join('')}</div>
+          <div class="fseg cvseg" id="cvseg-${i}">${[['region', '지역별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'region' ? ' on' : ''}" data-cv="${i}:${k}">${l}</button>`).join('')}</div>
           <div id="mx-cv-${i}" class="mx-chart" style="height:152px;"></div>
         </div>`;
       };
@@ -4422,6 +4422,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=32"></script>
+<script src="assets/mint-ux.js?v=33"></script>
 </body>
 </html>

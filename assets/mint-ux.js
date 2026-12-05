@@ -642,8 +642,8 @@
     }, false);
   }
 
-  /* ───────── 멤버별 성약률: 멤버 카드마다 [연도별 | 월별 | 지역별] ─────────
-     카드마다 탭 상태를 따로 기억하고(멤버 이름 기준), 숨은 탭에서는 그리지 않는다.
+  /* ───────── 멤버별 성약률: 멤버 카드마다 [지역별 | 월별 | 연도별] ─────────
+     탭 순서·기본값은 지역별(사용자 지시 2026-12-05). 카드마다 탭 상태를 따로 기억하고(멤버 이름 기준), 숨은 탭에서는 그리지 않는다.
      세로축은 남은 항목의 최댓값에 맞춰 0~80%처럼 다시 잡는다(100% 상한) — 100%·0% 막대는 그리지 않는다. */
   var CVT = {};
   var CVK = { year: 'years', month: 'months', region: 'regions' };
@@ -773,8 +773,8 @@
     var ms = convMembers();
     var m = ms[i];
     if (!m) return;
-    var kind = CVT[m.name] || 'year';
-    if (!CVK[kind]) kind = 'year';
+    var kind = CVT[m.name] || 'region';
+    if (!CVK[kind]) kind = 'region';
     cvSetSeg(i, kind);
     var card = el('cvcard-' + i);
     var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
