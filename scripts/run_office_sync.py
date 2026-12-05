@@ -150,16 +150,27 @@ def build_roster(token: str, dates: list) -> dict:
 
 
 def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
-    """당일 기준 1주일(7일) 청소 배정(호실·담당)과 스태프별 방 수. 시트는 읽기만 한다."""
+    """이번 달 1일부터 오늘+1주일 청소 배정(호실·담당)과 스태프별 방 수. 시트는 읽기만 한다.
+
+    달력 보기에서 지난 날짜(이번 달 1일~어제)도 방 개수를 보여줄 수 있도록 이번 달 1일부터
+    모은다. 그 앞 날짜는 past=True 로 표시하고, 표 보기는 past 를 걸러 오늘부터 7일만 쓴다.
+    """
     base_dt = datetime.strptime(today, "%Y-%m-%d")
-    targets = [(base_dt + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days_count)]
+    start_dt = base_dt.replace(day=1)
+    targets = [
+        (start_dt + timedelta(days=i)).strftime("%Y-%m-%d")
+        for i in range((base_dt - start_dt).days + days_count)
+    ]
     days = []
-    for i, d in enumerate(targets):
-        label = "오늘" if i == 0 else ("내일" if i == 1 else ("모레" if i == 2 else ""))
+    for d in targets:
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        offset = (dt - base_dt).days
+        label = "오늘" if offset == 0 else ("내일" if offset == 1 else ("모레" if offset == 2 else ""))
         days.append({
             "date": d,
             "label": label,
-            "dow": KOR_DOW[datetime.strptime(d, "%Y-%m-%d").weekday()],
+            "past": offset < 0,
+            "dow": KOR_DOW[dt.weekday()],
             "total": 0,
             "staff": [],
             "off": [],
@@ -492,6 +503,8 @@ def build_real_estate(token: str) -> dict:
     today_d = datetime.now(JST).date()
     cur_key = today_d.strftime("%y/%m")
     prev_key = (today_d.replace(day=1) - timedelta(days=1)).strftime("%y/%m")
+    prev2_key = (today_d.replace(day=1) - timedelta(days=1)).replace(day=1)
+    prev2_key = (prev2_key - timedelta(days=1)).strftime("%y/%m")
     # 담당자별 매출은 '완료된 지난달'을 기본으로, 이번 달 진행분은 따로 붙인다.
     full_key = prev_key if by_month.get(prev_key) else next(
         (m for m in months_sorted if m != cur_key), (months_sorted[0] if months_sorted else "")
@@ -517,11 +530,24 @@ def build_real_estate(token: str) -> dict:
             "all_cases": all_cases.get(month_key, 0),
         }
 
+    # 담당자별 매출 비교: 당월 + 과거 2개월(총 3개월)을 달마다 같은 모양으로 담는다.
+    staff_months = [
+        {
+            "month": m,
+            "staff": staff_list_of(m),
+            "rev_cases": (by_month.get(m) or {}).get("rev_cases", 0) or 0,
+            "revenue": round((by_month.get(m) or {}).get("revenue", 0.0) or 0.0),
+            "current": m == cur_key,
+        }
+        for m in (prev2_key, prev_key, cur_key)
+    ]
+
     return {
         "uncollected": round(uncollected),
         "months": recent_months,
         "staff_month": full_key,
         "staff": staff_list_of(full_key),
+        "staff_months": staff_months,
         "cur_month": cur_key if (cur_info or all_cases.get(cur_key)) else "",
         "cur_staff": staff_list_of(cur_key),
         "cur_revenue": round(cur_info.get("revenue", 0)),
@@ -826,8 +852,9 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
         pass
 
     days = (cleaning or {}).get("days") or []
-    day0 = days[0] if days else {}
-    day1 = days[1] if len(days) > 1 else {}
+    # days 에는 이번 달 지난 날짜도 함께 들어오므로 인덱스가 아니라 날짜로 찾는다.
+    day0 = next((x for x in days if x.get("date") == today), {})
+    day1 = next((x for x in days if x.get("date") == out["tomorrow"]["date"]), {})
     if day1 and day1.get("date") == out["tomorrow"]["date"]:
         staff1 = [{"name": s.get("name", ""), "count": int(s.get("count") or 0)} for s in (day1.get("staff") or [])]
         total1 = int(day1.get("total") or 0)

@@ -387,13 +387,24 @@
             '<div id="mx-re-months" class="mx-chart" style="height:182px;"></div>' +
           '</div>';
       }
-      var staff = (re.staff || []).slice().sort(function (a, b) { return (a.revenue || 0) - (b.revenue || 0); });
-      if (bars2 && bars2[1] && !bars2[1].dataset.mxDone && staff.length) {
+      // 담당자별 매출: 당월 + 과거 2개월을 달마다 묶어 나란히 비교한다.
+      var smRaw = (re.staff_months && re.staff_months.length)
+        ? re.staff_months
+        : [{ month: re.staff_month || '', staff: re.staff || [] }];
+      var sm = smRaw.filter(function (m) { return (m.staff || []).length; });
+      var smTotal = {};
+      sm.forEach(function (m) {
+        (m.staff || []).forEach(function (s) { smTotal[s.name] = (smTotal[s.name] || 0) + (s.revenue || 0); });
+      });
+      var staffNames = Object.keys(smTotal).sort(function (a, b) { return smTotal[b] - smTotal[a]; });
+      if (bars2 && bars2[1] && !bars2[1].dataset.mxDone && staffNames.length) {
         bars2[1].dataset.mxDone = '1';
+        var smLabels = sm.map(function (m) { return String(m.month || ''); });
         bars2[1].outerHTML =
           '<div class="mx-chart-card">' +
-            '<div class="mx-chart-hd"><b>👥 담당자별 매출</b><span>' + esc(re.staff_month || '') + ' 완료월</span></div>' +
-            '<div id="mx-re-staff" class="mx-chart" style="height:' + Math.max(140, staff.length * 34 + 30) + 'px;"></div>' +
+            '<div class="mx-chart-hd"><b>👥 담당자별 매출</b><span>' + esc(smLabels[0] || '') + '~' + esc(smLabels[smLabels.length - 1] || '') + ' · ' + sm.length + '개월 비교</span></div>' +
+            '<div id="mx-re-staff" class="mx-chart" style="height:250px;"></div>' +
+            '<div class="mx-note" id="mx-re-staff-note" style="margin-top:2px;"></div>' +
           '</div>';
       }
       var reMonths = chart('mx-re-months');
@@ -422,18 +433,66 @@
         }, true);
       }
       var reStaff = chart('mx-re-staff');
-      if (reStaff) {
+      if (reStaff && staffNames.length) {
+        var smColors = ['#CBE3DA', '#6FC7AD', '#0F9B7F', '#0284C7', '#C89A4B'];
+        var smColor = function (i) { return smColors[Math.min(i, smColors.length - 1)]; };
+        var shortWon = function (v) { return v >= 10000 ? Math.round(v / 10000) + '만' : (v ? Math.round(v / 1000) + '천' : ''); };
+        var seriesOf = function (m, i) {
+          var byName = {};
+          (m.staff || []).forEach(function (s) { byName[s.name] = s; });
+          var last = i === sm.length - 1;
+          return {
+            name: String(m.month || ''),
+            type: 'bar',
+            barMaxWidth: 14,
+            barGap: '16%',
+            data: staffNames.map(function (n) {
+              var s = byName[n] || {};
+              return { value: s.revenue || 0, cases: s.cases || 0 };
+            }),
+            itemStyle: { color: smColor(i), borderRadius: [4, 4, 0, 0] },
+            // 숫자는 가장 최근 달(당월)만 막대 위에 적고, 나머지는 터치 툴팁으로 본다.
+            label: last ? {
+              show: true, position: 'top', fontSize: 7.6, fontWeight: 900, color: '#0A6F5B',
+              formatter: function (p) { return shortWon(p.value); }
+            } : { show: false }
+          };
+        };
         reStaff.setOption({
           animationDuration: 800,
-          grid: { left: 58, right: 44, top: 6, bottom: 6 },
-          tooltip: Object.assign({}, TOOLTIP, { trigger: 'item', formatter: function (p) { return p.name + ' ' + yen(p.value); } }),
-          xAxis: { type: 'value', show: false },
-          yAxis: { type: 'category', data: staff.map(function (s) { return s.name; }), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { fontSize: 9, fontWeight: 900, color: '#33564D' } },
-          series: [{
-            type: 'bar', barWidth: 12, data: staff.map(function (s) { return { value: s.revenue, itemStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#5FC6A8' }, { offset: 1, color: '#0F9B7F' }]), borderRadius: [0, 6, 6, 0] } }; }),
-            label: { show: true, position: 'right', fontSize: 8.4, fontWeight: 900, color: '#33564D', formatter: function (p) { return Math.round(p.value / 10000) + '만'; } }
-          }]
+          grid: { left: 6, right: 10, top: 30, bottom: 6, containLabel: true },
+          legend: {
+            show: sm.length > 1, top: 0, left: 'center', itemWidth: 9, itemHeight: 8, itemGap: 12,
+            textStyle: { fontSize: 9, fontWeight: 800, color: '#607E74' }
+          },
+          tooltip: Object.assign({}, TOOLTIP, {
+            trigger: 'axis', axisPointer: { type: 'shadow' },
+            formatter: function (ps) {
+              var name = ps[0].axisValue, out = '<b>' + esc(name) + '</b>';
+              ps.forEach(function (p) {
+                out += '<br>' + esc(p.seriesName) + ' ' + yen(p.value) + ' · ' + (p.data.cases || 0) + '건';
+              });
+              return out;
+            }
+          }),
+          xAxis: Object.assign({}, AXIS, {
+            type: 'category', data: staffNames,
+            axisLabel: { fontSize: 9.2, fontWeight: 900, color: '#33564D', interval: 0, rotate: 0, margin: 7 }
+          }),
+          yAxis: {
+            type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
+            axisLabel: { fontSize: 8, fontWeight: 800, color: '#8AA096', formatter: function (v) { return v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'; } }
+          },
+          series: sm.map(seriesOf)
         }, true);
+        var smNote = el('mx-re-staff-note');
+        if (smNote) {
+          smNote.innerHTML = sm.map(function (m, i) {
+            return '<span style="color:' + (i === sm.length - 1 ? '#0A6F5B' : '#8AA096') + ';font-weight:900;">' + esc(m.month || '') + ' ' + shortWon(m.revenue || 0) + ' · ' + (m.rev_cases || 0) + '건</span>';
+          }).join('<span style="color:#D8D2C4;"> | </span>') + (sm.length && sm[sm.length - 1].current ? '<br>당월은 진행분(오늘까지 입력된 건)' : '');
+        }
+        var curChips = el('re-cur-chips');
+        if (curChips) curChips.style.display = 'none';
       }
     }
     if (reb) reb.dataset.mxPainted = '1';
@@ -459,7 +518,14 @@
   }
 
   /* ───────── 청소 배정 달력 ───────── */
-  function cleaningColors(total) {
+  function cleaningColors(total, past) {
+    if (past) {
+      // 지난 날짜는 연한 민트·회색 톤. 방 개수는 또렷하게 읽히도록 글자색을 진하게 둔다.
+      if (total >= 20) return { bg: '#C3DDD4', fg: '#0B3A30' };
+      if (total >= 11) return { bg: '#DCE9E4', fg: '#22544A' };
+      if (total >= 1) return { bg: '#EDF2EF', fg: '#4C635B' };
+      return { bg: '#F4F6F5', fg: '#8B9A94' };
+    }
     if (total >= 20) return { bg: '#0F9B7F', fg: '#FFFFFF' };
     if (total >= 11) return { bg: '#9BD9C6', fg: '#0B3A30' };
     if (total >= 1) return { bg: '#F0DFB6', fg: '#6B4A12' };
@@ -468,15 +534,19 @@
   function cleanEvents() {
     var d = D(); if (!d) return [];
     var days = (d.cleaning || {}).days || [];
-    return days.map(function (day) {
-      var c = cleaningColors(day.total || 0);
+    return days.filter(function (day) {
+      // 지난 날짜에 배정이 없으면 빈 칸으로 둔다(0방 칩으로 달력을 채우지 않게).
+      return !(day.past && !(day.total || 0));
+    }).map(function (day) {
+      var c = cleaningColors(day.total || 0, day.past);
       return {
         start: day.date,
         allDay: true,
         title: (day.total || 0) + '방',
         backgroundColor: c.bg,
-        borderColor: 'transparent',
+        borderColor: day.past ? '#B9C9C3' : 'transparent',
         textColor: c.fg,
+        classNames: day.past ? ['mx-past-ev'] : [],
         extendedProps: { day: day }
       };
     });
@@ -485,7 +555,7 @@
     var html = '<div class="mx-cal-detail">' +
       '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">' +
         '<span class="badge b-run">총 ' + (day.total || 0) + '방</span>' +
-        '<span class="t-meta" style="margin:0;">' + esc(day.date) + ' (' + esc(day.dow) + ')' + (day.label ? ' · ' + esc(day.label) : '') + '</span>' +
+        '<span class="t-meta" style="margin:0;">' + esc(day.date) + ' (' + esc(day.dow) + ')' + (day.label ? ' · ' + esc(day.label) : '') + (day.past ? ' · 지난 배정' : '') + '</span>' +
       '</div>' +
       ((day.staff || []).map(function (st) {
         return '<div class="cl-row">' +
@@ -524,7 +594,7 @@
         eventDidMount: function (info) {
           var day = info.event.extendedProps.day || {};
           var names = (day.staff || []).map(function (s) { return s.name; }).join(', ');
-          info.el.setAttribute('title', day.date + ' · ' + (day.total || 0) + '방' + (names ? ' · ' + names : ''));
+          info.el.setAttribute('title', day.date + (day.past ? ' (지난 배정)' : '') + ' · ' + (day.total || 0) + '방' + (names ? ' · ' + names : ''));
         }
       });
       G.cal.render();
@@ -730,7 +800,7 @@
         run: function () { try { openMember(name); } catch (e) {} }
       });
     });
-    var days = (d.cleaning || {}).days || [];
+    var days = ((d.cleaning || {}).days || []).filter(function (day) { return !day.past; });
     days.forEach(function (day) {
       var names = (day.staff || []).map(function (s) { return s.name; }).join(' ');
       var rooms = (day.staff || []).reduce(function (a, s) { return a.concat(s.rooms || []); }, []).join(' ');
@@ -991,7 +1061,7 @@
         var r = orig.apply(this, arguments);
         try {
           var d = D();
-          var days = (d && d.cleaning && d.cleaning.days) || [];
+          var days = ((d && d.cleaning && d.cleaning.days) || []).filter(function (x) { return !x.past; });
           var cards = document.querySelectorAll('#clean-list .clean-day');
           cards.forEach(function (c, i) {
             if (days[i]) {

@@ -130,6 +130,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   font-size: 8.6px; font-weight: 900; line-height: 1.25; white-space: normal;
 }
 #mx-calendar .fc-event-title { font-weight: 900; }
+#mx-calendar .mx-past-ev { border: 1px dashed #BFCFC9 !important; opacity: .96; }
 #mx-calendar .fc-daygrid-more-link { font-size: 8.5px; font-weight: 900; color: #0A6F5B; }
 #mx-calendar .fc-scrollgrid { border-radius: 10px; }
 .mx-cal-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; padding: 0 2px; }

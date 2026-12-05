@@ -1583,7 +1583,10 @@
         <span><i style="background:#9BD9C6;"></i>11~19방</span>
         <span><i style="background:#F0DFB6;"></i>1~10방</span>
       </div>
-      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요.</div>
+      <div class="mx-cal-legend" style="margin-top:2px;">
+        <span><i style="background:#DCE6E1;border:1px dashed #B9C9C3;"></i>지난 날짜</span>
+      </div>
+      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요. 이번 달 1일부터 모두 보여줘요.</div>
     </div>
   </div>
 
@@ -2441,6 +2444,10 @@ function openRealEstate() {
   }
   body += staffBlock(`👥 담당자별 · 이번 달 ${curLbl}`.trim(), re.cur_staff);
   body += staffBlock(`👥 담당자별 · ${reMonthLbl(re.staff_month) || '확정월'} 확정분`, re.staff);
+  const smOld = (re.staff_months || [])[0];
+  if (smOld && (smOld.staff || []).length && smOld.month !== re.cur_month && smOld.month !== re.staff_month) {
+    body += staffBlock(`👥 담당자별 · ${reMonthLbl(smOld.month)}`, smOld.staff);
+  }
   body += h4('💸 미수금');
   body += `<div class="card" style="cursor:default;background:#FFFBF3;border-color:#F2E4C6;">
       <div class="card-head"><strong style="color:#9A6C15;">${reYen(re.uncollected)}</strong><span class="t-meta">시트 AB2 · 회수 대기</span></div></div>`;
@@ -3549,7 +3556,7 @@ function renderMembers() {
         </div>
         ${st.map(s => goalBarRow(`${s.name} (${s.cases}건 · ${s.share}%)`, yen(s.revenue), s.share, '#8B5CF6')).join('')}
       </div>` : ''}
-      ${curSt.length && reData.cur_month !== reData.staff_month ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+      ${curSt.length && reData.cur_month !== reData.staff_month ? `<div id="re-cur-chips" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
         <span style="font-size:8.8px;font-weight:900;color:#33564D;">${esc(reData.cur_month || '')} 진행분</span>
         ${curSt.map(s => `<span style="background:#F1ECFC;color:#7C5CC4;padding:2px 7px;border-radius:8px;font-size:9px;font-weight:800;">${esc(s.name)} ${s.cases}건 ${yen(s.revenue)}</span>`).join('')}
       </div>` : ''}
@@ -3609,7 +3616,8 @@ function renderCleaning() {
   const sumEl = document.getElementById('clean-summary');
   if (!el) return;
   const c = DATA.cleaning || {};
-  const days = c.days || [];
+  // DATA에는 이번 달 지난 날짜(past:true)도 들어 있다(달력 보기용). 표 보기는 오늘부터 7일만.
+  const days = (c.days || []).filter(d => !d.past);
   if (foot) foot.innerText = c.generated ? `기준 ${c.generated} · 5분마다 자동 갱신` : '';
   if (!days.length) {
     el.innerHTML = `<div class="empty-card"><div class="empty-ico">🧹</div><b>청소 배정을 아직 못 불러왔어</b><p>${c.error ? '시트 접근 오류: ' + esc(c.error) : '다음 자동 갱신(5분)을 기다려 줘.'}</p></div>`;
