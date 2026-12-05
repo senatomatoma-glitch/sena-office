@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=23">
+<link rel="stylesheet" href="assets/mint-ux.css?v=24">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3804,10 +3804,49 @@ function renderMembers() {
       <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 매출은 FY24관리용시트의 '모시코미 들어간 달' 기준 · 매출 칸이 비어 있는 행은 제외 · 미수금은 AB2</div>`;
     }
 
+    // ── ③ 멤버별 성약률 (FY24관리용시트 · 담당자별 연/월/지역) ──
+    let convBlock = '';
+    const cv = reData.staff_conversion || {};
+    const cvMembers = cv.members || [];
+    if (cvMembers.length) {
+      const cvTone = [
+        { bg: '#F1F8F5', bd: '#CBEDE1', ln: '#0F9B7F', ink: '#0A6F5B' },
+        { bg: '#F1F6FC', bd: '#D3E3FB', ln: '#2563EB', ink: '#1D4ED8' },
+        { bg: '#FDF3EE', bd: '#FBDCCA', ln: '#E07A47', ink: '#B85C34' },
+        { bg: '#F5F3FF', bd: '#DED7FB', ln: '#8B5CF6', ink: '#6D3FD4' },
+        { bg: '#FCF7EC', bd: '#F0E0BE', ln: '#C89A4B', ink: '#8A6516' },
+        { bg: '#EFF8FA', bd: '#C9EAF0', ln: '#17A2B8', ink: '#12707E' },
+        { bg: '#FDF1F3', bd: '#F6D5DC', ln: '#D0546E', ink: '#A83B52' }
+      ];
+      const cvPct = v => {
+        const n = Number(v) || 0;
+        return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)) + '%';
+      };
+      const cvSum = cvMembers.reduce((a, m) => ({ total: a.total + (m.total || 0), won: a.won + (m.won || 0) }), { total: 0, won: 0 });
+      const cvCard = (m, i) => {
+        const t = cvTone[i % cvTone.length];
+        return `
+        <div class="cv-card" id="cvcard-${i}" style="background:${t.bg};border-color:${t.bd};border-left-color:${t.ln};--cv-ln:${t.ln};--cv-ink:${t.ink};">
+          <div class="cv-hd">
+            <span class="cv-nm"><i style="background:${t.ln}"></i>${esc(m.name)}</span>
+            <span class="cv-rate">누적 <b>${cvPct(m.rate)}</b> <em>(${fmtN(m.won)}/${fmtN(m.total)}건)</em></span>
+          </div>
+          <div class="cv-sub">종료 ${fmtN((m.won || 0) + (m.lost || 0))}건 중 성약 <b>${cvPct(m.closed_rate)}</b>${m.open ? ` · 진행중 ${fmtN(m.open)}건` : ''}</div>
+          <div class="fseg cvseg" id="cvseg-${i}">${[['year', '연도별'], ['month', '월별'], ['region', '지역별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'year' ? ' on' : ''}" data-cv="${i}:${k}">${l}</button>`).join('')}</div>
+          <div id="mx-cv-${i}" class="mx-chart" style="height:152px;"></div>
+        </div>`;
+      };
+      convBlock = `
+      ${secHead('🎯 멤버별 성약률', `FY24관리용시트 · 누적 ${fmtN(cvSum.won)}/${fmtN(cvSum.total)}건 성약`, true)}
+      <div class="cv-list">${cvMembers.map(cvCard).join('')}</div>
+      <div class="cv-foot">※ 성약률 = 성약 ÷ 전체(진행중 포함) · 종료건 기준은 실패·이탈 제외 · 입력일(B열)·진행도(L열) 기준 · 세나·金城·관리 건 제외 · ${esc(cv.as_of || '')}</div>`;
+    }
+
     reb.innerHTML = `<div class="goal-hub">
       <div class="gh-head"><strong>🏠 민트부동산 실적</strong><span class="gh-sub">${esc(reData.as_of || fm.as_of || '')} 기준</span></div>
       ${formBlock}
       ${revBlock}
+      ${convBlock}
     </div>`;
   }
 
@@ -4383,6 +4422,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=27"></script>
+<script src="assets/mint-ux.js?v=28"></script>
 </body>
 </html>

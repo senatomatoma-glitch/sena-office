@@ -642,6 +642,130 @@
     }, false);
   }
 
+  /* ───────── 멤버별 성약률: 멤버 카드마다 [연도별 | 월별 | 지역별] ─────────
+     카드마다 탭 상태를 따로 기억하고(멤버 이름 기준), 숨은 탭에서는 그리지 않는다.
+     세로축은 성약률이라 0~100% 고정 — 멤버·탭을 바꿔도 같은 기준으로 비교된다. */
+  var CVT = {};
+  var CVK = { year: 'years', month: 'months', region: 'regions' };
+
+  function convMembers() {
+    var d = D(); if (!d) return [];
+    var c = (d.real_estate || {}).staff_conversion || {};
+    return c.members || [];
+  }
+
+  function cvPctTxt(v) {
+    var n = Number(v) || 0;
+    return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)) + '%';
+  }
+
+  function cvSetSeg(i, kind) {
+    var box = el('cvseg-' + i);
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cv]'), function (b) {
+      var p = String(b.getAttribute('data-cv') || '').split(':');
+      b.classList.toggle('on', p[p.length - 1] === kind);
+    });
+  }
+
+  function convOption(m, kind, col) {
+    var buckets = m[CVK[kind]] || [];
+    var n = buckets.length;
+    var showCnt = n <= 6;                     // 연도·지역은 막대 위에 비율과 건수를 같이
+    var labels = buckets.map(function (b) { return String(b.label || ''); });
+    return {
+      animationDuration: 640,
+      grid: { left: 2, right: 8, top: 24, bottom: 2, containLabel: true },
+      tooltip: Object.assign({}, TOOLTIP, {
+        trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: function (ps) {
+          var b = buckets[ps[0].dataIndex] || {};
+          if (!b.total) return '<b>' + esc(b.label) + '</b><br>기록 없음';
+          return '<b>' + esc(b.label) + ' · ' + esc(m.name) + '</b><br>성약률 <b>' + cvPctTxt(b.rate) +
+            '</b> (' + b.won + '/' + b.total + '건)<br>성약 ' + b.won + ' · 실패·이탈 ' + (b.lost || 0) +
+            (b.open ? ' · 진행중 ' + b.open + '건' : '');
+        }
+      }),
+      xAxis: {
+        type: 'category', data: labels,
+        axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
+        axisLabel: {
+          interval: 0, margin: 6, color: '#8AA096', fontWeight: 800,
+          fontSize: kind === 'month' ? 7.2 : (kind === 'year' ? 8.4 : 7.6),
+          lineHeight: 8.4,
+          // 390px 폭에서 5글자 라벨이 붙으므로 월은 '26/01' → '26' / '01' 두 줄로 나눈다.
+          formatter: function (v) {
+            var s = String(v || '');
+            return kind === 'month' && s.indexOf('/') > 0 ? s.split('/').join('\n') : s;
+          }
+        }
+      },
+      yAxis: {
+        type: 'value', min: 0, max: 100, interval: 25,
+        splitLine: { lineStyle: { color: 'rgba(122,146,136,.14)' } },
+        axisLabel: { fontSize: 7.2, fontWeight: 800, color: '#9DB0A7', formatter: '{value}%' }
+      },
+      series: [{
+        type: 'bar', barMaxWidth: kind === 'year' ? 26 : (kind === 'region' ? 20 : 13),
+        barCategoryGap: '38%',
+        data: buckets.map(function (b, i) {
+          var last = kind === 'month' ? i === n - 1 : (kind === 'year' ? i === n - 1 : false);
+          return {
+            value: Number(b.rate) || 0,
+            itemStyle: { color: col, opacity: last ? 1 : (kind === 'month' ? 0.42 : 0.78), borderRadius: [4, 4, 0, 0] }
+          };
+        }),
+        label: {
+          show: true, position: 'top', distance: 3, fontSize: 7.4, fontWeight: 900,
+          color: '#3E5F55', lineHeight: 8.2,
+          formatter: function (o) {
+            var b = buckets[o.dataIndex] || {};
+            if (!b.total) return '';                       // 건이 없는 달은 숫자를 비운다
+            return showCnt ? (cvPctTxt(b.rate) + '\n' + b.won + '/' + b.total) : cvPctTxt(b.rate);
+          }
+        }
+      }]
+    };
+  }
+
+  function paintConvOne(i) {
+    var ms = convMembers();
+    var m = ms[i];
+    if (!m) return;
+    var kind = CVT[m.name] || 'year';
+    if (!CVK[kind]) kind = 'year';
+    cvSetSeg(i, kind);
+    var card = el('cvcard-' + i);
+    var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
+    var ch = chart('mx-cv-' + i);
+    if (ch) ch.setOption(convOption(m, kind, col.trim()), true);
+  }
+
+  function paintConv() {
+    var ms = convMembers();
+    if (!ms.length) return;
+    if (!window.echarts || !tabOpen('realestate')) return;
+    disposeCharts();
+    for (var i = 0; i < ms.length; i++) paintConvOne(i);
+  }
+
+  function convBind() {
+    if (convBind.done) return;
+    convBind.done = true;
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var seg = t.closest('[data-cv]');
+      if (!seg) return;
+      var p = String(seg.getAttribute('data-cv') || '').split(':');
+      var i = Number(p[0]), kind = p[1];
+      var m = convMembers()[i];
+      if (!m || !CVK[kind]) return;
+      CVT[m.name] = kind;
+      try { paintConvOne(i); } catch (err) {}
+    }, false);
+  }
+
   function paintRealEstate() {
     var d = D(); if (!d) return;
     if (!window.echarts || !tabOpen('realestate')) { G.reDirty = true; return; }
@@ -781,6 +905,7 @@
     }
     if (reb) reb.dataset.mxPainted = '1';
     try { paintForm(); } catch (e) { console.warn('[mint] form', e); }
+    try { paintConv(); } catch (e) { console.warn('[mint] conv', e); }
     runCountUp();
   }
 
@@ -1710,6 +1835,7 @@
     initAutosize();
     loadEcharts().then(function () { if (D()) paintDept(); }).catch(function () {});
     formBind();
+    convBind();
     if (D()) afterUnlock();
   }
 

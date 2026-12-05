@@ -452,3 +452,25 @@ header .lock-mini { padding: 0 6px; }
 .freg-sm .fcard-hd .t { font-size: 9.8px; }
 .freg-sm .fseg-b { font-size: 9px; padding: 4px 0 3px; }
 
+/* ───────── 멤버별 성약률: 멤버마다 독립 카드 · 독립 탭 · 은은한 틴트 ───────── */
+.cv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cv-card {
+  border: 1px solid #E3E9E6; border-left-width: 3px; border-radius: 14px;
+  padding: 9px 10px 5px; box-shadow: 0 1px 2px rgba(18,59,51,.03);
+}
+.cv-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cv-nm {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 11.5px; font-weight: 900; color: #123B33; letter-spacing: -.2px; white-space: nowrap;
+}
+.cv-nm i { width: 7px; height: 7px; border-radius: 2.5px; flex: 0 0 auto; }
+.cv-rate { font-size: 8.8px; font-weight: 800; color: #5E7A70; white-space: nowrap; }
+.cv-rate b { font-size: 13px; font-weight: 900; color: var(--cv-ink, #0A6F5B); letter-spacing: -.4px; margin-left: 2px; }
+.cv-rate em { font-style: normal; font-size: 8.2px; font-weight: 800; color: #8AA096; }
+.cv-sub { margin-top: 1px; font-size: 8.3px; font-weight: 800; color: #8AA096; }
+.cv-sub b { color: #3E5F55; font-weight: 900; }
+.cv-card .fseg { background: rgba(255, 255, 255, .72); margin-top: 7px; }
+.cv-card .fseg-b { font-size: 9.2px; padding: 4px 0 3px; color: #7E948C; }
+.cv-card .fseg-b.on { color: var(--cv-ink, #0A6F5B); }
+.cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; }
+

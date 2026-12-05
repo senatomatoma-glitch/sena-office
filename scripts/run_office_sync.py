@@ -618,6 +618,119 @@ def _re_stage_code(status: str) -> str:
     return m.group(1) if m else ""
 
 
+# ───────── 담당자별 성약률 (🏢 부동산사업 탭 맨 아래 '🎯 멤버별 성약률') ─────────
+# 진행도(L열) 앞머리 코드로 성약/실패/진행중을 가른다.
+RE_CONV_WON = {"13", "14", "15", "16", "17", "18"}    # 입주 대기 ~ 완료 = 성약
+RE_CONV_LOST = {"19", "20", "21"}                       # 실패·이탈
+# 지역(K열)은 5대 지역으로 묶고 나머지(교토·카나가와·효고·공란 등)는 기타로.
+RE_CONV_REGIONS = [("오사카", "오사카"), ("도쿄", "도쿄"), ("후쿠오카", "후쿠오카"),
+                   ("홋카이도", "홋카이도"), ("아이치", "나고야")]
+RE_CONV_ETC = "기타"
+RE_CONV_MONTHS = 12
+RE_CONV_YEARS = 3
+# 세나 대표가 직접 넣은 건과 金城·宮下 등 관리 건은 영업 멤버 성약률에서 뺀다(사용자 지시 2026-12-05).
+RE_CONV_SKIP = ("セナ", "세나", "金城", "宮下")
+
+
+def _re_staff_name(raw: str) -> str:
+    """'07イム' → '07 イム' — 공백만 정리해 같은 담당자를 한 이름으로 모은다."""
+    t = re.sub(r"\s+", " ", str(raw or "")).strip()
+    m = re.match(r"^(\d{2})\s*(.+)$", t)
+    return f"{m.group(1)} {m.group(2).strip()}" if m else t
+
+
+def _re_region_key(raw: str) -> str:
+    s = str(raw or "").strip()
+    for needle, label in RE_CONV_REGIONS:
+        if s.startswith(needle):
+            return label
+    return RE_CONV_ETC
+
+
+def _re_outcome(raw: str) -> str:
+    """진행도 문자열 → 'won' | 'lost' | 'open' (공란은 '')."""
+    m = re.match(r"^\s*(\d{2}(?:-\d)?)\s*\.", str(raw or ""))
+    if not m:
+        return ""
+    code = m.group(1)
+    if code in RE_CONV_WON:
+        return "won"
+    if code in RE_CONV_LOST:
+        return "lost"
+    return "open"
+
+
+def _re_conv_block(c: dict) -> dict:
+    total = c.get("total", 0)
+    won = c.get("won", 0)
+    lost = c.get("lost", 0)
+    return {
+        "total": total,
+        "won": won,
+        "lost": lost,
+        "open": total - won - lost,
+        "rate": round(won * 100.0 / total, 1) if total else 0,
+    }
+
+
+def _re_staff_conversion(rows: list, today) -> dict:
+    """FY24관리용시트 데이터로 담당자별 성약률(전체·연도·월·지역)을 만든다.
+
+    입력일(B열) 기준으로 센다 — 모시코미 들어간 달(D열)은 실패·이탈 건이 비어 있어 빠진다.
+    진행도(L열)가 공란인 행은 '아직 단계가 안 적힌 줄'이라 집계에서 뺀다.
+    """
+    cur = today.replace(day=1)
+    tmon = cur.year * 12 + (cur.month - 1)
+    months = []
+    for i in range(RE_CONV_MONTHS - 1, -1, -1):
+        t = tmon - i
+        months.append(f"{(t // 12) % 100:02d}/{t % 12 + 1:02d}")
+
+    years_seen = set()
+    agg = {}   # name -> {"all": Counter, "y": {...}, "m": {...}, "r": {...}}
+    for row in rows:
+        b = str(row[1] if len(row) > 1 else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", b):
+            continue
+        out = _re_outcome(row[11] if len(row) > 11 else "")
+        if not out:
+            continue
+        name = _re_staff_name(row[4] if len(row) > 4 else "")
+        if not name or any(s in name for s in RE_CONV_SKIP):
+            continue
+        year = "20" + b[:2]
+        region = _re_region_key(row[10] if len(row) > 10 else "")
+        years_seen.add(year)
+        a = agg.setdefault(name, {"all": {}, "y": {}, "m": {}, "r": {}})
+        for bag, key in ((a["all"], ""), (a["y"], year), (a["m"], b), (a["r"], region)):
+            c = bag.setdefault(key, {"total": 0, "won": 0, "lost": 0, "open": 0})
+            c["total"] += 1
+            c[out] += 1
+
+    years = sorted(years_seen)[-RE_CONV_YEARS:]
+    members = []
+    for name, a in sorted(agg.items(), key=lambda kv: -kv[1]["all"].get("", {}).get("total", 0)):
+        base = _re_conv_block(a["all"].get("", {}))
+        if not base["total"]:
+            continue
+        closed = base["won"] + base["lost"]
+        base["closed_rate"] = round(base["won"] * 100.0 / closed, 1) if closed else 0
+        base["name"] = name
+        base["years"] = [dict(_re_conv_block(a["y"].get(y, {})), label=y) for y in years]
+        base["months"] = [dict(_re_conv_block(a["m"].get(m, {})), label=m) for m in months]
+        base["regions"] = [
+            dict(_re_conv_block(a["r"].get(label, {})), label=label)
+            for _, label in RE_CONV_REGIONS + [("", RE_CONV_ETC)]
+        ]
+        members.append(base)
+
+    return {
+        "as_of": today.strftime("%Y-%m-%d"),
+        "years": years,
+        "members": members,
+    }
+
+
 def build_real_estate(token: str) -> dict:
     """'FY24관리용시트(24.11~)'의 매출·진행 정보를 뽑는다(미수금·월별 매출·담당자별 매출)."""
     tab = "FY24관리용시트(24.11~)"
@@ -727,6 +840,7 @@ def build_real_estate(token: str) -> dict:
         "staff_month": full_key,
         "staff": staff_list_of(full_key),
         "staff_months": staff_months,
+        "staff_conversion": _re_staff_conversion(rows, today_d),
         "cur_month": cur_key if (cur_info or all_cases.get(cur_key)) else "",
         "cur_staff": staff_list_of(cur_key),
         "cur_revenue": round(cur_info.get("revenue", 0)),
