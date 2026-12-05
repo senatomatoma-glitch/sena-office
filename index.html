@@ -3820,7 +3820,7 @@ function renderMembers() {
       ];
       const cvPct = v => {
         const n = Number(v) || 0;
-        return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)) + '%';
+        return (Math.round(n * 10) / 10).toFixed(1) + '%';
       };
       const cvSum = cvMembers.reduce((a, m) => ({ total: a.total + (m.total || 0), won: a.won + (m.won || 0) }), { total: 0, won: 0 });
       const cvCard = (m, i) => {
@@ -4422,6 +4422,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=28"></script>
+<script src="assets/mint-ux.js?v=29"></script>
 </body>
 </html>

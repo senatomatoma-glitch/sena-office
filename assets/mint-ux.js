@@ -693,10 +693,13 @@
           interval: 0, margin: 6, color: '#8AA096', fontWeight: 800,
           fontSize: kind === 'month' ? 7.2 : (kind === 'year' ? 8.4 : 7.6),
           lineHeight: 8.4,
-          // 390px 폭에서 5글자 라벨이 붙으므로 월은 '26/01' → '26' / '01' 두 줄로 나눈다.
-          formatter: function (v) {
+          // 390px 폭에 12칸을 넣으면 '26/01'이 붙는다 → 첫 칸만 연도를 위에 쓰고 나머지는 월 두 자리만.
+          formatter: function (v, i) {
             var s = String(v || '');
-            return kind === 'month' && s.indexOf('/') > 0 ? s.split('/').join('\n') : s;
+            if (kind !== 'month' || s.indexOf('/') < 0) return s;
+            var yy = s.slice(0, 2), mm = s.slice(3);
+            var prev = i > 0 ? String(labels[i - 1] || '') : '';
+            return (i === 0 || prev.slice(0, 2) !== yy) ? (yy + '\n' + mm) : mm;
           }
         }
       },
@@ -716,7 +719,7 @@
           };
         }),
         label: {
-          show: true, position: 'top', distance: 3, fontSize: 7.4, fontWeight: 900,
+          show: true, position: 'top', distance: 3, fontSize: kind === 'month' ? 7.0 : 7.4, fontWeight: 900,
           color: '#3E5F55', lineHeight: 8.2,
           formatter: function (o) {
             var b = buckets[o.dataIndex] || {};
