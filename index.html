@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=21">
+<link rel="stylesheet" href="assets/mint-ux.css?v=22">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3700,6 +3700,11 @@ function renderMembers() {
         return back <= 0 ? 'now' : (back === 1 ? 'prev' : 'old');
       };
       const wkName = t => { const dt = new Date(t); return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}주`; };
+      const fPeriods = fm.periods || {};
+      const fRegions = fm.regions || [];
+      const fTabs = !!fPeriods.week;
+      const fSeg = scope => fTabs ? `<div class="fseg" id="fseg-${scope}">${[['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="${scope}:${k}">${l}</button>`).join('')}</div>` : '';
+      const fEtc = fRegions.find(r => r.key === 'etc');
       formBlock = `
       ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> · 누적 ${fmtN(fm.total)}건`)}
       <div class="cmp-grid">
@@ -3716,11 +3721,11 @@ function renderMembers() {
           `오늘(${esc(dd.label_cur)}) <b>${dd.cur}건</b>`,
         ])}
       </div>
-      ${daily.length ? `<div style="margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
-          <span style="font-size:10px;font-weight:900;color:#33564D;">📈 최근 14일 설문 접수</span>
-          <span style="font-size:8.5px;font-weight:800;color:var(--muted);">${esc(daily[0].md)}~${esc(daily[daily.length - 1].md)} · 합 ${stripSum}건</span>
-        </div>
+      <div class="fcard" id="fcard-all">
+        <div class="fcard-hd"><span class="t">📈 전체 설문 추이</span><span class="m" id="fall-range">${esc((fPeriods.day || {}).span || '')}</span></div>
+        ${fSeg('all')}
+        <div class="fview" id="fv-all-day">
+        ${daily.length ? `<div style="margin-top:9px;">
         <div class="cmp-legend">
           ${wkGroups.map(g => `<span class="wk-key wk-${wkTone(g)}"><i></i>${esc(wkName(g.start))}<b>${g.days.reduce((a, d) => a + (d.total || 0), 0)}</b></span>`).join('')}
           <span class="wk-key w-today"><i></i>오늘 ${esc(daily[daily.length - 1].md)}</span>
@@ -3738,8 +3743,25 @@ function renderMembers() {
           }).join('')}</div>`).join('')}
         </div>
         <div class="cmp-foot"><span>${esc(daily[0].md)}</span><span>${esc(daily[Math.floor(daily.length / 2)].md)}</span><span>오늘 ${esc(daily[daily.length - 1].md)}</span></div>
+      </div>` : '<div class="cmp-sub" style="margin-top:8px;">최근 14일 접수 없음</div>'}
+        </div>
+        <div class="fview mx-hide" id="fv-all-chart">
+          <div id="mx-form-all" class="mx-chart" style="height:172px;"></div>
+        </div>
+      </div>
+      ${fRegions.length ? `<div class="fcard" id="fcard-region">
+        <div class="fcard-hd"><span class="t">🗾 지역별 설문 추이</span><span class="m" id="freg-range">${esc((fPeriods.day || {}).span || '')}</span></div>
+        <div class="fchips">
+          ${fRegions.map(r => `<button type="button" class="fchip" data-freg="${r.key}" style="--c:${r.color}">
+            <span class="fc-top"><i></i>${esc(r.name)}</span>
+            <span class="fc-num"><b>${fmtN(r.total)}</b><em>${r.share}%</em></span>
+          </button>`).join('')}
+        </div>
+        <div class="frow">${fSeg('reg')}<button type="button" class="freset mx-hide" id="freg-reset">전체 보기</button></div>
+        <div id="mx-form-region" class="mx-chart" style="height:196px;"></div>
+        <div class="fnote" id="freg-note">지역 칩을 누르면 그 지역만 따로 볼 수 있어요.</div>
       </div>` : ''}
-      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 설문 1건 = 응답 1행, 날짜는 제출 일시(JST) · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 설문 1건 = 응답 1행, 날짜는 제출 일시(JST) · 지역은 L열 '희망 지역' 키워드 분류(여러 지역 언급 시 먼저 나온 지역 1곳)${fEtc ? ` · 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
     } else {
       formBlock = `${secHead('📝 설문 접수', '설문지 응답 시트3')}
       <div class="cmp-sub" style="margin-top:8px;">설문 데이터를 아직 못 불러왔어. 다음 자동 갱신(5분)을 기다려 줘.</div>`;
@@ -4357,6 +4379,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=21"></script>
+<script src="assets/mint-ux.js?v=22"></script>
 </body>
 </html>

@@ -14,6 +14,8 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
+from form_regions import REGION_META, classify as classify_form_region
+
 JST = timezone(timedelta(hours=9))
 SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
 CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
@@ -421,14 +423,126 @@ def parse_form_stamp(value) -> str:
     return ""
 
 
+def _form_buckets(today_d, kind: str, periods: list) -> list:
+    """기간 탭별 막대 하나하나의 (key, 짧은 라벨, 툴팁용 전체 라벨) 목록."""
+    out = []
+    if kind == "day":
+        for i in range(periods[0] - 1, -1, -1):
+            d = today_d - timedelta(days=i)
+            out.append({
+                "key": d.strftime("%Y-%m-%d"),
+                "label": f"{d.month}/{d.day}",
+                "full": f"{d.month}/{d.day}({KOR_DOW[d.weekday()]})",
+            })
+        return out
+    if kind == "week":
+        this_monday = today_d - timedelta(days=today_d.weekday())
+        for i in range(periods[0] - 1, -1, -1):
+            mon = this_monday - timedelta(days=7 * i)
+            sun = mon + timedelta(days=6)
+            out.append({
+                "key": mon.strftime("%Y-%m-%d"),
+                "label": f"{mon.month}/{mon.day}",
+                "full": f"{mon.month}/{mon.day}~{sun.month}/{sun.day} 주",
+            })
+        return out
+    if kind == "month":
+        y, m = today_d.year, today_d.month
+        keys = []
+        for _ in range(periods[0]):
+            keys.append((y, m))
+            m -= 1
+            if m == 0:
+                y, m = y - 1, 12
+        for (yy, mm) in reversed(keys):
+            out.append({
+                "key": f"{yy}-{mm:02d}",
+                "label": f"{str(yy)[2:]}/{mm:02d}",
+                "full": f"{yy}년 {mm}월",
+            })
+        return out
+    # year: 시트에 있는 연도 전체
+    for yy in periods:
+        out.append({"key": str(yy), "label": str(yy), "full": f"{yy}년"})
+    return out
+
+
+def build_form_periods(recs: list, today_d) -> dict:
+    """설문 1건 = (제출일, 지역키). 전체·지역별 × 일/주/월/연 집계를 만든다.
+
+    일별 14일 · 주별 12주(월~일) · 월별 12개월 · 연도별 시트 전체.
+    """
+    daily = {}
+    region_daily = {}
+    region_total = {}
+    for d, reg in recs:
+        daily[d] = daily.get(d, 0) + 1
+        region_daily.setdefault(reg, {})
+        region_daily[reg][d] = region_daily[reg].get(d, 0) + 1
+        region_total[reg] = region_total.get(reg, 0) + 1
+
+    years = sorted({int(d[:4]) for d in daily})
+    specs = [
+        ("day", "일별", 14),
+        ("week", "주별", 12),
+        ("month", "월별", 12),
+    ]
+    out = {}
+    for kind, label, n in specs:
+        buckets = _form_buckets(today_d, kind, [n])
+        series = {"all": []}
+        for key, _, _ in REGION_META:
+            series[key] = []
+        for b in buckets:
+            if kind == "day":
+                keys = [b["key"]]
+            elif kind == "week":
+                mon = datetime.strptime(b["key"], "%Y-%m-%d").date()
+                keys = [(mon + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+            else:
+                keys = [k for k in daily if k[:7] == b["key"]]
+            series["all"].append(sum(daily.get(k, 0) for k in keys))
+            for key, _, _ in REGION_META:
+                rd = region_daily.get(key, {})
+                series[key].append(sum(rd.get(k, 0) for k in keys))
+        b0, bn = buckets[0], buckets[-1]
+        out[kind] = {
+            "label": label,
+            "span": (b0["full"] if kind == "year" else f"{b0['label']}~{bn['label']}"),
+            "buckets": buckets,
+            "series": series,
+            "sum": sum(series["all"]),
+        }
+
+    buckets = _form_buckets(today_d, "year", years)
+    series = {"all": []}
+    for key, _, _ in REGION_META:
+        series[key] = []
+    for b in buckets:
+        series["all"].append(sum(v for k, v in daily.items() if k[:4] == b["key"]))
+        for key, _, _ in REGION_META:
+            rd = region_daily.get(key, {})
+            series[key].append(sum(v for k, v in rd.items() if k[:4] == b["key"]))
+    out["year"] = {
+        "label": "연도별",
+        "span": f"{buckets[0]['label']}~{buckets[-1]['label']}" if buckets else "",
+        "buckets": buckets,
+        "series": series,
+        "sum": sum(series["all"]),
+    }
+    # 일별 탭의 막대는 기존 14일 스트립과 같은 날짜를 쓰므로, 스트립 날짜도 여기서 맞춘다.
+    return out, daily, region_total
+
+
 def build_form_inquiries(token: str) -> dict:
-    """'설문지 응답 시트3'의 제출 일시(B열)만 세어 전월·전주·전일 대비와 14일 추이를 만든다.
+    """'설문지 응답 시트3'의 제출 일시(B열)·희망 지역(L열)을 읽어
+    전월·전주·전일 대비 + 14일 추이 + 전체/5대 지역 × 일·주·월·연 집계를 만든다.
 
     안건 시트(모시코미)와 무관하게 '설문이 들어온 수'만 본다.
     """
     rows = []
     last_err = None
-    for rng in (f"'{FORM_TAB}'!B1:B6000", f"{FORM_TAB}!B1:B6000"):
+    for rng in (f"'{FORM_TAB}'!B1:L6000", f"{FORM_TAB}!B1:L6000"):
         try:
             rows = fetch_range(token, rng, sheet_id=REAL_ESTATE_SHEET_ID)
             break
@@ -440,15 +554,41 @@ def build_form_inquiries(token: str) -> dict:
             raise last_err
         return {}
 
-    daily = {}
+    recs = []
+    multi = 0
     for row in rows:
-        d = parse_form_stamp(row[0] if row else "")
+        if not row:
+            continue
+        d = parse_form_stamp(row[0])
         if not d:
             continue
-        daily[d] = daily.get(d, 0) + 1
-    if not daily:
+        area = row[11] if len(row) > 11 else ""
+        reg, n_regions = classify_form_region(area)
+        if n_regions > 1:
+            multi += 1
+        recs.append((d, reg))
+    if not recs:
         return {}
-    return build_form_comparisons(daily, datetime.now(JST).date())
+
+    daily = {}
+    for d, _ in recs:
+        daily[d] = daily.get(d, 0) + 1
+    out = build_form_comparisons(daily, datetime.now(JST).date())
+    periods, _, region_total = build_form_periods(recs, datetime.now(JST).date())
+    total = len(recs)
+    out["multi"] = multi
+    out["periods"] = periods
+    out["regions"] = [
+        {
+            "key": key,
+            "name": name,
+            "color": color,
+            "total": region_total.get(key, 0),
+            "share": round(region_total.get(key, 0) * 100.0 / total, 1) if total else 0,
+        }
+        for key, name, color in REGION_META
+    ]
+    return out
 
 
 # 진행도(L열) 앞머리 코드 → 화면에 쓸 짧은 이름. 시트 표기를 그대로 옮긴 것만 쓴다.

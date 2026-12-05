@@ -369,3 +369,52 @@ header .lock-mini { padding: 0 6px; }
 @media (max-width: 380px) {
   .rm-next-wrap { padding: 12px 9px 10px; border-radius: 16px; }
 }
+
+/* ───────── 설문 접수: 전체 / 지역별 추이 카드 ───────── */
+.fcard {
+  background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
+  padding: 9px 10px 8px; margin-top: 9px; box-shadow: 0 1px 2px rgba(18,59,51,.03);
+}
+.fcard-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fcard-hd .t { font-size: 10.5px; font-weight: 900; color: #33564D; letter-spacing: -.2px; white-space: nowrap; }
+.fcard-hd .m { font-size: 8px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+.fseg { display: flex; gap: 3px; margin-top: 7px; background: #F1F6F3; border-radius: 10px; padding: 3px; }
+.fseg-b {
+  flex: 1 1 0; min-width: 0; border: 0; background: transparent; border-radius: 8px;
+  padding: 5px 0 4px; font: inherit; font-size: 9.5px; font-weight: 900; color: #7E948C;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, color .15s ease;
+}
+.fseg-b.on { background: #FFFFFF; color: #0A6F5B; box-shadow: 0 1px 3px rgba(18,59,51,.16); }
+
+.fchips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.fchip {
+  display: flex; flex-direction: column; gap: 1px; align-items: stretch;
+  border: 1px solid #EBF1ED; background: #FBFDFC; border-radius: 10px; padding: 5px 6px 4px;
+  font: inherit; text-align: left; cursor: pointer; min-width: 0;
+  -webkit-tap-highlight-color: transparent; transition: opacity .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.fchip .fc-top {
+  display: flex; align-items: center; gap: 3px; font-size: 8.6px; font-weight: 900;
+  color: #5E7A70; letter-spacing: -.2px; white-space: nowrap; overflow: hidden;
+}
+.fchip .fc-top i { width: 7px; height: 7px; border-radius: 2.5px; background: var(--c); flex: 0 0 auto; }
+.fchip .fc-num { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+.fchip .fc-num b { font-size: 12.5px; font-weight: 900; color: #123B33; letter-spacing: -.6px; line-height: 1.1; }
+.fchip .fc-num em { font-style: normal; font-size: 8px; font-weight: 900; color: #96A9A0; }
+.fchip.on {
+  border-color: var(--c); background: #FFFFFF;
+  box-shadow: inset 0 0 0 1px var(--c), 0 2px 5px rgba(18,59,51,.08);
+}
+.fchip.on .fc-top { color: #123B33; }
+.fchip.dim { opacity: .4; }
+
+.frow { display: flex; align-items: flex-end; gap: 6px; }
+.frow .fseg { flex: 1 1 auto; min-width: 0; }
+.freset {
+  flex: 0 0 auto; border: 0; background: #EAF8F2; color: #0A6F5B; font: inherit;
+  font-size: 8.6px; font-weight: 900; border-radius: 9px; padding: 6px 7px; margin-top: 7px;
+  cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+.fnote { font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; margin-top: 3px; }
+.fnote b { font-weight: 900; }
