@@ -3807,7 +3807,10 @@ function renderMembers() {
     // ── ③ 멤버별 성약률 (FY24관리용시트 · 담당자별 연/월/지역) ──
     let convBlock = '';
     const cv = reData.staff_conversion || {};
-    const cvMembers = cv.members || [];
+    // 퇴사자(04 ジウォン·06 天)는 이름 뒤에 (퇴사)를 붙이고 카드 맨 아래로 내린다(사용자 지시 2026-12-05).
+    const cvLeft = n => /ジウォン|天/.test(String(n || ''));
+    const cvMembers = (cv.members || []).map(m => cvLeft(m.name) ? Object.assign({}, m, { name: `${m.name} (퇴사)` }) : m)
+      .sort((a, b) => (cvLeft(a.name) ? 1 : 0) - (cvLeft(b.name) ? 1 : 0));
     if (cvMembers.length) {
       const cvTone = [
         { bg: '#F1F8F5', bd: '#CBEDE1', ln: '#0F9B7F', ink: '#0A6F5B' },
@@ -4422,6 +4425,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=33"></script>
+<script src="assets/mint-ux.js?v=34"></script>
 </body>
 </html>

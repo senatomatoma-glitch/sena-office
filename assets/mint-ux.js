@@ -651,7 +651,15 @@
   function convMembers() {
     var d = D(); if (!d) return [];
     var c = (d.real_estate || {}).staff_conversion || {};
-    return c.members || [];
+    var ms = c.members || [];
+    // 퇴사자(04 ジウォン·06 天)는 이름 뒤에 (퇴사)를 붙이고 카드 맨 아래로 내린다(사용자 지시 2026-12-05).
+    // index.html의 카드 렌더와 같은 순서를 써야 카드 i와 차트 i가 맞는다.
+    var left = function (n) { return /ジウォン|天/.test(String(n || '')); };
+    return ms.map(function (m) {
+      return left(m.name) ? Object.assign({}, m, { name: m.name + ' (퇴사)' }) : m;
+    }).sort(function (a, b) {
+      return (left(a.name) ? 1 : 0) - (left(b.name) ? 1 : 0);
+    });
   }
 
   function cvPctTxt(v) {
