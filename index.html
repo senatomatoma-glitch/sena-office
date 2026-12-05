@@ -3499,7 +3499,7 @@ function renderMembers() {
       const n = Number(r.nights) || 0;
       const occ = days ? Math.max(0, Math.min(100, n * 100 / days)) : 0;
       const vac = Number(r.vac);
-      const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 20 ? '#4FD3A9' : '#C89A4B');
+      const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 15 ? '#4FD3A9' : '#C89A4B');
       return `<div class="rm-row">
         <div class="r"><b>${esc(r.room)}호</b><span class="rm-rev">${abYen(r.revenue)}</span></div>
         <div class="mini-bar"><span style="width:${occ.toFixed(1)}%;background:${col};"></span></div>
