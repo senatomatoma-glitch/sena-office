@@ -17,7 +17,7 @@
 .mx-chart-row .mx-chart-card { margin-top: 9px; }
 
 /* ── 목표 게이지 카드 ── */
-.mx-gauges { display: grid; grid-template-columns: 1.12fr .88fr; gap: 8px; }
+.mx-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mx-gauge-card {
   background: linear-gradient(180deg, #FFFFFF 0%, #F7FCF9 100%);
   border: 1px solid var(--border-soft); border-radius: 16px; padding: 6px 8px 9px;
@@ -27,10 +27,6 @@
 .mx-gauge-card .g-lbl { font-size: 10px; font-weight: 900; color: #33564D; text-align: center; margin-top: -2px; }
 .mx-gauge-card .g-val { font-size: 12px; font-weight: 900; color: var(--ink); text-align: center; letter-spacing: -.3px; }
 .mx-gauge-card .g-sub { font-size: 8.6px; font-weight: 800; color: var(--muted); text-align: center; margin-top: 1px; }
-.mx-blog-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 132px; gap: 2px; }
-.mx-blog-box .ico { font-size: 26px; filter: drop-shadow(0 4px 8px rgba(200,154,75,.28)); }
-.mx-blog-box b { font-size: 11.5px; font-weight: 900; color: #8A5A12; }
-.mx-blog-box span { font-size: 8.8px; font-weight: 800; color: #A98A4E; }
 
 /* ── 티켓 카드: 복사·마감 배지 ── */
 .tk-copy {

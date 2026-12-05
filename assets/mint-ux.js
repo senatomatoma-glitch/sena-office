@@ -282,6 +282,24 @@
     var pctRaw = (cur.total || 0) * 100 / target;
     var pct = Math.max(0, Math.min(100, pctRaw));
 
+    /* 이번 달 가동률 카드: 호스트 캘린더(당월) → 월 요약(예약률·공실률) 순으로 읽는다. */
+    var bd = d.airbnb_board || {};
+    var bmCur = (bd.months || []).find(function (m) { return m.role === '당월'; }) || null;
+    var numOr = function (v) { var n = Number(v); return (isFinite(n) && n >= 0) ? n : null; };
+    var boardOcc = bmCur ? numOr(bmCur.occ) : null;
+    var boardVac = bmCur ? numOr(bmCur.vac) : null;
+    var dRate = parseFloat(String(cur.rate || '').replace(/[^\d.]/g, ''));
+    var dVac = parseFloat(String(cur.vacancy || '').replace(/[^\d.]/g, ''));
+    var occNum = boardOcc !== null ? boardOcc : (isFinite(dRate) ? dRate : -1);
+    var vacNum = boardVac !== null ? boardVac : (isFinite(dVac) ? dVac : -1);
+    var occLbl = (bmCur && bmCur.label) || cur.label;
+    var occNights = (bmCur && bmCur.available) ? ((bmCur.nights || 0) + '/' + bmCur.available + '박') : '';
+    var pctTxt = function (v) { var r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1)) + '%'; };
+    var occValTxt = occNum >= 0 ? (occNights || pctTxt(occNum)) : '집계 전';
+    var occSub = occNum >= 0
+      ? [vacNum >= 0 ? '공실 ' + pctTxt(vacNum) : '공실 집계 전', (bmCur && bmCur.bookings) ? '예약 ' + bmCur.bookings + '건' : ''].filter(Boolean).join(' · ')
+      : '호스트 캘린더 집계 전';
+
     var gb = el('goal-board');
     if (gb && !gb.dataset.mxPainted) {
       var gauges = gb.querySelector('.gh-gauges');
@@ -295,8 +313,10 @@
             '<div class="g-sub">목표 ' + yen(target) + ' · ' + Math.round(pctRaw) + '% 달성</div>' +
           '</div>' +
           '<div class="mx-gauge-card mx-gold">' +
-            '<div class="mx-blog-box"><div class="ico">🌿</div><b>블로그 월 수익</b><span>수익 집계 전</span></div>' +
-            '<div class="g-sub">목표 ¥100,000</div>' +
+            '<div id="mx-occ-top" class="mx-chart" style="height:112px;"></div>' +
+            '<div class="g-lbl">📅 ' + esc(occLbl) + ' 가동률</div>' +
+            '<div class="g-val">' + esc(occValTxt) + '</div>' +
+            '<div class="g-sub">' + esc(occSub) + '</div>' +
           '</div>';
       }
       var bars = gb.querySelectorAll('.gh-bars');
@@ -310,10 +330,7 @@
             '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>확정+예상 · 점선=목표</span></div>' +
             '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
           '</div>' +
-          '<div class="mx-chart-row">' +
-            '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b></div><div id="mx-ab-donut" class="mx-chart" style="height:142px;"></div></div>' +
-            '<div class="mx-chart-card"><div class="mx-chart-hd"><b>📅 ' + esc(cur.label) + ' 예약률</b><span>' + (cur.rate ? '공실 ' + esc(cur.vacancy || '-') : '집계 전') + '</span></div><div id="mx-occ-gauge" class="mx-chart" style="height:142px;"></div></div>' +
-          '</div>' +
+          '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b><span>' + (cur.rate ? '예약률 ' + esc(cur.rate) : '확정+예상') + '</span></div><div id="mx-ab-donut" class="mx-chart" style="height:150px;"></div></div>' +
           '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
       }
     }
@@ -322,6 +339,9 @@
 
     var gauge = chart('mx-gauge');
     if (gauge) gauge.setOption(gaugeOption(pct, '#0F9B7F', pctRaw), true);
+
+    var occTop = chart('mx-occ-top');
+    if (occTop) occTop.setOption(gaugeOption(occNum > 0 ? Math.min(100, occNum) : 0, '#C89A4B', occNum > 0 ? occNum : 0), true);
 
     var barsCh = chart('mx-ab-months');
     if (barsCh) {
@@ -367,13 +387,6 @@
             : [{ value: cur.confirmed || 1, name: '확정', itemStyle: { color: '#0F9B7F' } }]
         }]
       }, true);
-    }
-
-    var occ = chart('mx-occ-gauge');
-    if (occ) {
-      var rateNum = parseFloat(String(cur.rate || '').replace(/[^\d.]/g, ''));
-      if (!isFinite(rateNum)) rateNum = 0;
-      occ.setOption(gaugeOption(Math.max(0, Math.min(100, rateNum)), '#C89A4B', rateNum, 0.55, '86%'), true);
     }
 
     runCountUp();

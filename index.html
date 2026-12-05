@@ -1131,6 +1131,7 @@
   .gauge svg { width: 100%; max-width: 108px; height: auto; display: block; margin: 0 auto; }
   .gauge .g-lbl { font-size: 10px; font-weight: 900; color: #33564D; margin-top: 4px; letter-spacing: -.3px; }
   .gauge .g-val { font-size: 9px; font-weight: 800; color: var(--muted); margin-top: 1px; }
+  .gauge .g-sub { font-size: 8.6px; font-weight: 800; color: #A3B4AC; margin-top: 2px; line-height: 1.35; }
   .gh-bars { margin-top: 11px; display: flex; flex-direction: column; gap: 8px; }
   .gh-bar-row .r { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; font-weight: 800; color: #33564D; margin-bottom: 3px; gap: 6px; }
   .gh-bar-row .r b { font-weight: 900; white-space: nowrap; }
@@ -1317,7 +1318,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=7">
+<link rel="stylesheet" href="assets/mint-ux.css?v=8">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3419,7 +3420,7 @@ function parseYenDetail(detail) {
     vacancy: (s.match(/공실률\s*([^/\s]+)/) || [])[1] || '미확인',
   };
 }
-function donutSvg(pct, color) {
+function donutSvg(pct, color, cap) {
   const r = 34, c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(100, pct || 0));
   const arc = p > 0
@@ -3430,7 +3431,7 @@ function donutSvg(pct, color) {
     <circle cx="44" cy="44" r="${r}" fill="none" stroke="#EDF2EF" stroke-width="10"></circle>
     ${arc}
     <text x="44" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#123B33">${Math.round(pct || 0)}%</text>
-    <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">달성</text>
+    <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">${esc(cap || '달성')}</text>
   </svg>`;
 }
 function goalBarRow(label, value, pct, color) {
@@ -3470,7 +3471,20 @@ function renderMembers() {
     const board = DATA.airbnb_board || {};
     const boardMs = board.months || [];
     const boardAsof = board.as_of ? String(board.as_of).replace(/^\d{4}-/, '') + ' 기준' : '호스트 캘린더';
-    const nextRows = boardMs.map(m => {
+    // 이번 달 가동률 카드: 호스트 캘린더(당월) → 월 요약(예약률·공실률) 순으로 읽는다.
+    const curBoard = boardMs.find(m => m.role === '당월') || null;
+    const boardOcc = curBoard && isFinite(Number(curBoard.occ)) && Number(curBoard.occ) >= 0 ? Number(curBoard.occ) : null;
+    const boardVac = curBoard && isFinite(Number(curBoard.vac)) && Number(curBoard.vac) >= 0 ? Number(curBoard.vac) : null;
+    const dCurRate = Number(String((dDec && dDec.rate) || '').replace(/[^\d.]/g, ''));
+    const dCurVac = Number(String((dDec && dDec.vacancy) || '').replace(/[^\d.]/g, ''));
+    const occNum = boardOcc !== null ? boardOcc : (isFinite(dCurRate) ? dCurRate : -1);
+    const vacNum = boardVac !== null ? boardVac : (isFinite(dCurVac) ? dCurVac : -1);
+    const occLbl = (curBoard && curBoard.label) || lblDec;
+    const occNights = curBoard && curBoard.available ? `${curBoard.nights || 0}/${curBoard.available}박` : '';
+    const occSub = occNum >= 0
+      ? [occNights, vacNum >= 0 ? `공실 ${abPct(vacNum)}` : '', curBoard && curBoard.bookings ? `예약 ${curBoard.bookings}건` : ''].filter(Boolean).join(' · ')
+      : '호스트 캘린더 집계 전';
+    const nextRows = boardMs.filter(m => m.role !== '당월').map(m => {
       const vac = Number(m.vac);
       const ok = isFinite(vac) && vac >= 0;
       const occ = ok ? Math.max(0, Math.min(100, 100 - vac)) : 0;
@@ -3487,9 +3501,10 @@ function renderMembers() {
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
           <div class="g-lbl">🔑 에어비앤비 ${esc(lblDec)}</div>
           <div class="g-val">목표 ${yen(target)} · 총액 ${yen(dDec && dDec.total)}${dDec ? ` (${Math.round((dDec.total || 0) * 100 / target)}%)` : ''}</div></div>
-        <div class="gauge">${donutSvg(0, '#C89A4B')}
-          <div class="g-lbl">🌿 블로그 월 수익</div>
-          <div class="g-val">목표 ¥100,000 · 수집 집계 전</div></div>
+        <div class="gauge mx-occ-static">${donutSvg(occNum > 0 ? occNum : 0, '#C89A4B', '가동')}
+          <div class="g-lbl">📅 ${esc(occLbl)} 가동률</div>
+          <div class="g-val">${occNum >= 0 ? esc(abPct(occNum)) : '집계 전'}</div>
+          <div class="g-sub">${esc(occSub)}</div></div>
       </div>
       <div class="gh-bars">
         ${goalBarRow(lblNov + ' 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
@@ -4225,6 +4240,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=8"></script>
+<script src="assets/mint-ux.js?v=9"></script>
 </body>
 </html>
