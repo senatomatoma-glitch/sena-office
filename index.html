@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=12">
+<link rel="stylesheet" href="assets/mint-ux.css?v=13">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3523,22 +3523,29 @@ function renderMembers() {
       ? [occNights, vacNum >= 0 ? `공실 ${abPct(vacNum)}` : '', curBoard && curBoard.bookings ? `예약 ${curBoard.bookings}건` : ''].filter(Boolean).join(' · ')
       : '호스트 캘린더 집계 전';
     // 🏠 호실별: 예약 원장(805(2)는 805로 합산)에서 당월 호실별 숙박·매출을 모은다.
+    // 호실당 1행에 [왼쪽: 매출 게이지 | 오른쪽: 가동률 게이지] 두 장을 상단 '에어비앤비 12월'·'12월 가동률' 카드와 같은 양식으로 놓는다.
     const roomList = (curBoard && curBoard.rooms) || [];
-    // 5실처럼 홀수면 마지막 한 칸이 비므로, 마지막 카드는 가로형으로 폭을 다 쓴다.
-    const roomWideLast = roomList.length % 2 === 1;
-    const roomCards = roomList.map((r, ri) => {
+    const roomGoal = Math.round(target / (roomList.length || 5)); // 방당 목표 = ¥1,000,000 ÷ 5실 = ¥200,000
+    const roomRows = roomList.map(r => {
       const days = Number(r.available) || 0;
       const n = Number(r.nights) || 0;
       const occ = days ? Math.max(0, Math.min(100, n * 100 / days)) : 0;
       const vac = Number(r.vac);
-      const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 15 ? '#22B598' : '#D99B26');
-      const wide = roomWideLast && ri === roomList.length - 1;
-      return `<div class="rm-card${wide ? ' rm-card-wide' : ''}">
-        <div class="rm-gauge">${roomGaugeSvg(occ, col, ri)}<span class="rm-pct">${roomPctText(occ)}</span></div>
-        <div class="rm-body">
-          <div class="rm-name">🏠 ${esc(r.room)}호</div>
-          <div class="rm-rev">${abYen(r.revenue)}</div>
-          <div class="rm-sub">${n}/${days}박${isFinite(vac) ? ' · 공실 ' + abPct(vac) : ''}</div>
+      const rev = Number(r.revenue) || 0;
+      const ach = rev * 100 / roomGoal;
+      const rid = String(r.room);
+      return `<div class="mx-gauges rm-roomrow">
+        <div class="mx-gauge-card">
+          <div id="mx-rm-${esc(rid)}-rev" class="mx-chart rm-room-chart"></div>
+          <div class="g-lbl">🔑 ${esc(rid)}호 매출</div>
+          <div class="g-val">${abYen(rev)}</div>
+          <div class="g-sub">목표 ${abYen(roomGoal)} · ${Math.round(ach)}% 달성</div>
+        </div>
+        <div class="mx-gauge-card mx-gold">
+          <div id="mx-rm-${esc(rid)}-occ" class="mx-chart rm-room-chart"></div>
+          <div class="g-lbl">📅 ${esc(rid)}호 가동률</div>
+          <div class="g-val">${n}/${days}박</div>
+          <div class="g-sub">${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
         </div>
       </div>`;
     }).join('');
@@ -3581,8 +3588,8 @@ function renderMembers() {
       </div>
       <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
         <div class="rm-head"><span>🏠 ${esc(occLbl)} 호실별</span><b>합계 ${yen((curBoard && curBoard.total) || 0)}</b></div>
-        ${roomCards ? `<div class="rm-grid">${roomCards}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
-        <div class="rm-note"><span class="rm-note-i">게이지 = 가동률(숙박 박수/판매가능 박)</span> <span class="rm-note-i">· 매출 = 지급일 기준 정산액</span> <span class="rm-note-i">· 805(2)는 805호로 합산</span></div>
+        ${roomRows ? `<div class="rm-rows">${roomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
+        <div class="rm-note">목표 = 호실당 ${abYen(roomGoal)}(총 ${abYen(target)} ÷ ${roomList.length || 5}실) · 805 + 805(2) 합산</div>
       </div>
     </div>`;
   }
@@ -4303,6 +4310,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=12"></script>
+<script src="assets/mint-ux.js?v=13"></script>
 </body>
 </html>

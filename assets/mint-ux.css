@@ -261,49 +261,13 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .fc-button-primary { padding: 4px 7px !important; font-size: 10px !important; }
 }
 
-/* ───────────── 숙박사업 · 호실별 게이지 카드 (상단 '12월 가동률' 카드와 같은 양식) ───────────── */
-.rm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; align-items: stretch; }
-.rm-card {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F7FCF9 100%);
-  border: 1px solid var(--border-soft); border-radius: 16px;
-  padding: 4px 8px 9px; box-shadow: var(--sh-1);
-  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
-  text-align: center; min-width: 0;
-}
-.rm-card .rm-gauge { width: 100%; max-width: 152px; margin: 0 auto; position: relative; }
-.rm-card .rm-gauge svg { width: 100%; height: auto; display: block; }
-/* 게이지 가운데 % — SVG text 대신 HTML로 흥리서 사이트 폰트 그대로 */
-.rm-pct {
-  position: absolute; left: 50%; top: 60.9%; transform: translate(-50%, -50%);
-  font-size: 18px; font-weight: 900; letter-spacing: -.4px; line-height: 1; color: #123B33;
-  white-space: nowrap; pointer-events: none;
-}
-.rm-card .rm-body { min-width: 0; width: 100%; }
-.rm-name { font-size: 10px; font-weight: 900; color: #33564D; letter-spacing: -.2px; line-height: 1.25; margin-top: -3px; }
-.rm-rev { font-size: 13px; font-weight: 900; color: #123B33; letter-spacing: -.45px; margin-top: 2px; line-height: 1.2; }
-.rm-card .rm-sub { font-size: 8.6px; font-weight: 800; color: var(--muted); margin-top: 2px; line-height: 1.35; word-break: keep-all; }
-/* 안내 문구는 단어 중간에서 끊기지 않게 */
-.rm-note { word-break: keep-all; }
+/* ───────────── 숙박사업 · 호실별 (호실당 1행 = [매출 게이지 | 가동률 게이지] 2열 한 쌍) ───────────── */
+/* 카드·게이지·글자 크기는 위쪽 '에어비앤비 12월 · 12월 가동률' 카드(mx-gauge-card)를 그대로 쓴다. */
+.rm-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.rm-roomrow { align-items: stretch; }
+.rm-roomrow > .mx-gauge-card { min-width: 0; }
+.rm-room-chart { height: 112px; }
+.rm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10.5px; font-weight: 900; color: #33564D; margin: 0 0 6px; }
+.rm-head b { font-size: 9.5px; font-weight: 900; color: var(--muted); text-align: right; }
+.rm-note { font-size: 8.6px; font-weight: 800; color: #A3B4AC; line-height: 1.4; margin-top: 7px; word-break: keep-all; }
 .rm-note-i { display: inline-block; }
-/* 5실처럼 홀수일 때 마지막 카드는 가로형으로 한 줄을 다 쓴다(게이지 + 글) */
-.rm-card-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 5px 12px 7px; }
-.rm-card-wide .rm-gauge { width: 92px; flex: 0 0 92px; max-width: 92px; margin: 0; }
-.rm-card-wide .rm-pct { font-size: 14px; }
-.rm-card-wide .rm-body { text-align: left; }
-.rm-card-wide .rm-name { margin-top: 0; font-size: 10.5px; }
-.rm-card-wide .rm-rev { font-size: 15px; }
-.rm-card-wide .rm-sub { font-size: 9px; }
-/* 넓은 화면(본문 560px)에서는 게이지 5개를 한 줄로 */
-@media (min-width: 480px) {
-  .rm-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-  .rm-card, .rm-card-wide {
-    grid-column: auto; flex-direction: column; align-items: stretch;
-    text-align: center; gap: 0; padding: 3px 5px 7px;
-  }
-  .rm-card .rm-gauge, .rm-card-wide .rm-gauge { width: 100%; max-width: 104px; flex: 0 0 auto; margin: 0 auto; }
-  .rm-pct, .rm-card-wide .rm-pct { font-size: 13px; }
-  .rm-card .rm-body, .rm-card-wide .rm-body { text-align: center; }
-  .rm-name, .rm-card-wide .rm-name { font-size: 9.5px; margin-top: -2px; }
-  .rm-rev, .rm-card-wide .rm-rev { font-size: 11px; }
-  .rm-card .rm-sub, .rm-card-wide .rm-sub { font-size: 8px; line-height: 1.3; }
-}
