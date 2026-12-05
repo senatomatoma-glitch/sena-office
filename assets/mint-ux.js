@@ -333,7 +333,6 @@
             '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>확정+예상 · 점선=목표</span></div>' +
             '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
           '</div>' +
-          '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b><span>' + (cur.rate ? '예약률 ' + esc(String(cur.rate).replace(/\.?0+%$/, '%')) : '확정+예상') + '</span></div><div id="mx-ab-donut" class="mx-chart" style="height:128px;"></div></div>' +
           '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
       }
     }
@@ -365,6 +364,35 @@
       if (occCh) occCh.setOption(gaugeOption(occ, occCol, occ, null, null, { fmt: pctTxt }), true);
     });
 
+    /* 📅 익월 예상 호실별(맨 아래): [익월 전체 매출 | 익월 전체 가동률] 쌍 → 호실별 5행 2열 쌍.
+       당월 카드와 같은 gaugeOption·같은 색 기준을 쓴다. 게이지는 100%에서 멈추고 숫자는 실제 값으로. */
+    var nx = (bd.months || []).find(function (m) { return m.role === '익월'; }) || null;
+    if (nx) {
+      var nxTotal = Number(nx.total) || 0;
+      var nxPctRaw = nxTotal * 100 / target;
+      var nxRevCh = chart('mx-nx-rev');
+      if (nxRevCh && nxTotal > 0) nxRevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nxPctRaw)), '#0F9B7F', nxPctRaw), true);
+      var nxAvail = Number(nx.available) || 0;
+      var nxNights = Number(nx.nights) || 0;
+      var nxOcc = nxAvail ? Math.max(0, Math.min(100, nxNights * 100 / nxAvail)) : 0;
+      var nxOccCh = chart('mx-nx-occ');
+      if (nxOccCh && nxAvail) nxOccCh.setOption(gaugeOption(nxOcc, '#C89A4B', nxOcc, null, null, { fmt: pctTxt }), true);
+      (nx.rooms || []).forEach(function (r) {
+        var nrid = String(r.room == null ? '' : r.room);
+        var nrev = Number(r.revenue) || 0;
+        var nachRaw = nrev * 100 / roomGoal;
+        var nrevCh = chart('mx-nx-' + nrid + '-rev');
+        if (nrevCh) nrevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nachRaw)), '#0F9B7F', nachRaw), true);
+        var ndays = Number(r.available) || 0;
+        var nnights = Number(r.nights) || 0;
+        var nocc = ndays ? Math.max(0, Math.min(100, nnights * 100 / ndays)) : 0;
+        var nvac = Number(r.vac);
+        var ncol = (isFinite(nvac) && nvac <= 5) ? '#0F9B7F' : ((isFinite(nvac) && nvac <= 15) ? '#22B598' : '#D99B26');
+        var noccCh = chart('mx-nx-' + nrid + '-occ');
+        if (noccCh) noccCh.setOption(gaugeOption(nocc, ncol, nocc, null, null, { fmt: pctTxt }), true);
+      });
+    }
+
     var barsCh = chart('mx-ab-months');
     if (barsCh) {
       var labels = rows.map(function (r) { return r.label; });
@@ -390,24 +418,6 @@
           { name: '예상', type: 'bar', stack: 'rev', data: rows.map(function (r) { return r.expected; }), itemStyle: { color: '#C89A4B', borderRadius: [6, 6, 0, 0] } },
           { name: '목표', type: 'line', data: labels.map(function () { return target; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .6 } }
         ]
-      }, true);
-    }
-
-    var donut = chart('mx-ab-donut');
-    if (donut) {
-      var hasExp = (cur.expected || 0) > 0;
-      donut.setOption({
-        animationDuration: 800,
-        tooltip: Object.assign({}, TOOLTIP, { trigger: 'item', formatter: function (p) { return p.name + ' ' + yen(p.value) + ' · ' + p.percent + '%'; } }),
-        legend: { bottom: 0, left: 'center', itemWidth: 8, itemHeight: 8, itemGap: 10, textStyle: { fontSize: 8.6, fontWeight: 800, color: '#607E74' } },
-        series: [{
-          type: 'pie', radius: ['46%', '70%'], center: ['50%', '46%'], avoidLabelOverlap: true,
-          label: { show: false }, labelLine: { show: false },
-          itemStyle: { borderColor: '#fff', borderWidth: 2 },
-          data: hasExp
-            ? [{ value: cur.confirmed, name: '확정', itemStyle: { color: '#0F9B7F' } }, { value: cur.expected, name: '예상', itemStyle: { color: '#C89A4B' } }]
-            : [{ value: cur.confirmed || 1, name: '확정', itemStyle: { color: '#0F9B7F' } }]
-        }]
       }, true);
     }
 

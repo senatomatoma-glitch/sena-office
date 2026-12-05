@@ -264,6 +264,7 @@ header .lock-mini { padding: 0 6px; }
 /* ───────────── 숙박사업 · 호실별 (호실당 1행 = [매출 게이지 | 가동률 게이지] 2열 한 쌍) ───────────── */
 /* 카드·게이지·글자 크기는 위쪽 '에어비앤비 12월 · 12월 가동률' 카드(mx-gauge-card)를 그대로 쓴다. */
 .rm-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.rm-nxsummary { margin-bottom: 8px; }
 .rm-roomrow { align-items: stretch; }
 .rm-roomrow > .mx-gauge-card { min-width: 0; }
 .rm-room-chart { height: 112px; }

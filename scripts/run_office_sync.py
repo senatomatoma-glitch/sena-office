@@ -851,6 +851,11 @@ def build_airbnb_board(token: str) -> dict:
         month["ledger_nights"] = split["nights"] if split else None
         out["months"].append(month)
 
+    # 익월(다음 달) 예상 호실별 카드용: 화면이 role 로 찾지 않아도 되도록 따로 내려준다.
+    nxt = next((m for m in out["months"] if m.get("role") == "익월"), None)
+    out["next_month"] = {k: v for k, v in nxt.items() if k != "rooms"} if nxt else {}
+    out["next_month_rooms"] = (nxt.get("rooms") or []) if nxt else []
+
     out["ok"] = bool(out["months"])
     if not out["ok"] and not out["error"]:
         out["error"] = "월 요약·원장 모두 비어 있음"
