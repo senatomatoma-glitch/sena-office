@@ -311,7 +311,7 @@
             '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b></div><div id="mx-ab-donut" class="mx-chart" style="height:142px;"></div></div>' +
             '<div class="mx-chart-card"><div class="mx-chart-hd"><b>📅 ' + esc(cur.label) + ' 예약률</b><span>' + (cur.rate ? '공실 ' + esc(cur.vacancy || '-') : '집계 전') + '</span></div><div id="mx-occ-gauge" class="mx-chart" style="height:142px;"></div></div>' +
           '</div>' +
-          '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정) · 티켓 완료 ' + (d.tickets || []).filter(function (t) { return /완료/.test(t.status || ''); }).length + '/' + (d.tickets || []).length + '건</div>';
+          '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
       }
     }
     if (gb) gb.dataset.mxPainted = '1';
