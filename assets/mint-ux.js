@@ -462,6 +462,8 @@
   }
 
   function formAxis(kind, buckets) {
+    // 12칸을 390px 폭에 넣으면 '26/01' 같은 5글자가 붙어 버린다 → 주/월은 두 줄(26⏎01)로 쪼갠다.
+    var split = (kind === 'week' || kind === 'month');
     return {
       type: 'category',
       data: buckets.map(function (b) { return b.label; }),
@@ -470,7 +472,10 @@
       axisLabel: {
         fontSize: 7.8, fontWeight: 800, color: '#8AA096',
         interval: kind === 'day' ? 1 : (buckets.length > 14 ? 1 : 0),
-        margin: 5
+        lineHeight: 9, margin: 5,
+        formatter: split
+          ? function (v) { return String(v).replace('/', '\n'); }
+          : function (v) { return String(v); }
       }
     };
   }
@@ -508,7 +513,7 @@
         label: {
           show: buckets.length <= 14, position: 'top', distance: 2,
           fontSize: 7.8, fontWeight: 900, color: '#5A7770',
-          formatter: function (o) { return o.value ? o.value : ''; }
+          formatter: function (o) { return o.value ? Number(o.value).toLocaleString('en-US') : ''; }
         }
       }]
     };
@@ -543,7 +548,7 @@
       label: {
         show: buckets.length <= 14, position: 'top', distance: 3,
         fontSize: 8, fontWeight: 900, color: '#47665C',
-        formatter: function (o) { return o.value ? o.value : ''; }
+        formatter: function (o) { return o.value ? Number(o.value).toLocaleString('en-US') : ''; }
       },
       tooltip: { show: false }
     });

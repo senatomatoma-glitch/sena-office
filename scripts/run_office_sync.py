@@ -506,9 +506,13 @@ def build_form_periods(recs: list, today_d) -> dict:
                 rd = region_daily.get(key, {})
                 series[key].append(sum(rd.get(k, 0) for k in keys))
         b0, bn = buckets[0], buckets[-1]
+        # 주별은 이번 주 월요일이 라벨이라 끝이 지난주처럼 보인다 → 오늘까지로 적는다.
+        span = f"{b0['label']}~{bn['label']}"
+        if kind == "week":
+            span = f"{b0['label']}~{today_d.month}/{today_d.day}"
         out[kind] = {
             "label": label,
-            "span": (b0["full"] if kind == "year" else f"{b0['label']}~{bn['label']}"),
+            "span": span,
             "buckets": buckets,
             "series": series,
             "sum": sum(series["all"]),
