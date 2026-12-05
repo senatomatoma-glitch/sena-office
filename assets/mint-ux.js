@@ -403,7 +403,7 @@
         bars2[1].outerHTML =
           '<div class="mx-chart-card">' +
             '<div class="mx-chart-hd"><b>👥 담당자별 매출</b><span>' + esc(smLabels[0] || '') + '~' + esc(smLabels[smLabels.length - 1] || '') + ' · ' + sm.length + '개월 비교</span></div>' +
-            '<div id="mx-re-staff" class="mx-chart" style="height:250px;"></div>' +
+            '<div id="mx-re-staff" class="mx-chart" style="height:262px;"></div>' +
             '<div class="mx-note" id="mx-re-staff-note" style="margin-top:2px;"></div>' +
           '</div>';
       }
@@ -444,8 +444,8 @@
           return {
             name: String(m.month || ''),
             type: 'bar',
-            barMaxWidth: 14,
-            barGap: '16%',
+            barMaxWidth: 13,
+            barGap: '22%',
             data: staffNames.map(function (n) {
               var s = byName[n] || {};
               return { value: s.revenue || 0, cases: s.cases || 0 };
@@ -453,14 +453,15 @@
             itemStyle: { color: smColor(i), borderRadius: [4, 4, 0, 0] },
             // 숫자는 가장 최근 달(당월)만 막대 위에 적고, 나머지는 터치 툴팁으로 본다.
             label: last ? {
-              show: true, position: 'top', fontSize: 7.6, fontWeight: 900, color: '#0A6F5B',
+              show: true, position: 'top', distance: 3, fontSize: 8, fontWeight: 900, color: '#0A6F5B',
+              textBorderColor: 'rgba(255,255,255,.9)', textBorderWidth: 2,
               formatter: function (p) { return shortWon(p.value); }
             } : { show: false }
           };
         };
         reStaff.setOption({
           animationDuration: 800,
-          grid: { left: 6, right: 10, top: 30, bottom: 6, containLabel: true },
+          grid: { left: 6, right: 10, top: 34, bottom: 6, containLabel: true },
           legend: {
             show: sm.length > 1, top: 0, left: 'center', itemWidth: 9, itemHeight: 8, itemGap: 12,
             textStyle: { fontSize: 9, fontWeight: 800, color: '#607E74' }
