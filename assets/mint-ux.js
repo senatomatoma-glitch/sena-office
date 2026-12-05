@@ -364,34 +364,38 @@
       if (occCh) occCh.setOption(gaugeOption(occ, occCol, occ, null, null, { fmt: pctTxt, fontSize: 20 }), true);
     });
 
-    /* 📅 익월 예상 호실별(맨 아래): [익월 전체 매출 | 익월 전체 가동률] 쌍 → 호실별 5행 2열 쌍.
-       당월 카드와 같은 gaugeOption·같은 색 기준을 쓴다. 게이지는 100%에서 멈추고 숫자는 실제 값으로. */
-    var nx = (bd.months || []).find(function (m) { return m.role === '익월'; }) || null;
-    if (nx) {
-      var nxTotal = Number(nx.total) || 0;
-      var nxPctRaw = nxTotal * 100 / target;
-      var nxRevCh = chart('mx-nx-rev');
-      if (nxRevCh && nxTotal > 0) nxRevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nxPctRaw)), '#0F9B7F', nxPctRaw), true);
-      var nxAvail = Number(nx.available) || 0;
-      var nxNights = Number(nx.nights) || 0;
-      var nxOcc = nxAvail ? Math.max(0, Math.min(100, nxNights * 100 / nxAvail)) : 0;
-      var nxOccCh = chart('mx-nx-occ');
-      if (nxOccCh && nxAvail) nxOccCh.setOption(gaugeOption(nxOcc, '#C89A4B', nxOcc, null, null, { fmt: pctTxt }), true);
-      (nx.rooms || []).forEach(function (r) {
-        var nrid = String(r.room == null ? '' : r.room);
-        var nrev = Number(r.revenue) || 0;
-        var nachRaw = nrev * 100 / roomGoal;
-        var nrevCh = chart('mx-nx-' + nrid + '-rev');
-        if (nrevCh) nrevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nachRaw)), '#0F9B7F', nachRaw, null, null, { fontSize: 20 }), true);
-        var ndays = Number(r.available) || 0;
-        var nnights = Number(r.nights) || 0;
-        var nocc = ndays ? Math.max(0, Math.min(100, nnights * 100 / ndays)) : 0;
-        var nvac = Number(r.vac);
-        var ncol = (isFinite(nvac) && nvac <= 5) ? '#0F9B7F' : ((isFinite(nvac) && nvac <= 15) ? '#22B598' : '#D99B26');
-        var noccCh = chart('mx-nx-' + nrid + '-occ');
-        if (noccCh) noccCh.setOption(gaugeOption(nocc, ncol, nocc, null, null, { fmt: pctTxt, fontSize: 20 }), true);
+    /* 📅 익월·다다음달 예상(3개월 롤링): 달마다 [전체 매출 | 전체 가동률] 쌍 → 호실별 5행 2열 쌍.
+       당월 카드와 같은 gaugeOption·같은 색 기준을 쓴다. 게이지는 100%에서 멈추고 숫자는 실제 값으로.
+       섹션 DOM 은 index.html(renderMembers) 이 그리고, 여기서는 게이지만 그린다. */
+    var fwd = (bd.months || []).filter(function (m) {
+      return m.role === '익월' || m.role === '다다음달';
+    }).sort(function (a, b) { return String(a.key || '').localeCompare(String(b.key || '')); });
+    fwd.forEach(function (bm, i) {
+      var pre = i === 0 ? 'mx-nx' : 'mx-nx' + (i + 1);
+      var fTotal = Number(bm.total) || 0;
+      var fPctRaw = fTotal * 100 / target;
+      var fRevCh = chart(pre + '-rev');
+      if (fRevCh && fTotal > 0) fRevCh.setOption(gaugeOption(Math.max(0, Math.min(100, fPctRaw)), '#0F9B7F', fPctRaw), true);
+      var fAvail = Number(bm.available) || 0;
+      var fNights = Number(bm.nights) || 0;
+      var fOcc = fAvail ? Math.max(0, Math.min(100, fNights * 100 / fAvail)) : 0;
+      var fOccCh = chart(pre + '-occ');
+      if (fOccCh && fAvail) fOccCh.setOption(gaugeOption(fOcc, '#C89A4B', fOcc, null, null, { fmt: pctTxt }), true);
+      (bm.rooms || []).forEach(function (r) {
+        var frid = String(r.room == null ? '' : r.room);
+        var frev = Number(r.revenue) || 0;
+        var fachRaw = frev * 100 / roomGoal;
+        var frevCh = chart(pre + '-' + frid + '-rev');
+        if (frevCh) frevCh.setOption(gaugeOption(Math.max(0, Math.min(100, fachRaw)), '#0F9B7F', fachRaw, null, null, { fontSize: 20 }), true);
+        var fdays = Number(r.available) || 0;
+        var fnights = Number(r.nights) || 0;
+        var focc = fdays ? Math.max(0, Math.min(100, fnights * 100 / fdays)) : 0;
+        var fvac = Number(r.vac);
+        var fcol = (isFinite(fvac) && fvac <= 5) ? '#0F9B7F' : ((isFinite(fvac) && fvac <= 15) ? '#22B598' : '#D99B26');
+        var foccCh = chart(pre + '-' + frid + '-occ');
+        if (foccCh) foccCh.setOption(gaugeOption(focc, fcol, focc, null, null, { fmt: pctTxt, fontSize: 20 }), true);
       });
-    }
+    });
 
     var barsCh = chart('mx-ab-months');
     if (barsCh) {

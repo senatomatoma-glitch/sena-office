@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=18">
+<link rel="stylesheet" href="assets/mint-ux.css?v=19">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3557,35 +3557,58 @@ function renderMembers() {
       </div>`;
     };
     const roomRows = roomList.map(r => abRoomGroup('mx-rm', r, roomGoal)).join('');
-    // 📅 익월 예상 호실별: 맨 아래 구분선 뒤에 [익월 전체 매출 | 익월 전체 가동률] 쌍을 먼저,
-    // 그 아래에 당월 호실별과 똑같은 5행 × 2열 쌍을 놓는다. 게이지는 mint-ux.js 가 그린다.
-    const nxBoard = boardMs.find(m => m.role === '익월') || null;
-    const nxLbl = (nxBoard && nxBoard.label) || lblJan;
-    const nxRooms = (nxBoard && nxBoard.rooms) || [];
-    const nxTotal = Number(nxBoard && nxBoard.total) || 0;
-    const nxNights = Number(nxBoard && nxBoard.nights) || 0;
-    const nxAvail = Number(nxBoard && nxBoard.available) || 0;
-    const nxVac = Number(nxBoard && nxBoard.vac);
-    const nxHasRev = !!(nxBoard && nxBoard.has_rev !== false && nxTotal > 0);
-    const nxPct = nxTotal * 100 / target;
-    const nxRoomGoal = Math.round(target / (nxRooms.length || 5));
-    const nxRoomSum = nxRooms.reduce((a, r) => a + (Number(r.revenue) || 0), 0);
-    // 익월 예상 전체: 당월 최상단 주인공 카드와 같은 112px 게이지·같은 양식의 단독 2열 카드.
-    const nxPair = `<div class="mx-gauges rm-hero">
-      <div class="mx-gauge-card">
-        <div id="mx-nx-rev" class="mx-chart rm-room-chart"></div>
-        <div class="g-lbl">🔑 ${esc(nxLbl)} 예상 매출</div>
-        <div class="g-val">${nxHasRev ? abYen(nxTotal) : '집계 전'}</div>
-        <div class="g-sub">${nxHasRev ? `목표 ${abYen(target)} · ${Math.round(nxPct)}% 달성` : '월 요약 집계 전'}</div>
-      </div>
-      <div class="mx-gauge-card mx-gold">
-        <div id="mx-nx-occ" class="mx-chart rm-room-chart"></div>
-        <div class="g-lbl">📅 ${esc(nxLbl)} 예상 가동률</div>
-        <div class="g-val">${nxAvail ? `${nxNights}/${nxAvail}박` : '집계 전'}</div>
-        <div class="g-sub">${[nxAvail ? '' : '호스트 캘린더 집계 전', isFinite(nxVac) && nxVac >= 0 ? `공실 ${abPct(nxVac)}` : '', (nxBoard && nxBoard.bookings) ? `예약 ${nxBoard.bookings}건` : ''].filter(Boolean).join(' · ')}</div>
-      </div>
-    </div>`;
-    const nxRoomRows = nxRooms.map(r => abRoomGroup('mx-nx', r, nxRoomGoal)).join('');
+    // 📅 익월·다다음달 예상(3개월 롤링): 달마다 배경 박스 색을 달리해 한눈에 구분한다.
+    // 1월 = 은은한 쿨 라벤더(.m1), 2월 = 은은한 웜 피치(.m2). 구조는 당월 호실별과 같다 —
+    // [전체 매출 | 전체 가동률] 쌍을 먼저, 그 아래에 5행 × 2열 쌍(1박 평균 단가 포함).
+    // 게이지는 mint-ux.js 가 그린다.
+    const futureBoards = boardMs
+      .filter(m => m.role === '익월' || m.role === '다다음달')
+      .sort((a, b) => String(a.key || '').localeCompare(String(b.key || '')));
+    const futureTone = ['m1', 'm2'];
+    const futureWord = ['다음 달', '다다음 달'];
+    const futureSec = (bm, i) => {
+      const tone = futureTone[i] || 'm2';
+      const word = futureWord[i] || '다다음 달';
+      const pre = i === 0 ? 'mx-nx' : `mx-nx${i + 1}`;
+      const lbl = (bm && bm.label) || (i === 0 ? lblJan : '2월');
+      const fRooms = (bm && bm.rooms) || [];
+      const fTotal = Number(bm && bm.total) || 0;
+      const fNights = Number(bm && bm.nights) || 0;
+      const fAvail = Number(bm && bm.available) || 0;
+      const fVac = Number(bm && bm.vac);
+      const fHasRev = !!(bm && bm.has_rev !== false && fTotal > 0);
+      const fPct = fTotal * 100 / target;
+      const fRoomGoal = Math.round(target / (fRooms.length || 5));
+      const fRoomSum = fRooms.reduce((a, r) => a + (Number(r.revenue) || 0), 0);
+      // 예상 전체: 당월 최상단 주인공 카드와 같은 112px 게이지·같은 양식의 2열 카드.
+      const fPair = `<div class="mx-gauges rm-hero">
+        <div class="mx-gauge-card">
+          <div id="${pre}-rev" class="mx-chart rm-room-chart"></div>
+          <div class="g-lbl">🔑 ${esc(lbl)} 예상 매출</div>
+          <div class="g-val">${fHasRev ? abYen(fTotal) : '집계 전'}</div>
+          <div class="g-sub">${fHasRev ? `목표 ${abYen(target)} · ${Math.round(fPct)}% 달성` : '월 요약 집계 전'}</div>
+        </div>
+        <div class="mx-gauge-card mx-gold">
+          <div id="${pre}-occ" class="mx-chart rm-room-chart"></div>
+          <div class="g-lbl">📅 ${esc(lbl)} 예상 가동률</div>
+          <div class="g-val">${fAvail ? `${fNights}/${fAvail}박` : '집계 전'}</div>
+          <div class="g-sub">${[fAvail ? '' : '호스트 캘린더 집계 전', isFinite(fVac) && fVac >= 0 ? `공실 ${abPct(fVac)}` : '', (bm && bm.bookings) ? `예약 ${bm.bookings}건` : ''].filter(Boolean).join(' · ')}</div>
+        </div>
+      </div>`;
+      const fRoomRows = fRooms.map(r => abRoomGroup(pre, r, fRoomGoal)).join('');
+      return `<div class="rm-next-wrap ${tone}">
+        <div class="rm-sec">
+          <div class="rm-sec-hd"><span class="t">📅 ${esc(lbl)} 예상</span><span class="m">목표 ${abYen(target)} · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></div>
+          ${fPair}
+        </div>
+        <div class="rm-sec">
+          <div class="rm-sec-hd"><span class="t">🏠 ${esc(lbl)} 호실별</span><span class="m">${fRooms.length || 5}개 호실 · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></div>
+          ${fRoomRows ? `<div class="rm-rows">${fRoomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 집계 대기</div>'}
+        </div>
+        <div class="rm-note">${esc(word)}(${esc(lbl)}) = 호스트 캘린더·예약 원장 기준 · 목표 = 호실당 ${abYen(fRoomGoal)}(총 ${abYen(target)} ÷ ${fRooms.length || 5}실)${fHasRev && fRoomSum && Math.abs(fRoomSum - fTotal) >= 1000 ? ` · 호실별 합 ${abYen(fRoomSum)}` : ''}</div>
+      </div>`;
+    };
+    const futureHtml = futureBoards.map(futureSec).join('');
     gb.innerHTML = `<div class="goal-hub">
       <div class="gh-head"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
@@ -3611,17 +3634,7 @@ function renderMembers() {
         </div>
         <div class="rm-note">목표 = 호실당 ${abYen(roomGoal)}(총 ${abYen(target)} ÷ ${roomList.length || 5}실) · 805 + 805(2) 합산</div>
       </div>
-      <div class="rm-next-wrap">
-        <div class="rm-sec">
-          <div class="rm-sec-hd"><span class="t">📅 ${esc(nxLbl)} 예상</span><span class="m">목표 ${abYen(target)} · 합계 ${nxHasRev ? abYen(nxTotal) : '집계 전'}</span></div>
-          ${nxBoard ? nxPair : ''}
-        </div>
-        <div class="rm-sec">
-          <div class="rm-sec-hd"><span class="t">🏠 ${esc(nxLbl)} 호실별</span><span class="m">${nxRooms.length || 5}개 호실 · 합계 ${nxHasRev ? abYen(nxTotal) : '집계 전'}</span></div>
-          ${nxRoomRows ? `<div class="rm-rows">${nxRoomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">익월 호실별 집계 대기</div>'}
-        </div>
-        <div class="rm-note">익월 = 다음 달(호스트 캘린더·예약 원장 기준) · 목표 = 호실당 ${abYen(nxRoomGoal)}(총 ${abYen(target)} ÷ ${nxRooms.length || 5}실)${nxHasRev && nxRoomSum && Math.abs(nxRoomSum - nxTotal) >= 1000 ? ` · 호실별 합 ${abYen(nxRoomSum)}` : ''}</div>
-      </div>
+      ${futureHtml}
     </div>`;
   }
   const reb = document.getElementById('real-estate-board');
@@ -4341,6 +4354,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=18"></script>
+<script src="assets/mint-ux.js?v=19"></script>
 </body>
 </html>

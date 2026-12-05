@@ -806,8 +806,8 @@ def build_airbnb_board(token: str) -> dict:
         print("AIRBNB_LEDGER_ERR", type(e).__name__, str(e)[:150])
         reservations = None
 
-    roles = {-1: "전달", 0: "당월", 1: "익월"}
-    for delta in (-1, 0, 1):
+    roles = {-1: "전달", 0: "당월", 1: "익월", 2: "다다음달"}
+    for delta in (-1, 0, 1, 2):
         key = _month_key_shift(now, delta)
         s = summary.get(key)
         split = _month_room_split(reservations, key) if reservations is not None else None
@@ -855,6 +855,10 @@ def build_airbnb_board(token: str) -> dict:
     nxt = next((m for m in out["months"] if m.get("role") == "익월"), None)
     out["next_month"] = {k: v for k, v in nxt.items() if k != "rooms"} if nxt else {}
     out["next_month_rooms"] = (nxt.get("rooms") or []) if nxt else []
+
+    # 3개월 롤링(당월 M · 익월 M+1 · 다다음달 M+2) 예상 섹션용.
+    # 길이 2 = [M+1, M+2]. 예약이 아직 없는 달도 0원/0박(available 은 그 달 일수×5실)로 내려간다.
+    out["future_months"] = [m for m in out["months"] if m.get("role") in ("익월", "다다음달")]
 
     out["ok"] = bool(out["months"])
     if not out["ok"] and not out["error"]:
@@ -1308,6 +1312,11 @@ def main():
     print("AIRBNB_BOARD", json.dumps(
         [{"k": m.get("key"), "vac": m.get("vac"), "total": m.get("total"), "src": m.get("source"),
           "ledger": m.get("ledger_nights")} for m in (airbnb_board.get("months") or [])],
+        ensure_ascii=False))
+    print("AIRBNB_FUTURE", json.dumps(
+        [{"k": m.get("key"), "label": m.get("label"), "total": m.get("total"), "nights": m.get("nights"),
+          "available": m.get("available"), "has_rev": m.get("has_rev"), "rooms": len(m.get("rooms") or [])}
+         for m in (airbnb_board.get("future_months") or [])],
         ensure_ascii=False))
 
     try:
