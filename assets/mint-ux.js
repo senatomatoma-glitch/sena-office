@@ -669,7 +669,9 @@
   }
 
   function convOption(m, kind, col) {
-    var buckets = m[CVK[kind]] || [];
+    // 배정 자체가 없는 연도·월·지역은 축에 남기지 않고 통째로 뺀다 (0 항목 숨김).
+    // 배정이 있는데 성약 0건인 달은 축에 남기고 막대 위 숫자만 비운다.
+    var buckets = (m[CVK[kind]] || []).filter(function (b) { return Number(b.total) > 0; });
     var n = buckets.length;
     var showCnt = n <= 6;                     // 연도·지역은 막대 위에 비율과 건수를 같이
     var labels = buckets.map(function (b) { return String(b.label || ''); });
@@ -723,7 +725,8 @@
           color: '#3E5F55', lineHeight: 8.2,
           formatter: function (o) {
             var b = buckets[o.dataIndex] || {};
-            if (!b.total) return '';                       // 건이 없는 달은 숫자를 비운다
+            if (!Number(b.total)) return '';                // 배정이 없는 달은 숫자를 비운다
+            if (!Number(b.won) || !(Number(b.rate) > 0)) return '';   // 성약 0건(0%)은 0% 라벨을 찍지 않는다
             return showCnt ? (cvPctTxt(b.rate) + '\n' + b.won + '/' + b.total) : cvPctTxt(b.rate);
           }
         }
@@ -740,6 +743,21 @@
     cvSetSeg(i, kind);
     var card = el('cvcard-' + i);
     var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
+    var node = chartEl('mx-cv-' + i);
+    var left = (m[CVK[kind]] || []).filter(function (b) { return Number(b.total) > 0; });
+    if (!left.length && node) {                        // 남는 항목이 없으면 차트 대신 안내 문구만
+      if (window.echarts) {
+        var old = window.echarts.getInstanceByDom(node);
+        if (old) { try { old.dispose(); } catch (err) {} }
+      }
+      delete G.charts['mx-cv-' + i];
+      node.innerHTML = '<div class="mx-empty" style="padding:52px 12px;">데이터 없음</div>';
+      return;
+    }
+    if (node) {
+      var ph = node.querySelector('.mx-empty');
+      if (ph) node.removeChild(ph);                    // 지난번 안내 문구가 남아 있으면 지운다
+    }
     var ch = chart('mx-cv-' + i);
     if (ch) ch.setOption(convOption(m, kind, col.trim()), true);
   }
