@@ -535,22 +535,36 @@
   function cleanEvents() {
     var d = D(); if (!d) return [];
     var days = (d.cleaning || {}).days || [];
-    return days.filter(function (day) {
-      // 지난 날짜에 배정이 없으면 빈 칸으로 둔다(0방 칩으로 달력을 채우지 않게).
-      return !(day.past && !(day.total || 0));
-    }).map(function (day) {
-      var c = cleaningColors(day.total || 0, day.past);
-      return {
-        start: day.date,
-        allDay: true,
-        title: (day.total || 0) + '방',
-        backgroundColor: c.bg,
-        borderColor: day.past ? '#B9C9C3' : 'transparent',
-        textColor: c.fg,
-        classNames: day.past ? ['mx-past-ev'] : [],
-        extendedProps: { day: day }
-      };
+    var out = [];
+    days.forEach(function (day) {
+      var total = day.total || 0;
+      if (total > 0) {
+        var c = cleaningColors(total, day.past);
+        out.push({
+          start: day.date,
+          allDay: true,
+          title: total + '방',
+          backgroundColor: c.bg,
+          borderColor: day.past ? '#B9C9C3' : 'transparent',
+          textColor: c.fg,
+          classNames: day.past ? ['mx-past-ev'] : [],
+          extendedProps: { day: day }
+        });
+      } else if (!day.past && day.mint_ok) {
+        // 호실 배정은 아직 없고 MINT 일정표에 담당 확정(OK)만 있는 날짜.
+        out.push({
+          start: day.date,
+          allDay: true,
+          title: 'OK ' + day.mint_ok + '명',
+          backgroundColor: '#E7EDF6',
+          borderColor: '#C8D5E6',
+          textColor: '#3D5A78',
+          classNames: ['mx-sched-ev'],
+          extendedProps: { day: day }
+        });
+      }
     });
+    return out;
   }
   function cleanDayModal(day) {
     var html = '<div class="mx-cal-detail">' +
@@ -565,6 +579,7 @@
           '<div class="cl-rooms">' + ((st.rooms || []).map(function (r) { return '<span class="rm-tag">' + esc(r) + '</span>'; }).join('') || '<span class="t-meta">호실 미기재</span>') + '</div>' +
         '</div>';
       }).join('') || '<p class="t-meta">배정 없음</p>') +
+      (day.mint_ok ? '<p class="t-meta" style="margin-top:6px;">MINT 일정표 담당 확정(OK) ' + day.mint_ok + '명 · 호실/담당 상세는 아직 입력 전</p>' : '') +
       ((day.off || []).length ? '<div style="margin-top:8px;font-size:10.5px;font-weight:800;color:#8A5A12;">🌙 휴무 ' + day.off.length + '명 · ' + day.off.map(esc).join(' · ') + '</div>' : '') +
       '</div>';
     openSheet('🧹 ' + day.date + ' 청소 배정', html);
@@ -595,7 +610,8 @@
         eventDidMount: function (info) {
           var day = info.event.extendedProps.day || {};
           var names = (day.staff || []).map(function (s) { return s.name; }).join(', ');
-          info.el.setAttribute('title', day.date + (day.past ? ' (지난 배정)' : '') + ' · ' + (day.total || 0) + '방' + (names ? ' · ' + names : ''));
+          var head = (day.total || 0) > 0 ? ((day.total || 0) + '방') : ('OK ' + (day.mint_ok || 0) + '명');
+          info.el.setAttribute('title', day.date + (day.past ? ' (지난 배정)' : '') + ' · ' + head + (names ? ' · ' + names : ''));
         }
       });
       G.cal.render();
@@ -604,32 +620,28 @@
     }).catch(function () { return false; });
   }
 
-  MX.cleanView = function (view) {
-    var wrap = ['clean-summary', 'clean-list', 'clean-foot'];
-    var seg = el('mx-clean-seg');
-    var cal = el('mx-clean-cal');
-    if (seg) {
-      seg.querySelectorAll('button').forEach(function (b) {
-        b.classList.toggle('on', b.getAttribute('data-view') === view);
-      });
-    }
-    if (view === 'cal') {
-      wrap.forEach(function (id) { var n = el(id); if (n) n.style.display = 'none'; });
-      if (cal) cal.style.display = 'block';
-      ensureCalendar().then(function (ok) {
-        if (!ok) {
-          var box = el('mx-calendar');
-          if (box) box.innerHTML = '<div class="empty-card" style="border:0;background:transparent;padding:26px 12px;"><div class="empty-ico">📅</div><b>달력을 불러오지 못했어</b><p>인터넷이 느리거나 CDN이 막혔을 때 그래요. 잠시 뒤 다시 눌러 주세요.</p></div>';
-          toast('달력을 불러오지 못했어 · 인터넷 확인', 'error');
-          return;
-        }
-        try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); G.cal.updateSize(); } catch (e) {}
-      });
-    } else {
-      wrap.forEach(function (id) { var n = el(id); if (n) n.style.display = ''; });
-      if (cal) cal.style.display = 'none';
-    }
+  function cleanRefresh() {
+    if (!G.calReady || !G.cal) return;
+    try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); G.cal.updateSize(); } catch (e) {}
+  }
+
+  function syncCleanCalendar() {
+    // 표/달력 전환을 없애고 달력 + 7일 표를 한 화면에 같이 보여준다(2026-12-05).
+    return ensureCalendar().then(function (ok) {
+      if (!ok) {
+        var box = el('mx-calendar');
+        if (box) box.innerHTML = '<div class="empty-card" style="border:0;background:transparent;padding:26px 12px;"><div class="empty-ico">📅</div><b>달력을 불러오지 못했어</b><p>인터넷이 느리거나 CDN이 막혔을 때 그래요. 잠시 뒤 다시 열어 주세요.</p></div>';
+        return false;
+      }
+      cleanRefresh();
+      return true;
+    });
+  }
+
+  MX.cleanView = function () {
+    return syncCleanCalendar();
   };
+  MX.cleanSync = syncCleanCalendar;
 
   /* ───────── 모달 시트 헬퍼 ───────── */
   function openSheet(title, html) {
@@ -801,31 +813,31 @@
         run: function () { try { openMember(name); } catch (e) {} }
       });
     });
-    var days = ((d.cleaning || {}).days || []).filter(function (day) { return !day.past; });
+    var days = ((d.cleaning || {}).days || []).filter(function (day) { return !day.past && ((day.total || 0) > 0 || day.mint_ok); });
     days.forEach(function (day) {
       var names = (day.staff || []).map(function (s) { return s.name; }).join(' ');
       var rooms = (day.staff || []).reduce(function (a, s) { return a.concat(s.rooms || []); }, []).join(' ');
+      var head = (day.total || 0) > 0 ? ((day.total || 0) + '방') : ('OK ' + (day.mint_ok || 0) + '명');
       out.push({
         type: 'clean', icon: '🧹',
-        title: (day.date || '').slice(5).replace('-', '/') + ' (' + (day.dow || '') + ') · ' + (day.total || 0) + '방',
+        title: (day.date || '').slice(5).replace('-', '/') + ' (' + (day.dow || '') + ') · ' + head,
         sub: (day.staff || []).map(function (s) { return s.name + ' ' + s.count + '방'; }).join(' · ') || '배정 없음',
         badge: '청소',
         keys: [day.date, day.label, day.dow, names, rooms, '청소 배정'].join(' '),
         run: function () {
           goTab('clean');
-          MX.cleanView('table');
           setTimeout(function () {
+            var card = null;
             var cards = document.querySelectorAll('#clean-list .clean-day');
             for (var i = 0; i < cards.length; i++) {
-              if (cards[i].getAttribute('data-mx-date') === day.date) {
-                cards[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
-                cards[i].style.transition = 'box-shadow .3s';
-                cards[i].style.boxShadow = '0 0 0 3px rgba(15,155,127,.35)';
-                setTimeout(function (c) { c.style.boxShadow = ''; }, 1600, cards[i]);
-                break;
-              }
+              if (cards[i].getAttribute('data-mx-date') === day.date) { card = cards[i]; break; }
             }
-          }, 120);
+            if (!card) { try { cleanDayModal(day); } catch (e) {} return; }
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.style.transition = 'box-shadow .3s';
+            card.style.boxShadow = '0 0 0 3px rgba(15,155,127,.35)';
+            setTimeout(function (c) { c.style.boxShadow = ''; }, 1600, card);
+          }, 150);
         }
       });
     });
@@ -1062,16 +1074,17 @@
         var r = orig.apply(this, arguments);
         try {
           var d = D();
-          var days = ((d && d.cleaning && d.cleaning.days) || []).filter(function (x) { return !x.past; });
+          var byDate = {};
+          ((d && d.cleaning && d.cleaning.days) || []).forEach(function (x) { byDate[x.date] = x; });
           var cards = document.querySelectorAll('#clean-list .clean-day');
-          cards.forEach(function (c, i) {
-            if (days[i]) {
-              c.setAttribute('data-mx-date', days[i].date);
+          cards.forEach(function (c) {
+            var day = byDate[c.getAttribute('data-mx-date')];
+            if (day) {
               c.style.cursor = 'pointer';
-              c.onclick = function () { cleanDayModal(days[i]); };
+              c.onclick = function () { cleanDayModal(day); };
             }
           });
-          if (G.calReady) { try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); } catch (e) {} }
+          cleanRefresh();
         } catch (e) { console.warn('[mint] clean', e); }
         return r;
       };
@@ -1101,7 +1114,7 @@
         var r = orig.apply(this, arguments);
         try {
           if (name === 'status') { if (G.deptDirty) { try { paintDept(); } catch (e) {} } setTimeout(resizeCharts, 40); setTimeout(resizeCharts, 260); }
-          if (name === 'clean') { if (G.cal && el('mx-clean-cal') && el('mx-clean-cal').style.display !== 'none') setTimeout(resizeCharts, 60); }
+          if (name === 'clean') { setTimeout(function () { try { syncCleanCalendar(); } catch (e) {} resizeCharts(); }, 40); }
         } catch (e) {}
         return r;
       };

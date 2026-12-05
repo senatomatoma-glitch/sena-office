@@ -21,9 +21,10 @@ MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
 REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
 FORM_TAB = "설문지 응답 시트3"
 CLEAN_TABS = [
-    {"tab": "shiwa", "start": 98, "end": 3100},
-    {"tab": "safe", "start": 2, "end": 1018},
-    {"tab": "OOKINI", "start": 2, "end": 1002},
+    # end 를 두지 않고 날짜 열(B) 끝까지 훑는다 — 시트에 적힌 모든 날짜를 불러오기 위해.
+    {"tab": "shiwa", "start": 98},
+    {"tab": "safe", "start": 2},
+    {"tab": "OOKINI", "start": 2},
 ]
 KOR_DOW = ["월", "화", "수", "목", "금", "토", "일"]
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -122,73 +123,72 @@ def clean_room(value) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
-def build_roster(token: str, dates: list) -> dict:
-    """MINT 탭: 날짜별 스태프 배정 상태(All assigned / Holiday). 읽기 전용."""
-    out = {d: [] for d in dates}
+def _mint_grid(token: str) -> list:
+    """MINT('Schedule for MINT Clearning') 일정표 앞부분을 읽는다. 읽기 전용.
+
+    1행: 날짜, 4행~: 스태프 이름(A열)과 날짜별 상태(All assigned / OK / Holiday).
+    2행 숫자는 방 수가 아니라 그날 'OK' 인원 수(COUNTIF)라 방 수로 쓰지 않는다.
+    날짜 열은 시트 끝(EQ열, 2027-01-06)까지 본다.
+    """
     try:
-        rows = fetch_range(token, "MINT!A1:HC30", MINT_SHEET_ID)
+        return fetch_range(token, "MINT!A1:EZ40", MINT_SHEET_ID)
     except Exception as e:
         print("MINT_ERR", e)
-        return out
-    if len(rows) < 4:
+        return []
+
+
+def _mint_schedule(rows: list) -> dict:
+    """MINT 일정표 rows → {"dates": {날짜}, "roster": {날짜: [상태]}}."""
+    out = {"dates": {}, "roster": {}}
+    if len(rows) < 2:
         return out
     header = rows[0]
     col_of = {}
     for idx, cell in enumerate(header):
         d = norm_date(cell)
-        if d in out:
-            col_of[d] = idx
-    for d, ci in col_of.items():
-        entries = []
-        for r in rows[3:]:
-            if not (r and str(r[0]).strip()):
-                continue
-            status = str(r[ci]).strip() if len(r) > ci else ""
-            entries.append({"name": clean_name(r[0]), "status": status})
-        out[d] = entries
+        if d:
+            col_of[idx] = d
+            out["dates"][d] = True
+    for r in rows[3:]:
+        if not (r and str(r[0]).strip()):
+            continue
+        name = clean_name(r[0])
+        for idx, d in col_of.items():
+            status = str(r[idx]).strip() if len(r) > idx else ""
+            if status:
+                out["roster"].setdefault(d, []).append({"name": name, "status": status})
     return out
 
 
-def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
-    """이번 달 1일부터 오늘+1주일 청소 배정(호실·담당)과 스태프별 방 수. 시트는 읽기만 한다.
+def build_roster(token: str, dates: list) -> dict:
+    """MINT 탭: 날짜별 스태프 배정 상태(All assigned / Holiday). 읽기 전용."""
+    sched = _mint_schedule(_mint_grid(token))
+    return {d: sched["roster"].get(d, []) for d in dates}
 
-    달력 보기에서 지난 날짜(이번 달 1일~어제)도 방 개수를 보여줄 수 있도록 이번 달 1일부터
-    모은다. 그 앞 날짜는 past=True 로 표시하고, 표 보기는 past 를 걸러 오늘부터 7일만 쓴다.
+
+def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
+    """시트에 적힌 모든 날짜의 청소 배정(호실·담당)을 제한 없이 읽는다. 시트는 읽기만 한다.
+
+    - shiwa·safe·OOKINI: 날짜 열(B)을 시트 끝까지 훑어 호실·담당 상세가 있는 날짜를 모두 모은다.
+    - MINT('Schedule for MINT Clearning'): 날짜별 스태프 상태(휴무·OK 등)를 읽는다.
+      호실·담당 상세가 아직 없는 날짜는 MINT 일정표의 OK 인원(mint_ok)만 담는다.
+    화면의 '오늘부터 7일 표'와 달력은 이 days 를 각자 걸러 쓴다(달력=방 수 > 0인 모든 날짜).
+    기간·개수는 range 에 남겨 화면에서 안내 문구로 쓴다.
     """
     base_dt = datetime.strptime(today, "%Y-%m-%d")
-    start_dt = base_dt.replace(day=1)
-    targets = [
-        (start_dt + timedelta(days=i)).strftime("%Y-%m-%d")
-        for i in range((base_dt - start_dt).days + days_count)
-    ]
-    days = []
-    for d in targets:
-        dt = datetime.strptime(d, "%Y-%m-%d")
-        offset = (dt - base_dt).days
-        label = "오늘" if offset == 0 else ("내일" if offset == 1 else ("모레" if offset == 2 else ""))
-        days.append({
-            "date": d,
-            "label": label,
-            "past": offset < 0,
-            "dow": KOR_DOW[dt.weekday()],
-            "total": 0,
-            "staff": [],
-            "off": [],
-            "sources": [],
-        })
+    detail = {}   # date -> [staff entry]
+    src = {}      # date -> {tab: 방 수}
+    dates = set()
     seen = set()
     for cfg in CLEAN_TABS:
         tab = cfg["tab"]
+        start = cfg["start"]
         try:
-            date_rows = fetch_range(token, f"{tab}!B{cfg['start']}:B{cfg['end']}", CLEAN_SHEET_ID)
+            date_rows = fetch_range(token, f"{tab}!B{start}:B", CLEAN_SHEET_ID)
         except Exception as e:
             print("CLEAN_DATES_ERR", tab, e)
-            try:
-                date_rows = fetch_range(token, f"{tab}!B:B", CLEAN_SHEET_ID)[cfg["start"] - 1:]
-            except Exception as e2:
-                print("CLEAN_DATES_ERR2", tab, e2)
-                continue
-        hits = [cfg["start"] + i for i, r in enumerate(date_rows) if r and norm_date(r[0]) in targets]
+            continue
+        hits = [start + i for i, r in enumerate(date_rows) if r and norm_date(r[0])]
         if not hits:
             continue
         lo, hi = min(hits), max(hits)
@@ -197,12 +197,14 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
         except Exception as e:
             print("CLEAN_BLOCK_ERR", tab, e)
             continue
-        added = {d: 0 for d in targets}
         for r in block:
-            if len(r) < 4:
+            if len(r) < 2:
                 continue
             nd = norm_date(r[1])
-            if nd not in added:
+            if not nd:
+                continue
+            dates.add(nd)
+            if len(r) < 4:
                 continue
             room = clean_room(r[2])
             staff = clean_name(r[3])
@@ -212,30 +214,60 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             if key in seen:
                 continue
             seen.add(key)
-            added[nd] += 1
-            day = days[targets.index(nd)]
-            entry = next((s for s in day["staff"] if s["name"] == staff), None)
+            src.setdefault(nd, {})
+            src[nd][tab] = src[nd].get(tab, 0) + 1
+            day_staff = detail.setdefault(nd, [])
+            entry = next((s for s in day_staff if s["name"] == staff), None)
             if entry is None:
                 entry = {"name": staff, "count": 0, "rooms": [], "status": "", "warn": False}
-                day["staff"].append(entry)
+                day_staff.append(entry)
             entry["rooms"].append(room)
             entry["count"] = len(entry["rooms"])
-        for d in targets:
-            if added[d]:
-                days[targets.index(d)]["sources"].append({"tab": tab, "rooms": added[d]})
 
-    roster = build_roster(token, targets)
-    for day in days:
-        entries = roster.get(day["date"]) or []
+    sched = _mint_schedule(_mint_grid(token))
+    dates.update(sched["dates"])
+
+    days = []
+    for d in sorted(dates):
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        offset = (dt - base_dt).days
+        staff = sorted(detail.get(d, []), key=lambda x: (-x["count"], x["name"]))
+        total = sum(s["count"] for s in staff)
+        entries = sched["roster"].get(d) or []
         status_of = {e["name"]: e["status"] for e in entries}
-        day["off"] = [e["name"] for e in entries if "holiday" in (e["status"] or "").lower()]
-        for s in day["staff"]:
+        for s in staff:
             s["status"] = status_of.get(s["name"], "")
             s["warn"] = "holiday" in (s["status"] or "").lower()
-        day["staff"].sort(key=lambda x: (-x["count"], x["name"]))
-        day["total"] = sum(s["count"] for s in day["staff"])
+        day = {
+            "date": d,
+            "label": "오늘" if offset == 0 else ("내일" if offset == 1 else ("모레" if offset == 2 else "")),
+            "past": offset < 0,
+            "dow": KOR_DOW[dt.weekday()],
+            "total": total,
+            "staff": staff,
+            "off": [e["name"] for e in entries if "holiday" in (e["status"] or "").lower()],
+            "sources": [{"tab": t, "rooms": n} for t, n in (src.get(d) or {}).items()],
+        }
+        if total == 0:
+            # 호실·담당 상세가 아직 없는 날짜 — MINT 일정표에 담당 확정(OK)만 있는 경우를 남긴다.
+            ok_n = len([e for e in entries if (e["status"] or "").strip().lower() == "ok"])
+            if ok_n:
+                day["mint_ok"] = ok_n
+        days.append(day)
 
-    return {"generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"), "days": days}
+    window_end = (base_dt + timedelta(days=max(days_count - 1, 0))).strftime("%Y-%m-%d")
+    return {
+        "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "today": today,
+        "range": {
+            "first": days[0]["date"] if days else "",
+            "last": days[-1]["date"] if days else "",
+            "days": len(days),
+            "window_start": today,
+            "window_end": window_end,
+        },
+        "days": days,
+    }
 
 
 def _parse_num(val) -> float:

@@ -102,7 +102,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 }
 .mx-seg button.on { background: #fff; color: #0A6F5B; box-shadow: 0 1px 3px rgba(18,59,51,.10); }
 
-#mx-clean-cal { animation: mxFade .18s ease-out; }
+#mx-clean-cal { animation: mxFade .18s ease-out; margin-bottom: 12px; }
 @keyframes mxFade { from { opacity: 0; } to { opacity: 1; } }
 #mx-calendar {
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -131,6 +131,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 }
 #mx-calendar .fc-event-title { font-weight: 900; }
 #mx-calendar .mx-past-ev { border: 1px dashed #BFCFC9 !important; opacity: .96; }
+#mx-calendar .mx-sched-ev { border: 1px solid #C8D5E6 !important; }
 #mx-calendar .fc-daygrid-more-link { font-size: 8.5px; font-weight: 900; color: #0A6F5B; }
 #mx-calendar .fc-scrollgrid { border-radius: 10px; }
 .mx-cal-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; padding: 0 2px; }

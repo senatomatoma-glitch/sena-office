@@ -1297,7 +1297,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=2">
+<link rel="stylesheet" href="assets/mint-ux.css?v=3">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1565,18 +1565,11 @@
   </div>
   <div id="tab-clean" class="section">
     <div class="banner">
-      <div class="banner-tag">🧹 클리닝 배정 · 오늘부터 7일</div>
-      <h2>1주일 청소 배정 한눈에</h2>
+      <div class="banner-tag">🧹 클리닝 배정 · 달력 + 오늘부터 7일</div>
+      <h2>청소 배정 한눈에</h2>
       <p>클리닝 관리 시트(shiwa·safe·OOKINI)와 Schedule for MINT Clearning을 5분마다 읽어서 담당·호실을 모아 보여줘요.</p>
     </div>
-    <div class="mx-seg" id="mx-clean-seg">
-      <button class="on" data-view="table" onclick="MINTUX.cleanView('table')">📋 표 보기</button>
-      <button data-view="cal" onclick="MINTUX.cleanView('cal')">📅 달력 보기</button>
-    </div>
-    <div id="clean-summary"></div>
-    <div id="clean-list"></div>
-    <div id="clean-foot" class="t-meta" style="text-align:center;margin:10px 0 4px;"></div>
-    <div id="mx-clean-cal" style="display:none;">
+    <div id="mx-clean-cal">
       <div id="mx-calendar"></div>
       <div class="mx-cal-legend">
         <span><i style="background:#0F9B7F;"></i>20방 이상</span>
@@ -1585,9 +1578,14 @@
       </div>
       <div class="mx-cal-legend" style="margin-top:2px;">
         <span><i style="background:#DCE6E1;border:1px dashed #B9C9C3;"></i>지난 날짜</span>
+        <span><i style="background:#E7EDF6;border:1px solid #C8D5E6;"></i>일정만(OK 인원)</span>
       </div>
-      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요. 이번 달 1일부터 모두 보여줘요.</div>
+      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요. 시트에 있는 날짜를 모두 보여줘요<span id="mx-cal-range"></span>.</div>
     </div>
+    <div class="subhead"><h3>📅 오늘부터 7일</h3><span id="clean-span" class="t-meta"></span></div>
+    <div id="clean-summary"></div>
+    <div id="clean-list"></div>
+    <div id="clean-foot" class="t-meta" style="text-align:center;margin:10px 0 4px;"></div>
   </div>
 
   <footer class="app-foot">
@@ -3616,15 +3614,25 @@ function renderCleaning() {
   const sumEl = document.getElementById('clean-summary');
   if (!el) return;
   const c = DATA.cleaning || {};
-  // DATA에는 이번 달 지난 날짜(past:true)도 들어 있다(달력 보기용). 표 보기는 오늘부터 7일만.
-  const days = (c.days || []).filter(d => !d.past);
+  const todayStr = (DATA && DATA.today) || '';
+  // DATA에는 시트에서 읽은 모든 날짜가 들어 있다(달력용). 아래 표는 오늘부터 7일만.
+  const endStr = (function (s, n) {
+    if (!s) return s;
+    const t = new Date(s + 'T00:00:00Z');
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  })(todayStr, 6);
+  const days = (c.days || []).filter(d => (!todayStr || d.date >= todayStr) && (!endStr || d.date <= endStr));
+  const spanEl = document.getElementById('clean-span');
+  if (spanEl) spanEl.innerText = days.length ? `${days[0].date.slice(5).replace('-', '/')} ~ ${days[days.length - 1].date.slice(5).replace('-', '/')}` : '';
+  const rangeEl = document.getElementById('mx-cal-range');
+  if (rangeEl && c.range && c.range.first) rangeEl.innerText = ` (${c.range.first} ~ ${c.range.last} · ${c.range.days}일)`;
   if (foot) foot.innerText = c.generated ? `기준 ${c.generated} · 5분마다 자동 갱신` : '';
   if (!days.length) {
     el.innerHTML = `<div class="empty-card"><div class="empty-ico">🧹</div><b>청소 배정을 아직 못 불러왔어</b><p>${c.error ? '시트 접근 오류: ' + esc(c.error) : '다음 자동 갱신(5분)을 기다려 줘.'}</p></div>`;
     if (sumEl) sumEl.innerHTML = '';
     return;
   }
-  const todayStr = (DATA && DATA.today) || '';
   const weekTotal = days.reduce((a, d) => a + (d.total || 0), 0);
   const todayIdx = Math.max(0, days.findIndex(d => d.date === todayStr));
   const today = days[todayIdx] || days[0];
@@ -3648,12 +3656,13 @@ function renderCleaning() {
       </div>`).join('');
     const off = d.off || [];
     const isToday = d.date === todayStr;
-    return `<div class="card clean-day${isToday ? ' today' : ''}" style="cursor:default;">
+    const schedNote = d.mint_ok ? `<div class="t-meta" style="margin-top:2px;">MINT 일정표 담당 OK ${d.mint_ok}명 · 호실 배정은 아직 입력 전</div>` : '';
+    return `<div class="card clean-day${isToday ? ' today' : ''}" data-mx-date="${esc(d.date)}" style="cursor:pointer;">
       <div class="card-head">
         <strong>${isToday ? '🟡 ' : ''}${d.label ? esc(d.label) + ' ' : ''}${esc((d.date || '').slice(5).replace('-', '/'))} (${esc(d.dow)})</strong>
         <span class="badge ${d.total ? 'b-run' : 'b-hold'}">총 ${d.total || 0}방</span>
       </div>
-      ${rows || '<div class="t-meta" style="margin-top:2px;">배정 없음</div>'}
+      ${rows || schedNote || '<div class="t-meta" style="margin-top:2px;">배정 없음</div>'}
       ${off.length ? `<div class="clean-off"><b>🌙 휴무 ${off.length}명</b> · ${off.map(esc).join(' · ')}</div>` : ''}
     </div>`;
   }).join('');
@@ -4131,6 +4140,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=2"></script>
+<script src="assets/mint-ux.js?v=3"></script>
 </body>
 </html>
