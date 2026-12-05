@@ -275,7 +275,9 @@ header .lock-mini { padding: 0 6px; }
 .rm-card .rm-body { min-width: 0; width: 100%; }
 .rm-name { font-size: 11.5px; font-weight: 900; color: #123B33; letter-spacing: -.3px; line-height: 1.2; }
 .rm-rev { font-size: 12px; font-weight: 900; color: #0A6F5B; letter-spacing: -.45px; margin-top: 1px; line-height: 1.25; }
-.rm-card .rm-sub { font-size: 8.6px; font-weight: 800; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.rm-card .rm-sub { font-size: 8.6px; font-weight: 800; color: var(--muted); margin-top: 2px; line-height: 1.35; word-break: keep-all; }
+/* 안내 문구는 단어 중간에서 끊기지 않게 */
+.rm-note { word-break: keep-all; }
 /* 5실처럼 홀수일 때 마지막 카드는 가로형으로 한 줄을 다 쓴다 */
 .rm-card-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; text-align: left; gap: 12px; padding: 10px 14px 10px 12px; }
 .rm-card-wide .rm-donut { width: 80px; flex: 0 0 80px; max-width: 80px; }
