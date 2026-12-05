@@ -261,10 +261,9 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .fc-button-primary { padding: 4px 7px !important; font-size: 10px !important; }
 }
 
-/* ───────────── 숙박사업 · 호실별 (호실당 1행 = [매출 게이지 | 가동률 게이지] 2열 한 쌍) ───────────── */
-/* 카드·게이지·글자 크기는 위쪽 '에어비앤비 12월 · 12월 가동률' 카드(mx-gauge-card)를 그대로 쓴다. */
-.rm-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
-.rm-nxsummary { margin-bottom: 8px; }
+/* ───────────── 숙박사업 · 호실별 (호실당 1개 그룹 박스 = [매출 게이지 | 가동률 게이지] 2열) ───────────── */
+/* 전체 요약(112px 주인공 카드) → 호실별(88px 미니 카드)로 크기 단계를 나눠 위계를 만든다. */
+.rm-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
 .rm-roomrow { align-items: stretch; }
 .rm-roomrow > .mx-gauge-card { min-width: 0; }
 .rm-room-chart { height: 112px; }
@@ -272,3 +271,42 @@ header .lock-mini { padding: 0 6px; }
 .rm-head b { font-size: 9.5px; font-weight: 900; color: var(--muted); text-align: right; }
 .rm-note { font-size: 8.6px; font-weight: 800; color: #A3B4AC; line-height: 1.4; margin-top: 7px; word-break: keep-all; }
 .rm-note-i { display: inline-block; }
+
+/* 섹션 헤더: 왼쪽 제목 · 오른쪽 요약 */
+.rm-sec + .rm-sec { margin-top: 18px; }
+.rm-sec-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 1px 8px; }
+.rm-sec-hd .t { font-size: 12.5px; font-weight: 900; color: #123B33; letter-spacing: -.35px; }
+.rm-sec-hd .m { font-size: 9px; font-weight: 900; color: var(--muted); text-align: right; white-space: nowrap; }
+
+/* 익월 예상 전체: 당월 최상단 주인공 카드와 같은 112px·같은 위계, 여백·수치만 한 단계 더 크게 */
+.rm-hero { gap: 9px; margin-top: 2px; }
+.rm-hero > .mx-gauge-card { padding: 10px 9px 12px; border-radius: 18px; box-shadow: 0 1px 3px rgba(18,59,51,.05); }
+.rm-hero > .mx-gauge-card .g-lbl { font-size: 10.5px; }
+.rm-hero > .mx-gauge-card .g-val { font-size: 15px; letter-spacing: -.5px; }
+.rm-hero > .mx-gauge-card .g-sub { font-size: 9px; }
+
+/* 호실별 그룹 박스: 방과 방 사이를 또렷하게 끊는 화이트/민트 카드 */
+.rm-roomgroup {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FCFA 100%);
+  border: 1px solid #DDEDE5; border-radius: 16px; padding: 8px 8px 9px;
+  box-shadow: 0 1px 2px rgba(18,59,51,.035), inset 0 1px 0 #fff;
+}
+.rm-roomhd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 1px 7px; }
+.rm-roomhd .rb {
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  font-size: 11px; font-weight: 900; color: #0A6F5B; letter-spacing: -.3px;
+  background: #E7F8F1; border: 1px solid #C9EADF; border-radius: 999px; padding: 2px 9px 3px;
+}
+.rm-roomhd .rs { font-size: 9px; font-weight: 800; color: #8AA096; text-align: right; white-space: nowrap; }
+
+/* 호실별 미니 카드: 전체 요약(112px)보다 한 단계 컴팩트한 88px */
+.rm-mini { gap: 7px; }
+.rm-mini > .mx-gauge-card { padding: 4px 7px 7px; border-radius: 13px; }
+.rm-mini .rm-room-chart { height: 88px; }
+.rm-mini .g-lbl { font-size: 9.6px; margin-top: -1px; }
+.rm-mini .g-val { font-size: 12.5px; }
+.rm-mini .g-sub { font-size: 8.3px; }
+
+@media (max-width: 380px) {
+  .rm-mini .rm-room-chart { height: 80px; }
+}

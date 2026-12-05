@@ -353,7 +353,7 @@
       var rev = Number(r.revenue) || 0;
       var achRaw = rev * 100 / roomGoal;
       var revCh = chart('mx-rm-' + rid + '-rev');
-      if (revCh) revCh.setOption(gaugeOption(Math.max(0, Math.min(100, achRaw)), '#0F9B7F', achRaw), true);
+      if (revCh) revCh.setOption(gaugeOption(Math.max(0, Math.min(100, achRaw)), '#0F9B7F', achRaw, null, null, { fontSize: 20 }), true);
 
       var days = Number(r.available) || 0;
       var nights = Number(r.nights) || 0;
@@ -361,7 +361,7 @@
       var vac = Number(r.vac);
       var occCol = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : ((isFinite(vac) && vac <= 15) ? '#22B598' : '#D99B26');
       var occCh = chart('mx-rm-' + rid + '-occ');
-      if (occCh) occCh.setOption(gaugeOption(occ, occCol, occ, null, null, { fmt: pctTxt }), true);
+      if (occCh) occCh.setOption(gaugeOption(occ, occCol, occ, null, null, { fmt: pctTxt, fontSize: 20 }), true);
     });
 
     /* 📅 익월 예상 호실별(맨 아래): [익월 전체 매출 | 익월 전체 가동률] 쌍 → 호실별 5행 2열 쌍.
@@ -382,14 +382,14 @@
         var nrev = Number(r.revenue) || 0;
         var nachRaw = nrev * 100 / roomGoal;
         var nrevCh = chart('mx-nx-' + nrid + '-rev');
-        if (nrevCh) nrevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nachRaw)), '#0F9B7F', nachRaw), true);
+        if (nrevCh) nrevCh.setOption(gaugeOption(Math.max(0, Math.min(100, nachRaw)), '#0F9B7F', nachRaw, null, null, { fontSize: 20 }), true);
         var ndays = Number(r.available) || 0;
         var nnights = Number(r.nights) || 0;
         var nocc = ndays ? Math.max(0, Math.min(100, nnights * 100 / ndays)) : 0;
         var nvac = Number(r.vac);
         var ncol = (isFinite(nvac) && nvac <= 5) ? '#0F9B7F' : ((isFinite(nvac) && nvac <= 15) ? '#22B598' : '#D99B26');
         var noccCh = chart('mx-nx-' + nrid + '-occ');
-        if (noccCh) noccCh.setOption(gaugeOption(nocc, ncol, nocc, null, null, { fmt: pctTxt }), true);
+        if (noccCh) noccCh.setOption(gaugeOption(nocc, ncol, nocc, null, null, { fmt: pctTxt, fontSize: 20 }), true);
       });
     }
 

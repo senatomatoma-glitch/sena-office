@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=14">
+<link rel="stylesheet" href="assets/mint-ux.css?v=15">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3526,29 +3526,37 @@ function renderMembers() {
     // 호실당 1행에 [왼쪽: 매출 게이지 | 오른쪽: 가동률 게이지] 두 장을 상단 '에어비앤비 12월'·'12월 가동률' 카드와 같은 양식으로 놓는다.
     const roomList = (curBoard && curBoard.rooms) || [];
     const roomGoal = Math.round(target / (roomList.length || 5)); // 방당 목표 = ¥1,000,000 ÷ 5실 = ¥200,000
-    const roomRows = roomList.map(r => {
+    // 호실 1개 = 독립된 그룹 박스(호실 헤더 바 + [매출 | 가동률] 2열 미니 카드).
+    // 방과 방 사이가 또렷하게 끊기고, 카드 제목은 호실명을 빼고 '매출 · 가동률'만 남긴다.
+    const abRoomGroup = (prefix, r, goal) => {
       const days = Number(r.available) || 0;
       const n = Number(r.nights) || 0;
-      const occ = days ? Math.max(0, Math.min(100, n * 100 / days)) : 0;
       const vac = Number(r.vac);
       const rev = Number(r.revenue) || 0;
-      const ach = rev * 100 / roomGoal;
+      const ach = Math.round(rev * 100 / goal);
       const rid = String(r.room);
-      return `<div class="mx-gauges rm-roomrow">
-        <div class="mx-gauge-card">
-          <div id="mx-rm-${esc(rid)}-rev" class="mx-chart rm-room-chart"></div>
-          <div class="g-lbl">🔑 ${esc(rid)}호 매출</div>
-          <div class="g-val">${abYen(rev)}</div>
-          <div class="g-sub">목표 ${abYen(roomGoal)} · ${Math.round(ach)}% 달성</div>
+      return `<div class="rm-roomgroup">
+        <div class="rm-roomhd">
+          <span class="rb">🏠 ${esc(rid)}호</span>
+          <span class="rs">${abYen(rev)} · ${n}/${days}박</span>
         </div>
-        <div class="mx-gauge-card mx-gold">
-          <div id="mx-rm-${esc(rid)}-occ" class="mx-chart rm-room-chart"></div>
-          <div class="g-lbl">📅 ${esc(rid)}호 가동률</div>
-          <div class="g-val">${n}/${days}박</div>
-          <div class="g-sub">${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
+        <div class="mx-gauges rm-mini rm-roomrow">
+          <div class="mx-gauge-card">
+            <div id="${prefix}-${esc(rid)}-rev" class="mx-chart rm-room-chart"></div>
+            <div class="g-lbl">🔑 매출</div>
+            <div class="g-val">${abYen(rev)}</div>
+            <div class="g-sub">목표 ${abYen(goal)} · ${ach}%</div>
+          </div>
+          <div class="mx-gauge-card mx-gold">
+            <div id="${prefix}-${esc(rid)}-occ" class="mx-chart rm-room-chart"></div>
+            <div class="g-lbl">📅 가동률</div>
+            <div class="g-val">${n}/${days}박</div>
+            <div class="g-sub">${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
+          </div>
         </div>
       </div>`;
-    }).join('');
+    };
+    const roomRows = roomList.map(r => abRoomGroup('mx-rm', r, roomGoal)).join('');
     // 📅 익월 예상 호실별: 맨 아래 구분선 뒤에 [익월 전체 매출 | 익월 전체 가동률] 쌍을 먼저,
     // 그 아래에 당월 호실별과 똑같은 5행 × 2열 쌍을 놓는다. 게이지는 mint-ux.js 가 그린다.
     const nxBoard = boardMs.find(m => m.role === '익월') || null;
@@ -3562,7 +3570,8 @@ function renderMembers() {
     const nxPct = nxTotal * 100 / target;
     const nxRoomGoal = Math.round(target / (nxRooms.length || 5));
     const nxRoomSum = nxRooms.reduce((a, r) => a + (Number(r.revenue) || 0), 0);
-    const nxPair = `<div class="mx-gauges rm-nxsummary">
+    // 익월 예상 전체: 당월 최상단 주인공 카드와 같은 112px 게이지·같은 양식의 단독 2열 카드.
+    const nxPair = `<div class="mx-gauges rm-hero">
       <div class="mx-gauge-card">
         <div id="mx-nx-rev" class="mx-chart rm-room-chart"></div>
         <div class="g-lbl">🔑 ${esc(nxLbl)} 예상 매출</div>
@@ -3576,28 +3585,7 @@ function renderMembers() {
         <div class="g-sub">${[nxAvail ? '' : '호스트 캘린더 집계 전', isFinite(nxVac) && nxVac >= 0 ? `공실 ${abPct(nxVac)}` : '', (nxBoard && nxBoard.bookings) ? `예약 ${nxBoard.bookings}건` : ''].filter(Boolean).join(' · ')}</div>
       </div>
     </div>`;
-    const nxRoomRows = nxRooms.map(r => {
-      const days = Number(r.available) || 0;
-      const n = Number(r.nights) || 0;
-      const vac = Number(r.vac);
-      const rev = Number(r.revenue) || 0;
-      const ach = rev * 100 / nxRoomGoal;
-      const rid = String(r.room);
-      return `<div class="mx-gauges rm-roomrow">
-        <div class="mx-gauge-card">
-          <div id="mx-nx-${esc(rid)}-rev" class="mx-chart rm-room-chart"></div>
-          <div class="g-lbl">🔑 ${esc(rid)}호 매출</div>
-          <div class="g-val">${abYen(rev)}</div>
-          <div class="g-sub">목표 ${abYen(nxRoomGoal)} · ${Math.round(ach)}% 달성</div>
-        </div>
-        <div class="mx-gauge-card mx-gold">
-          <div id="mx-nx-${esc(rid)}-occ" class="mx-chart rm-room-chart"></div>
-          <div class="g-lbl">📅 ${esc(rid)}호 가동률</div>
-          <div class="g-val">${n}/${days}박</div>
-          <div class="g-sub">${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
-        </div>
-      </div>`;
-    }).join('');
+    const nxRoomRows = nxRooms.map(r => abRoomGroup('mx-nx', r, nxRoomGoal)).join('');
     const nextRows = boardMs.filter(m => m.role !== '당월').map(m => {
       const vac = Number(m.vac);
       const ok = isFinite(vac) && vac >= 0;
@@ -3635,15 +3623,22 @@ function renderMembers() {
         ${nextRows || '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호스트 캘린더 집계 대기</div>'}
         <div style="font-size:8.6px;font-weight:800;color:#A3B4AC;line-height:1.4;">예약률 = 100 − 공실률 · 막대는 예약된 숙박 비중 · 호스트 캘린더 기준</div>
       </div>
-      <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
-        <div class="rm-head"><span>🏠 ${esc(occLbl)} 호실별</span><b>합계 ${yen((curBoard && curBoard.total) || 0)}</b></div>
-        ${roomRows ? `<div class="rm-rows">${roomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
+      <div class="gh-bars" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);gap:0;">
+        <div class="rm-sec">
+          <div class="rm-sec-hd"><span class="t">🏠 ${esc(occLbl)} 호실별</span><span class="m">${roomList.length || 5}개 호실 · 합계 ${yen((curBoard && curBoard.total) || 0)}</span></div>
+          ${roomRows ? `<div class="rm-rows">${roomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
+        </div>
         <div class="rm-note">목표 = 호실당 ${abYen(roomGoal)}(총 ${abYen(target)} ÷ ${roomList.length || 5}실) · 805 + 805(2) 합산</div>
       </div>
-      <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
-        <div class="rm-head"><span>📅 ${esc(nxLbl)} 예상 호실별</span><b>합계 ${nxHasRev ? abYen(nxTotal) : '집계 전'}</b></div>
-        ${nxBoard ? nxPair : ''}
-        ${nxRoomRows ? `<div class="rm-rows">${nxRoomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">익월 호실별 집계 대기</div>'}
+      <div class="gh-bars" style="margin-top:18px;padding-top:13px;border-top:1px dashed var(--border);gap:0;">
+        <div class="rm-sec">
+          <div class="rm-sec-hd"><span class="t">📅 ${esc(nxLbl)} 예상</span><span class="m">목표 ${abYen(target)} · 합계 ${nxHasRev ? abYen(nxTotal) : '집계 전'}</span></div>
+          ${nxBoard ? nxPair : ''}
+        </div>
+        <div class="rm-sec">
+          <div class="rm-sec-hd"><span class="t">🏠 ${esc(nxLbl)} 호실별</span><span class="m">${nxRooms.length || 5}개 호실 · 합계 ${nxHasRev ? abYen(nxTotal) : '집계 전'}</span></div>
+          ${nxRoomRows ? `<div class="rm-rows">${nxRoomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">익월 호실별 집계 대기</div>'}
+        </div>
         <div class="rm-note">익월 = 다음 달(호스트 캘린더·예약 원장 기준) · 목표 = 호실당 ${abYen(nxRoomGoal)}(총 ${abYen(target)} ÷ ${nxRooms.length || 5}실)${nxHasRev && nxRoomSum && Math.abs(nxRoomSum - nxTotal) >= 1000 ? ` · 호실별 합 ${abYen(nxRoomSum)}` : ''}</div>
       </div>
     </div>`;
@@ -4365,6 +4360,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=14"></script>
+<script src="assets/mint-ux.js?v=15"></script>
 </body>
 </html>
