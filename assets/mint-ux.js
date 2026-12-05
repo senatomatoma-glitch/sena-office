@@ -535,9 +535,10 @@
       };
     });
     // 막대꼭대기에 그 칸의 합계를 적는다(지역이 여러 개 쌓여도 한 번만).
+    // 선 시리즈의 라벨은 점(symbol) 위에만 그려지므로, 보이지 않는 작은 점을 둔다.
     series.push({
-      name: '__t', type: 'line', silent: true, symbol: 'none',
-      lineStyle: { opacity: 0 }, itemStyle: { opacity: 0 }, z: 1,
+      name: '__t', type: 'line', silent: true, symbol: 'circle', symbolSize: 2, z: 3,
+      lineStyle: { opacity: 0 }, itemStyle: { opacity: 0 },
       data: totals,
       label: {
         show: buckets.length <= 14, position: 'top', distance: 3,
