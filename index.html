@@ -1211,6 +1211,13 @@
   .qs-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; font-size: 9.5px; font-weight: 800; color: var(--muted); }
   .qs-legend i { font-style: normal; display: inline-flex; align-items: center; gap: 3px; }
   .qs-legend .sw { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+  .qs-prog { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .qs-prog-r { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10.5px; font-weight: 800; color: #33564D; margin-bottom: 4px; }
+  .qs-prog-r span { color: var(--muted); font-weight: 800; }
+  .qs-prog-r b { font-weight: 900; white-space: nowrap; }
+  .qs-prog .mini-bar { height: 7px; }
+  .qs-prog-n { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 7px; font-size: 10px; font-weight: 800; color: var(--muted); }
+  .qs-prog-n b { font-weight: 900; color: #33564D; text-align: right; }
   .q-group { display: flex; align-items: center; gap: 6px; margin: 14px 2px 7px; font-size: 11px; font-weight: 900; color: #4A6A60; letter-spacing: -.2px; }
   .q-group:first-child { margin-top: 2px; }
   .q-group .cnt { font-size: 10px; background: #F1F5F3; border-radius: 999px; padding: 1px 7px; color: #607E76; font-weight: 900; }
@@ -2755,11 +2762,21 @@ function renderQueue() {
     const tot = all.length || 1;
     const bar = kinds.map(([k, c]) => stCount[k] ? `<div style="width:${stCount[k] * 100 / tot}%;background:${c};" title="${k} ${stCount[k]}"></div>` : '').join('');
     const legend = kinds.filter(([k]) => stCount[k]).map(([k, c]) => `<i><span class="sw" style="background:${c}"></span>${k} ${stCount[k]}</i>`).join('');
-    const donePct = Math.round(stCount['완료'] * 100 / tot);
+    // 완료 비중은 '완료' 상태 비중과 같은 값이므로 상단 문구 대신 아래 막대로 한 번만 보여준다
+    const doneAll = all.filter(t => /완료/.test(t.status)).length;
+    const donePct = all.length ? Math.round(doneAll * 100 / all.length) : 0;
+    const runAll = all.filter(t => t.status === '실행 중').length;
+    const verAll = all.filter(t => t.status === '검증 중').length;
+    const doneTotalAll = DATA.done_total || (DATA.done_recent || []).length;
     sumEl.innerHTML = `<div class="q-sum">
-      <div class="qs-top"><b>📋 접수 큐 총 ${all.length}건</b><span>상시 ${all.filter(t => t.type === '상시').length} · 단발 ${all.filter(t => t.type === '단발').length} · 완료 ${donePct}%</span></div>
+      <div class="qs-top"><b>📋 접수 큐 총 ${all.length}건</b><span>상시 ${all.filter(t => t.type === '상시').length} · 단발 ${all.filter(t => t.type === '단발').length}</span></div>
       <div class="qs-bar">${bar}</div>
       <div class="qs-legend">${legend}</div>
+      <div class="qs-prog">
+        <div class="qs-prog-r"><span>✅ 티켓 완료 비중</span><b>${doneAll}/${all.length}건 · ${donePct}%</b></div>
+        <div class="mini-bar"><span style="width:${donePct}%;background:#14A98B;"></span></div>
+        <div class="qs-prog-n"><span>현재 진행</span><b>실행 ${runAll} · 검증 ${verAll} · 누적완료 ${doneTotalAll}건</b></div>
+      </div>
     </div>`;
   }
 
@@ -3386,7 +3403,6 @@ function renderMembers() {
   const runCnt = DATA.tickets.filter(t => t.status === '실행 중').length;
   const verCnt = DATA.tickets.filter(t => t.status === '검증 중').length;
   const doneCnt = DATA.tickets.filter(t => /완료/.test(t.status)).length;
-  const qTot = DATA.tickets.length || 1;
   const opsAll = DATA.tickets.filter(t => /숙소|청소|에어비앤비|운영/.test(t.area || ''));
   const opsDone = (DATA.done_recent || []).filter(t => /숙소|청소|에어비앤비|운영/.test(t.area || ''));
   const opsPct = (opsAll.length + opsDone.length) ? Math.round(opsDone.length * 100 / (opsAll.length + opsDone.length)) : 0;
@@ -3411,14 +3427,9 @@ function renderMembers() {
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
       <div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
-        ${goalBarRow('티켓 완료 비중', `${doneCnt}/${DATA.tickets.length}건`, doneCnt * 100 / qTot, '#14A98B')}
         <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
           <span>차기 예약 현황</span>
           <b style="text-align:right;">${dDec ? `${esc(lblDec)} 예약률 ${esc(dDec.rate)} · 공실 ${esc(dDec.vacancy)}` : '시트 집계 대기'}</b>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
-          <span>현재 진행</span>
-          <b style="text-align:right;">실행 ${runCnt} · 검증 ${verCnt} · 누적완료 ${DATA.done_total || (DATA.done_recent || []).length}건</b>
         </div>
       </div>
     </div>`;
