@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=16">
+<link rel="stylesheet" href="assets/mint-ux.css?v=17">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3508,7 +3508,6 @@ function renderMembers() {
     // 📅 차기 예약 현황: 호스트 캘린더(전달·당월·익월) 기준 예약률과 숙박 박수
     const board = DATA.airbnb_board || {};
     const boardMs = board.months || [];
-    const boardAsof = board.as_of ? String(board.as_of).replace(/^\d{4}-/, '') + ' 기준' : '호스트 캘린더';
     // 이번 달 가동률 카드: 호스트 캘린더(당월) → 월 요약(예약률·공실률) 순으로 읽는다.
     const curBoard = boardMs.find(m => m.role === '당월') || null;
     const boardOcc = curBoard && isFinite(Number(curBoard.occ)) && Number(curBoard.occ) >= 0 ? Number(curBoard.occ) : null;
@@ -3587,17 +3586,6 @@ function renderMembers() {
       </div>
     </div>`;
     const nxRoomRows = nxRooms.map(r => abRoomGroup('mx-nx', r, nxRoomGoal)).join('');
-    const nextRows = boardMs.filter(m => m.role !== '당월').map(m => {
-      const vac = Number(m.vac);
-      const ok = isFinite(vac) && vac >= 0;
-      const occ = ok ? Math.max(0, Math.min(100, 100 - vac)) : 0;
-      const nights = m.available ? `숙박 ${m.nights || 0}/${m.available}박` : '원장 집계 전';
-      const color = m.role === '당월' ? '#0F9B7F' : (m.role === '전달' ? '#AEBFB8' : '#8B5CF6');
-      return `<div class="gh-bar-row">
-        <div class="r"><span>${abRoleIcon(m.role)} ${esc(m.label)} · ${esc(nights)}</span><b>${ok ? '예약 ' + abPct(occ) : '집계 전'}</b></div>
-        <div class="mini-bar"><span style="width:${occ}%;background:${color};"></span></div>
-      </div>`;
-    }).join('');
     gb.innerHTML = `<div class="goal-hub">
       <div class="gh-head"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
@@ -3616,15 +3604,7 @@ function renderMembers() {
         ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
-      <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
-          <span>📅 차기 예약 현황</span>
-          <b style="text-align:right;font-size:8.8px;font-weight:800;color:var(--muted);">${esc(boardAsof)}</b>
-        </div>
-        ${nextRows || '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호스트 캘린더 집계 대기</div>'}
-        <div style="font-size:8.6px;font-weight:800;color:#A3B4AC;line-height:1.4;">예약률 = 100 − 공실률 · 막대는 예약된 숙박 비중 · 호스트 캘린더 기준</div>
-      </div>
-      <div class="gh-bars" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);gap:0;">
+      <div class="gh-bars" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);gap:0;">
         <div class="rm-sec">
           <div class="rm-sec-hd"><span class="t">🏠 ${esc(occLbl)} 호실별</span><span class="m">${roomList.length || 5}개 호실 · 합계 ${yen((curBoard && curBoard.total) || 0)}</span></div>
           ${roomRows ? `<div class="rm-rows">${roomRows}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
@@ -4361,6 +4341,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=16"></script>
+<script src="assets/mint-ux.js?v=17"></script>
 </body>
 </html>
