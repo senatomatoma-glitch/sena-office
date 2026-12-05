@@ -562,7 +562,8 @@ def build_form_inquiries(token: str) -> dict:
         d = parse_form_stamp(row[0])
         if not d:
             continue
-        area = row[11] if len(row) > 11 else ""
+        # B1:L 로 읽으므로 B=0 … L=10 (끝 칸이 비면 구글은 뒤를 잘라 준다)
+        area = row[10] if len(row) > 10 else ""
         reg, n_regions = classify_form_region(area)
         if n_regions > 1:
             multi += 1
