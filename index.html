@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=8">
+<link rel="stylesheet" href="assets/mint-ux.css?v=9">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3442,6 +3442,21 @@ function donutSvg(pct, color, cap) {
     <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">${esc(cap || '달성')}</text>
   </svg>`;
 }
+function roomDonutSvg(pct, color) {
+  const r = 34, c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(100, pct || 0));
+  const txt = (Math.abs(p - Math.round(p)) < 0.05 ? String(Math.round(p)) : p.toFixed(1)) + '%';
+  const arc = p > 0
+    ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"></circle>`
+    : '';
+  return `<svg viewBox="0 0 88 88" role="img" aria-label="가동률 ${esc(txt)}">
+    <circle cx="44" cy="44" r="${r}" fill="none" stroke="#EDF2EF" stroke-width="9"></circle>
+    ${arc}
+    <text x="44" y="45" text-anchor="middle" font-size="16.5" font-weight="900" letter-spacing="-.6" fill="#123B33">${esc(txt)}</text>
+    <text x="44" y="59" text-anchor="middle" font-size="7.4" font-weight="900" letter-spacing=".1" fill="#8CA69B">가동률</text>
+  </svg>`;
+}
 function goalBarRow(label, value, pct, color) {
   const p = Math.max(0, Math.min(100, pct || 0));
   return `<div class="gh-bar-row">
@@ -3494,16 +3509,22 @@ function renderMembers() {
       : '호스트 캘린더 집계 전';
     // 🏠 호실별: 예약 원장(805(2)는 805로 합산)에서 당월 호실별 숙박·매출을 모은다.
     const roomList = (curBoard && curBoard.rooms) || [];
-    const roomRows = roomList.map(r => {
+    // 5실처럼 홀수면 마지막 한 칸이 비므로, 마지막 카드는 가로형으로 폭을 다 쓴다.
+    const roomWideLast = roomList.length % 2 === 1;
+    const roomCards = roomList.map((r, ri) => {
       const days = Number(r.available) || 0;
       const n = Number(r.nights) || 0;
       const occ = days ? Math.max(0, Math.min(100, n * 100 / days)) : 0;
       const vac = Number(r.vac);
-      const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 15 ? '#4FD3A9' : '#C89A4B');
-      return `<div class="rm-row">
-        <div class="r"><b>${esc(r.room)}호</b><span class="rm-rev">${abYen(r.revenue)}</span></div>
-        <div class="mini-bar"><span style="width:${occ.toFixed(1)}%;background:${col};"></span></div>
-        <div class="rm-sub">숙박 ${n}/${days}박 · 가동 ${occ.toFixed(1)}%${isFinite(vac) ? ' · 공실 ' + abPct(vac) : ''}</div>
+      const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 15 ? '#22B598' : '#D99B26');
+      const wide = roomWideLast && ri === roomList.length - 1;
+      return `<div class="rm-card${wide ? ' rm-card-wide' : ''}">
+        <div class="rm-donut">${roomDonutSvg(occ, col)}</div>
+        <div class="rm-body">
+          <div class="rm-name">${esc(r.room)}호</div>
+          <div class="rm-rev">${abYen(r.revenue)}</div>
+          <div class="rm-sub">${n}/${days}박${isFinite(vac) ? ' · 공실 ' + abPct(vac) : ''}</div>
+        </div>
       </div>`;
     }).join('');
     const nextRows = boardMs.filter(m => m.role !== '당월').map(m => {
@@ -3545,8 +3566,8 @@ function renderMembers() {
       </div>
       <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
         <div class="rm-head"><span>🏠 ${esc(occLbl)} 호실별</span><b>합계 ${yen((curBoard && curBoard.total) || 0)}</b></div>
-        ${roomRows || '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
-        <div class="rm-note">막대 = 가동률(숙박 박수/판매가능 박) · 매출 = 지급일 기준 정산액 · 805(2)는 805호로 합산</div>
+        ${roomCards ? `<div class="rm-grid">${roomCards}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
+        <div class="rm-note">도넛 = 가동률(숙박 박수/판매가능 박) · 매출 = 지급일 기준 정산액 · 805(2)는 805호로 합산</div>
       </div>
     </div>`;
   }
@@ -4267,6 +4288,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=10"></script>
+<script src="assets/mint-ux.js?v=11"></script>
 </body>
 </html>
