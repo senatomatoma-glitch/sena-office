@@ -449,10 +449,10 @@
   }
 
   /* ───────── 설문 접수: 전체·지역별 [일별|주별|월별|연도별] ─────────
-     민트부동산 탭의 설문 카드 두 장(전체 / 지역별)이 같이 쓴다.
-     - 탭·칩 상태는 G.formSt 에 두고, 5분 자동 갱신으로 HTML 이 다시 그려져도 되살린다.
+     민트부동산 탭의 설문 카드(전체 1장 + 지역 6장)가 같이 쓴다.
+     - 탭 상태(전체 1개 + 지역별 6개)는 FST 에 두고, 5분 자동 갱신으로 HTML 이 다시 그려져도 되살린다.
      - 숨은 탭에서 차트를 만들면 폭이 0 으로 굳으므로 보이는 순간에만 그린다. */
-  var FST = { all: 'day', reg: 'day', solo: null };
+  var FST = { all: 'day', regions: {} };
   var FNAME = { day: '일별', week: '주별', month: '월별', year: '연도별' };
 
   function formData() {
@@ -477,12 +477,29 @@
     };
   }
 
+  /* 세로축 자동 맞춤: 지금 고른 기간·지역 데이터의 실제 최댓값에서 0부터 눈금을 다시 잡는다.
+     예) 최대 3 → 0~4 · 11 → 0~15 · 450 → 0~500 · 전부 0이면 0~5.
+     탭을 바꾸거나 데이터가 갱신될 때마다 setOption(notMerge)로 통째로 갈아 끼우므로 이전 눈금이 남지 않는다. */
+  function niceAxis(maxVal) {
+    if (!(maxVal > 0)) return { max: 5, interval: 1 };
+    var target = maxVal * 1.06;                 // 막대 위 숫자 라벨 자리
+    var rough = target / 5;
+    var mag = Math.pow(10, Math.floor(Math.log(rough) / Math.LN10));
+    var mults = [1, 2, 5, 10], step = Math.max(1, mag * 10);
+    for (var i = 0; i < mults.length; i++) {
+      var s = mults[i] * mag;
+      if (s >= 1 && rough <= s) { step = s; break; }
+    }
+    step = Math.max(1, Math.round(step));
+    return { max: Math.ceil(target / step) * step, interval: step };
+  }
+
   function formAllOption(p, kind) {
     var buckets = p.buckets, vals = p.series.all;
-    var max = Math.max(1, Math.max.apply(null, vals));
+    var y = niceAxis(Math.max(0, Math.max.apply(null, vals)));
     return {
       animationDuration: 700,
-      grid: { left: 2, right: 6, top: 20, bottom: 2, containLabel: true },
+      grid: { left: 2, right: 6, top: 18, bottom: 2, containLabel: true },
       tooltip: Object.assign({}, TOOLTIP, {
         trigger: 'axis', axisPointer: { type: 'shadow' },
         formatter: function (ps) {
@@ -492,7 +509,7 @@
       }),
       xAxis: formAxis(kind, buckets),
       yAxis: {
-        type: 'value', max: max <= 4 ? 4 : null,
+        type: 'value', max: y.max, interval: y.interval, minInterval: 1,
         splitLine: { lineStyle: { color: '#F2EEE5' } },
         axisLabel: { fontSize: 7.6, fontWeight: 800, color: '#9DB0A7' }
       },
@@ -516,63 +533,51 @@
     };
   }
 
-  function formRegionOption(f, p, kind, solo) {
+  /* 지역 카드 한 장 = 지역 1곳의 막대. Y축은 그 카드에 지금 고른 기간의 실제 최댓값에 맞춰 다시 잡는다. */
+  function formRegionCardOption(r, p, kind) {
     var buckets = p.buckets;
-    var regs = f.regions.slice();
-    var totals = p.series.all;
-    var dimmed = function (r) { return solo && solo !== r.key; };
-    var shown = regs.filter(function (r) { return !solo || r.key === solo; });
-    var lastIdx = shown.length - 1;
-    var series = shown.map(function (r, i) {
-      return {
-        name: r.name, type: 'bar', stack: 'fr', barMaxWidth: 22,
-        data: (p.series[r.key] || buckets.map(function () { return 0; })),
-        itemStyle: {
-          color: r.color, borderColor: '#FFFFFF', borderWidth: 0.7,
-          borderRadius: i === lastIdx ? [4, 4, 0, 0] : 0
-        },
-        emphasis: { focus: 'series' },
-        // 아주 작은 값도 칸이 보이게
-        label: false
-      };
-    });
-    // 막대꼭대기에 그 칸의 합계를 적는다(지역이 여러 개 쌓여도 한 번만).
-    // 선 시리즈의 라벨은 점(symbol) 위에만 그려지므로, 보이지 않는 작은 점을 둔다.
-    series.push({
-      name: '__t', type: 'line', silent: true, symbol: 'circle', symbolSize: 2, z: 3,
-      lineStyle: { opacity: 0 }, itemStyle: { opacity: 0 },
-      data: totals,
-      label: {
-        show: buckets.length <= 14, position: 'top', distance: 3,
-        fontSize: 8, fontWeight: 900, color: '#47665C',
-        formatter: function (o) { return o.value ? Number(o.value).toLocaleString('en-US') : ''; }
-      },
-      tooltip: { show: false }
-    });
+    var vals = (p.series[r.key] || buckets.map(function () { return 0; }));
+    var y = niceAxis(Math.max(0, Math.max.apply(null, vals)));
+    var psum = Number(p['sum'] || 0);
     return {
-      animationDuration: 700,
-      grid: { left: 2, right: 6, top: 20, bottom: 2, containLabel: true },
+      animationDuration: 620,
+      grid: { left: 2, right: 8, top: 17, bottom: 2, containLabel: true },
       tooltip: Object.assign({}, TOOLTIP, {
         trigger: 'axis', axisPointer: { type: 'shadow' },
         formatter: function (ps) {
-          var b = buckets[ps[0].dataIndex], out = '<b>' + esc(b.full) + '</b>';
-          var sum = 0;
-          ps.forEach(function (x) {
-            if (x.seriesName === '__t') return;
-            var v = x.value || 0;
-            if (v) out += '<br>' + esc(x.marker) + ' ' + esc(x.seriesName) + ' <b>' + v + '건</b>';
-            sum += v;
-          });
-          return out + '<br>합계 <b>' + sum + '건</b>';
+          var b = buckets[ps[0].dataIndex], v = ps[0].value || 0;
+          var pc = (psum && v) ? Math.round(v * 1000 / psum) / 10 + '%' : '';
+          return '<b>' + esc(b.full) + '</b><br>' + esc(r.name) + ' <b>' + v + '건</b>' + (pc ? ' · 기간의 ' + pc : '');
         }
       }),
       xAxis: formAxis(kind, buckets),
-      yAxis: {
-        type: 'value',
-        splitLine: { lineStyle: { color: '#F2EEE5' } },
-        axisLabel: { fontSize: 7.6, fontWeight: 800, color: '#9DB0A7' }
-      },
-      series: series
+      yAxis: brackety(y),
+      series: [{
+        type: 'bar', barMaxWidth: 18, barCategoryGap: '36%',
+        data: vals.map(function (v, i) {
+          return {
+            value: v,
+            itemStyle: {
+              color: r.color,
+              opacity: i === vals.length - 1 ? 1 : 0.42,
+              borderRadius: [4, 4, 0, 0]
+            }
+          };
+        }),
+        label: {
+          show: true, position: 'top', distance: 2,
+          fontSize: 7.6, fontWeight: 900, color: '#5A7770',
+          formatter: function (o) { return o.value ? Number(o.value).toLocaleString('en-US') : ''; }
+        }
+      }]
+    };
+  }
+
+  function brackety(y) {
+    return {
+      type: 'value', max: y.max, interval: y.interval, minInterval: 1,
+      splitLine: { lineStyle: { color: 'rgba(122,146,136,.16)' } },
+      axisLabel: { fontSize: 7.4, fontWeight: 800, color: '#9DB0A7' }
     };
   }
 
@@ -580,8 +585,8 @@
     var box = el('fseg-' + scope);
     if (!box) return;
     Array.prototype.forEach.call(box.querySelectorAll('[data-fp]'), function (b) {
-      var k = String(b.getAttribute('data-fp') || '').split(':')[1];
-      b.classList.toggle('on', k === kind);
+      var p = String(b.getAttribute('data-fp') || '').split(':');
+      b.classList.toggle('on', p[p.length - 1] === kind);
     });
   }
 
@@ -589,11 +594,9 @@
     var f = formData(); if (!f) return;
     if (!window.echarts || !tabOpen('realestate')) return;
     var pAll = f.periods[FST.all] || f.periods.day;
-    var pReg = f.periods[FST.reg] || f.periods.day;
-    var rangeAll = el('fall-range'), rangeReg = el('freg-range');
     var comma = function (v) { return Number(v || 0).toLocaleString('en-US'); };
+    var rangeAll = el('fall-range');
     if (rangeAll) rangeAll.textContent = pAll.span + ' · 합 ' + comma(pAll['sum']) + '건';
-    if (rangeReg) rangeReg.textContent = pReg.span + ' · 합 ' + comma(pReg['sum']) + '건';
 
     // ① 전체: 일별은 기존 14일 스트립, 주/월/연은 차트
     setSeg('all', FST.all);
@@ -608,25 +611,19 @@
       }
     }
 
-    // ② 지역별: 탭 + 칩(단독 보기)
-    setSeg('reg', FST.reg);
-    var chips = document.querySelectorAll('#fcard-region .fchip');
-    Array.prototype.forEach.call(chips, function (c) {
-      var k = c.getAttribute('data-freg');
-      c.classList.toggle('on', FST.solo === k);
-      c.classList.toggle('dim', !!(FST.solo && FST.solo !== k));
+    // ② 지역별: 지역마다 독립 카드 · 독립 기간 탭 · 그 기간에 맞는 Y축
+    (f.regions || []).forEach(function (r) {
+      var kind = FST.regions[r.key] || 'day';
+      var p = f.periods[kind] || f.periods.day;
+      setSeg('r-' + r.key, kind);
+      var box = el('freg-range-' + r.key);
+      if (box) {
+        var rsum = (p.series[r.key] || []).reduce(function (a, v) { return a + (v || 0); }, 0);
+        box.textContent = p.span + ' · 합 ' + comma(rsum) + '건';
+      }
+      var cr = chart('mx-form-r-' + r.key);
+      if (cr) cr.setOption(formRegionCardOption(r, p, kind), true);
     });
-    var reset = el('freg-reset');
-    if (reset) reset.classList.toggle('mx-hide', !FST.solo);
-    var note = el('freg-note');
-    if (note) {
-      var sr = f.regions.filter(function (r) { return r.key === FST.solo; })[0];
-      note.innerHTML = sr
-        ? '<b style="color:' + esc(sr.color) + ';">' + esc(sr.name) + '</b>만 보는 중 · 칩을 다시 누르면 전체로 돌아가' + ' · 누적 ' + Number(sr.total).toLocaleString('en-US') + '건(' + sr.share + '%)'
-        : '지역 칩을 누르면 그 지역만 따로 볼 수 있어요. 누적 비중은 전체 ' + f.total + '건 기준.';
-    }
-    var cr = chart('mx-form-region');
-    if (cr) cr.setOption(formRegionOption(f, pReg, FST.reg, FST.solo), true);
   }
 
   function formBind() {
@@ -638,19 +635,8 @@
       var seg = t.closest('[data-fp]');
       if (seg) {
         var parts = String(seg.getAttribute('data-fp') || '').split(':');
-        if (parts[0] === 'all') FST.all = parts[1]; else FST.reg = parts[1];
-        try { paintForm(); } catch (err) {}
-        return;
-      }
-      var chip = t.closest('.fchip');
-      if (chip) {
-        var k = chip.getAttribute('data-freg');
-        FST.solo = (FST.solo === k) ? null : k;
-        try { paintForm(); } catch (err) {}
-        return;
-      }
-      if (t.closest('#freg-reset')) {
-        FST.solo = null;
+        if (parts[0] === 'all') FST.all = parts[1];
+        else if (parts[0] === 'r' && parts[1]) FST.regions[parts[1]] = parts[2];
         try { paintForm(); } catch (err) {}
       }
     }, false);

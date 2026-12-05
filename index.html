@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=22">
+<link rel="stylesheet" href="assets/mint-ux.css?v=23">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3705,6 +3705,16 @@ function renderMembers() {
       const fTabs = !!fPeriods.week;
       const fSeg = scope => fTabs ? `<div class="fseg" id="fseg-${scope}">${[['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="${scope}:${k}">${l}</button>`).join('')}</div>` : '';
       const fEtc = fRegions.find(r => r.key === 'etc');
+      // 지역별 카드 한 장 = 지역 1곳. 카드마다 [일별|주별|월별|연도별] 탭을 따로 갖는다.
+      const rCard = (r, small) => `
+        <div class="fcard fregcard freg-${r.key}${small ? ' freg-sm' : ''}" id="fregcard-${r.key}">
+          <div class="fcard-hd">
+            <span class="t"><i class="fr-dot" style="background:${r.color}"></i>${esc(r.name)}<em>누적 ${fmtN(r.total)}건 (${r.share}%)</em></span>
+            <span class="m" id="freg-range-${r.key}">${esc((fPeriods.day || {}).span || '')}</span>
+          </div>
+          ${fTabs ? `<div class="fseg" id="fseg-r-${r.key}">${[['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="r:${r.key}:${k}">${l}</button>`).join('')}</div>` : ''}
+          <div id="mx-form-r-${r.key}" class="mx-chart" style="height:${small ? 116 : 134}px;"></div>
+        </div>`;
       formBlock = `
       ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> · 누적 ${fmtN(fm.total)}건`)}
       <div class="cmp-grid">
@@ -3749,18 +3759,12 @@ function renderMembers() {
           <div id="mx-form-all" class="mx-chart" style="height:172px;"></div>
         </div>
       </div>
-      ${fRegions.length ? `<div class="fcard" id="fcard-region">
-        <div class="fcard-hd"><span class="t">🗾 지역별 설문 추이</span><span class="m" id="freg-range">${esc((fPeriods.day || {}).span || '')}</span></div>
-        <div class="fchips">
-          ${fRegions.map(r => `<button type="button" class="fchip" data-freg="${r.key}" style="--c:${r.color}">
-            <span class="fc-top"><i></i>${esc(r.name)}</span>
-            <span class="fc-num"><b>${fmtN(r.total)}</b><em>${r.share}%</em></span>
-          </button>`).join('')}
-        </div>
-        <div class="frow">${fSeg('reg')}<button type="button" class="freset mx-hide" id="freg-reset">전체 보기</button></div>
-        <div id="mx-form-region" class="mx-chart" style="height:196px;"></div>
-        <div class="fnote" id="freg-note">지역 칩을 누르면 그 지역만 따로 볼 수 있어요.</div>
-      </div>` : ''}
+      ${fRegions.length ? `<div class="freg-head">
+        <span class="freg-head-t">🗾 지역별 설문 추이</span>
+        <span class="freg-head-m">누적 ${fmtN(fm.total)}건 · 카드마다 기간 탭 따로</span>
+      </div>
+      ${fRegions.filter(r => r.key !== 'etc').map(r => rCard(r, false)).join('')}
+      ${fEtc ? rCard(fEtc, true) : ''}` : ''}
       <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 설문 1건 = 응답 1행, 날짜는 제출 일시(JST) · 지역은 L열 '희망 지역' 키워드 분류(여러 지역 언급 시 먼저 나온 지역 1곳)${fEtc ? ` · 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
     } else {
       formBlock = `${secHead('📝 설문 접수', '설문지 응답 시트3')}
@@ -4379,6 +4383,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=26"></script>
+<script src="assets/mint-ux.js?v=27"></script>
 </body>
 </html>

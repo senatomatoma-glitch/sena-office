@@ -418,3 +418,37 @@ header .lock-mini { padding: 0 6px; }
 }
 .fnote { font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; margin-top: 3px; }
 .fnote b { font-weight: 900; }
+
+/* ───────── 설문 지역 카드: 5대 지역 + 기타, 지역별 은은한 틴트 ───────── */
+.freg-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  margin-top: 11px; padding-top: 9px; border-top: 1px dashed var(--border);
+}
+.freg-head-t { font-size: 10.5px; font-weight: 900; color: #33564D; white-space: nowrap; letter-spacing: -.2px; }
+.freg-head-m { font-size: 8px; font-weight: 800; color: var(--muted); text-align: right; line-height: 1.3; }
+.fregcard { border-left-width: 3px; }
+.fregcard .fcard-hd .t { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.fregcard .fcard-hd .t em {
+  font-style: normal; font-size: 8.1px; font-weight: 800; color: #7E948C; letter-spacing: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fregcard .fr-dot { width: 7px; height: 7px; border-radius: 2.5px; flex: 0 0 auto; }
+.fregcard .fseg { background: rgba(255, 255, 255, .72); }
+.fregcard .fseg-b { color: #7E948C; }
+.freg-osaka { background: #EFFAF6; border-color: #CBEDE1; border-left-color: #0F9B7F; }
+.freg-osaka  .fseg-b.on { color: #0A6F5B; }
+.freg-tokyo { background: #EFF5FF; border-color: #D3E3FB; border-left-color: #2563EB; }
+.freg-tokyo  .fseg-b.on { color: #1D4ED8; }
+.freg-fukuoka { background: #FFF4ED; border-color: #FBDCCA; border-left-color: #F97316; }
+.freg-fukuoka .fseg-b.on { color: #C2560C; }
+.freg-hokkaido { background: #ECFEFF; border-color: #C9F0F4; border-left-color: #06B6D4; }
+.freg-hokkaido .fseg-b.on { color: #0E7490; }
+.freg-nagoya { background: #F5F3FF; border-color: #DED7FB; border-left-color: #8B5CF6; }
+.freg-nagoya .fseg-b.on { color: #6D3FD4; }
+.freg-etc { background: #F5F7F6; border-color: #E3E9E6; border-left-color: #B9C6C0; }
+.freg-etc .fcard-hd .t { color: #5E7A70; }
+.freg-etc .fseg-b.on { color: #4B6B60; }
+.freg-sm { padding: 8px 10px 6px; }
+.freg-sm .fcard-hd .t { font-size: 9.8px; }
+.freg-sm .fseg-b { font-size: 9px; padding: 4px 0 3px; }
+
