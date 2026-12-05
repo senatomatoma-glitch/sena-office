@@ -1,10 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><title>390 preview</title>
-<style>html,body{margin:0;background:#dfe7e4}iframe{width:390px;height:1500px;border:0;background:#fff;display:block;margin:0 auto}</style>
-</head><body><iframe id="fr" src="./index.html?v=17"></iframe>
+<style>html,body{margin:0;background:#dfe7e4}iframe{width:390px;height:1200px;border:0;background:#fff;display:block;margin:0 auto}</style>
+</head><body><iframe id="fr" title="390 view" src="./index.html?v=17"></iframe>
 <script>
 const q = new URLSearchParams(location.search);
 const y = Number(q.get('y') || 0);
+const h = Number(q.get('h') || 0);
 const fr = document.getElementById('fr');
+if (h) fr.style.height = h + 'px';
 fr.addEventListener('load', function () {
   try {
     var d = fr.contentDocument, w = fr.contentWindow;
@@ -14,7 +16,7 @@ fr.addEventListener('load', function () {
       var gb = d.getElementById('goal-board');
       var top = gb ? (gb.getBoundingClientRect().top + w.scrollY) : 0;
       w.scrollTo(0, top + y);
-    }, 1400);
+    }, 1600);
   } catch (e) {}
 });
 </script></body></html>
