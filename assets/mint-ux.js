@@ -271,23 +271,43 @@
     if (!window.echarts || !tabOpen('airbnb')) { G.abDirty = true; return; }
     G.abDirty = false;
     var ab = d.airbnb_monthly || [];
-    var pick = function (re) { return ab.find(function (m) { return re.test(String(m.month)); }) || null; };
-    var dec = pick(/^12월/) || (ab.length > 1 ? ab[1] : null);
-    var nov = pick(/^11월/) || (ab.length ? ab[0] : null);
-    var jan = pick(/^1월/) || (ab.length > 2 ? ab[2] : null);
-    var feb = pick(/^2월/) || (ab.length > 3 ? ab[3] : null);
+    var bd = d.airbnb_board || {};
+    var byRole = function (r) {
+      return (bd.months || []).find(function (m) { return m.role === r; }) || null;
+    };
     var target = 1000000;
-    var rows = [nov, dec, jan, feb].filter(Boolean).map(function (m) {
-      var p = parseYen2(m.detail);
-      return { label: String(m.month || ''), confirmed: p.confirmed, expected: p.expected, total: p.total, rate: p.rate, vacancy: p.vacancy };
+    /* 달이 바뀌어도 굴러가도록: 4개월 줄은 고정 '12월/1월' 글자가 아니라 역할(전달·당월·익월·다다음달)로 고른다.
+       예약률 문구만 월 요약(airbnb_monthly)의 같은 달 라벨에서 가져와 덧붙인다. 역할 정보가 없을 때만 예전 순서로 대체. */
+    var rateByLabel = {};
+    ab.forEach(function (m) {
+      var pp = parseYen2(m.detail);
+      if (m.month) rateByLabel[String(m.month)] = pp.rate;
     });
-    var cur = rows.find(function (r) { return dec && r.label === String(dec.month); }) || rows[1] || { total: 0, confirmed: 0, expected: 0, label: '12월' };
+    var rowsFromBoard = ['전달', '당월', '익월', '다다음달'].map(function (r) {
+      var m = byRole(r);
+      if (!m) return null;
+      var lbl = String(m.label || '');
+      return {
+        label: lbl, confirmed: Number(m.confirmed) || 0, expected: Number(m.expected) || 0,
+        total: Number(m.total) || 0, rate: rateByLabel[lbl] || '', vacancy: m.vac
+      };
+    }).filter(Boolean);
+    var rows = rowsFromBoard.length ? rowsFromBoard : (function () {
+      var fallback = [ab[0], ab[1], ab[2], ab[3]].filter(Boolean);
+      return fallback.map(function (m) {
+        var p = parseYen2(m.detail);
+        return { label: String(m.month || ''), confirmed: p.confirmed, expected: p.expected, total: p.total, rate: p.rate, vacancy: p.vacancy };
+      });
+    })();
+    var curM = byRole('당월');
+    var cur = curM
+      ? { label: String(curM.label || ''), confirmed: Number(curM.confirmed) || 0, expected: Number(curM.expected) || 0, total: Number(curM.total) || 0, rate: rateByLabel[String(curM.label || '')] || '', vacancy: curM.vac }
+      : (rows[1] || { total: 0, confirmed: 0, expected: 0, label: '' });
     var pctRaw = (cur.total || 0) * 100 / target;
     var pct = Math.max(0, Math.min(100, pctRaw));
 
     /* 이번 달 가동률 카드: 호스트 캘린더(당월) → 월 요약(예약률·공실률) 순으로 읽는다. */
-    var bd = d.airbnb_board || {};
-    var bmCur = (bd.months || []).find(function (m) { return m.role === '당월'; }) || null;
+    var bmCur = curM;
     var numOr = function (v) { var n = Number(v); return (isFinite(n) && n >= 0) ? n : null; };
     var boardOcc = bmCur ? numOr(bmCur.occ) : null;
     var boardVac = bmCur ? numOr(bmCur.vac) : null;

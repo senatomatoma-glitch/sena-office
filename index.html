@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=20">
+<link rel="stylesheet" href="assets/mint-ux.css?v=21">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3487,9 +3487,12 @@ function renderMembers() {
   const dec = pick(/^12월/) || (ab.length > 1 ? ab[1] : null);
   const nov = pick(/^11월/) || (ab.length ? ab[0] : null);
   const jan = pick(/^1월/) || (ab.length > 2 ? ab[2] : null);
-  const lblNov = nov && nov.month ? nov.month : '11월';
-  const lblDec = dec && dec.month ? dec.month : '12월';
-  const lblJan = jan && jan.month ? jan.month : '1월';
+  // 월 라벨은 역할(전달·당월·익월)에서 먼저 읽는다 — 달이 바뀌어도 '12월' 고정 글자가 남지 않게.
+  const bmRoles = (DATA.airbnb_board && DATA.airbnb_board.months) || [];
+  const bmLbl = r => { const m = bmRoles.find(x => x.role === r); return m && m.label ? m.label : ''; };
+  const lblNov = bmLbl('전달') || (nov && nov.month ? nov.month : '11월');
+  const lblDec = bmLbl('당월') || (dec && dec.month ? dec.month : '12월');
+  const lblJan = bmLbl('익월') || (jan && jan.month ? jan.month : '1월');
   const dDec = dec ? parseYenDetail(dec.detail) : null;
   const dNov = nov ? parseYenDetail(nov.detail) : null;
   const dJan = jan ? parseYenDetail(jan.detail) : null;
@@ -4354,6 +4357,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=19"></script>
+<script src="assets/mint-ux.js?v=21"></script>
 </body>
 </html>
