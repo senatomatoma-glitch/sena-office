@@ -36,7 +36,7 @@
     fullcalendarKo: 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/ko.global.min.js'
   };
 
-  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, clipboard: null, busy: false };
+  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, clipboard: null, busy: false, abDirty: false, reDirty: false };
 
   function D() { try { return (typeof DATA !== 'undefined' && DATA) ? DATA : null; } catch (e) { return null; } }
   function el(id) { return document.getElementById(id); }
@@ -235,12 +235,13 @@
     return { confirmed: confirmed, expected: expected, total: confirmed + expected, rate: (s.match(/예약률\s*([^/\s]+)/) || [])[1] || '', vacancy: (s.match(/공실률\s*([^/\s]+)/) || [])[1] || '' };
   }
 
-  function gaugeOption(pct, color, shown) {
+  function gaugeOption(pct, color, shown, centerY, radius) {
     var shownVal = (shown == null ? pct : shown);
     return {
       animationDuration: 900,
       series: [{
-        type: 'gauge', startAngle: 215, endAngle: -35, min: 0, max: 100, radius: '100%', center: ['50%', '60%'],
+        type: 'gauge', startAngle: 215, endAngle: -35, min: 0, max: 100,
+        radius: radius || '100%', center: ['50%', (centerY == null ? 0.6 : centerY) * 100 + '%'],
         progress: {
           show: true, width: 11, roundCap: true,
           itemStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#7FD9BE' }, { offset: 1, color: color }]) }
@@ -258,12 +259,14 @@
     };
   }
 
-  /* 부서 탭: ECharts 카드로 교체 */
-  function paintDept() {
+  /* 사업 탭(🏢 부동산사업 · 🛏️ 숙박사업): ECharts 카드로 교체.
+     숨은 탭에서 차트를 만들면 폭이 0px로 굳어 버리므로, 탭이 보일 때만 그린다. */
+  function tabOpen(name) { var n = el('tab-' + name); return !!(n && n.classList.contains('active')); }
+
+  function paintAirbnb() {
     var d = D(); if (!d) return;
-    var tabOn = !!(el('tab-status') && el('tab-status').classList.contains('active'));
-    if (!tabOn || !window.echarts) { G.deptDirty = true; return; }   // 숨은 탭에서 0px 차트를 만들지 않는다
-    G.deptDirty = false;
+    if (!window.echarts || !tabOpen('airbnb')) { G.abDirty = true; return; }
+    G.abDirty = false;
     var ab = d.airbnb_monthly || [];
     var pick = function (re) { return ab.find(function (m) { return re.test(String(m.month)); }) || null; };
     var dec = pick(/^12월/) || (ab.length > 1 ? ab[1] : null);
@@ -370,8 +373,16 @@
     if (occ) {
       var rateNum = parseFloat(String(cur.rate || '').replace(/[^\d.]/g, ''));
       if (!isFinite(rateNum)) rateNum = 0;
-      occ.setOption(gaugeOption(Math.max(0, Math.min(100, rateNum)), '#C89A4B', rateNum), true);
+      occ.setOption(gaugeOption(Math.max(0, Math.min(100, rateNum)), '#C89A4B', rateNum, 0.55, '86%'), true);
     }
+
+    runCountUp();
+  }
+
+  function paintRealEstate() {
+    var d = D(); if (!d) return;
+    if (!window.echarts || !tabOpen('realestate')) { G.reDirty = true; return; }
+    G.reDirty = false;
 
     /* 민트부동산 실적 차트 */
     var reb = el('real-estate-board');
@@ -478,7 +489,16 @@
           }),
           xAxis: Object.assign({}, AXIS, {
             type: 'category', data: staffNames,
-            axisLabel: { fontSize: 9.2, fontWeight: 900, color: '#33564D', interval: 0, rotate: 0, margin: 7 }
+            // 이름이 길면 두 줄로 나눠 이옷 이름과 겹치지 않게 한다 (예: '08チウォン' → '08 / チウォン')
+            axisLabel: {
+              fontSize: 8.6, fontWeight: 900, color: '#33564D', interval: 0, rotate: 0, margin: 6, lineHeight: 10,
+              formatter: function (v) {
+                var s = String(v == null ? '' : v);
+                var parts = s.split(/\s+/);
+                if (parts.length > 1) return parts[0] + '\n' + parts.slice(1).join(' ');
+                return s.length > 3 ? s.slice(0, 2) + '\n' + s.slice(2) : s;
+              }
+            }
           }),
           yAxis: {
             type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
@@ -498,6 +518,12 @@
     }
     if (reb) reb.dataset.mxPainted = '1';
     runCountUp();
+  }
+
+  /* 호환용: 지금 화면에 보이는 사업 탭만 그린다. */
+  function paintDept() {
+    paintAirbnb();
+    paintRealEstate();
   }
 
   function runCountUp() {
@@ -840,8 +866,9 @@
     { key: 'briefing', label: '브리핑', icon: '📰', sub: 'CEO 데스크 · 아카네 브리핑' },
     { key: 'queue', label: '접수큐', icon: '📋', sub: '티켓 · 의견 정리' },
     { key: 'meeting', label: '라운지', icon: '💬', sub: '팀 실시간 수다' },
-    { key: 'status', label: '부서', icon: '📊', sub: '목표 달성 · 실적 차트' },
-    { key: 'clean', label: '청소 배정', icon: '🧹', sub: '7일 배정 · 월간 달력' },
+    { key: 'realestate', label: '부동산사업', icon: '🏢', sub: '민트부동산 접수 · 매출 · 미수금' },
+    { key: 'airbnb', label: '숙박사업', icon: '🛏️', sub: '에어비앤비 목표 달성 · 예약 현황' },
+    { key: 'clean', label: '청소사업', icon: '🧹', sub: '7일 배정 · 월간 달력' },
     { key: 'secret', label: '비밀', icon: '🤫', sub: '비밀놀이 9종 카드' }
   ];
 
@@ -881,7 +908,7 @@
         title: (day.date || '').slice(5).replace('-', '/') + ' (' + (day.dow || '') + ') · ' + head,
         sub: (day.staff || []).map(function (s) { return s.name + ' ' + s.count + '방'; }).join(' · ') || '배정 없음',
         badge: '청소',
-        keys: [day.date, day.label, day.dow, names, rooms, '청소 배정'].join(' '),
+        keys: [day.date, day.label, day.dow, names, rooms, '청소사업 청소 배정'].join(' '),
         run: function () {
           goTab('clean');
           setTimeout(function () {
@@ -1171,7 +1198,9 @@
       return function (name, btn) {
         var r = orig.apply(this, arguments);
         try {
-          if (name === 'status') { if (G.deptDirty) { try { paintDept(); } catch (e) {} } setTimeout(resizeCharts, 40); setTimeout(resizeCharts, 260); }
+          if (name === 'airbnb') { if (G.abDirty) { try { paintAirbnb(); } catch (e) {} } }
+          if (name === 'realestate') { if (G.reDirty) { try { paintRealEstate(); } catch (e) {} } }
+          if (name === 'airbnb' || name === 'realestate') { setTimeout(resizeCharts, 40); setTimeout(resizeCharts, 260); }
           if (name === 'clean') { setTimeout(function () { try { syncCleanCalendar(); } catch (e) {} resizeCharts(); }, 40); }
         } catch (e) {}
         return r;
@@ -1348,7 +1377,7 @@
           if (el('mx-search') && el('mx-search').classList.contains('open')) return false;
           return true;
         };
-        window.hotkeys('1,2,3,4,5,6,7', function (e, h) {
+        window.hotkeys('1,2,3,4,5,6,7,8', function (e, h) {
           var i = Number(h.key) - 1;
           if (TABS[i]) { goTab(TABS[i].key); }
         });

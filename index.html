@@ -339,6 +339,19 @@
     font-size: 12.5px; font-weight: 900; color: var(--accent-dark);
     margin-bottom: 8px; display: flex; align-items: center; gap: 6px; letter-spacing: -.3px;
   }
+  /* 브리핑 지우기 · 되살리기 */
+  .bf-del {
+    border: 0; background: #F6F1E7; color: #9A8B74; font: inherit; font-size: 11px; line-height: 1;
+    border-radius: 8px; padding: 4px 6px; cursor: pointer; flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s;
+  }
+  .bf-del:active { transform: scale(.94); background: #EFE4D2; }
+  .bf-restore {
+    width: 100%; margin-top: 2px; padding: 9px 10px; border: 1px dashed var(--border);
+    background: #FBF8F1; color: #8A7B63; border-radius: 12px; font: inherit;
+    font-size: 11.5px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .bf-restore:active { background: #F3EDE0; }
   .bf-tbl {
     width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; margin-top: 8px;
     border: 1px solid var(--border-soft); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.7);
@@ -1304,7 +1317,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=6">
+<link rel="stylesheet" href="assets/mint-ux.css?v=7">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1340,8 +1353,9 @@
     <button class="tab-btn" onclick="showTab('briefing', this)">📰 브리핑</button>
     <button class="tab-btn" onclick="showTab('queue', this)">📋 접수큐</button>
     <button class="tab-btn" onclick="showTab('meeting', this)">💬 라운지</button>
-    <button class="tab-btn" onclick="showTab('status', this)">📊 부서</button>
-    <button class="tab-btn" onclick="showTab('clean', this)">🧹 청소 배정</button>
+    <button class="tab-btn" onclick="showTab('realestate', this)">🏢 부동산사업</button>
+    <button class="tab-btn" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
+    <button class="tab-btn" onclick="showTab('clean', this)">🧹 청소사업</button>
     <button class="tab-btn" onclick="showTab('secret', this)">🤫 비밀</button>
   </nav>
 
@@ -1445,6 +1459,8 @@
       <div class="stat-strip" id="map-stat-strip"></div>
       <div id="map-member-dash" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;"></div>
       <div id="map-queue-list"></div>
+      <div class="subhead"><h3>🏢 부서별 현황</h3><span id="dept-count"></span></div>
+      <div class="dept-grid" id="member-cards"></div>
     </div>
   </div>
 
@@ -1524,19 +1540,27 @@
     </div>
     <div id="lounge-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
   </div>
-  <div id="tab-status" class="section">
+  <div id="tab-realestate" class="section">
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div class="banner-tag">📊 부서 현황 · 목표 달성</div>
+        <div class="banner-tag">🏢 부동산사업 · 민트부동산</div>
         <div class="weather-pill" id="dept-updated">🔄 5분 자동 동기화</div>
       </div>
-      <h2>부서별 목표와 성과를 한눈에</h2>
-      <p>에어비앤비·블로그 목표 달성률과 4개 부서의 실행·검증·대기를 모았어요.</p>
+      <h2>부동산 접수와 매출을 한눈에</h2>
+      <p>설문지 접수 추이와 FY24관리용시트 기준 매출·미수금·담당자별 실적을 모았어요.</p>
+    </div>
+    <div id="real-estate-board"></div>
+  </div>
+  <div id="tab-airbnb" class="section">
+    <div class="banner">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div class="banner-tag">🛏️ 숙박사업 · 에어비앤비</div>
+        <div class="weather-pill">🔄 5분 자동 동기화</div>
+      </div>
+      <h2>숙박 목표 달성률과 예약 현황</h2>
+      <p>월 목표 달성률·월별 총매출·예약률과 차기 예약 현황을 모았어요.</p>
     </div>
     <div id="goal-board"></div>
-    <div id="real-estate-board"></div>
-    <div class="subhead"><h3>🏢 부서별 현황</h3><span id="dept-count"></span></div>
-    <div class="dept-grid" id="member-cards"></div>
   </div>
   <div id="tab-secret" class="section">
     <div id="secret-lock" class="lock-box" style="margin:12px auto;">
@@ -1572,7 +1596,7 @@
   </div>
   <div id="tab-clean" class="section">
     <div class="banner">
-      <div class="banner-tag">🧹 클리닝 배정 · 달력 + 오늘부터 7일</div>
+      <div class="banner-tag">🧹 청소사업 · 달력 + 오늘부터 7일</div>
       <h2>청소 배정 한눈에</h2>
       <p>클리닝 관리 시트(shiwa·safe·OOKINI)와 Schedule for MINT Clearning을 5분마다 읽어서 담당·호실을 모아 보여줘요.</p>
     </div>
@@ -1775,7 +1799,7 @@ function formatMdRich(txt) {
   return s.replace(/\n/g, '<br>');
 }
 /* ===== 📰 브리핑 탭 · CEO 데스크 ===== */
-const BRIEF_TABS = ['map', 'briefing', 'queue', 'meeting', 'status', 'clean', 'secret'];
+const BRIEF_TABS = ['map', 'briefing', 'queue', 'meeting', 'realestate', 'airbnb', 'clean', 'secret'];
 function goTab(name) {
   const btns = document.querySelectorAll('.tab-btn');
   const i = BRIEF_TABS.indexOf(name);
@@ -1811,6 +1835,30 @@ function briefTimeKey(c) {
 // 기존에는 날짜(YYYY-MM-DD)만 써서 하루 6회 브리핑의 체크·코멘트가 서로 덮어썼다.
 function briefKey(c) {
   return 'b-' + briefDayKey(c) + '-' + (briefTimeKey(c) || 'nt') + '-' + strHash36((c && c.title) || '');
+}
+/* 브리핑 지우기(숨김): 시트 원본 로그는 그대로 두고 이 기기 화면에서만 감춘다.
+   지운 회차 키를 localStorage에 남겨 새로고침·재동기화 후에도 다시 뜨지 않게 한다. */
+function briefHiddenList() {
+  try { const a = JSON.parse(localStorage.getItem('sena_brief_hidden') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function briefHiddenSet() { return new Set(briefHiddenList()); }
+function deleteBrief(key, ev) {
+  if (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} }
+  if (!key) return;
+  if (!confirm('이 브리핑을 목록에서 지울까요?\n(시트의 원본 브리핑 로그는 그대로 남아요)')) return;
+  try {
+    const list = briefHiddenList();
+    if (list.indexOf(key) < 0) list.push(key);
+    localStorage.setItem('sena_brief_hidden', JSON.stringify(list));
+  } catch (e) {}
+  try { renderBriefing(); } catch (e) {}
+  try { if (window.MINTUX && window.MINTUX.toast) window.MINTUX.toast('브리핑을 목록에서 지웠어 · 아래 되살리기로 복구돼', 'info'); } catch (e) {}
+}
+function restoreBriefs(ev) {
+  if (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} }
+  try { localStorage.removeItem('sena_brief_hidden'); } catch (e) {}
+  try { renderBriefing(); } catch (e) {}
+  try { if (window.MINTUX && window.MINTUX.toast) window.MINTUX.toast('지웠던 브리핑을 다시 불러왔어', 'success'); } catch (e) {}
 }
 function briefWhen(c) {
   const d = String((c && c.date) || '');
@@ -1897,7 +1945,8 @@ function briefBodyHtml(body) {
   flushTable();
   return `<div class="bf-sec-body">${out.join('')}</div>`;
 }
-function renderCeoPretty(c) {
+function renderCeoPretty(c, opt) {
+  const hideDel = !!(opt && opt.hideDel);
   const raw = String((c && c.body) || '');
   const yenMatches = [...raw.matchAll(/([0-9]+\/[0-9]+[–\-~][0-9]+\/[0-9]+)[^\n]*?(\d+)박[^\n]*?¥([0-9,]+)/g)];
   let yenTotal = 0;
@@ -1976,7 +2025,10 @@ function renderCeoPretty(c) {
   return `<div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
       <strong style="font-size:13.5px;line-height:1.3;">☀️ ${esc(briefHeadText(c))}</strong>
-      <span class="badge b-run" style="flex-shrink:0;" title="${esc((c && c.date) || '')}">${esc(author)}${when ? ' · ' + when : ''}</span>
+      <span style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+        <span class="badge b-run" title="${esc((c && c.date) || '')}">${esc(author)}${when ? ' · ' + when : ''}</span>
+        ${hideDel ? '' : `<button class="bf-del" onclick="deleteBrief('${esc(key)}', event)" title="이 브리핑 지우기">🗑️</button>`}
+      </span>
     </div>${secHtml}${fbBox}</div>`;
 }
 
@@ -2117,24 +2169,29 @@ function renderBriefing() {
   const tabDone = document.getElementById('briefing-tab-done');
   if (tabDone) tabDone.innerHTML = summaryHtml;
 
-  // --- 아카네 회차별 브리핑 ---
-  const ceos = (D.ceo_briefings || []).slice();
+  // --- 아카네 회차별 브리핑 (지운 회차는 목록에서 빼고 보여준다) ---
+  const hiddenBriefs = briefHiddenSet();
+  const ceos = (D.ceo_briefings || []).filter(c => !hiddenBriefs.has(briefKey(c)));
   const ceoListEl = document.getElementById('ceo-briefing-list');
   const cntEl = document.getElementById('ceo-briefing-count');
   const todayRounds = ceos.filter(c => briefDayKey(c) === todayStr.replace(/-/g, ''));
   if (cntEl) cntEl.innerText = todayStr ? `오늘 ${todayRounds.length}/6회차` : '';
   if (ceoListEl) {
+    const hiddenRestore = briefHiddenList().length
+      ? `<button class="bf-restore" onclick="restoreBriefs(event)">🗑️ 지운 브리핑 ${briefHiddenList().length}개 되살리기</button>`
+      : '';
     if (!ceos.length) {
       ceoListEl.innerHTML = `<div class="card" style="cursor:default;background:#FAFCFA;border-style:dashed;">
         <div class="t-title">☀️ 아카네 회차별 브리핑 대기 중</div>
-        <div class="t-meta" style="margin-top:6px;line-height:1.55;">아카네가 <code>AI 실행창구</code> 시트의 <code>의견 정리</code> 탭 맨 아래에 <code>[CEO 브리핑] YYYY-MM-DD HH:MM</code> 제목으로 회차 브리핑을 올리면, 5분 자동 동기화로 이 자리에 최신 회차부터 표시돼요.<br>지금은 위 KPI·결정 필요·오늘 마감 목록만으로 오늘 상황을 볼 수 있어요.</div>
-      </div>`;
+        <div class="t-meta" style="margin-top:6px;line-height:1.55;">아카네가 <code>AI 실행창구</code> 시트의 <code>의견 정리</code> 탭 맨 아래에 <code>[CEO 브리핑] YYYY-MM-DD HH:MM</code> 제목으로 회차 브리핑을 올리면, 5분 자동 동기화로 이 자리에 최신 회차부터 표시돼요.<br>지금은 위 KPI·결정 필요·오늘 마감 목록만으로 오늘 상황을 볼 수 있어요.${briefHiddenList().length ? '<br>지운 브리핑은 아래 버튼으로 되살릴 수 있어요.' : ''}</div>
+      </div>${hiddenRestore}`;
     } else {
       ceoListEl.innerHTML = ceos.map((c, idx) => {
         if (idx === 0) return renderCeoPretty(c);
         const when = briefWhen(c) || String(c.date || '');
-        return `<details class="card" style="cursor:pointer;"><summary style="font-weight:800;font-size:12.5px;list-style:none;display:flex;justify-content:space-between;gap:8px;"><span>☀️ ${esc(briefHeadText(c))}</span><span style="color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;">${esc(when)} ▾</span></summary><div style="margin-top:10px;">${renderCeoPretty(c)}</div></details>`;
-      }).join('');
+        const bk = briefKey(c);
+        return `<details class="card" style="cursor:pointer;"><summary style="font-weight:800;font-size:12.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">☀️ ${esc(briefHeadText(c))}</span><span style="display:flex;align-items:center;gap:5px;flex-shrink:0;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;">${esc(when)} ▾<button class="bf-del" onclick="deleteBrief('${esc(bk)}', event)" title="이 브리핑 지우기">🗑️</button></span></summary><div style="margin-top:10px;">${renderCeoPretty(c, { hideDel: true })}</div></details>`;
+      }).join('') + hiddenRestore;
     }
   }
 }
@@ -3409,15 +3466,30 @@ function renderMembers() {
 
   const gb = document.getElementById('goal-board');
   if (gb) {
+    // 📅 차기 예약 현황: 호스트 캘린더(전달·당월·익월) 기준 예약률과 숙박 박수
+    const board = DATA.airbnb_board || {};
+    const boardMs = board.months || [];
+    const boardAsof = board.as_of ? String(board.as_of).replace(/^\d{4}-/, '') + ' 기준' : '호스트 캘린더';
+    const nextRows = boardMs.map(m => {
+      const vac = Number(m.vac);
+      const ok = isFinite(vac) && vac >= 0;
+      const occ = ok ? Math.max(0, Math.min(100, 100 - vac)) : 0;
+      const nights = m.available ? `숙박 ${m.nights || 0}/${m.available}박` : '원장 집계 전';
+      const color = m.role === '당월' ? '#0F9B7F' : (m.role === '전달' ? '#AEBFB8' : '#8B5CF6');
+      return `<div class="gh-bar-row">
+        <div class="r"><span>${abRoleIcon(m.role)} ${esc(m.label)} · ${esc(nights)}</span><b>${ok ? '예약 ' + abPct(occ) : '집계 전'}</b></div>
+        <div class="mini-bar"><span style="width:${occ}%;background:${color};"></span></div>
+      </div>`;
+    }).join('');
     gb.innerHTML = `<div class="goal-hub">
-      <div class="gh-head"><strong>🎯 이번 달 목표 달성 현황</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
+      <div class="gh-head"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
           <div class="g-lbl">🔑 에어비앤비 ${esc(lblDec)}</div>
           <div class="g-val">목표 ${yen(target)} · 총액 ${yen(dDec && dDec.total)}${dDec ? ` (${Math.round((dDec.total || 0) * 100 / target)}%)` : ''}</div></div>
         <div class="gauge">${donutSvg(0, '#C89A4B')}
           <div class="g-lbl">🌿 블로그 월 수익</div>
-          <div class="g-val">목표 ¥100,000 · 수익 집계 전</div></div>
+          <div class="g-val">목표 ¥100,000 · 수집 집계 전</div></div>
       </div>
       <div class="gh-bars">
         ${goalBarRow(lblNov + ' 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
@@ -3426,11 +3498,13 @@ function renderMembers() {
         ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
-      <div class="gh-bars" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);">
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
-          <span>차기 예약 현황</span>
-          <b style="text-align:right;">${dDec ? `${esc(lblDec)} 예약률 ${esc(dDec.rate)} · 공실 ${esc(dDec.vacancy)}` : '시트 집계 대기'}</b>
+      <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:800;color:#33564D;gap:8px;">
+          <span>📅 차기 예약 현황</span>
+          <b style="text-align:right;font-size:8.8px;font-weight:800;color:var(--muted);">${esc(boardAsof)}</b>
         </div>
+        ${nextRows || '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호스트 캘린더 집계 대기</div>'}
+        <div style="font-size:8.6px;font-weight:800;color:#A3B4AC;line-height:1.4;">예약률 = 100 − 공실률 · 막대는 예약된 숙박 비중 · 호스트 캘린더 기준</div>
       </div>
     </div>`;
   }
@@ -4151,6 +4225,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=7"></script>
+<script src="assets/mint-ux.js?v=8"></script>
 </body>
 </html>
