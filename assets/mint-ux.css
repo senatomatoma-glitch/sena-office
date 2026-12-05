@@ -1,0 +1,242 @@
+/* ===== MINT Office · 1차 핵심 업그레이드 (검색·차트·달력·시트·토스트) =====
+   기존 민트×웜 아이보리 톤 위에 얹는 레이어. 기존 규칙은 건드리지 않는다. */
+
+/* ── 공통 유틸 ── */
+.mx-hide { display: none !important; }
+.mx-note { font-size: 8.6px; font-weight: 800; color: #A3B4AC; line-height: 1.4; margin-top: 6px; }
+.mx-chart { width: 100%; }
+.mx-chart-card {
+  background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
+  padding: 9px 10px 6px; margin-top: 9px;
+  box-shadow: 0 1px 2px rgba(18,59,51,.03);
+}
+.mx-chart-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.mx-chart-hd b { font-size: 10.5px; font-weight: 900; color: #33564D; letter-spacing: -.2px; }
+.mx-chart-hd span { font-size: 8.4px; font-weight: 800; color: var(--muted); }
+.mx-chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mx-chart-row .mx-chart-card { margin-top: 9px; }
+
+/* ── 목표 게이지 카드 ── */
+.mx-gauges { display: grid; grid-template-columns: 1.12fr .88fr; gap: 8px; }
+.mx-gauge-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FCF9 100%);
+  border: 1px solid var(--border-soft); border-radius: 16px; padding: 6px 8px 9px;
+  display: flex; flex-direction: column; justify-content: flex-start;
+}
+.mx-gauge-card.mx-gold { background: linear-gradient(180deg, #FFFDF6 0%, #FBF5E7 100%); border-color: #F0E4C9; }
+.mx-gauge-card .g-lbl { font-size: 10px; font-weight: 900; color: #33564D; text-align: center; margin-top: -2px; }
+.mx-gauge-card .g-val { font-size: 12px; font-weight: 900; color: var(--ink); text-align: center; letter-spacing: -.3px; }
+.mx-gauge-card .g-sub { font-size: 8.6px; font-weight: 800; color: var(--muted); text-align: center; margin-top: 1px; }
+.mx-blog-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 132px; gap: 2px; }
+.mx-blog-box .ico { font-size: 26px; filter: drop-shadow(0 4px 8px rgba(200,154,75,.28)); }
+.mx-blog-box b { font-size: 11.5px; font-weight: 900; color: #8A5A12; }
+.mx-blog-box span { font-size: 8.8px; font-weight: 800; color: #A98A4E; }
+
+/* ── 티켓 카드: 복사·마감 배지 ── */
+.tk-copy {
+  border: 0; background: #EEF6F2; color: #0A6F5B; font: inherit; font-size: 9.5px; font-weight: 900;
+  border-radius: 7px; padding: 2px 6px; margin-left: 4px; cursor: pointer; vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+.tk-copy:active { background: #DCF4EC; }
+.due-pill {
+  display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 7px; padding: 1px 6px; margin-left: 3px;
+  background: #EEF6F2; color: #0A6F5B; white-space: nowrap;
+}
+.due-pill.soon { background: #FDF2DC; color: #A65812; }
+.due-pill.today { background: #FDECEA; color: #C7382F; }
+.due-pill.over { background: #FDECEA; color: #B4281F; }
+
+/* ── 통합 검색 (⌘K / Ctrl+K / /) ── */
+.mx-search {
+  position: fixed; inset: 0; z-index: 12000; display: none;
+  background: rgba(18, 59, 51, .26); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+}
+.mx-search.open { display: flex; align-items: flex-start; justify-content: center; padding: 11vh 12px 12px; }
+.mx-panel {
+  width: min(620px, 100%); max-height: 74vh; display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+  box-shadow: 0 30px 70px -30px rgba(18,59,51,.55); overflow: hidden;
+  animation: mxPop .16s ease-out;
+}
+@keyframes mxPop { from { transform: translateY(-8px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
+.mx-inwrap { display: flex; align-items: center; gap: 9px; padding: 13px 15px; border-bottom: 1px solid var(--border-soft); }
+.mx-inwrap .ico { font-size: 15px; }
+.mx-inwrap input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit;
+  font-size: 14.5px; font-weight: 700; color: var(--ink);
+}
+.mx-inwrap input::placeholder { color: #A9BCB3; font-weight: 700; }
+.mx-esc {
+  border: 1px solid var(--border); background: #FAF7F0; color: var(--muted); border-radius: 7px;
+  font-size: 9px; font-weight: 900; padding: 3px 6px; cursor: pointer;
+}
+.mx-results { overflow-y: auto; padding: 6px; -webkit-overflow-scrolling: touch; }
+.mx-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; cursor: pointer; }
+.mx-row.active, .mx-row:hover { background: var(--accent-light); }
+.mx-row .mx-ico {
+  width: 27px; height: 27px; flex: 0 0 27px; border-radius: 9px; display: grid; place-items: center;
+  background: #F1F8F4; font-size: 13px;
+}
+.mx-row .mx-txt { min-width: 0; flex: 1; }
+.mx-row .mx-t {
+  font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mx-row .mx-s { font-size: 10px; font-weight: 800; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-row .mx-badge { font-size: 8.5px; font-weight: 900; color: #0A6F5B; background: #E7F8F1; border-radius: 6px; padding: 2px 5px; white-space: nowrap; }
+.mx-empty { padding: 26px 12px; text-align: center; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.mx-foot { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--border-soft); background: #FCFAF4; }
+.mx-foot span { font-size: 9px; font-weight: 800; color: #9AAFA6; }
+.mx-foot kbd { font: inherit; font-size: 8.5px; font-weight: 900; background: #fff; border: 1px solid var(--border); border-radius: 5px; padding: 1px 4px; color: #6B857C; }
+mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; }
+
+/* ── 청소 배정: 표/달력 전환 ── */
+.mx-seg {
+  display: flex; gap: 4px; background: #F1EDE3; border: 1px solid var(--border); border-radius: 13px;
+  padding: 3px; margin-bottom: 10px;
+}
+.mx-seg button {
+  flex: 1; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 900;
+  color: #6C877E; padding: 7px 8px; border-radius: 10px; cursor: pointer;
+}
+.mx-seg button.on { background: #fff; color: #0A6F5B; box-shadow: 0 1px 3px rgba(18,59,51,.10); }
+
+#mx-clean-cal { animation: mxFade .18s ease-out; }
+@keyframes mxFade { from { opacity: 0; } to { opacity: 1; } }
+#mx-calendar {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 8px 8px 4px; overflow: hidden;
+}
+/* FullCalendar — 민트 톤으로 덮어쓰기 */
+#mx-calendar { font-size: 11px; --fc-border-color: #EFEAE0; --fc-today-bg-color: #F3FBF7; }
+#mx-calendar .fc-toolbar-title { font-size: 13px; font-weight: 900; color: var(--ink); letter-spacing: -.3px; }
+#mx-calendar .fc-button {
+  background: #F1EDE3; border: 1px solid var(--border); color: #33564D; font-size: 10.5px; font-weight: 900;
+  padding: 3px 8px; border-radius: 9px; box-shadow: none; text-transform: none;
+}
+#mx-calendar .fc-button:hover { background: #E7F8F1; border-color: #BFE6D8; color: #0A6F5B; }
+#mx-calendar .fc-button-primary:not(:disabled).fc-button-active,
+#mx-calendar .fc-button-primary:not(:disabled):active { background: #0F9B7F; border-color: #0F9B7F; color: #fff; }
+#mx-calendar .fc-button:focus { box-shadow: none; outline: 0; }
+#mx-calendar .fc-col-header-cell-cushion { color: #6C877E; font-size: 9.5px; font-weight: 900; padding: 3px 0; }
+#mx-calendar .fc-daygrid-day-number { color: #5A7770; font-size: 9.5px; font-weight: 900; padding: 2px 4px; }
+#mx-calendar .fc-day-today .fc-daygrid-day-number { color: #0A6F5B; }
+#mx-calendar .fc-day-sat .fc-daygrid-day-number { color: #2A6FB0; }
+#mx-calendar .fc-day-sun .fc-daygrid-day-number { color: #C7382F; }
+#mx-calendar .fc-daygrid-day-frame { min-height: 52px; }
+#mx-calendar .fc-daygrid-event {
+  border: 0; border-radius: 6px; padding: 1px 3px; margin-top: 1px;
+  font-size: 8.6px; font-weight: 900; line-height: 1.25; white-space: normal;
+}
+#mx-calendar .fc-event-title { font-weight: 900; }
+#mx-calendar .fc-daygrid-more-link { font-size: 8.5px; font-weight: 900; color: #0A6F5B; }
+#mx-calendar .fc-scrollgrid { border-radius: 10px; }
+.mx-cal-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; padding: 0 2px; }
+.mx-cal-legend i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; margin-right: 3px; }
+.mx-cal-legend span { font-size: 8.6px; font-weight: 800; color: var(--muted); }
+
+/* 달력 상세(모달 안) */
+.mx-cal-detail .cl-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px dashed var(--border); }
+.mx-cal-detail .cl-row:first-child { border-top: 0; }
+.mx-cal-detail .cl-who { min-width: 84px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.mx-cal-detail .cl-cnt { font-size: 11px; font-weight: 900; color: #0A6F5B; min-width: 34px; }
+.mx-cal-detail .cl-rooms { display: flex; flex-wrap: wrap; gap: 4px; }
+.mx-cal-detail .rm-tag { font-size: 10px; font-weight: 800; background: #F1F8F4; border: 1px solid #E3F0E9; color: #33564D; border-radius: 7px; padding: 1px 6px; }
+
+/* ── 모바일 바텀시트(아래로 스와이프 닫기) ── */
+@media (max-width: 640px) {
+  #modal-bg .modal { border-radius: 22px 22px 0 0; }
+  #modal-bg.open .modal { animation: mxSheetUp .22s cubic-bezier(.22,.9,.28,1); }
+  #modal-bg .modal::before {
+    content: ''; display: block; width: 38px; height: 4px; border-radius: 99px;
+    background: #E2DACA; margin: 6px auto 2px;
+  }
+  #modal-bg .modal.mx-dragging { transition: none; }
+  #modal-bg .modal.mx-snap-back { transition: transform .2s ease-out; }
+}
+@keyframes mxSheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* ── 토스트 (Notyf) ── */
+.notyf {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  padding: 0 0 calc(18px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  z-index: 14000 !important;
+}
+.notyf__toast {
+  border-radius: 14px !important;
+  box-shadow: 0 16px 34px -20px rgba(18,59,51,.85) !important;
+  margin: 0 14px 10px !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  width: auto !important;
+}
+.notyf__wrapper { padding: 11px 16px !important; }
+.notyf__message { font-size: 12.5px !important; font-weight: 800 !important; line-height: 1.35 !important; padding: 0 !important; margin: 0 !important; }
+.notyf__icon { display: none !important; }
+.notyf__dismiss { display: none !important; }
+.notyf__toast--success { background: #0F9B7F !important; }
+.notyf__toast--error { background: #C7382F !important; }
+.notyf__toast--info { background: #123B33 !important; }
+
+/* ── 이미지 지연 로딩 ── */
+img.lazy { background: linear-gradient(110deg, #F3F8F4 8%, #EAF3EE 18%, #F3F8F4 33%); background-size: 220% 100%; animation: mxShimmer 1.4s linear infinite; }
+img.lazy-loaded { animation: none; }
+@keyframes mxShimmer { to { background-position: -220% 0; } }
+
+/* ── 라운지 입력창(textarea · 자동 높이) ── */
+#lounge-input {
+  resize: none; line-height: 1.45; max-height: 120px; overflow-y: auto;
+  font-family: inherit; min-height: 40px;
+}
+
+/* ── 새로고침 당기기 표시 ── */
+.ptr--ptr { font-family: inherit !important; }
+.ptr--text, .ptr--icon { font-size: 11px !important; font-weight: 900 !important; color: #0A6F5B !important; }
+.ptr--box { border-radius: 14px !important; box-shadow: 0 10px 24px -16px rgba(18,59,51,.8); }
+
+/* ── PhotoSwipe 톤 ── */
+.pswp { --pswp-bg: #0B211C; --pswp-icon-color: #EAF7F1; z-index: 13000; }
+.pswp__counter { font-weight: 900; }
+
+/* ── 작은 화면 보정 ── */
+@media (max-width: 380px) {
+  .mx-chart-row { grid-template-columns: 1fr; }
+  .mx-gauges { grid-template-columns: 1fr; }
+}
+
+/* ── 헤더: 버튼 3개(🔍🔄🔒)가 되어도 제목/갱신문구가 겹치지 않게 ── */
+header { gap: 6px; }
+header > .brand { flex: 1 1 auto; overflow: hidden; }
+header > .brand > div { min-width: 0; }
+header .brand-sub { min-width: 0; }
+#hdr-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header > div:last-child { flex: 0 0 auto; }
+header .lock-mini { padding: 0 6px; }
+#mx-search-btn { font-size: 15px; }
+@media (max-width: 390px) {
+  header .crown { width: 42px; height: 42px; border-radius: 14px; font-size: 20px; }
+  .brand-title { font-size: 17.5px; }
+  #hdr-sub { max-width: 132px; }
+}
+
+/* 검색 결과 줄바꿈 방지 */
+.mx-row .mx-t { display: block; }
+.mx-row .mx-s { display: block; }
+#secret-list img.s-img, #office-img { cursor: zoom-in; }
+
+/* FullCalendar 기본(남색) 버튼을 민트 톤으로 확실히 덮기 (런타임 주입 CSS보다 우선) */
+#mx-calendar .fc-button,
+#mx-calendar .fc-button-primary {
+  background: #F1EDE3 !important; border: 1px solid #E7E1D4 !important; color: #33564D !important;
+  font-size: 10.5px !important; font-weight: 900 !important; padding: 4px 9px !important;
+  border-radius: 9px !important; box-shadow: none !important; text-transform: none !important;
+  opacity: 1;
+}
+#mx-calendar .fc-button-primary:not(:disabled):hover { background: #E7F8F1 !important; border-color: #BFE6D8 !important; color: #0A6F5B !important; }
+#mx-calendar .fc-button-primary:not(:disabled).fc-button-active,
+#mx-calendar .fc-button-primary:not(:disabled):active { background: #0F9B7F !important; border-color: #0F9B7F !important; color: #fff !important; }
+#mx-calendar .fc-button:disabled { opacity: .45 !important; }
+#mx-calendar .fc-toolbar { gap: 6px; margin-bottom: 6px !important; }
+#mx-calendar .fc-toolbar-chunk { display: flex; gap: 4px; }
+#mx-calendar .fc-icon { font-size: 13px; }

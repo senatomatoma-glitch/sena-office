@@ -1297,6 +1297,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
+<link rel="stylesheet" href="assets/mint-ux.css?v=1">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1321,6 +1322,7 @@
       </div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
+      <button class="lock-mini" id="mx-search-btn" onclick="MINTUX.openSearch()" title="통합 검색 (⌘K / Ctrl+K / /)">🔍</button>
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
       <button class="lock-mini" onclick="lockNow()" title="잠금">🔒</button>
     </div>
@@ -1509,7 +1511,7 @@
         <button class="f-btn" data-tag="응원" onclick="setLoungeTag('응원', this)" style="padding:4px 10px;font-size:11px;">📣 응원</button>
       </div>
       <div style="display:flex;gap:6px;">
-        <input id="lounge-input" type="text" enterkeyhint="send" autocomplete="off" placeholder="다들 수고했어! 하고 한마디 남겨봐 (Enter로 전송)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();sendLoungeMsg();}" style="flex:1;min-width:0;padding:10px 12px;border-radius:13px;border:1px solid #EBD9B4;background:#fff;font-size:12.5px;font-family:inherit;outline:none;color:var(--brown);">
+        <textarea id="lounge-input" rows="1" enterkeyhint="send" autocomplete="off" placeholder="다들 수고했어! 한마디 남겨봐 ✍️" onkeydown="if(event.key==='Enter'&&!event.isComposing&&!event.shiftKey){event.preventDefault();sendLoungeMsg();}" style="flex:1;min-width:0;padding:10px 12px;border-radius:13px;border:1px solid #EBD9B4;background:#fff;font-size:12.5px;font-family:inherit;outline:none;color:var(--brown);"></textarea>
         <button class="f-btn active" id="lounge-send-btn" onclick="sendLoungeMsg()" style="padding:9px 13px;font-size:12px;">보내기</button>
       </div>
     </div>
@@ -1567,9 +1569,22 @@
       <h2>1주일 청소 배정 한눈에</h2>
       <p>클리닝 관리 시트(shiwa·safe·OOKINI)와 Schedule for MINT Clearning을 5분마다 읽어서 담당·호실을 모아 보여줘요.</p>
     </div>
+    <div class="mx-seg" id="mx-clean-seg">
+      <button class="on" data-view="table" onclick="MINTUX.cleanView('table')">📋 표 보기</button>
+      <button data-view="cal" onclick="MINTUX.cleanView('cal')">📅 달력 보기</button>
+    </div>
     <div id="clean-summary"></div>
     <div id="clean-list"></div>
     <div id="clean-foot" class="t-meta" style="text-align:center;margin:10px 0 4px;"></div>
+    <div id="mx-clean-cal" style="display:none;">
+      <div id="mx-calendar"></div>
+      <div class="mx-cal-legend">
+        <span><i style="background:#0F9B7F;"></i>20방 이상</span>
+        <span><i style="background:#9BD9C6;"></i>11~19방</span>
+        <span><i style="background:#F0DFB6;"></i>1~10방</span>
+      </div>
+      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요.</div>
+    </div>
   </div>
 
   <footer class="app-foot">
@@ -1670,9 +1685,9 @@ function ticketCardHtml(t, idx) {
   const isChk = Boolean(chkMap[t.ticket] || (t.memo || '').includes('[세나 대표 확인'));
   const chkBadge = isChk ? '<span class="badge" style="background:#DCFCE7;color:#15803D;">☑️ 대표확인</span>' : '';
   return `<div class="card" onclick="openTicket(${idx})">
-    <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;">${chkBadge}${statusBadge(t.status)}</span></div>
+    <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;align-items:center;">${chkBadge}${statusBadge(t.status)}${t.ticket?`<button class="tk-copy" data-copy="${esc(t.ticket)}" title="티켓 번호 복사">📋</button>`:''}</span></div>
     <div class="t-title">${esc(t.title)}</div>
-    <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}</div>
+    <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}${typeof MINTUX!=='undefined'&&MINTUX.duePill?MINTUX.duePill(t.deadline,/완료/.test(t.status||'')):''}</div>
     ${m ? `<div class="t-memo-preview">${m}</div>` : ''}
   </div>`;
 }
@@ -4108,5 +4123,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
+<script src="assets/mint-ux.js?v=1"></script>
 </body>
 </html>
