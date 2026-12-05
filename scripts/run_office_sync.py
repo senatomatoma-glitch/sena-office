@@ -665,6 +665,18 @@ def _month_key_shift(now: datetime, delta: int) -> str:
     return f"{yy}-{mm:02d}"
 
 
+def _room_no(value) -> str:
+    """호실 칸에서 5호실 중 하나를 뽑는다.
+
+    '805(2)'처럼 같은 방의 두 번째 리스팅이 붙어 있어도 805로 합산한다.
+    (판매가능일수는 805호 물리적 방 1개 기준이라 available은 그대로 둔다.)
+    """
+    for m in re.finditer(r"(\d{3})", str(value or "")):
+        if m.group(1) in NOOK_ROOMS:
+            return m.group(1)
+    return ""
+
+
 def _nook_reservations(token: str) -> list:
     """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
 
@@ -686,8 +698,7 @@ def _nook_reservations(token: str) -> list:
         code = str(r[0]).strip()
         if not code.startswith("HM"):
             continue
-        m = re.search(r"(\d{3})", str(r[1]))
-        room = m.group(1) if m and m.group(1) in NOOK_ROOMS else ""
+        room = _room_no(r[1])
         ci, co = norm_date(r[2]), norm_date(r[3])
         if not (room and ci and co) or co <= ci:
             continue
@@ -714,20 +725,22 @@ def _month_room_split(reservations: list, key: str) -> dict:
     first = datetime(y, m, 1).date()
     last = datetime(y, m, days).date()
     rooms = {r: {"room": r, "nights": 0, "available": days, "vac": 100.0, "revenue": 0} for r in NOOK_ROOMS}
-    nights_total = 0
+    booked = {r: set() for r in NOOK_ROOMS}  # 같은 방에 겹친 예약은 하루로 한 번만 센다
     bookings = 0
     for x in reservations:
         if x["ci"].year == y and x["ci"].month == m:
             bookings += 1
         s, e = max(x["ci"], first), min(x["co"], last + timedelta(days=1))
         if e > s:
-            n = (e - s).days
-            rooms[x["room"]]["nights"] += n
-            nights_total += n
+            for i in range((e - s).days):
+                booked[x["room"]].add(s + timedelta(days=i))
         if x["paid"] and x["paid"].year == y and x["paid"].month == m:
             rooms[x["room"]]["revenue"] += x["amount"]
+    nights_total = 0
     for r in rooms.values():
-        r["vac"] = round((r["available"] - r["nights"]) * 100 / r["available"], 1)
+        r["nights"] = len(booked[r["room"]])
+        nights_total += r["nights"]
+        r["vac"] = round(max(0.0, (r["available"] - r["nights"]) * 100 / r["available"]), 1)
     return {
         "nights": nights_total,
         "available": days * len(NOOK_ROOMS),
@@ -941,8 +954,7 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
         code = str(r[0]).strip()
         if not code.startswith("HM"):
             continue
-        m = re.search(r"(\d{3})", str(r[1]))
-        room = m.group(1) if m and m.group(1) in NOOK_ROOMS else ""
+        room = _room_no(r[1])
         ci, co = norm_date(r[2]), norm_date(r[3])
         if not (room and ci and co):
             continue
