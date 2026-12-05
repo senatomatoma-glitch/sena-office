@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=11">
+<link rel="stylesheet" href="assets/mint-ux.css?v=12">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3442,19 +3442,34 @@ function donutSvg(pct, color, cap) {
     <text x="44" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#7E948C">${esc(cap || '달성')}</text>
   </svg>`;
 }
-function roomDonutSvg(pct, color) {
-  const r = 34, c = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(100, pct || 0));
-  const txt = (Math.abs(p - Math.round(p)) < 0.05 ? String(Math.round(p)) : p.toFixed(1)) + '%';
-  const arc = p > 0
-    ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
-      stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"></circle>`
+function roomPctText(v) {
+  const p = Math.max(0, Math.min(100, Number(v) || 0));
+  return (Math.abs(p - Math.round(p)) < 0.05 ? String(Math.round(p)) : p.toFixed(1)) + '%';
+}
+/* 상단 '12월 가동률' 카드(mint-ux.js gaugeOption)와 같은 250° 오픈 아크 게이지.
+   각도계도 ECharts 와 맞춘다: startAngle 215 → -35(=325), 시계방향 250°, 아래가 뚫린 말굽형. */
+function roomGaugeSvg(pct, color, gid) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const cx = 60, cy = 56, r = 41.5, sw = 9.5;
+  const A0 = 215, SWEEP = 250;
+  // ECharts 각도계: y 위쪽이 +. 215°(아래왼쪽)에서 250° 감소해 -35°(아래오른쪽) = 아래가 뚫린 말굽형.
+  const pt = a => { const t = a * Math.PI / 180; return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; };
+  const arcPath = (from, to) => {
+    const [x1, y1] = pt(from), [x2, y2] = pt(to);
+    const large = Math.abs(to - from) > 180 ? 1 : 0;
+    return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  };
+  const txt = roomPctText(p);
+  const uid = 'rmg' + (gid == null ? 0 : gid);
+  const prog = p > 0
+    ? `<path d="${arcPath(A0, A0 - SWEEP * p / 100)}" fill="none" stroke="url(#${uid})" stroke-width="${sw}" stroke-linecap="round"></path>`
     : '';
-  return `<svg viewBox="0 0 88 88" role="img" aria-label="가동률 ${esc(txt)}">
-    <circle cx="44" cy="44" r="${r}" fill="none" stroke="#EDF2EF" stroke-width="9"></circle>
-    ${arc}
-    <text x="44" y="45" text-anchor="middle" font-size="16.5" font-weight="900" letter-spacing="-.6" fill="#123B33">${esc(txt)}</text>
-    <text x="44" y="59" text-anchor="middle" font-size="7.4" font-weight="900" letter-spacing=".1" fill="#8CA69B">가동률</text>
+  return `<svg viewBox="0 0 120 92" role="img" aria-label="가동률 ${esc(txt)}">
+    <defs><linearGradient id="${uid}" x1="20" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7FD9BE"></stop><stop offset="1" stop-color="${color}"></stop>
+    </linearGradient></defs>
+    <path d="${arcPath(A0, A0 - SWEEP)}" fill="none" stroke="#EDF2EF" stroke-width="${sw}" stroke-linecap="round"></path>
+    ${prog}
   </svg>`;
 }
 function goalBarRow(label, value, pct, color) {
@@ -3519,9 +3534,9 @@ function renderMembers() {
       const col = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : (isFinite(vac) && vac <= 15 ? '#22B598' : '#D99B26');
       const wide = roomWideLast && ri === roomList.length - 1;
       return `<div class="rm-card${wide ? ' rm-card-wide' : ''}">
-        <div class="rm-donut">${roomDonutSvg(occ, col)}</div>
+        <div class="rm-gauge">${roomGaugeSvg(occ, col, ri)}<span class="rm-pct">${roomPctText(occ)}</span></div>
         <div class="rm-body">
-          <div class="rm-name">${esc(r.room)}호</div>
+          <div class="rm-name">🏠 ${esc(r.room)}호</div>
           <div class="rm-rev">${abYen(r.revenue)}</div>
           <div class="rm-sub">${n}/${days}박${isFinite(vac) ? ' · 공실 ' + abPct(vac) : ''}</div>
         </div>
@@ -3567,7 +3582,7 @@ function renderMembers() {
       <div class="gh-bars" style="margin-top:14px;padding-top:11px;border-top:1px dashed var(--border);">
         <div class="rm-head"><span>🏠 ${esc(occLbl)} 호실별</span><b>합계 ${yen((curBoard && curBoard.total) || 0)}</b></div>
         ${roomCards ? `<div class="rm-grid">${roomCards}</div>` : '<div style="font-size:9.5px;font-weight:800;color:var(--muted);">호실별 원장 집계 대기</div>'}
-        <div class="rm-note"><span class="rm-note-i">도넛 = 가동률(숙박 박수/판매가능 박)</span> <span class="rm-note-i">· 매출 = 지급일 기준 정산액</span> <span class="rm-note-i">· 805(2)는 805호로 합산</span></div>
+        <div class="rm-note"><span class="rm-note-i">게이지 = 가동률(숙박 박수/판매가능 박)</span> <span class="rm-note-i">· 매출 = 지급일 기준 정산액</span> <span class="rm-note-i">· 805(2)는 805호로 합산</span></div>
       </div>
     </div>`;
   }
@@ -4288,6 +4303,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=11"></script>
+<script src="assets/mint-ux.js?v=12"></script>
 </body>
 </html>
