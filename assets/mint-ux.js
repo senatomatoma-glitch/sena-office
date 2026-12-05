@@ -546,7 +546,12 @@
       wrap.forEach(function (id) { var n = el(id); if (n) n.style.display = 'none'; });
       if (cal) cal.style.display = 'block';
       ensureCalendar().then(function (ok) {
-        if (!ok) { toast('달력을 불러오지 못했어 · 인터넷 확인', 'error'); return; }
+        if (!ok) {
+          var box = el('mx-calendar');
+          if (box) box.innerHTML = '<div class="empty-card" style="border:0;background:transparent;padding:26px 12px;"><div class="empty-ico">📅</div><b>달력을 불러오지 못했어</b><p>인터넷이 느리거나 CDN이 막혔을 때 그래요. 잠시 뒤 다시 눌러 주세요.</p></div>';
+          toast('달력을 불러오지 못했어 · 인터넷 확인', 'error');
+          return;
+        }
         try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); G.cal.updateSize(); } catch (e) {}
       });
     } else {
@@ -1241,9 +1246,9 @@
     initNotyf();
     loadDay();
     loadMarked();
-    loadScript(CDN.confetti);
-    loadScript(CDN.hotkeys);
-    loadScript(CDN.countup).then(runCountUp);
+    loadScript(CDN.confetti).catch(function () {});
+    loadScript(CDN.hotkeys).catch(function () {});
+    loadScript(CDN.countup).then(runCountUp).catch(function () {});
     loadScript(CDN.idb).then(function () { return cacheLoad(); }).then(function (row) {
       try {
         var saved = localStorage.getItem('sena_office_pin') || '';
@@ -1259,7 +1264,7 @@
           toast('캐시에서 먼저 열었어 · 최신 확인 중', 'info');
         }
       } catch (e) {}
-    });
+    }).catch(function () {});
   }
 
   function start() {
