@@ -644,7 +644,7 @@
 
   /* ───────── 멤버별 성약률: 멤버 카드마다 [연도별 | 월별 | 지역별] ─────────
      카드마다 탭 상태를 따로 기억하고(멤버 이름 기준), 숨은 탭에서는 그리지 않는다.
-     세로축은 성약률이라 0~100% 고정 — 멤버·탭을 바꿔도 같은 기준으로 비교된다. */
+     세로축은 남은 항목의 최댓값에 맞춰 0~80%처럼 다시 잡는다(100% 상한) — 100%·0% 막대는 그리지 않는다. */
   var CVT = {};
   var CVK = { year: 'years', month: 'months', region: 'regions' };
 
@@ -673,11 +673,35 @@
 
   function cvBuckets(m, kind) {
     // 배정 자체가 없는 연도·월·지역은 축에 남기지 않고 통째로 뺀다 (0 항목 숨김).
-    // 배정이 있는데 성약 0건인 달은 축에 남기고 막대 위 숫자만 비운다.
+    // 성약률 100%(전부 성약)와 0%(전부 실패·진행중) 항목도 축에서 아예 뺀다(사용자 지시 2026-12-05).
+    // → 차트에는 '중간' 성약률만 남는다. 카드 머리의 누적 성약률은 전체 데이터 그대로.
     return (m[CVK[kind]] || []).filter(function (b) {
       if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
-      return Number(b.total) > 0;
+      if (!(Number(b.total) > 0)) return false;
+      var r = Number(b.rate);
+      if (!isFinite(r)) return false;
+      return r < 100 && r > 0;
     });
+  }
+
+  /* 성약률 세로축: 남은 항목의 최댓값에서 0부터 깔끔한 % 눈금을 다시 잡는다(상한 100%).
+     예) 최대 69.2% → 0~75%(25씩) · 57.1% → 0~75% · 33.3% → 0~40% · 12.5% → 0~15% · 4% → 0~5%. */
+  function cvAxis(maxRate) {
+    var top = Math.min(100, Math.max(0.1, Number(maxRate) || 0));
+    var target = top * 1.08;                     // 막대 위 % 라벨 자리
+    if (target > 100) return { max: 100, interval: 25 };   // 93% 이상은 0~100% 그대로
+    var steps = [5, 10, 20, 25, 50], best = null;
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      var mx = Math.ceil(target / s) * s;
+      var cnt = mx / s;
+      if (mx > 100 || cnt < 3 || cnt > 6) continue;   // 눈금 3~6칸: 390px 폭에서 읽히는 선
+      if (!best || mx < best.max || (mx === best.max && s > best.interval)) best = { max: mx, interval: s };
+    }
+    if (!best) {                                 // 아주 작은 값(최대 4% 등)은 5% 눈금으로
+      best = { max: Math.max(5, Math.ceil(target / 5) * 5), interval: 5 };
+    }
+    return best;
   }
 
   function convOption(m, kind, col) {
@@ -685,6 +709,7 @@
     var n = buckets.length;
     var showCnt = n <= 6;                     // 연도·지역은 막대 위에 비율과 건수를 같이
     var labels = buckets.map(function (b) { return String(b.label || ''); });
+    var y = cvAxis(Math.max.apply(null, buckets.map(function (b) { return Number(b.rate) || 0; }).concat([0])));
     return {
       animationDuration: 640,
       grid: { left: 2, right: 8, top: 24, bottom: 2, containLabel: true },
@@ -716,7 +741,7 @@
         }
       },
       yAxis: {
-        type: 'value', min: 0, max: 100, interval: 25,
+        type: 'value', min: 0, max: y.max, interval: y.interval,
         splitLine: { lineStyle: { color: 'rgba(122,146,136,.14)' } },
         axisLabel: { fontSize: 7.2, fontWeight: 800, color: '#9DB0A7', formatter: '{value}%' }
       },
