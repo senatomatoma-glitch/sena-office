@@ -591,8 +591,9 @@
     var pAll = f.periods[FST.all] || f.periods.day;
     var pReg = f.periods[FST.reg] || f.periods.day;
     var rangeAll = el('fall-range'), rangeReg = el('freg-range');
-    if (rangeAll) rangeAll.textContent = pAll.span + ' · 합 ' + pAll['sum'] + '건';
-    if (rangeReg) rangeReg.textContent = pReg.span + ' · 합 ' + pReg['sum'] + '건';
+    var comma = function (v) { return Number(v || 0).toLocaleString('en-US'); };
+    if (rangeAll) rangeAll.textContent = pAll.span + ' · 합 ' + comma(pAll['sum']) + '건';
+    if (rangeReg) rangeReg.textContent = pReg.span + ' · 합 ' + comma(pReg['sum']) + '건';
 
     // ① 전체: 일별은 기존 14일 스트립, 주/월/연은 차트
     setSeg('all', FST.all);

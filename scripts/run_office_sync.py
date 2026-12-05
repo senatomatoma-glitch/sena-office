@@ -510,6 +510,8 @@ def build_form_periods(recs: list, today_d) -> dict:
         span = f"{b0['label']}~{bn['label']}"
         if kind == "week":
             span = f"{b0['label']}~{today_d.month}/{today_d.day}"
+        if kind == "month":  # 축은 숫자만 쓰므로 머리말에는 연도를 붙인다
+            span = f"{b0['key'][2:4]}/{b0['key'][5:7]}~{bn['key'][2:4]}/{bn['key'][5:7]}"
         out[kind] = {
             "label": label,
             "span": span,
