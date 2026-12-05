@@ -644,6 +644,11 @@
     return syncCleanCalendar();
   };
   MX.cleanSync = syncCleanCalendar;
+  MX.cleanDay = function (date) {
+    var d = D();
+    var day = ((d && d.cleaning && d.cleaning.days) || []).filter(function (x) { return x.date === date; })[0];
+    if (day) cleanDayModal(day);
+  };
 
   /* ───────── 모달 시트 헬퍼 ───────── */
   function openSheet(title, html) {

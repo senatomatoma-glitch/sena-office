@@ -1297,7 +1297,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=4">
+<link rel="stylesheet" href="assets/mint-ux.css?v=5">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -3657,7 +3657,7 @@ function renderCleaning() {
     const off = d.off || [];
     const isToday = d.date === todayStr;
     const schedNote = d.mint_ok ? `<div class="t-meta" style="margin-top:2px;">MINT 일정표 담당 OK ${d.mint_ok}명 · 호실 배정은 아직 입력 전</div>` : '';
-    return `<div class="card clean-day${isToday ? ' today' : ''}" data-mx-date="${esc(d.date)}" style="cursor:pointer;">
+    return `<div class="card clean-day${isToday ? ' today' : ''}" data-mx-date="${esc(d.date)}" style="cursor:pointer;" onclick="if(window.MINTUX&&MINTUX.cleanDay)MINTUX.cleanDay('${esc(d.date)}')">
       <div class="card-head">
         <strong>${isToday ? '🟡 ' : ''}${d.label ? esc(d.label) + ' ' : ''}${esc((d.date || '').slice(5).replace('-', '/'))} (${esc(d.dow)})</strong>
         <span class="badge ${d.total ? 'b-run' : 'b-hold'}">총 ${d.total || 0}방</span>
@@ -4140,6 +4140,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=4"></script>
+<script src="assets/mint-ux.js?v=5"></script>
 </body>
 </html>
