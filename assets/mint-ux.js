@@ -330,7 +330,7 @@
             '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>확정+예상 · 점선=목표</span></div>' +
             '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
           '</div>' +
-          '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b><span>' + (cur.rate ? '예약률 ' + esc(cur.rate) : '확정+예상') + '</span></div><div id="mx-ab-donut" class="mx-chart" style="height:150px;"></div></div>' +
+          '<div class="mx-chart-card"><div class="mx-chart-hd"><b>🧩 ' + esc(cur.label) + ' 구성</b><span>' + (cur.rate ? '예약률 ' + esc(String(cur.rate).replace(/\.?0+%$/, '%')) : '확정+예상') + '</span></div><div id="mx-ab-donut" class="mx-chart" style="height:128px;"></div></div>' +
           '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
       }
     }
@@ -379,7 +379,7 @@
         tooltip: Object.assign({}, TOOLTIP, { trigger: 'item', formatter: function (p) { return p.name + ' ' + yen(p.value) + ' · ' + p.percent + '%'; } }),
         legend: { bottom: 0, left: 'center', itemWidth: 8, itemHeight: 8, itemGap: 10, textStyle: { fontSize: 8.6, fontWeight: 800, color: '#607E74' } },
         series: [{
-          type: 'pie', radius: ['54%', '78%'], center: ['50%', '44%'], avoidLabelOverlap: true,
+          type: 'pie', radius: ['46%', '70%'], center: ['50%', '46%'], avoidLabelOverlap: true,
           label: { show: false }, labelLine: { show: false },
           itemStyle: { borderColor: '#fff', borderWidth: 2 },
           data: hasExp
