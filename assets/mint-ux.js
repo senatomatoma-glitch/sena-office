@@ -532,6 +532,54 @@
     if (total >= 1) return { bg: '#F0DFB6', fg: '#6B4A12' };
     return { bg: '#F1F5F3', fg: '#7E948C' };
   }
+  /* ── 월 제목 옆 '그 달 청소방 총 개수' ── */
+  function monthKeyOf(date) {
+    if (!date || typeof date.getFullYear !== 'function') return '';
+    var m = date.getMonth() + 1;
+    return date.getFullYear() + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function cleanMonthTotal(key) {
+    var d = D();
+    if (!d || !key) return 0;
+    var days = (d.cleaning || {}).days || [];
+    var sum = 0;
+    for (var i = 0; i < days.length; i++) {
+      var day = days[i] || {};
+      // 달력 앞뒤 주에 딸려 보이는 전달·다음달 날짜는 빼고, 그 달(1일~말일)에 속한 날짜만 합산.
+      if (String(day.date || '').slice(0, 7) !== key) continue;
+      var t = Number(day.total);
+      if (!isFinite(t)) {
+        // total 이 비어 있는 예외 데이터는 담당별 방 수로 대신 센다.
+        t = (day.staff || []).reduce(function (a, st) { return a + (Number(st && st.count) || 0); }, 0);
+      }
+      sum += t > 0 ? t : 0; // 호실 배정 없이 'OK N명' 일정만 있는 날은 0방
+    }
+    return sum;
+  }
+  function applyMonthTotal() {
+    if (!G.cal) return;
+    var root = el('mx-calendar');
+    var titleEl = root && root.querySelector('.fc-toolbar-title');
+    if (!titleEl) return;
+    var v = G.cal.view || {};
+    var key = monthKeyOf(v.currentStart || v.activeStart);
+    if (!key) return;
+    var label = Number(key.slice(5, 7)) + '월';
+    var total = cleanMonthTotal(key);
+    var txt = total + '방';
+    if (titleEl.getAttribute('data-mx-month') === key && titleEl.getAttribute('data-mx-total') === txt) return;
+    titleEl.setAttribute('data-mx-month', key);
+    titleEl.setAttribute('data-mx-total', txt);
+    titleEl.classList.toggle('mx-cal-zero', total === 0);
+    titleEl.setAttribute('title', key.slice(0, 4) + '년 ' + label + ' 청소방 총 ' + total + '방');
+  }
+  function queueMonthTotal() {
+    applyMonthTotal();
+    // 툴바가 다시 그려지는 순간을 한 번 더 덮는다.
+    if (window.requestAnimationFrame) window.requestAnimationFrame(applyMonthTotal);
+    else setTimeout(applyMonthTotal, 0);
+  }
+
   function cleanEvents() {
     var d = D(); if (!d) return [];
     var days = (d.cleaning || {}).days || [];
@@ -604,6 +652,7 @@
         displayEventTime: false,
         headerToolbar: { start: 'prev', center: 'title', end: 'next today' },
         buttonText: { today: '오늘' },
+        datesSet: function () { queueMonthTotal(); },
         events: cleanEvents(),
         eventClick: function (info) {
           info.jsEvent.preventDefault();
@@ -618,6 +667,7 @@
       });
       G.cal.render();
       G.calReady = true;
+      queueMonthTotal();
       return true;
     }).catch(function () { return false; });
   }
@@ -625,6 +675,7 @@
   function cleanRefresh() {
     if (!G.calReady || !G.cal) return;
     try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); G.cal.updateSize(); } catch (e) {}
+    queueMonthTotal();
   }
 
   function syncCleanCalendar() {

@@ -239,6 +239,28 @@ header .lock-mini { padding: 0 6px; }
 #mx-calendar .fc-button-primary:not(:disabled).fc-button-active,
 #mx-calendar .fc-button-primary:not(:disabled):active { background: #0F9B7F !important; border-color: #0F9B7F !important; color: #fff !important; }
 #mx-calendar .fc-button:disabled { opacity: .45 !important; }
-#mx-calendar .fc-toolbar { gap: 6px; margin-bottom: 6px !important; }
+#mx-calendar .fc-toolbar { gap: 6px; margin-bottom: 6px !important; flex-wrap: nowrap; }
 #mx-calendar .fc-toolbar-chunk { display: flex; gap: 4px; }
+#mx-calendar .fc-toolbar-chunk:nth-child(2) { min-width: 0; justify-content: center; }
 #mx-calendar .fc-icon { font-size: 13px; }
+
+/* 월 제목 옆에 그 달 청소방 총 개수 */
+#mx-calendar .fc-toolbar-title { white-space: nowrap; }
+#mx-calendar .fc-toolbar-title[data-mx-total]::after {
+  content: attr(data-mx-total);
+  display: inline-block; margin-left: 6px; padding: 1px 7px 2px;
+  font-size: 10px; font-weight: 900; letter-spacing: 0; line-height: 1.35;
+  color: #0A6F5B; background: #E7F8F1; border: 1px solid #BFE6D8;
+  border-radius: 999px; vertical-align: middle; white-space: nowrap;
+}
+#mx-calendar .fc-toolbar-title.mx-cal-zero::after { color: #8B9A94; background: #F4F6F5; border-color: #E4E8E6; }
+
+/* 좁은 폰 화면: < · 2026년 11월 (526방) · > · 오늘 이 한 줄로 유지 */
+@media (max-width: 430px) {
+  #mx-calendar .fc-toolbar { gap: 3px; }
+  #mx-calendar .fc-toolbar-chunk { gap: 3px; }
+  #mx-calendar .fc-toolbar-title { font-size: 12.5px; letter-spacing: -.4px; }
+  #mx-calendar .fc-toolbar-title[data-mx-total]::after { margin-left: 4px; padding: 1px 5px 2px; font-size: 9.5px; }
+  #mx-calendar .fc-button,
+  #mx-calendar .fc-button-primary { padding: 4px 7px !important; font-size: 10px !important; }
+}
