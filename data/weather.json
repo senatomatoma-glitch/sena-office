@@ -13,14 +13,14 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-06T23:29:54+09:00",
-  "updated_at_unix": 1796567394,
+  "updated_at": "2026-12-07T00:04:18+09:00",
+  "updated_at_unix": 1796569458,
   "current": {
-    "time": "2026-12-06T23:15",
+    "time": "2026-12-07T00:00",
     "temp": 16,
     "temp_raw": 16.2,
     "feels": 17,
-    "humidity": 97,
+    "humidity": 96,
     "code": 51,
     "condition": "drizzle",
     "intensity": "light",
@@ -28,7 +28,7 @@
     "label_ja": "霧雨",
     "icon": "🌦️",
     "precip": 0.02,
-    "precip_prob": 94,
+    "precip_prob": 84,
     "cloud": 100,
     "wind_speed": 7.4,
     "wind_dir_deg": 23.0,
@@ -36,14 +36,14 @@
     "is_day": false
   },
   "today": {
-    "date": "2026-12-06",
-    "min": 13,
-    "max": 20,
-    "min_raw": 12.6,
-    "max_raw": 20.4,
-    "precip_prob_max": 94,
-    "sunrise": "06:50",
+    "date": "2026-12-07",
+    "min": 16,
+    "max": 21,
+    "min_raw": 15.5,
+    "max_raw": 21.1,
+    "precip_prob_max": 84,
+    "sunrise": "06:51",
     "sunset": "16:46",
-    "code": 80
+    "code": 63
   }
 }
