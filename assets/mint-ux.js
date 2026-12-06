@@ -36,7 +36,7 @@
     fullcalendarKo: 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/ko.global.min.js'
   };
 
-  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, clipboard: null, busy: false, abDirty: false, reDirty: false };
+  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, calPeriod: null, clipboard: null, busy: false, abDirty: false, reDirty: false };
 
   function D() { try { return (typeof DATA !== 'undefined' && DATA) ? DATA : null; } catch (e) { return null; } }
   function el(id) { return document.getElementById(id); }
@@ -1011,88 +1011,156 @@
     if (total >= 1) return { bg: '#F0DFB6', fg: '#6B4A12' };
     return { bg: '#F1F5F3', fg: '#7E948C' };
   }
-  /* ── 월 제목 옆 '그 달 청소방 총 개수' ── */
-  function monthKeyOf(date) {
-    if (!date || typeof date.getFullYear !== 'function') return '';
-    var m = date.getMonth() + 1;
-    return date.getFullYear() + '-' + (m < 10 ? '0' : '') + m;
+  /* ───────── 청소 달력: 정산 기간 = 전월 25일 ~ 당월 24일 ─────────
+     제목 '2026년 12월'은 11/25~12/24 정산 구간을 뜻한다.
+     오늘이 25일~말일이면 다음 달, 1일~24일이면 이번 달이 그 날짜의 정산월이다. */
+  var DOW_KO = ['월', '화', '수', '목', '금', '토', '일'];
+  function isoOfDate(date) {
+    var y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+    return y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d;
   }
-  function cleanMonthTotal(key) {
+  function dateFromIso(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return null;
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function settleAnchor(date) {            // 그 날짜가 속한 정산월의 1일
+    var y = date.getFullYear(), m = date.getMonth();
+    return date.getDate() >= 25 ? new Date(y, m + 1, 1) : new Date(y, m, 1);
+  }
+  function periodOf(anchor) {              // 정산월 1일 → 전월 25일 ~ 당월 24일
+    var y = anchor.getFullYear(), m = anchor.getMonth();
+    var start = new Date(y, m - 1, 25);
+    var last = new Date(y, m, 24);
+    return {
+      anchor: anchor,
+      start: start,
+      last: last,
+      startIso: isoOfDate(start),
+      endIso: isoOfDate(new Date(y, m, 25)),   // 끝은 제외 경계(당월 25일)
+      lastIso: isoOfDate(last),
+      title: y + '년 ' + (m + 1) + '월',
+      label: (start.getMonth() + 1) + '/' + start.getDate() + ' ~ ' + (last.getMonth() + 1) + '/' + last.getDate()
+    };
+  }
+  function calPeriod() {
+    if (!G.calPeriod || !G.calPeriod.anchor) G.calPeriod = periodOf(settleAnchor(new Date()));
+    return G.calPeriod;
+  }
+  function cleanPeriodTotal(period) {
     var d = D();
-    if (!d || !key) return 0;
+    if (!d || !period) return 0;
     var days = (d.cleaning || {}).days || [];
     var sum = 0;
-    for (var i = 0; i < days.length; i++) {
-      var day = days[i] || {};
-      // 달력 앞뒤 주에 딸려 보이는 전달·다음달 날짜는 빼고, 그 달(1일~말일)에 속한 날짜만 합산.
-      if (String(day.date || '').slice(0, 7) !== key) continue;
+    days.forEach(function (day) {
+      var ds = String((day || {}).date || '');
+      if (ds < period.startIso || ds >= period.endIso) return;   // 전월 25일 ~ 당월 24일만
       var t = Number(day.total);
       if (!isFinite(t)) {
         // total 이 비어 있는 예외 데이터는 담당별 방 수로 대신 센다.
         t = (day.staff || []).reduce(function (a, st) { return a + (Number(st && st.count) || 0); }, 0);
       }
-      sum += t > 0 ? t : 0; // 호실 배정 없이 'OK N명' 일정만 있는 날은 0방
-    }
+      if (t > 0) sum += t;   // 호실 배정 없이 'OK N명' 일정만 있는 날은 0방
+    });
     return sum;
   }
-  function applyMonthTotal() {
-    if (!G.cal) return;
-    var root = el('mx-calendar');
-    var titleEl = root && root.querySelector('.fc-toolbar-title');
-    if (!titleEl) return;
-    var v = G.cal.view || {};
-    var key = monthKeyOf(v.currentStart || v.activeStart);
-    if (!key) return;
-    var label = Number(key.slice(5, 7)) + '월';
-    var total = cleanMonthTotal(key);
-    var txt = total + '방';
-    if (titleEl.getAttribute('data-mx-month') === key && titleEl.getAttribute('data-mx-total') === txt) return;
-    titleEl.setAttribute('data-mx-month', key);
-    titleEl.setAttribute('data-mx-total', txt);
-    titleEl.classList.toggle('mx-cal-zero', total === 0);
-    titleEl.setAttribute('title', key.slice(0, 4) + '년 ' + label + ' 청소방 총 ' + total + '방');
-  }
-  function queueMonthTotal() {
-    applyMonthTotal();
-    // 툴바가 다시 그려지는 순간을 한 번 더 덮는다.
-    if (window.requestAnimationFrame) window.requestAnimationFrame(applyMonthTotal);
-    else setTimeout(applyMonthTotal, 0);
+
+  function calCellHtml(date, period, byDate, todayIso) {
+    var iso = isoOfDate(date);
+    var dow = (date.getDay() + 6) % 7;              // 월=0 … 일=6
+    var inPeriod = iso >= period.startIso && iso <= period.lastIso;
+    var day = (inPeriod && byDate[iso]) ? byDate[iso] : null;
+    var cls = ['mc-cell'];
+    if (!inPeriod) cls.push('mc-out');              // 앞뒤 주 채우기 날짜는 흐리게
+    if (dow === 5) cls.push('mc-sat');
+    if (dow === 6) cls.push('mc-sun');
+    if (iso === todayIso) cls.push('mc-today');
+    var total = day ? (Number(day.total) || 0) : 0;
+    var names = day ? (day.staff || []).map(function (s) { return s.name; }).join(', ') : '';
+    var tip = iso + (day && day.past ? ' (지난 배정)' : '')
+      + (total > 0 ? ' · ' + total + '방' : (day && day.mint_ok ? ' · OK ' + day.mint_ok + '명' : ''))
+      + (names ? ' · ' + names : '');
+    var html = '<div class="' + cls.join(' ') + '"' + (day ? ' data-date="' + iso + '" title="' + esc(tip) + '"' : '') + '>';
+    html += '<div class="mc-num">' + date.getDate() + '</div>';
+    if (total > 0) {
+      var c = cleaningColors(total, !!day.past);
+      html += '<div class="mc-ev" style="background:' + c.bg + ';color:' + c.fg + ';' + (day.past ? ' border:1px dashed #BFCFC9;' : '') + '">' + total + '방</div>';
+    } else if (day && day.mint_ok) {
+      /* 호실 배정은 아직 없고 MINT 일정표에 담당 확정(OK)만 있는 날짜 */
+      html += '<div class="mc-ev mc-sched">OK ' + day.mint_ok + '명</div>';
+    }
+    return html + '</div>';
   }
 
-  function cleanEvents() {
-    var d = D(); if (!d) return [];
-    var days = (d.cleaning || {}).days || [];
-    var out = [];
-    days.forEach(function (day) {
-      var total = day.total || 0;
-      if (total > 0) {
-        var c = cleaningColors(total, day.past);
-        out.push({
-          start: day.date,
-          allDay: true,
-          title: total + '방',
-          backgroundColor: c.bg,
-          borderColor: day.past ? '#B9C9C3' : 'transparent',
-          textColor: c.fg,
-          classNames: day.past ? ['mx-past-ev'] : [],
-          extendedProps: { day: day }
-        });
-      } else if (!day.past && day.mint_ok) {
-        // 호실 배정은 아직 없고 MINT 일정표에 담당 확정(OK)만 있는 날짜.
-        out.push({
-          start: day.date,
-          allDay: true,
-          title: 'OK ' + day.mint_ok + '명',
-          backgroundColor: '#E7EDF6',
-          borderColor: '#C8D5E6',
-          textColor: '#3D5A78',
-          classNames: ['mx-sched-ev'],
-          extendedProps: { day: day }
-        });
-      }
-    });
-    return out;
+  function paintCalendar() {
+    var box = el('mx-calendar');
+    if (!box) return false;
+    var period = calPeriod();
+    var data = D() || {};
+    var byDate = {};
+    ((data.cleaning || {}).days || []).forEach(function (x) { if (x && x.date) byDate[x.date] = x; });
+    var todayIso = isoOfDate(new Date());
+    var total = cleanPeriodTotal(period);
+
+    // 월~일 7열: 전월 25일이 속한 주의 월요일 ~ 당월 24일이 속한 주의 일요일
+    var from = new Date(period.start.getFullYear(), period.start.getMonth(), period.start.getDate());
+    from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+    var to = new Date(period.last.getFullYear(), period.last.getMonth(), period.last.getDate());
+    to.setDate(to.getDate() + (6 - ((to.getDay() + 6) % 7)));
+
+    var cells = '';
+    var cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    while (cursor <= to) {
+      cells += calCellHtml(cursor, period, byDate, todayIso);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    var dowRow = DOW_KO.map(function (name, i) {
+      return '<span class="mc-dow-i' + (i === 5 ? ' mc-sat' : (i === 6 ? ' mc-sun' : '')) + '">' + name + '</span>';
+    }).join('');
+
+    box.classList.add('mc-cal');
+    box.innerHTML =
+      '<div class="mc-bar">' +
+        '<button type="button" class="mc-nav" data-mc="prev" aria-label="이전달">‹</button>' +
+        '<div class="mc-head">' +
+          '<div class="mc-title">' + period.title + '<b class="mc-total' + (total ? '' : ' mc-zero') + '">' + total + '방</b></div>' +
+          '<div class="mc-range">' + period.label + ' 정산</div>' +
+        '</div>' +
+        '<button type="button" class="mc-nav" data-mc="next" aria-label="다음달">›</button>' +
+        '<button type="button" class="mc-today" data-mc="today">오늘</button>' +
+      '</div>' +
+      '<div class="mc-dow">' + dowRow + '</div>' +
+      '<div class="mc-grid">' + cells + '</div>';
+
+    if (!box.getAttribute('data-mc-bound')) {
+      box.setAttribute('data-mc-bound', '1');
+      box.addEventListener('click', function (e) {
+        var t = e.target;
+        var btn = t && t.closest ? t.closest('[data-mc]') : null;
+        if (btn) {
+          var act = btn.getAttribute('data-mc');
+          if (act === 'prev') { calGo(-1); return; }
+          if (act === 'next') { calGo(1); return; }
+          if (act === 'today') { calToday(); return; }
+        }
+        var cell = t && t.closest ? t.closest('.mc-cell[data-date]') : null;
+        if (cell) MX.cleanDay(cell.getAttribute('data-date'));
+      });
+    }
+    G.calReady = true;
+    return true;
   }
+
+  function calGo(delta) {
+    var a = calPeriod().anchor;
+    G.calPeriod = periodOf(new Date(a.getFullYear(), a.getMonth() + delta, 1));
+    paintCalendar();
+  }
+  function calToday() {
+    G.calPeriod = periodOf(settleAnchor(new Date()));
+    paintCalendar();
+  }
+
   function cleanDayModal(day) {
     var html = '<div class="mx-cal-detail">' +
       '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">' +
@@ -1114,60 +1182,19 @@
     openSheet('🧹 ' + day.date + ' 청소 배정', html);
   }
 
+  /* 청소 달력은 외부 라이브러리 없이 직접 그린다(정산 기간 25일~24일 · 앞뒤 주 흐림 처리). */
   function ensureCalendar() {
-    if (G.cal) return Promise.resolve(true);
-    return loadScript(CDN.fullcalendar).then(function () { return loadScript(CDN.fullcalendarKo).catch(function () {}); }).then(function () {
-      var node = el('mx-calendar');
-      if (!node || !window.FullCalendar) return false;
-      G.cal = new window.FullCalendar.Calendar(node, {
-        initialView: 'dayGridMonth',
-        locale: 'ko',
-        firstDay: 1,
-        height: 'auto',
-        contentHeight: 'auto',
-        fixedWeekCount: false,
-        dayMaxEventRows: 2,
-        eventDisplay: 'block',
-        displayEventTime: false,
-        headerToolbar: { start: 'prev', center: 'title', end: 'next today' },
-        buttonText: { today: '오늘' },
-        datesSet: function () { queueMonthTotal(); },
-        events: cleanEvents(),
-        eventClick: function (info) {
-          info.jsEvent.preventDefault();
-          cleanDayModal(info.event.extendedProps.day);
-        },
-        eventDidMount: function (info) {
-          var day = info.event.extendedProps.day || {};
-          var names = (day.staff || []).map(function (s) { return s.name; }).join(', ');
-          var head = (day.total || 0) > 0 ? ((day.total || 0) + '방') : ('OK ' + (day.mint_ok || 0) + '명');
-          info.el.setAttribute('title', day.date + (day.past ? ' (지난 배정)' : '') + ' · ' + head + (names ? ' · ' + names : ''));
-        }
-      });
-      G.cal.render();
-      G.calReady = true;
-      queueMonthTotal();
-      return true;
-    }).catch(function () { return false; });
+    try { paintCalendar(); } catch (e) { console.warn('[mint] cal', e); return Promise.resolve(false); }
+    return Promise.resolve(true);
   }
 
   function cleanRefresh() {
-    if (!G.calReady || !G.cal) return;
-    try { G.cal.removeAllEvents(); G.cal.addEventSource(cleanEvents()); G.cal.updateSize(); } catch (e) {}
-    queueMonthTotal();
+    paintCalendar();
   }
 
   function syncCleanCalendar() {
     // 표/달력 전환을 없애고 달력 + 7일 표를 한 화면에 같이 보여준다(2026-12-05).
-    return ensureCalendar().then(function (ok) {
-      if (!ok) {
-        var box = el('mx-calendar');
-        if (box) box.innerHTML = '<div class="empty-card" style="border:0;background:transparent;padding:26px 12px;"><div class="empty-ico">📅</div><b>달력을 불러오지 못했어</b><p>인터넷이 느리거나 CDN이 막혔을 때 그래요. 잠시 뒤 다시 열어 주세요.</p></div>';
-        return false;
-      }
-      cleanRefresh();
-      return true;
-    });
+    return ensureCalendar();
   }
 
   MX.cleanView = function () {

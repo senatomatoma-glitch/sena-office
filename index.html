@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=24">
+<link rel="stylesheet" href="assets/mint-ux.css?v=25">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1620,7 +1620,7 @@
         <span><i style="background:#DCE6E1;border:1px dashed #B9C9C3;"></i>지난 날짜</span>
         <span><i style="background:#E7EDF6;border:1px solid #C8D5E6;"></i>일정만(OK 인원)</span>
       </div>
-      <div class="mx-note">날짜의 방 숫자를 누르면 담당·호실·휴무가 열려요. 시트에 있는 날짜를 모두 보여줘요<span id="mx-cal-range"></span>.</div>
+      <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>.</div>
     </div>
     <div class="subhead"><h3>📅 오늘부터 7일</h3><span id="clean-span" class="t-meta"></span></div>
     <div id="clean-summary"></div>
@@ -4425,6 +4425,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=34"></script>
+<script src="assets/mint-ux.js?v=35"></script>
 </body>
 </html>
