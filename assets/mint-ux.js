@@ -1127,7 +1127,7 @@
           '<div class="mc-range">' + period.label + ' 정산</div>' +
         '</div>' +
         '<button type="button" class="mc-nav" data-mc="next" aria-label="다음달">›</button>' +
-        '<button type="button" class="mc-today" data-mc="today">오늘</button>' +
+        '<button type="button" class="mc-today-btn" data-mc="today">오늘</button>' +
       '</div>' +
       '<div class="mc-dow">' + dowRow + '</div>' +
       '<div class="mc-grid">' + cells + '</div>';

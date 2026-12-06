@@ -108,13 +108,13 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-calendar { font-size: 11px; }
 #mx-calendar .mc-bar { display: flex; align-items: center; gap: 4px; padding: 1px 1px 7px; }
 #mx-calendar .mc-nav,
-#mx-calendar .mc-today {
+#mx-calendar .mc-today-btn {
   border: 1px solid var(--border); background: #F1EDE3; color: #33564D;
   font: inherit; font-size: 13px; font-weight: 900; line-height: 1; border-radius: 9px;
   padding: 5px 9px; cursor: pointer;
 }
-#mx-calendar .mc-today { font-size: 10.5px; padding: 5px 8px; }
-#mx-calendar .mc-nav:active, #mx-calendar .mc-today:active { background: #E7F8F1; border-color: #BFE6D8; color: #0A6F5B; }
+#mx-calendar .mc-today-btn { font-size: 10.5px; padding: 5px 8px; }
+#mx-calendar .mc-nav:active, #mx-calendar .mc-today-btn:active { background: #E7F8F1; border-color: #BFE6D8; color: #0A6F5B; }
 #mx-calendar .mc-head { flex: 1; min-width: 0; text-align: center; }
 #mx-calendar .mc-title { font-size: 13px; font-weight: 900; color: var(--ink); letter-spacing: -.3px; white-space: nowrap; }
 #mx-calendar .mc-total {
@@ -247,7 +247,7 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .mc-title { font-size: 12.5px; letter-spacing: -.4px; }
   #mx-calendar .mc-total { margin-left: 4px; padding: 1px 5px 2px; font-size: 9.5px; }
   #mx-calendar .mc-range { font-size: 8.2px; }
-  #mx-calendar .mc-nav, #mx-calendar .mc-today { padding: 4px 7px; font-size: 10px; }
+  #mx-calendar .mc-nav, #mx-calendar .mc-today-btn { padding: 4px 7px; font-size: 10px; }
   #mx-calendar .mc-grid, #mx-calendar .mc-dow { gap: 2px; }
   #mx-calendar .mc-cell { min-height: 46px; padding: 2px 2px 3px; }
   #mx-calendar .mc-ev { font-size: 8px; }
