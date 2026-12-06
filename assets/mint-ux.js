@@ -1049,11 +1049,11 @@
     if (!G.calPeriod || !G.calPeriod.anchor) G.calPeriod = periodOf(settleAnchor(new Date()));
     return G.calPeriod;
   }
-  function cleanPeriodTotal(period) {
+  function cleanPeriodStats(period) {
     var d = D();
-    if (!d || !period) return 0;
+    var out = { total: 0, activeDays: 0 };   // activeDays = 방 수가 1 이상인 날 수
+    if (!d || !period) return out;
     var days = (d.cleaning || {}).days || [];
-    var sum = 0;
     days.forEach(function (day) {
       var ds = String((day || {}).date || '');
       if (ds < period.startIso || ds >= period.endIso) return;   // 전월 25일 ~ 당월 24일만
@@ -1062,9 +1062,20 @@
         // total 이 비어 있는 예외 데이터는 담당별 방 수로 대신 센다.
         t = (day.staff || []).reduce(function (a, st) { return a + (Number(st && st.count) || 0); }, 0);
       }
-      if (t > 0) sum += t;   // 호실 배정 없이 'OK N명' 일정만 있는 날은 0방
+      if (t > 0) { out.total += t; out.activeDays += 1; }   // 호실 배정 없이 'OK N명' 일정만 있는 날은 0방
     });
-    return sum;
+    return out;
+  }
+  function cleanPeriodTotal(period) {
+    return cleanPeriodStats(period).total;
+  }
+  /* 정산월 일 평균 방 수 = 총 방 수 ÷ 방이 있는 날 수 (예: 2026년 12월 264방 ÷ 18일 = 14.7방) */
+  function cleanAvgHtml(stats) {
+    if (!stats || !stats.total || !stats.activeDays) return '';
+    var avg = stats.total / stats.activeDays;
+    var txt = Math.abs(avg - Math.round(avg)) < 0.05 ? String(Math.round(avg)) : avg.toFixed(1);
+    return '<b class="mc-avg" title="' + stats.total + '방 ÷ 방 있는 ' + stats.activeDays + '일 = 일 평균 ' + txt + '방">'
+      + '일<span class="mc-avg-mid"> 평균</span> ' + txt + '방</b>';
   }
 
   /* ───────── 전달 대비 부족 방 수 · 일평균 필요 방 수 ─────────
@@ -1143,7 +1154,8 @@
     var byDate = {};
     ((data.cleaning || {}).days || []).forEach(function (x) { if (x && x.date) byDate[x.date] = x; });
     var todayIso = isoOfDate(new Date());
-    var total = cleanPeriodTotal(period);
+    var stats = cleanPeriodStats(period);
+    var total = stats.total;
 
     // 월~일 7열: 전월 25일이 속한 주의 월요일 ~ 당월 24일이 속한 주의 일요일
     var from = new Date(period.start.getFullYear(), period.start.getMonth(), period.start.getDate());
@@ -1166,7 +1178,7 @@
       '<div class="mc-bar">' +
         '<button type="button" class="mc-nav" data-mc="prev" aria-label="이전달">‹</button>' +
         '<div class="mc-head">' +
-          '<div class="mc-title">' + period.title + '<b class="mc-total' + (total ? '' : ' mc-zero') + '">' + total + '방</b></div>' +
+          '<div class="mc-title">' + period.title + '<b class="mc-total' + (total ? '' : ' mc-zero') + '">' + total + '방</b>' + cleanAvgHtml(stats) + '</div>' +
           '<div class="mc-range">' + period.label + ' 정산</div>' +
         '</div>' +
         '<button type="button" class="mc-nav" data-mc="next" aria-label="다음달">›</button>' +

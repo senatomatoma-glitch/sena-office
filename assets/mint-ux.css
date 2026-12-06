@@ -123,6 +123,13 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   color: #0A6F5B; background: #E7F8F1; border: 1px solid #BFE6D8; border-radius: 999px;
 }
 #mx-calendar .mc-total.mc-zero { color: #8B9A94; background: #F4F6F5; border-color: #E4E8E6; }
+/* 총 방 수 배지 바로 옆 일 평균 방 수 (총 방 수 ÷ 방 있는 날 수) */
+#mx-calendar .mc-avg {
+  display: inline-block; margin-left: 4px; padding: 1px 6px 2px; vertical-align: middle;
+  font-size: 9.5px; font-weight: 900; letter-spacing: -.2px; line-height: 1.35;
+  color: #3B5A51; background: #F3F1E7; border: 1px solid #E2DCC7; border-radius: 999px;
+  white-space: nowrap;
+}
 #mx-calendar .mc-range { font-size: 8.6px; font-weight: 800; color: #8AA096; margin-top: 1px; white-space: nowrap; }
 /* 전달 대비 부족·초과 + 마감까지 하루 필요 방 수 (헤더 바로 아래 알약 두 개) */
 #mx-calendar .mc-cmp {
@@ -418,11 +425,13 @@ header .lock-mini { padding: 0 6px; }
 .mx-row .mx-s { display: block; }
 #secret-list img.s-img, #office-img { cursor: zoom-in; }
 
-/* 좁은 폰 화면: ‹ · 2026년 12월 (264방) · › 오늘 한 줄 유지 */
+/* 좁은 폰 화면: ‹ · 2026년 12월 (264방) (일 14.7방) · › 오늘 한 줄 유지 */
 @media (max-width: 430px) {
   #mx-calendar .mc-bar { gap: 3px; }
   #mx-calendar .mc-title { font-size: 12.5px; letter-spacing: -.4px; }
   #mx-calendar .mc-total { margin-left: 4px; padding: 1px 5px 2px; font-size: 9.5px; }
+  #mx-calendar .mc-avg { margin-left: 3px; padding: 1px 4px 2px; font-size: 9px; letter-spacing: -.4px; }
+  #mx-calendar .mc-avg .mc-avg-mid { display: none; }   /* 좁은 폰: '일 14.7방'으로 줄여 한 줄 유지 */
   #mx-calendar .mc-range { font-size: 8.2px; }
   #mx-calendar .mc-cmp { gap: 3px; padding-bottom: 6px; }
   #mx-calendar .mc-cmp-pill { font-size: 9.1px; padding: 2px 7px 3px; }
