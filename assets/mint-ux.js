@@ -1335,16 +1335,15 @@
      매출(고객 청구)은 파랑, 비용(실제 지급)은 빨강, 차액은 초록으로 나눠 보여준다.
      - shiwa 매출 = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당) + 실비 교통비.
        교통비 열이 없어 급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
-     - shiwa 비용 = 멤버별 예상 급료(방 급여 + 리더 수당 + 교통비). EVELYN·mari는 별도 지급이라
-       빼고 계산하므로, 같은 기준으로 맞추려고 그분들 청구 몫(ex·exTr)도 매출에서 뺀다.
+     - shiwa 비용 = 멤버별 예상 급료(방 급여 + 리더 수당 + 교통비). mari는 비용 ¥0(무료 협조),
+       EVELYN은 주급 별도 지급이라 둘 다 비용에서 뺀다. 매출은 mari·EVELYN이 청소한 방도 고객에게
+       청구되는 실제 매출이므로 한 푼도 빼지 않고 전액 계산한다(청소 + 리더 수당 + 교통비 실비).
      - safe·OOKINI 매출 = 청소 관리 시트의 청구액(교통비가 이미 포함 — 이중 합산 금지).
      - safe·OOKINI 비용 = 급여 시트 같은 이름 탭의 실제 지급액(급여 + 교통 + 세탁 + 그 외). */
-  var REV_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
-
   function revOf(period) {
     var d = D() || {};
     var out = {
-      s: 0, sr: 0, sl: 0, sv: 0, ex: 0, exTr: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
+      s: 0, sr: 0, sl: 0, sv: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
       sn: 0, fn: 0, on: 0, has: false, last: ''
     };
     if (!period) return out;
@@ -1353,7 +1352,7 @@
       if (!ds || ds < period.startIso || ds >= period.endIso) return;
       var s = Number(x.s) || 0, f = Number(x.f) || 0, o = Number(x.o) || 0;
       out.s += s; out.sr += Number(x.sr) || 0; out.sl += Number(x.sl) || 0;
-      out.sv += Number(x.sv) || 0; out.ex += Number(x.ex) || 0;
+      out.sv += Number(x.sv) || 0;
       out.f += f; out.fe += Number(x.fe) || 0; out.fl += Number(x.fl) || 0;
       out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
       out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
@@ -1366,8 +1365,6 @@
       var a = Number(x.a) || 0;
       if (a > 0) out.has = true;
       out.tr += a;
-      /* EVELYN·mari 교통비는 급료와 같이 빠지므로 청구에서도 같이 뺀다. */
-      if (REV_EXCLUDE[String((x && x.n) || '').trim()]) out.exTr += a;
     });
     out.total = out.s + out.tr + out.f + out.o;
     return out;
@@ -1407,12 +1404,16 @@
     var payData = d.cleaning_pay || {};
     var r = revOf(period);
 
-    var shiwaPay = 0;
-    payMembers(period).forEach(function (m) { shiwaPay += Number(m.total) || 0; });
+    var shiwaPay = 0, shiwaTr = 0;
+    payMembers(period).forEach(function (m) {
+      shiwaPay += Number(m.total) || 0;
+      shiwaTr += Number(m.tr) || 0;
+    });
+    var shiwaWage = shiwaPay - shiwaTr;   // 방 급여 + 리더 수당(EVELYN·mari 제외분)
     var safeC = costOf(period, 'safe');
     var kokC = costOf(period, 'OOKINI');
 
-    var shiwaRev = (r.sr + r.sl + r.sv + r.tr) - r.ex - r.exTr;
+    var shiwaRev = r.sr + r.sl + r.sv + r.tr;
     var totalRev = shiwaRev + r.f + r.o;
     var totalCost = shiwaPay + safeC.tot + kokC.tot;
     var net = totalRev - totalCost;
@@ -1459,11 +1460,9 @@
     if (r.sl > 0) shiwa += row('데일리 리더 수당', '', yen(r.sl), '', 'rev');
     if (r.sv > 0) shiwa += row('그 외 청구', '', yen(r.sv), '', 'rev');
     if (r.tr > 0) shiwa += row('교통비 실비', '고객 청구', yen(r.tr), '', 'rev');
-    if ((r.ex + r.exTr) > 0) {
-      shiwa += row('EVELYN·mari 몫', '별도 지급분 빼기', syen(-(r.ex + r.exTr)), '', 'adj');
-    }
     shiwa += row('매출 소계', '', yen(shiwaRev), 'mcr-tot', 'rev') + sec('cost');
-    shiwa += row('멤버 급여', 'EVELYN·mari 제외', yen(shiwaPay), '', 'cost');
+    shiwa += row('멤버 급여', '방 급여+리더 수당 · EVELYN 주급 제외 · mari ¥0', yen(shiwaWage), '', 'cost');
+    if (shiwaTr > 0) shiwa += row('교통비 실비', '고객 청구분 지급', yen(shiwaTr), '', 'cost');
     shiwa += row('비용 소계', '', yen(shiwaPay), 'mcr-tot', 'cost');
     var shiwaMissing = (shiwaPay <= 0 && shiwaRev > 0);
     shiwa += shiwaMissing ? diffMissing() : diffLine(shiwaRev - shiwaPay);
@@ -1511,7 +1510,7 @@
     }
     notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
-    notes.push('shiwa 차액은 EVELYN·mari 급여가 별도 지급이라 그분들 청구 몫도 빼고 낸 같은 기준이에요');
+    notes.push('mari 청소 비용 ¥0 · EVELYN 주급은 별도 지급(비용 제외) — shiwa 매출은 고객 청구 전액');
     notes.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
     if (r.fe > 0 || r.oe > 0) {
       notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
