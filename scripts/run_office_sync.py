@@ -413,7 +413,9 @@ def build_cleaning_revenue(token: str) -> dict:
             e["s"] += z
             if z > 0:
                 e["sl"] += max(0.0, z - m - v)
-            if clean_room(r[1]):
+            # 호실만 있고 담당이 빈 행은 safe·OOKINI 일감이 shiwa 탭에 남은 자리표시(단가 0)라
+            # 청구 방 수에서 뺀다 — 달력의 방 수와 같은 기준.
+            if clean_room(r[1]) and clean_name(r[2]):
                 e["sn"] += 1
             if clean_name(r[2]) in PAY_EXCLUDE:
                 e["ex"] += z
