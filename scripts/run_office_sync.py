@@ -71,14 +71,29 @@ def get_google_token(sa_info: dict) -> str:
         return json.loads(resp.read().decode("utf-8"))["access_token"]
 
 
-def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID) -> list:
+def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str = "") -> list:
     url = (
         f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values/"
         + urllib.parse.quote(a1_range, safe="!:")
     )
+    if render:
+        # 매출처럼 금액을 그대로 합산할 때는 UNFORMATTED_VALUE로 읽는다.
+        # 기본(FORMATTED_VALUE)은 셀 서식대로 "¥1,838"처럼 반올림된 문자열을 주므로
+        # ¥1,837.5 같은 실제 단가가 0.5씩 부풀려진다.
+        url += "?valueRenderOption=" + urllib.parse.quote(render, safe="")
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=25) as resp:
         return json.loads(resp.read().decode("utf-8")).get("values", [])
+
+
+def cell_date(value) -> str:
+    """UNFORMATTED_VALUE 응답의 날짜를 'YYYY-MM-DD'로 맞춘다(시트 시리얼값·문자열 둘 다)."""
+    if isinstance(value, (int, float)):
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(value))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    return norm_date(value) or ""
 
 
 def norm_date(value) -> str:
@@ -383,10 +398,10 @@ def build_cleaning_revenue(token: str) -> dict:
     errs = []
     try:
         # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
-        rows = fetch_range(token, "shiwa!B99:Z2112", CLEAN_SHEET_ID)
+        rows = fetch_range(token, "shiwa!B99:Z2112", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
         for raw in rows:
             r = list(raw) + [""] * (25 - len(raw))
-            ds = norm_date(r[0])
+            ds = cell_date(r[0])
             if not ds:
                 continue
             e = day(ds)
@@ -407,10 +422,10 @@ def build_cleaning_revenue(token: str) -> dict:
         print("REV_SHIWA_ERR", exc)
 
     try:
-        rows = fetch_range(token, "safe!A3:W400", CLEAN_SHEET_ID)
+        rows = fetch_range(token, "safe!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
         for raw in rows:
             r = list(raw) + [""] * (23 - len(raw))
-            ds = norm_date(r[1])
+            ds = cell_date(r[1])
             if not ds:
                 continue
             e = day(ds)
@@ -423,10 +438,10 @@ def build_cleaning_revenue(token: str) -> dict:
         print("REV_SAFE_ERR", exc)
 
     try:
-        rows = fetch_range(token, "OOKINI!A3:W400", CLEAN_SHEET_ID)
+        rows = fetch_range(token, "OOKINI!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
         for raw in rows:
             r = list(raw) + [""] * (23 - len(raw))
-            ds = norm_date(r[1])
+            ds = cell_date(r[1])
             if not ds:
                 continue
             e = day(ds)
