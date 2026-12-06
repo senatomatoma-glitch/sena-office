@@ -1170,7 +1170,8 @@
      방 실적 = shiwa 탭 방만(days[].staff.units, F=0 별도청구 제외 · Two room 2실)
      단가 = 개인별 실적 구간(0~29 ¥600 / 30~59 ¥650 / 60~89 ¥700 / 90~119 ¥750 / 120+ ¥800)
      + 데일리 리더 수당(days[].staff.leader) + 교통비(급여 계산 시트 H·K)
-     EVELYN은 주급 별도 지급 · mari는 비용 ¥0(무료 협조)이라 둘 다 급료에서 뺀다. */
+     이 표는 월말 성과급 정산용이라 EVELYN(주급)·mari(비용 ¥0)는 뺀다.
+     EVELYN 주급은 위 매출·비용 요약의 shiwa 비용에 따로 넣는다(evelynPay). */
   var PAY_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
   function payRate(units) {
     if (units >= 120) return 800;
@@ -1226,6 +1227,42 @@
 
   /* ───────── 청소 방 수 추이: 정산월(전월 25일~당월 24일)별 월 합계 ─────────
      달력과 같은 기준(각 날짜 total 합 = shiwa+safe+OOKINI 호실·담당 건수)이라 숫자가 어긋나지 않는다. */
+  /* ───────── EVELYN 주급: 위 매출·비용 요약의 shiwa 비용용 ─────────
+     방 수 = shiwa 탭 F>0 행을 호실 수 그대로 센다(Two room도 1방). × ¥600
+     + 데일리 리더 수당(있으면) + 교통비 실비(급여 계산 시트 Shiwa H·K).
+     mari는 무료 협조라 비용 ¥0이라 넣지 않는다. */
+  var EVELYN_NAME = 'EVELYN';
+  var EVELYN_RATE = 600;
+  function evelynPay(period) {
+    var d = D() || {};
+    var out = { rooms: 0, rate: EVELYN_RATE, roomPay: 0, leader: 0, tr: 0, total: 0 };
+    if (!period) return out;
+    ((d.cleaning || {}).days || []).forEach(function (day) {
+      var ds = String((day && day.date) || '');
+      if (ds < period.startIso || ds >= period.endIso) return;
+      (day.staff || []).forEach(function (s) {
+        if (String((s && s.name) || '').trim() !== EVELYN_NAME) return;
+        /* charged = F>0 호실 수. 예전 데이터(charged 없음)는 units으로 대신한다. */
+        out.rooms += Number(s.charged != null ? s.charged : s.units) || 0;
+      });
+    });
+    ((d.cleaning || {}).leader || []).forEach(function (x) {
+      if (String((x && x.n) || '').trim() !== EVELYN_NAME) return;
+      var ds = String((x && x.d) || '');
+      if (ds < period.startIso || ds >= period.endIso) return;
+      out.leader += Number(x.a) || 0;
+    });
+    ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
+      if (String((x && x.n) || '').trim() !== EVELYN_NAME) return;
+      var ds = String((x && x.d) || '');
+      if (ds < period.startIso || ds >= period.endIso) return;
+      out.tr += Number(x.a) || 0;
+    });
+    out.roomPay = out.rooms * out.rate;
+    out.total = out.roomPay + out.leader + out.tr;
+    return out;
+  }
+
   function paintTrend(period) {
     var box = el('mx-clean-trend');
     if (!box || !period || !period.anchor) return false;
@@ -1322,7 +1359,7 @@
       notes.push('교통비는 급여 계산 시트 입력분(' + ld.slice(5).replace('-', '/') + '까지)');
     }
     notes.push('shiwa 방만 · 별도 청구(F=0) 제외 · Two room 2실 계산');
-    notes.push('EVELYN 주급은 별도 지급 · mari 비용 ¥0(무료 협조) — 그래서 여기 급료에도 안 넣었어요');
+    notes.push('EVELYN 주급(방당 ¥600)은 위 매출·비용 요약의 shiwa 비용에 포함 · mari 비용 ¥0(무료 협조) — 이 표는 월말 성과급 정산용이라 둘 다 빠져요');
     if (period.lastIso >= isoOfDate(new Date())) {
       notes.unshift('진행 중인 정산월 — 지금까지 배정된 방까지만 반영');
     }
@@ -1335,9 +1372,9 @@
      매출(고객 청구)은 파랑, 비용(실제 지급)은 빨강, 차액은 초록으로 나눠 보여준다.
      - shiwa 매출 = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당) + 실비 교통비.
        교통비 열이 없어 급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
-     - shiwa 비용 = 멤버별 예상 급료(방 급여 + 리더 수당 + 교통비). mari는 비용 ¥0(무료 협조),
-       EVELYN은 주급 별도 지급이라 둘 다 비용에서 뺀다. 매출은 mari·EVELYN이 청소한 방도 고객에게
-       청구되는 실제 매출이므로 한 푼도 빼지 않고 전액 계산한다(청소 + 리더 수당 + 교통비 실비).
+     - shiwa 비용 = 멤버 급여(방 급여 + 리더 수당, 월말 정산 대상) + EVELYN 주급(방당 ¥600 · 리더 수당 · 교통비)
+       + 교통비 실비(지급분). mari는 비용 ¥0(무료 협조)이라 비용에 없다. 매출은 mari·EVELYN이 청소한 방도
+       고객에게 청구되는 실제 매출이므로 한 푼도 빼지 않고 전액 계산한다(청소 + 리더 수당 + 교통비 실비).
      - safe·OOKINI 매출 = 청소 관리 시트의 청구액(교통비가 이미 포함 — 이중 합산 금지).
      - safe·OOKINI 비용 = 급여 시트 같은 이름 탭의 실제 지급액(급여 + 교통 + 세탁 + 그 외). */
   function revOf(period) {
@@ -1409,14 +1446,17 @@
       shiwaPay += Number(m.total) || 0;
       shiwaTr += Number(m.tr) || 0;
     });
-    var shiwaWage = shiwaPay - shiwaTr;   // 방 급여 + 리더 수당(EVELYN·mari 제외분)
-    var shiwaTrOther = Math.max(0, r.tr - shiwaTr);   // EVELYN·mari 교통비: 매출엔 포함, 지급은 별도
+    var shiwaWage = shiwaPay - shiwaTr;   // 방 급여 + 리더 수당(월말 정산 대상 멤버)
+    var ev = evelynPay(period);           // EVELYN 주급(방당 ¥600 + 리더 + 교통)
+    var shiwaTrPaid = shiwaTr + ev.tr;    // 실제 지급한 shiwa 교통비 실비
+    var shiwaTrOther = Math.max(0, r.tr - shiwaTrPaid);   // mari 교통비: 매출엔 포함, 지급은 별도(비용 ¥0)
     var safeC = costOf(period, 'safe');
     var kokC = costOf(period, 'OOKINI');
 
     var shiwaRev = r.sr + r.sl + r.sv + r.tr;
+    var shiwaCost = shiwaPay + ev.total;
     var totalRev = shiwaRev + r.f + r.o;
-    var totalCost = shiwaPay + safeC.tot + kokC.tot;
+    var totalCost = shiwaCost + safeC.tot + kokC.tot;
     var net = totalRev - totalCost;
 
     var head = '<div class="mcr-head">' +
@@ -1456,17 +1496,21 @@
     var missing = [];   // 매출은 있는데 지급 비용 줄이 없는 클라이언트(차액 표시 주의)
 
     /* ── shiwa ── */
-    var shiwa = blockHead('shiwa', shiwaRev, shiwaPay, r.sn + '방') + sec('rev');
+    var shiwa = blockHead('shiwa', shiwaRev, shiwaCost, r.sn + '방') + sec('rev');
     shiwa += row('청소', r.sn + '방', yen(r.sr), '', 'rev');
     if (r.sl > 0) shiwa += row('데일리 리더 수당', '', yen(r.sl), '', 'rev');
     if (r.sv > 0) shiwa += row('그 외 청구', '', yen(r.sv), '', 'rev');
     if (r.tr > 0) shiwa += row('교통비 실비', '고객 청구', yen(r.tr), '', 'rev');
     shiwa += row('매출 소계', '', yen(shiwaRev), 'mcr-tot', 'rev') + sec('cost');
-    shiwa += row('멤버 급여', '방 급여+리더 수당 · EVELYN 주급 제외 · mari ¥0', yen(shiwaWage), '', 'cost');
-    if (shiwaTr > 0) shiwa += row('교통비 실비', shiwaTrOther > 0 ? '고객 청구분 지급 · EVELYN·mari 별도' : '고객 청구분 지급', yen(shiwaTr), '', 'cost');
-    shiwa += row('비용 소계', '', yen(shiwaPay), 'mcr-tot', 'cost');
-    var shiwaMissing = (shiwaPay <= 0 && shiwaRev > 0);
-    shiwa += shiwaMissing ? diffMissing() : diffLine(shiwaRev - shiwaPay);
+    shiwa += row('멤버 급여', '방 급여+리더 수당 · mari ¥0', yen(shiwaWage), '', 'cost');
+    if (ev.total > 0) {
+      var evHint = ev.rooms + '방 × ¥600' + (ev.leader > 0 ? ' + 리더 ' + yen(ev.leader) : '') + (ev.tr > 0 ? ' + 교통 ' + yen(ev.tr) : '');
+      shiwa += row('EVELYN 주급', evHint, yen(ev.total), '', 'cost');
+    }
+    if (shiwaTrPaid > 0) shiwa += row('교통비 실비', shiwaTrOther > 0 ? '고객 청구분 지급 · mari 별도' : '고객 청구분 지급 · EVELYN 포함', yen(shiwaTrPaid), '', 'cost');
+    shiwa += row('비용 소계', '', yen(shiwaCost), 'mcr-tot', 'cost');
+    var shiwaMissing = (shiwaCost <= 0 && shiwaRev > 0);
+    shiwa += shiwaMissing ? diffMissing() : diffLine(shiwaRev - shiwaCost);
 
     /* ── safe · OOKINI ── */
     function clientBlock(name, revV, cnt, c, extraNote) {
@@ -1511,9 +1555,9 @@
     }
     notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
-    notes.push('mari 청소 비용 ¥0 · EVELYN 주급은 별도 지급(비용 제외) — shiwa 매출은 고객 청구 전액');
+    notes.push('mari 청소 비용 ¥0(무료 협조) · EVELYN 주급(방당 ¥600 · 별도 청구 F=0 방 제외)은 위 shiwa 비용에 포함 — 아래 월말 정산 표에서는 빠져요');
     if (shiwaTrOther > 0) {
-      notes.push('shiwa 교통비 실비 중 EVELYN·mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도 정산 — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');
+      notes.push('shiwa 교통비 실비 중 mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도(비용 ¥0) — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');
     }
     notes.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
     if (r.fe > 0 || r.oe > 0) {

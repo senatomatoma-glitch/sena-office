@@ -248,13 +248,15 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             day_staff = detail.setdefault(nd, [])
             entry = next((s for s in day_staff if s["name"] == staff), None)
             if entry is None:
-                entry = {"name": staff, "count": 0, "rooms": [], "units": 0, "status": "", "warn": False}
+                entry = {"name": staff, "count": 0, "rooms": [], "units": 0, "charged": 0, "status": "", "warn": False}
                 day_staff.append(entry)
             entry["rooms"].append(room)
             entry["count"] = len(entry["rooms"])
             # 급료용 실적은 shiwa 방만. F=0 행(별도 청구·중복)은 빼고, Two room은 2실로 센다.
             if tab == "shiwa" and price > 0:
                 entry["units"] += 2 if ("two room" in room.lower() or price >= 3500) else 1
+                # EVELYN 주급 계산용: F>0 행을 한 방씩(호실 수 그대로, Two room도 1방) 센다.
+                entry["charged"] = entry.get("charged", 0) + 1
 
     sched = _mint_schedule(_mint_grid(token))
     dates.update(sched["dates"])
