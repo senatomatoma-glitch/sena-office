@@ -349,7 +349,7 @@
         var opsDone = (d.done_recent || []).filter(function (t) { return /숙소|청소|에어비앤비|운영/.test(t.area || ''); });
         var opsPct = (opsAll.length + opsDone.length) ? Math.round(opsDone.length * 100 / (opsAll.length + opsDone.length)) : 0;
         bars[0].outerHTML =
-          '<div class="mx-chart-card">' +
+          '<div class="mx-chart-card" style="margin-top:0;">' +
             '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>확정+예상 · 점선=목표</span></div>' +
             '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
           '</div>' +

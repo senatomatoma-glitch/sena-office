@@ -3616,7 +3616,14 @@ function renderMembers() {
     };
     const futureHtml = futureBoards.map(futureSec).join('');
     gb.innerHTML = `<div class="goal-hub">
-      <div class="gh-head"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
+      <div class="gh-bars" style="margin-top:0;">
+        ${goalBarRow(lblNov + ' 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
+        ${goalBarRow(lblDec + ' 총매출', dDec ? yen(dDec.total) : '-', pctOf(dDec && dDec.total), '#0F9B7F')}
+        ${goalBarRow(lblJan + ' 총매출', dJan ? yen(dJan.total) : '-', pctOf(dJan && dJan.total), '#8B5CF6')}
+        ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
+        <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
+      </div>
+      <div class="gh-head" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
           <div class="g-lbl">🔑 에어비앤비 ${esc(lblDec)}</div>
@@ -3625,13 +3632,6 @@ function renderMembers() {
           <div class="g-lbl">📅 ${esc(occLbl)} 가동률</div>
           <div class="g-val">${occNum >= 0 ? esc(abPct(occNum)) : '집계 전'}</div>
           <div class="g-sub">${esc(occSub)}</div></div>
-      </div>
-      <div class="gh-bars">
-        ${goalBarRow(lblNov + ' 총매출', dNov ? yen(dNov.total) : '-', pctOf(dNov && dNov.total), '#0284C7')}
-        ${goalBarRow(lblDec + ' 총매출', dDec ? yen(dDec.total) : '-', pctOf(dDec && dDec.total), '#0F9B7F')}
-        ${goalBarRow(lblJan + ' 총매출', dJan ? yen(dJan.total) : '-', pctOf(dJan && dJan.total), '#8B5CF6')}
-        ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
-        <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
       <div class="gh-bars" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);gap:0;">
         <div class="rm-sec">
@@ -4428,6 +4428,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=38"></script>
+<script src="assets/mint-ux.js?v=39"></script>
 </body>
 </html>
