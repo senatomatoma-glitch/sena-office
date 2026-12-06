@@ -675,6 +675,27 @@
     padding: 4px 10px; font-size: 10.5px; font-weight: 900; color: var(--accent-dark);
     white-space: nowrap; box-shadow: 0 3px 10px -8px rgba(18,59,51,.8);
   }
+  /* 라운지 BGM 토글 (🎷) */
+  .bgm-btn {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,.9); border: 1px solid #DDEDE6; border-radius: 999px;
+    padding: 4px 11px; font-family: inherit; font-size: 10.5px; font-weight: 900;
+    color: var(--accent-dark); white-space: nowrap; cursor: pointer;
+    box-shadow: 0 3px 10px -8px rgba(18,59,51,.8);
+    -webkit-tap-highlight-color: transparent;
+    transition: background .18s, color .18s, border-color .18s, transform .12s;
+  }
+  .bgm-btn:active { transform: scale(.96); }
+  .bgm-btn.on {
+    background: #0F9B7F; border-color: #0F9B7F; color: #fff;
+    box-shadow: 0 7px 16px -10px rgba(15,155,127,.95);
+  }
+  .bgm-btn.on .bgm-bars { display: inline-flex; }
+  .bgm-bars { display: none; align-items: flex-end; gap: 1.5px; height: 9px; }
+  .bgm-bars i { width: 2px; height: 100%; background: currentColor; border-radius: 1px; transform-origin: bottom; animation: bgmBar .9s ease-in-out infinite; }
+  .bgm-bars i:nth-child(2) { animation-delay: .3s; }
+  .bgm-bars i:nth-child(3) { animation-delay: .6s; }
+  @keyframes bgmBar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
   .lounge-write {
     background: linear-gradient(140deg, #FFFCF3 0%, #FFF7E8 100%);
     border: 1px solid #EFDDB8; border-radius: var(--r-lg); padding: 12px 13px; margin-bottom: 14px;
@@ -1528,7 +1549,10 @@
 
   <div id="tab-meeting" class="section">
     <div class="banner">
-      <div class="banner-tag">☕ 팀 실시간 수다 · 아이디어 톡방</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="banner-tag">☕ 팀 실시간 수다 · 아이디어 톡방</div>
+        <button id="bgm-btn" class="bgm-btn" type="button" onclick="toggleBgm()" aria-pressed="false" aria-label="라운지 재즈 BGM 켜기·끄기" title="라운지 BGM 켜기">🎷 BGM<span class="bgm-bars"><i></i><i></i><i></i></span></button>
+      </div>
       <h2>MINT Office 라운지</h2>
       <p>세나 · 미향 · 미유 · 아카네 · 아이미가 자유롭게 잡담하고 아이디어를 던지는 공간이에요.<br>지금 사무실에서 라운지에 들어온 멤버의 실시간 한마디(<b>☕ 라운지 톡</b>)와 시트에 남긴 기록이 시간순으로 같이 올라와요.</p>
     </div>
@@ -4427,7 +4451,46 @@ setTimeout(() => {
 
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
+
+/* ───────── 라운지 재즈 BGM (🎷) ───────── */
+function setBgmState(on) {
+  const b = document.getElementById('bgm-btn');
+  if (!b) return;
+  b.classList.toggle('on', !!on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? '라운지 BGM 끄기' : '라운지 BGM 켜기';
+  b.firstChild.nodeValue = on ? '⏸ BGM' : '🎷 BGM';
+}
+function toggleBgm() {
+  const a = document.getElementById('bgm-audio');
+  if (!a) return;
+  if (a.paused) {
+    a.volume = 0.35;
+    const p = a.play();
+    if (p && p.catch) p.catch(function () { setBgmState(false); });
+  } else {
+    a.pause();
+  }
+}
+(function initBgm() {
+  function start() {
+    const a = document.getElementById('bgm-audio');
+    if (!a) return;
+    a.volume = 0.35;
+    a.addEventListener('play', function () { setBgmState(true); });
+    a.addEventListener('pause', function () { setBgmState(false); });
+    a.addEventListener('error', function () {
+      setBgmState(false);
+      const b = document.getElementById('bgm-btn');
+      if (b) b.title = 'BGM 파일을 불러오지 못했어요';
+    });
+    setBgmState(false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 </script>
+<audio id="bgm-audio" src="assets/bgm/lounge-jazz.mp3" loop preload="none"></audio>
 <script src="assets/mint-ux.js?v=40"></script>
 </body>
 </html>
