@@ -1170,7 +1170,7 @@
      방 실적 = shiwa 탭 방만(days[].staff.units, F=0 별도청구 제외 · Two room 2실)
      단가 = 개인별 실적 구간(0~29 ¥600 / 30~59 ¥650 / 60~89 ¥700 / 90~119 ¥750 / 120+ ¥800)
      + 데일리 리더 수당(days[].staff.leader) + 교통비(급여 계산 시트 H·K)
-     EVELYN·mari는 별도 지급이라 화면에서 뺀다. */
+     EVELYN은 주급 별도 지급 · mari는 비용 ¥0(무료 협조)이라 둘 다 급료에서 뺀다. */
   var PAY_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
   function payRate(units) {
     if (units >= 120) return 800;
