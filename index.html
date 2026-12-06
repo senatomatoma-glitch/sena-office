@@ -1265,6 +1265,9 @@
   .q-group:first-child { margin-top: 2px; }
   .q-group .cnt { font-size: 10px; background: #F1F5F3; border-radius: 999px; padding: 1px 7px; color: #607E76; font-weight: 900; }
   .f-btn .fc { font-size: 9px; font-weight: 900; opacity: .72; margin-left: 2px; }
+  .q-sort-row { align-items: center; padding-bottom: 8px; margin-top: -2px; }
+  .q-sort-row .qs-lbl { flex: 0 0 auto; font-size: 10px; font-weight: 900; color: var(--muted); letter-spacing: -.2px; margin-right: 1px; }
+  .q-sort-row .f-btn { padding: 5px 11px; font-size: 11px; }
 
   /* ───────────── 청소 배정 요약 ───────────── */
   .clean-sum { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; margin-bottom: 9px; }
@@ -1540,6 +1543,11 @@
         <button class="f-btn" onclick="setQOwner('아카네', this)">아카네</button>
         <button class="f-btn" onclick="setQOwner('아이미', this)">아이미</button>
       </div>
+      <div class="filter-row q-sort-row" id="sort-filters">
+        <span class="qs-lbl">정렬</span>
+        <button class="f-btn active" data-sort="기본" onclick="setQSort('기본', this)">🗂 기본순</button>
+        <button class="f-btn" data-sort="기한" onclick="setQSort('기한', this)">⏳ 기한순</button>
+      </div>
       <div id="queue-list"></div>
     </div>
     <div id="opinions-wrap" style="display:none;">
@@ -1729,6 +1737,22 @@ function lockNow() {
 }
 
 let curMapStatus = '전체', curMapOwner = '전체', curQStatus = '전체', curQOwner = '전체', curQKind = '전체';
+let curQSort = (function () { try { return localStorage.getItem('sena_q_sort') === '기한' ? '기한' : '기본'; } catch (e) { return '기본'; } })();
+function parseDueTs(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  let m = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?/);
+  if (m) {
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), 0, 0);
+    return isNaN(d.getTime()) ? null : d.getTime();
+  }
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?$/);
+  if (m) {
+    const d = new Date(new Date().getFullYear(), +m[1] - 1, +m[2], +(m[3] || 0), +(m[4] || 0), 0, 0);
+    return isNaN(d.getTime()) ? null : d.getTime();
+  }
+  return null;
+}
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function statusBadge(s) {
   if (!s) return '<span class="badge b-hold">접수</span>';
@@ -2834,6 +2858,15 @@ function setQKind(k, btn) {
   if (btn) btn.classList.add('active');
   renderQueue();
 }
+function qSortActive() {
+  document.querySelectorAll('#sort-filters .f-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === curQSort));
+}
+function setQSort(mode, btn) {
+  curQSort = (mode === '기한') ? '기한' : '기본';
+  try { localStorage.setItem('sena_q_sort', curQSort); } catch (e) {}
+  qSortActive();
+  renderQueue();
+}
 function renderQueue() {
   const kw = (document.getElementById('q-search')?.value || '').trim().toLowerCase();
   const all = DATA.tickets || [];
@@ -2885,7 +2918,20 @@ function renderQueue() {
     if (curQOwner !== '전체' && t.owner !== curQOwner && t.verifier !== curQOwner) return false;
     if (kw && !`${t.ticket} ${t.title} ${t.memo} ${t.area}`.toLowerCase().includes(kw)) return false;
     return true;
-  }).sort((a, b) => ticketSortRank(a.t) - ticketSortRank(b.t));
+  });
+  if (curQSort === '기한') {
+    // 기한순: 마감일시 오름차순(오래 지난 → 임박 → 예정), 기한 없는 건(상시·미정)은 맨 뒤. 동일 기한은 기존 순서 유지.
+    list.sort((a, b) => {
+      const ta = parseDueTs(a.t.deadline), tb = parseDueTs(b.t.deadline);
+      const va = ta === null ? Infinity : ta, vb = tb === null ? Infinity : tb;
+      if (va !== vb) return va - vb;
+      const r = ticketSortRank(a.t) - ticketSortRank(b.t);
+      return r !== 0 ? r : a.i - b.i;
+    });
+  } else {
+    list.sort((a, b) => ticketSortRank(a.t) - ticketSortRank(b.t));
+  }
+  qSortActive();
 
   const box = document.getElementById('queue-list');
   if (!box) return;
@@ -2893,7 +2939,7 @@ function renderQueue() {
     box.innerHTML = `<div class="empty-card"><div class="empty-ico">🗂</div><b>조건에 맞는 티켓이 없어</b><p>필터를 하나 풀거나 검색어를 지워 보세요.</p></div>`;
     return;
   }
-  if (curQStatus !== '전체') {
+  if (curQStatus !== '전체' || curQSort === '기한') {
     box.innerHTML = list.map(({ t, i }) => ticketCardHtml(t, i)).join('');
     return;
   }
