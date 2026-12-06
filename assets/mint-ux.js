@@ -1075,7 +1075,7 @@
     var avg = stats.total / stats.activeDays;
     var txt = Math.abs(avg - Math.round(avg)) < 0.05 ? String(Math.round(avg)) : avg.toFixed(1);
     return '<b class="mc-avg" title="' + stats.total + '방 ÷ 방 있는 ' + stats.activeDays + '일 = 일 평균 ' + txt + '방">'
-      + '일<span class="mc-avg-mid"> 평균</span> ' + txt + '방</b>';
+      + '<span class="mc-avg-wide">일 평균 </span><span class="mc-avg-mid">일 </span>' + txt + '방</b>';
   }
 
   /* ───────── 전달 대비 부족 방 수 · 일평균 필요 방 수 ─────────

@@ -130,6 +130,8 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   color: #3B5A51; background: #F3F1E7; border: 1px solid #E2DCC7; border-radius: 999px;
   white-space: nowrap;
 }
+/* 넓은 화면은 '일 평균 14.7방', 좁은 화면은 단계적으로 줄인다 */
+#mx-calendar .mc-avg .mc-avg-mid { display: none; }
 #mx-calendar .mc-range { font-size: 8.6px; font-weight: 800; color: #8AA096; margin-top: 1px; white-space: nowrap; }
 /* 전달 대비 부족·초과 + 마감까지 하루 필요 방 수 (헤더 바로 아래 알약 두 개) */
 #mx-calendar .mc-cmp {
@@ -431,7 +433,8 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .mc-title { font-size: 12.5px; letter-spacing: -.4px; }
   #mx-calendar .mc-total { margin-left: 4px; padding: 1px 5px 2px; font-size: 9.5px; }
   #mx-calendar .mc-avg { margin-left: 3px; padding: 1px 4px 2px; font-size: 9px; letter-spacing: -.4px; }
-  #mx-calendar .mc-avg .mc-avg-mid { display: none; }   /* 좁은 폰: '일 14.7방'으로 줄여 한 줄 유지 */
+  #mx-calendar .mc-avg .mc-avg-wide { display: none; }
+  #mx-calendar .mc-avg .mc-avg-mid { display: inline; }   /* 좁은 폰: '일 14.7방'으로 줄여 한 줄 유지 */
   #mx-calendar .mc-range { font-size: 8.2px; }
   #mx-calendar .mc-cmp { gap: 3px; padding-bottom: 6px; }
   #mx-calendar .mc-cmp-pill { font-size: 9.1px; padding: 2px 7px 3px; }
@@ -439,6 +442,13 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .mc-grid, #mx-calendar .mc-dow { gap: 2px; }
   #mx-calendar .mc-cell { min-height: 46px; padding: 2px 2px 3px; }
   #mx-calendar .mc-ev { font-size: 8px; }
+}
+/* 340px 이하 아주 좁은 폰: 배지 문구를 '14.7방'만 남겨 한 줄 사수 */
+@media (max-width: 340px) {
+  #mx-calendar .mc-title { font-size: 11.5px; letter-spacing: -.6px; }
+  #mx-calendar .mc-total { margin-left: 3px; padding: 1px 4px 2px; font-size: 9px; }
+  #mx-calendar .mc-avg { margin-left: 3px; padding: 1px 3px 2px; font-size: 8.5px; }
+  #mx-calendar .mc-avg .mc-avg-mid { display: none; }
 }
 
 /* ───────────── 숙박사업 · 호실별 (호실당 1개 그룹 박스 = [매출 게이지 | 가동률 게이지] 2열) ───────────── */
