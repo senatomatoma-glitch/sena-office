@@ -1320,6 +1320,9 @@
     }
     notes.push('shiwa 방만 · 별도 청구(F=0) 제외 · Two room 2실 계산');
     notes.push('EVELYN·mari 제외(별도 지급)');
+    if (period.lastIso >= isoOfDate(new Date())) {
+      notes.unshift('진행 중인 정산월 — 지금까지 배정된 방까지만 반영');
+    }
 
     box.innerHTML = head + body + '<div class="mcp-note">' + notes.map(esc).join('<br>') + '</div>';
     return true;
