@@ -350,7 +350,7 @@
         var opsPct = (opsAll.length + opsDone.length) ? Math.round(opsDone.length * 100 / (opsAll.length + opsDone.length)) : 0;
         bars[0].outerHTML =
           '<div class="mx-chart-card" style="margin-top:0;">' +
-            '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>확정+예상 · 점선=목표</span></div>' +
+            '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>점선 = 목표 1.0M · 최소 50만</span></div>' +
             '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
           '</div>' +
           '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
@@ -440,7 +440,9 @@
         series: [
           { name: '확정', type: 'bar', stack: 'rev', barWidth: '46%', data: rows.map(function (r) { return r.confirmed; }), itemStyle: { color: '#0F9B7F' } },
           { name: '예상', type: 'bar', stack: 'rev', data: rows.map(function (r) { return r.expected; }), itemStyle: { color: '#C89A4B', borderRadius: [6, 6, 0, 0] } },
-          { name: '목표', type: 'line', data: labels.map(function () { return target; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .6 } }
+          { name: '목표', type: 'line', data: labels.map(function () { return target; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .6 } },
+          /* 최소 보더라인 ¥500,000 — 목표(빨간 점선)와 눈으로 구분되게 주황 점선으로. */
+          { name: '최소 50만', type: 'line', data: labels.map(function () { return 500000; }), symbol: 'none', silent: true, color: '#E08A1E', lineStyle: { type: 'dotted', color: '#E08A1E', width: 1.4, opacity: .9 } }
         ]
       }, true);
     }
