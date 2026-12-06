@@ -124,6 +124,23 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 }
 #mx-calendar .mc-total.mc-zero { color: #8B9A94; background: #F4F6F5; border-color: #E4E8E6; }
 #mx-calendar .mc-range { font-size: 8.6px; font-weight: 800; color: #8AA096; margin-top: 1px; white-space: nowrap; }
+/* 전달 대비 부족·초과 + 마감까지 하루 필요 방 수 (헤더 바로 아래 알약 두 개) */
+#mx-calendar .mc-cmp {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 1px 7px;
+}
+#mx-calendar .mc-cmp-pill {
+  display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap;
+  font-size: 9.6px; font-weight: 800; letter-spacing: -.2px; line-height: 1.25;
+  padding: 3px 8px 4px; border-radius: 999px; border: 1px solid transparent;
+}
+#mx-calendar .mc-cmp-pill b { font-weight: 900; }
+#mx-calendar .mc-short { color: #8A4B0F; background: #FFF4E3; border-color: #F3D6A6; }
+#mx-calendar .mc-short b { color: #C1560C; }
+#mx-calendar .mc-over { color: #0A6F5B; background: #E7F8F1; border-color: #BFE6D8; }
+#mx-calendar .mc-need { color: #38584F; background: #F3F1E7; border-color: #E2DCC7; }
+#mx-calendar .mc-need b { color: #0A6F5B; }
+#mx-calendar .mc-done { color: #0A6F5B; background: #E7F8F1; border-color: #BFE6D8; }
 #mx-calendar .mc-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 3px; }
 #mx-calendar .mc-dow-i { text-align: center; font-size: 9.5px; font-weight: 900; color: #6C877E; }
 #mx-calendar .mc-dow-i.mc-sat { color: #2A6FB0; }
@@ -407,6 +424,8 @@ header .lock-mini { padding: 0 6px; }
   #mx-calendar .mc-title { font-size: 12.5px; letter-spacing: -.4px; }
   #mx-calendar .mc-total { margin-left: 4px; padding: 1px 5px 2px; font-size: 9.5px; }
   #mx-calendar .mc-range { font-size: 8.2px; }
+  #mx-calendar .mc-cmp { gap: 3px; padding-bottom: 6px; }
+  #mx-calendar .mc-cmp-pill { font-size: 9.1px; padding: 2px 7px 3px; }
   #mx-calendar .mc-nav, #mx-calendar .mc-today-btn { padding: 4px 7px; font-size: 10px; }
   #mx-calendar .mc-grid, #mx-calendar .mc-dow { gap: 2px; }
   #mx-calendar .mc-cell { min-height: 46px; padding: 2px 2px 3px; }

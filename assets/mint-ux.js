@@ -1067,6 +1067,47 @@
     return sum;
   }
 
+  /* ───────── 전달 대비 부족 방 수 · 일평균 필요 방 수 ─────────
+     직전 정산월(예: 2026년 12월 → 2026년 11월 10/25~11/24) 총 방 수와 비교해
+     부족/초과 방 수를 알려주고, 진행 중인 정산월이면 마감(24일)까지 하루 몇 방이 필요한지 계산한다. */
+  function dayGap(from, to) {               // 두 날짜의 일수 차(시각 무시)
+    var a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    var b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+    return Math.round((b - a) / 86400000);
+  }
+  function cleanCompareHtml(period, curTotal) {
+    var prev = periodOf(new Date(period.anchor.getFullYear(), period.anchor.getMonth() - 1, 1));
+    var prevTotal = cleanPeriodTotal(prev);
+    if (!prevTotal) return '';               // 직전 달 기록이 없으면 배지 생략
+    var diff = prevTotal - curTotal;
+    var cmp = diff > 0
+      ? '<span class="mc-cmp-pill mc-short">전달(' + prevTotal + '방) 대비 <b>' + diff + '방 부족</b></span>'
+      : (diff < 0
+        ? '<span class="mc-cmp-pill mc-over">전달(' + prevTotal + '방) 대비 <b>+' + (-diff) + '방 초과</b></span>'
+        : '<span class="mc-cmp-pill mc-over">전달(' + prevTotal + '방)과 <b>동일</b></span>');
+
+    var need = '';
+    var today = new Date();
+    var todayIso = isoOfDate(today);
+    if (todayIso > period.lastIso) {
+      /* 이미 끝난 정산월 — 전달 대비 +/-N방만 */
+    } else if (diff <= 0) {
+      need = '<span class="mc-cmp-pill mc-done">✔ 달성 완료</span>';
+    } else {
+      var remDays = todayIso < period.startIso
+        ? dayGap(period.start, period.last) + 1      // 아직 시작 전인 미래 정산월 → 전체 일수
+        : dayGap(today, period.last);               // 내일 ~ 24일
+      if (remDays > 0) {
+        var per = diff / remDays;
+        var perTxt = Math.abs(per - Math.round(per)) < 0.05 ? String(Math.round(per)) : per.toFixed(1);
+        need = '<span class="mc-cmp-pill mc-need">남은 ' + remDays + '일 · 하루 약 <b>' + perTxt + '방 필요</b></span>';
+      } else if (todayIso === period.lastIso) {
+        need = '<span class="mc-cmp-pill mc-need">오늘 마감 · <b>' + diff + '방 필요</b></span>';
+      }
+    }
+    return '<div class="mc-cmp">' + cmp + need + '</div>';
+  }
+
   function calCellHtml(date, period, byDate, todayIso) {
     var iso = isoOfDate(date);
     var dow = (date.getDay() + 6) % 7;              // 월=0 … 일=6
@@ -1131,6 +1172,7 @@
         '<button type="button" class="mc-nav" data-mc="next" aria-label="다음달">›</button>' +
         '<button type="button" class="mc-today-btn" data-mc="today">오늘</button>' +
       '</div>' +
+      cleanCompareHtml(period, total) +
       '<div class="mc-dow">' + dowRow + '</div>' +
       '<div class="mc-grid">' + cells + '</div>';
 
