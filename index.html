@@ -1705,7 +1705,7 @@ async function unlock(autoPw) {
     if (document.getElementById('remember-chk').checked) localStorage.setItem('sena_office_pin', pw);
     document.getElementById('lock-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
-    const LAST_CHECKED = "2026-12-06 16:42 JST";
+    const LAST_CHECKED = "2026-12-06 16:51 JST";
     try { window._lastChecked = LAST_CHECKED; } catch (e) {}
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
