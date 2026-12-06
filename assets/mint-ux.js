@@ -1289,7 +1289,7 @@
     rows.forEach(function (r) { total += r.total; units += r.units; });
 
     var head = '<div class="mcp-head">' +
-        '<span class="mcp-title">💰 멤버별 예상 급료</span>' +
+        '<span class="mcp-title">💰 shiwa 멤버별 예상 급료</span>' +
         '<span class="mcp-period">' + esc(period.label) + '</span>' +
       '</div>' +
       '<div class="mcp-sum"><b>' + yen(total) + '</b><span>' + units + '실 · ' + rows.length + '명</span></div>';
@@ -1331,14 +1331,20 @@
     return true;
   }
 
-  /* ───────── 청소 매출: 정산 기간 고객 청구(실비 교통비 포함) ─────────
-     shiwa = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당). 교통비 열이 없어
-     급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
-     safe·OOKINI 청구서에는 교통비가 이미 들어 있으므로 다시 더하지 않는다(이중 합산 금지). */
+  /* ───────── 청소 매출·비용: 정산 기간 클라이언트별(shiwa·safe·OOKINI) ─────────
+     매출(고객 청구)은 파랑, 비용(실제 지급)은 빨강, 차액은 초록으로 나눠 보여준다.
+     - shiwa 매출 = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당) + 실비 교통비.
+       교통비 열이 없어 급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
+     - shiwa 비용 = 멤버별 예상 급료(방 급여 + 리더 수당 + 교통비). EVELYN·mari는 별도 지급이라
+       빼고 계산하므로, 같은 기준으로 맞추려고 그분들 청구 몫(ex·exTr)도 매출에서 뺀다.
+     - safe·OOKINI 매출 = 청소 관리 시트의 청구액(교통비가 이미 포함 — 이중 합산 금지).
+     - safe·OOKINI 비용 = 급여 시트 같은 이름 탭의 실제 지급액(급여 + 교통 + 세탁 + 그 외). */
+  var REV_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
+
   function revOf(period) {
     var d = D() || {};
     var out = {
-      s: 0, sr: 0, sl: 0, sv: 0, ex: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
+      s: 0, sr: 0, sl: 0, sv: 0, ex: 0, exTr: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
       sn: 0, fn: 0, on: 0, has: false, last: ''
     };
     if (!period) return out;
@@ -1357,11 +1363,40 @@
     ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
       var ds = String((x && x.d) || '');
       if (!ds || ds < period.startIso || ds >= period.endIso) return;
-      if (Number(x.a) > 0) out.has = true;
-      out.tr += Number(x.a) || 0;
+      var a = Number(x.a) || 0;
+      if (a > 0) out.has = true;
+      out.tr += a;
+      /* EVELYN·mari 교통비는 급료와 같이 빠지므로 청구에서도 같이 뺀다. */
+      if (REV_EXCLUDE[String((x && x.n) || '').trim()]) out.exTr += a;
     });
     out.total = out.s + out.tr + out.f + out.o;
     return out;
+  }
+
+  /* 급여 시트 safe·OOKINI 탭의 실제 지급 비용(정산 기간 합계). */
+  function costOf(period, client) {
+    var d = D() || {};
+    var out = { sal: 0, tr: 0, la: 0, ot: 0, tot: 0, n: 0, has: false };
+    if (!period) return out;
+    ((d.cleaning_pay || {}).costs || []).forEach(function (x) {
+      if (String((x && x.c) || '') !== client) return;
+      var ds = String((x && x.d) || '');
+      if (!ds || ds < period.startIso || ds >= period.endIso) return;
+      out.has = true;
+      out.n += Number(x.n) || 1;
+      out.sal += Number(x.sal) || 0;
+      out.tr += Number(x.tr) || 0;
+      out.la += Number(x.la) || 0;
+      out.ot += Number(x.ot) || 0;
+      out.tot += Number(x.tot) || 0;
+    });
+    return out;
+  }
+
+  /* 음수는 '−¥1,234'로 보여준다(차액·차감 줄). */
+  function syen(v) {
+    var n = Math.round(Number(v) || 0);
+    return (n < 0 ? '−' : '') + '¥' + Math.abs(n).toLocaleString('en-US');
   }
 
   function paintRevenue(period) {
@@ -1371,51 +1406,100 @@
     var revData = d.cleaning_revenue || {};
     var payData = d.cleaning_pay || {};
     var r = revOf(period);
-    var payTotal = 0;
-    payMembers(period).forEach(function (m) { payTotal += Number(m.total) || 0; });
+
+    var shiwaPay = 0;
+    payMembers(period).forEach(function (m) { shiwaPay += Number(m.total) || 0; });
+    var safeC = costOf(period, 'safe');
+    var kokC = costOf(period, 'OOKINI');
+
+    var shiwaRev = (r.sr + r.sl + r.sv + r.tr) - r.ex - r.exTr;
+    var totalRev = shiwaRev + r.f + r.o;
+    var totalCost = shiwaPay + safeC.tot + kokC.tot;
+    var net = totalRev - totalCost;
 
     var head = '<div class="mcr-head">' +
-        '<span class="mcr-title">💵 정산월 매출 요약</span>' +
+        '<span class="mcr-title">💵 정산월 매출 · 비용 요약</span>' +
         '<span class="mcr-period">' + esc(period.label) + '</span>' +
       '</div>';
 
-    if (!r.has) {
-      box.innerHTML = head + '<p class="mcr-empty">이 정산 기간 청구 기록이 아직 없어요.</p>';
+    if (!r.has && !(safeC.has || kokC.has)) {
+      box.innerHTML = head + '<p class="mcr-empty">이 정산 기간 청구·지급 기록이 아직 없어요.</p>';
       return true;
     }
 
-    var cnt = r.sn + '방';
-    if (r.fn) cnt += ' · safe ' + r.fn + '건';
-    if (r.on) cnt += ' · OOKINI ' + r.on + '건';
-
-    function row(label, hint, val, cls) {
+    /* vcls: rev(파랑) · cost(빨강) · adj(회색) · none(미입력) */
+    function row(label, hint, val, cls, vcls) {
       return '<div class="mcr-row' + (cls ? ' ' + cls : '') + '">' +
           '<span class="mcr-l">' + label + (hint ? '<i>' + hint + '</i>' : '') + '</span>' +
-          '<span class="mcr-v">' + val + '</span>' +
+          '<span class="mcr-v' + (vcls ? ' ' + vcls : '') + '">' + val + '</span>' +
         '</div>';
     }
+    function sec(kind) {
+      return '<div class="mcr-sec ' + kind + '">' + (kind === 'rev' ? '매출' : '비용') + '</div>';
+    }
+    function blockHead(name, revV, costV, extra) {
+      return '<div class="mcr-bh">' +
+          '<b class="mcr-bn">' + esc(name) + '</b>' + (extra ? '<span class="mcr-bx">' + esc(extra) + '</span>' : '') +
+          '<span class="mcr-bt rev">매출 ' + syen(revV) + '</span>' +
+          '<span class="mcr-bt cost">비용 ' + syen(costV) + '</span>' +
+        '</div>';
+    }
+    function diffLine(v) {
+      return '<div class="mcr-diff"><span>차액</span><b class="' + (v < 0 ? 'neg' : '') + '">' + syen(v) + '</b></div>';
+    }
 
-    var rows = '';
-    rows += row('shiwa 청소', r.sn + '방', yen(r.sr));
-    if (r.sl > 0) rows += row('· 데일리 리더 수당', '', yen(r.sl), 'mcr-sub');
-    if (r.sv > 0) rows += row('· 그 외 비용', '', yen(r.sv), 'mcr-sub');
-    rows += row('shiwa 교통비 실비', '고객 청구', yen(r.tr), 'mcr-tr');
-    if (r.fn) rows += row('safe 청소', r.fn + '건 · 교통·세탁 포함', yen(r.f), 'mcr-sub2');
-    if (r.on) rows += row('OOKINI 청소', r.on + '건 · 교통 포함', yen(r.o), 'mcr-sub2');
+    /* ── shiwa ── */
+    var shiwa = blockHead('shiwa', shiwaRev, shiwaPay, r.sn + '방') + sec('rev');
+    shiwa += row('청소', r.sn + '방', yen(r.sr), '', 'rev');
+    if (r.sl > 0) shiwa += row('데일리 리더 수당', '', yen(r.sl), '', 'rev');
+    if (r.sv > 0) shiwa += row('그 외 청구', '', yen(r.sv), '', 'rev');
+    if (r.tr > 0) shiwa += row('교통비 실비', '고객 청구', yen(r.tr), '', 'rev');
+    if ((r.ex + r.exTr) > 0) {
+      shiwa += row('EVELYN·mari 몫', '별도 지급분 빼기', syen(-(r.ex + r.exTr)), '', 'adj');
+    }
+    shiwa += row('매출 소계', '', yen(shiwaRev), 'mcr-tot', 'rev') + sec('cost');
+    shiwa += row('멤버 급여', 'EVELYN·mari 제외', yen(shiwaPay), '', 'cost');
+    shiwa += row('비용 소계', '', yen(shiwaPay), 'mcr-tot', 'cost');
+    shiwa += diffLine(shiwaRev - shiwaPay);
 
-    /* 참고: 급여 카드와 같은 기준(방 급여 + 리더 수당, EVELYN·mari 제외)으로만 차액을 낸다. */
-    var diff = (r.s - r.ex) - payTotal;
-    var ref = '<div class="mcr-ref">' +
-        row('참고 멤버 급여', 'shiwa', yen(payTotal)) +
-        row('참고 차액', '같은 기준', '<b class="mcr-diff' + (diff < 0 ? ' mcr-neg' : '') + '">' + yen(diff) + '</b>') +
-      '</div>';
+    /* ── safe · OOKINI ── */
+    function clientBlock(name, revV, cnt, c, extraNote) {
+      var h = blockHead(name, revV, c.tot, cnt);
+      h += sec('rev');
+      h += row('청소', extraNote, yen(revV), '', 'rev');
+      h += row('매출 소계', '', yen(revV), 'mcr-tot', 'rev') + sec('cost');
+      if (!c.has) {
+        h += row('급여·교통·세탁', '시트 입력 없음', '미입력', '', 'none');
+      } else if (c.tot <= 0) {
+        h += row('급여·교통·세탁', '', '¥0', '', 'cost');
+      } else {
+        if (c.sal > 0) h += row('급여', '', yen(c.sal), '', 'cost');
+        if (c.tr > 0) h += row('교통비', '', yen(c.tr), '', 'cost');
+        if (c.la > 0) h += row('세탁비', '', yen(c.la), '', 'cost');
+        if (c.ot > 0) h += row('그 외 비용', '', yen(c.ot), '', 'cost');
+      }
+      h += row('비용 소계', '', c.has ? yen(c.tot) : '미입력', 'mcr-tot', 'cost');
+      h += diffLine(revV - c.tot);
+      return h;
+    }
+
+    var safeHtml = clientBlock('safe', r.f, r.fn + '건', safeC, '교통·세탁 포함');
+    var kokHtml = clientBlock('OOKINI', r.o, r.on + '건', kokC, '교통 포함');
 
     var notes = [];
+    if (period.lastIso >= isoOfDate(new Date())) {
+      notes.push('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
+    }
     if (revData.ok === false) {
       notes.push('⚠️ 매출 시트 일부를 못 읽었어요' + (revData.error ? ' (' + esc(String(revData.error).slice(0, 40)) + ')' : ''));
     }
+    if (payData.cost_error) {
+      notes.push('⚠️ 지급 비용 시트를 못 읽었어요 (' + esc(String(payData.cost_error).slice(0, 40)) + ')');
+    }
     notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
+    notes.push('shiwa 차액은 EVELYN·mari 급여가 별도 지급이라 그분들 청구 몫도 빼고 낸 같은 기준이에요');
+    notes.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
     if (r.fe > 0 || r.oe > 0) {
       notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
         ' (safe ' + yen(r.fe) + ' · OOKINI ' + yen(r.oe) + ')');
@@ -1425,15 +1509,16 @@
     if (r.ol > 0) {
       notes.push('OOKINI 청구식은 세탁비(L열)를 빼고 계산돼요 — 이번 기간 ' + yen(r.ol) + '은 청구서에서 빠져 있어요');
     }
-    notes.push('차액은 EVELYN·mari 급료 제외한 같은 기준 · safe·OOKINI 인력비는 미포함');
-    if (period.lastIso >= isoOfDate(new Date())) {
-      notes.unshift('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
-    }
 
     box.innerHTML = head +
-      '<div class="mcr-sum"><b>' + yen(r.total) + '</b><span>' + cnt + '</span></div>' +
-      '<div class="mcr-list">' + rows + '</div>' +
-      ref +
+      '<div class="mcr-kpi">' +
+        '<div class="mcr-k rev"><span class="mcr-kk">총 매출</span><b>' + syen(totalRev) + '</b></div>' +
+        '<div class="mcr-k cost"><span class="mcr-kk">총 비용</span><b>' + syen(totalCost) + '</b></div>' +
+      '</div>' +
+      '<div class="mcr-net' + (net < 0 ? ' neg' : '') + '"><span>차액</span><b>' + syen(net) + '</b></div>' +
+      '<div class="mcr-block">' + shiwa + '</div>' +
+      '<div class="mcr-block">' + safeHtml + '</div>' +
+      '<div class="mcr-block">' + kokHtml + '</div>' +
       '<div class="mcr-note">' + notes.map(esc).join('<br>') + '</div>';
     return true;
   }

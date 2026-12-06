@@ -308,16 +308,22 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
 
 
 def build_cleaning_pay(token: str) -> dict:
-    """교통비 원장(`給料計算` > `Shiwa`)을 읽어 날짜·담당자별 교통비를 모은다.
+    """급여 시트(`給料計算(클리닝) new`)를 읽어 shiwa 교통비와 safe·OOKINI 지급 비용을 모은다.
 
-    - 교통비는 급여 시트 상세 행의 H열(비용1)·K열(비용2) 두 구간의 합이다(행마다 From/To 짝).
+    - shiwa 교통비: 급여 시트 `Shiwa` 상세 행의 H열(비용1)·K열(비용2) 두 구간의 합(행마다 From/To 짝).
+    - safe·OOKINI 비용: 급여 시트 `safe`·`OOKINI` 탭 행마다 실제 나간 돈.
+      급여(M) + 교통비(G+J) + 세탁비(K) + 그 외 비용(O) = 최종지급액(Q).
+      (A3:R 범위 — B 날짜 · D 담당자 · G/J 교통 · K 세탁 · M 급여 · O 그 외 · Q 최종지급액)
     - 정산 기간(전월 25일~당월 24일) 구분은 화면이 날짜로 하므로 여기서는 날짜 단위로만 넘긴다.
     - 시트를 읽지 못하면 ok=False 로 두어 화면이 '교통비 확인 필요'로 표시하게 한다.
     """
     out = {
         "ok": False,
-        "source": "給料計算 > Shiwa · H(비용1)+K(비용2)",
+        "source": "給料計算 > Shiwa H+K · safe·OOKINI 급여+교통+세탁",
         "transport": [],
+        "costs": [],
+        "cost_ok": {},
+        "cost_error": "",
         "last_date": "",
         "error": "",
     }
@@ -326,7 +332,7 @@ def build_cleaning_pay(token: str) -> dict:
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
         print("PAY_ERR", out["error"])
-        return out
+        rows = []
     agg = {}
     last = ""
     for r in rows:
@@ -354,9 +360,60 @@ def build_cleaning_pay(token: str) -> dict:
         for (nd, name), amount in sorted(agg.items())
     ]
     out["last_date"] = last
-    out["ok"] = True
-    print("CLEAN_PAY", len(out["transport"]), "rows · last", last)
+    out["ok"] = bool(rows)
+
+    # safe·OOKINI: 급여 시트의 같은 이름 탭. 행마다 급여·교통·세탁·그 외를 나눠 담는다.
+    cost_agg = {}   # (client, date) -> 합계 묶음
+    for client, rng in PAY_COST_TABS:
+        try:
+            rows = fetch_range(token, rng, PAY_SHEET_ID)
+        except Exception as e:
+            out["cost_ok"][client] = False
+            out["cost_error"] = (out["cost_error"] + " " if out["cost_error"] else "") + f"{client} {type(e).__name__}"
+            print("PAY_COST_ERR", client, e)
+            continue
+        out["cost_ok"][client] = True
+        n_rows = 0
+        for raw in rows:
+            r = list(raw) + [""] * (18 - len(raw))
+            nd = cell_date(r[1])
+            if not nd:
+                continue
+            if not (clean_room(r[2]) or clean_name(r[3])):
+                continue
+            sal = _parse_num(r[12])   # M 급여
+            tr = _parse_num(r[6]) + _parse_num(r[9])   # G·J 교통비
+            la = _parse_num(r[10])    # K 세탁비
+            ot = _parse_num(r[14])    # O 그 외 비용
+            tot = sal + tr + la + ot
+            q = _parse_num(r[16])     # Q 최종지급액(확인용)
+            if tot <= 0 and q <= 0:
+                continue
+            key = (client, nd)
+            e = cost_agg.get(key)
+            if e is None:
+                e = {"c": client, "d": nd, "sal": 0.0, "tr": 0.0, "la": 0.0, "ot": 0.0, "tot": 0.0, "n": 0}
+                cost_agg[key] = e
+            e["sal"] += sal
+            e["tr"] += tr
+            e["la"] += la
+            e["ot"] += ot
+            e["tot"] += tot
+            e["n"] += 1
+            n_rows += 1
+        print("PAY_COST", client, n_rows, "rows", "(ok)" if out["cost_ok"].get(client) else "(err)")
+    out["costs"] = [
+        {"c": e["c"], "d": e["d"], "sal": round(e["sal"], 1), "tr": round(e["tr"], 1),
+         "la": round(e["la"], 1), "ot": round(e["ot"], 1), "tot": round(e["tot"], 1), "n": e["n"]}
+        for _, e in sorted(cost_agg.items(), key=lambda kv: (kv[0][1], kv[0][0]))
+    ]
+    print("CLEAN_PAY", len(out["transport"]), "transport rows · last", last,
+          "· costs", len(out["costs"]))
     return out
+
+
+# safe·OOKINI 지급 비용 탭(A3:R — B 날짜 · D 담당자 · G/J 교통 · K 세탁 · M 급여 · O 그 외 · Q 최종지급액)
+PAY_COST_TABS = [("safe", "safe!A3:R400"), ("OOKINI", "OOKINI!A3:R400")]
 
 
 PAY_EXCLUDE = {"EVELYN", "mari"}
