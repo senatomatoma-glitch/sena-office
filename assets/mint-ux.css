@@ -295,6 +295,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-clean-revenue .mcr-v.cost { color: #B91C1C; }
 #mx-clean-revenue .mcr-v.adj { color: #64748B; font-weight: 800; }
 #mx-clean-revenue .mcr-v.none { color: #9AA9A3; font-weight: 800; }
+#mx-clean-revenue .mcr-diff b.none { color: #9AA9A3; font-weight: 800; font-size: 10px; }
 #mx-clean-revenue .mcr-row.mcr-tot { border-top: 1px solid #E3E9E6; margin-top: 1px; padding-top: 4px; }
 #mx-clean-revenue .mcr-row.mcr-tot .mcr-l { font-size: 9.5px; font-weight: 900; color: #6C877E; }
 #mx-clean-revenue .mcr-row.mcr-tot .mcr-v { font-size: 11px; }

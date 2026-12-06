@@ -1447,6 +1447,11 @@
     function diffLine(v) {
       return '<div class="mcr-diff"><span>차액</span><b class="' + (v < 0 ? 'neg' : '') + '">' + syen(v) + '</b></div>';
     }
+    function diffMissing() {
+      return '<div class="mcr-diff"><span>차액</span><b class="none">비용 미입력</b></div>';
+    }
+
+    var missing = [];   // 매출은 있는데 지급 비용 줄이 없는 클라이언트(차액 표시 주의)
 
     /* ── shiwa ── */
     var shiwa = blockHead('shiwa', shiwaRev, shiwaPay, r.sn + '방') + sec('rev');
@@ -1460,7 +1465,8 @@
     shiwa += row('매출 소계', '', yen(shiwaRev), 'mcr-tot', 'rev') + sec('cost');
     shiwa += row('멤버 급여', 'EVELYN·mari 제외', yen(shiwaPay), '', 'cost');
     shiwa += row('비용 소계', '', yen(shiwaPay), 'mcr-tot', 'cost');
-    shiwa += diffLine(shiwaRev - shiwaPay);
+    var shiwaMissing = (shiwaPay <= 0 && shiwaRev > 0);
+    shiwa += shiwaMissing ? diffMissing() : diffLine(shiwaRev - shiwaPay);
 
     /* ── safe · OOKINI ── */
     function clientBlock(name, revV, cnt, c, extraNote) {
@@ -1479,9 +1485,13 @@
         if (c.ot > 0) h += row('그 외 비용', '', yen(c.ot), '', 'cost');
       }
       h += row('비용 소계', '', c.has ? yen(c.tot) : '미입력', 'mcr-tot', 'cost');
-      h += diffLine(revV - c.tot);
+      /* 비용 줄이 아직 없는 달은 매출만 남아 차액이 부풀려 보이므로 숫자 대신 '비용 미입력'으로 둔다. */
+      h += c.has ? diffLine(revV - c.tot) : diffMissing();
+      if (!c.has && revV > 0) missing.push(name);
       return h;
     }
+
+    if (shiwaMissing) missing.push('shiwa');
 
     var safeHtml = clientBlock('safe', r.f, r.fn + '건', safeC, '교통·세탁 포함');
     var kokHtml = clientBlock('OOKINI', r.o, r.on + '건', kokC, '교통 포함');
@@ -1495,6 +1505,9 @@
     }
     if (payData.cost_error) {
       notes.push('⚠️ 지급 비용 시트를 못 읽었어요 (' + esc(String(payData.cost_error).slice(0, 40)) + ')');
+    }
+    if (missing.length) {
+      notes.push('⚠️ ' + missing.join('·') + ' 지급 비용이 아직 입력되지 않았어요 — 그 몫의 차액은 매출만 반영돼 있어요');
     }
     notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
