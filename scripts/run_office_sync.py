@@ -344,6 +344,121 @@ def build_cleaning_pay(token: str) -> dict:
     return out
 
 
+PAY_EXCLUDE = {"EVELYN", "mari"}
+
+
+def build_cleaning_revenue(token: str) -> dict:
+    """정산월 매출(고객 청구)을 날짜별로 모은다. 시트는 읽기만 한다.
+
+    - shiwa: 최종청구금액 Z(=청구비용 M=F+L + 금액 V + daily leader allowance P)를 그대로 쓴다.
+      방 청구(sr)와 리더 수당(sl=Z-M-V)을 나눠 담고, EVELYN·mari 가 청소한 행 몫(ex)도 따로 센다.
+      급료 카드가 두 사람을 빼고 계산하므로, 같은 기준으로 차액을 내려면 필요하다.
+    - safe: 청구비용 O(=단가+교통비1·2+세탁비+그외), OOKINI: 최종 청구 금액 T(=단가+교통비1·2+그외).
+      두 탭은 교통비가 이미 청구액에 들어 있으므로 여기서 따로 더하지 않는다(이중 합산 금지).
+    - shiwa 실비 교통비는 급여 시트에서 날짜·담당자별로 오므로(build_cleaning_pay) 여기 담지 않는다.
+    - 날짜가 지난 정산월 구분은 화면이 한다(정산월 = 전월 25일 ~ 당월 24일).
+    """
+    out = {
+        "ok": True,
+        "source": "클리닝 관리 시트 · shiwa Z / safe O / OOKINI T",
+        "days": [],
+        "first": "",
+        "last": "",
+        "error": "",
+    }
+    by = {}
+
+    def day(ds: str) -> dict:
+        e = by.get(ds)
+        if e is None:
+            e = {
+                "d": ds,
+                "sr": 0.0, "sl": 0.0, "sv": 0.0, "s": 0.0, "ex": 0.0, "sn": 0,
+                "f": 0.0, "fe": 0.0, "fl": 0.0, "fn": 0,
+                "o": 0.0, "oe": 0.0, "ol": 0.0, "on": 0,
+            }
+            by[ds] = e
+        return e
+
+    errs = []
+    try:
+        # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
+        rows = fetch_range(token, "shiwa!B99:Z2112", CLEAN_SHEET_ID)
+        for raw in rows:
+            r = list(raw) + [""] * (25 - len(raw))
+            ds = norm_date(r[0])
+            if not ds:
+                continue
+            e = day(ds)
+            m = _parse_num(r[11])   # M 청구비용(=F 단가 + L 추가금)
+            v = _parse_num(r[20])   # V 금액
+            z = _parse_num(r[24])   # Z 최종청구금액
+            e["sr"] += m
+            e["sv"] += v
+            e["s"] += z
+            if z > 0:
+                e["sl"] += max(0.0, z - m - v)
+            if clean_room(r[1]):
+                e["sn"] += 1
+            if clean_name(r[2]) in PAY_EXCLUDE:
+                e["ex"] += z
+    except Exception as exc:
+        errs.append(f"shiwa {type(exc).__name__}")
+        print("REV_SHIWA_ERR", exc)
+
+    try:
+        rows = fetch_range(token, "safe!A3:W400", CLEAN_SHEET_ID)
+        for raw in rows:
+            r = list(raw) + [""] * (23 - len(raw))
+            ds = norm_date(r[1])
+            if not ds:
+                continue
+            e = day(ds)
+            e["f"] += _parse_num(r[14])
+            e["fe"] += _parse_num(r[7]) + _parse_num(r[10])
+            e["fl"] += _parse_num(r[11])
+            e["fn"] += 1
+    except Exception as exc:
+        errs.append(f"safe {type(exc).__name__}")
+        print("REV_SAFE_ERR", exc)
+
+    try:
+        rows = fetch_range(token, "OOKINI!A3:W400", CLEAN_SHEET_ID)
+        for raw in rows:
+            r = list(raw) + [""] * (23 - len(raw))
+            ds = norm_date(r[1])
+            if not ds:
+                continue
+            e = day(ds)
+            e["o"] += _parse_num(r[19]) or _parse_num(r[14])
+            e["oe"] += _parse_num(r[7]) + _parse_num(r[10])
+            e["ol"] += _parse_num(r[11])
+            e["on"] += 1
+    except Exception as exc:
+        errs.append(f"OOKINI {type(exc).__name__}")
+        print("REV_OOKINI_ERR", exc)
+
+    if not by:
+        out["ok"] = False
+        out["error"] = ", ".join(errs) or "no rows"
+        return out
+
+    days = []
+    for ds in sorted(by):
+        e = by[ds]
+        for k in ("sr", "sl", "sv", "s", "ex", "f", "fe", "fl", "o", "oe", "ol"):
+            e[k] = round(e[k], 1)
+        days.append(e)
+    out["days"] = days
+    out["first"] = days[0]["d"]
+    out["last"] = days[-1]["d"]
+    if errs:
+        out["ok"] = False
+        out["error"] = ", ".join(errs)
+    print("CLEAN_REV", len(days), "days ·", out["first"], "~", out["last"])
+    return out
+
+
 def _parse_num(val) -> float:
     if isinstance(val, (int, float)):
         return float(val)
@@ -1354,7 +1469,7 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     return False
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -1534,6 +1649,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "mood_stress": mood_stress,
         "cleaning": cleaning or {"days": []},
         "cleaning_pay": cleaning_pay or {"ok": False, "transport": []},
+        "cleaning_revenue": cleaning_revenue or {"ok": False, "days": []},
         "real_estate": real_estate or {},
         "today_ops": today_ops or {},
         "airbnb_board": airbnb_board or {},
@@ -1654,6 +1770,12 @@ def main():
         cleaning_pay = {"ok": False, "transport": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
     try:
+        cleaning_revenue = build_cleaning_revenue(token)
+    except Exception as e:
+        print("CLEAN_REV_ERR", type(e).__name__, str(e)[:200])
+        cleaning_revenue = {"ok": False, "days": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+    try:
         real_estate = build_real_estate(token)
     except Exception as e:
         print("REAL_ESTATE_ERR", e)
@@ -1695,11 +1817,11 @@ def main():
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay)
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")

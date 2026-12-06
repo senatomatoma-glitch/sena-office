@@ -214,6 +214,49 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-clean-pay .mcp-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
 #mx-clean-pay .mcp-note { font-size: 8.8px; font-weight: 700; color: #9AA9A3; line-height: 1.5; margin-top: 6px; }
 
+/* ── 청소 매출: 정산월 고객 청구(실비 교통비 포함) ── */
+#mx-clean-revenue {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 10px 10px 8px; margin-bottom: 12px; animation: mxFade .18s ease-out;
+}
+#mx-clean-revenue:empty { display: none; }
+#mx-clean-revenue .mcr-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#mx-clean-revenue .mcr-title { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; }
+#mx-clean-revenue .mcr-period {
+  font-size: 9.5px; font-weight: 900; color: #0A6F5B; background: #E7F8F1;
+  border: 1px solid #BFE6D8; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+#mx-clean-revenue .mcr-sum { display: flex; align-items: baseline; gap: 6px; margin: 5px 0 6px; flex-wrap: wrap; }
+#mx-clean-revenue .mcr-sum b { font-size: 17px; font-weight: 900; color: #0B3A30; letter-spacing: -.5px; }
+#mx-clean-revenue .mcr-sum span { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+#mx-clean-revenue .mcr-list { display: flex; flex-direction: column; }
+#mx-clean-revenue .mcr-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 4px 0; border-top: 1px dashed #EDE7DA; font-variant-numeric: tabular-nums;
+}
+#mx-clean-revenue .mcr-list .mcr-row:first-child { border-top: 0; }
+#mx-clean-revenue .mcr-l {
+  min-width: 0; flex: 1 1 auto; font-size: 10.5px; font-weight: 800; color: #33564D;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#mx-clean-revenue .mcr-l i { font-style: normal; font-size: 8.6px; font-weight: 800; color: #9AA9A3; margin-left: 5px; }
+#mx-clean-revenue .mcr-v { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: #0B3A30; }
+#mx-clean-revenue .mcr-sub { padding: 2px 0; border-top: 0; }
+#mx-clean-revenue .mcr-sub .mcr-l { font-size: 9.8px; font-weight: 700; color: #7C918A; padding-left: 8px; }
+#mx-clean-revenue .mcr-sub .mcr-v { font-size: 10px; font-weight: 800; color: #4C6A61; }
+#mx-clean-revenue .mcr-tr .mcr-l i {
+  color: #B06A0E; background: #FFF3DC; border: 1px solid #F6E2B8;
+  border-radius: 6px; padding: 0 4px; margin-left: 5px;
+}
+#mx-clean-revenue .mcr-ref { margin-top: 7px; padding-top: 6px; border-top: 1px solid #E7E1D3; }
+#mx-clean-revenue .mcr-ref .mcr-row { border-top: 0; padding: 3px 0; }
+#mx-clean-revenue .mcr-ref .mcr-l { font-size: 10px; font-weight: 800; color: #6C877E; }
+#mx-clean-revenue .mcr-ref .mcr-v { font-size: 10.5px; font-weight: 900; color: #33564D; }
+#mx-clean-revenue .mcr-diff { color: #0A6F5B; }
+#mx-clean-revenue .mcr-diff.mcr-neg { color: #C7382F; }
+#mx-clean-revenue .mcr-note { font-size: 8.8px; font-weight: 700; color: #9AA9A3; line-height: 1.5; margin-top: 6px; }
+#mx-clean-revenue .mcr-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
+
 /* 달력 상세(모달 안) */
 .mx-cal-detail .cl-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px dashed var(--border); }
 .mx-cal-detail .cl-row:first-child { border-top: 0; }

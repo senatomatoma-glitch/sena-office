@@ -1149,6 +1149,7 @@
     }
     G.calReady = true;
     try { paintTrend(period); } catch (e) { console.warn('[mint] trend', e); }
+    try { paintRevenue(period); } catch (e) { console.warn('[mint] revenue', e); }
     try { paintPay(period); } catch (e) { console.warn('[mint] pay', e); }
     return true;
   }
@@ -1325,6 +1326,113 @@
     }
 
     box.innerHTML = head + body + '<div class="mcp-note">' + notes.map(esc).join('<br>') + '</div>';
+    return true;
+  }
+
+  /* ───────── 청소 매출: 정산 기간 고객 청구(실비 교통비 포함) ─────────
+     shiwa = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당). 교통비 열이 없어
+     급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
+     safe·OOKINI 청구서에는 교통비가 이미 들어 있으므로 다시 더하지 않는다(이중 합산 금지). */
+  function revOf(period) {
+    var d = D() || {};
+    var out = {
+      s: 0, sr: 0, sl: 0, sv: 0, ex: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
+      sn: 0, fn: 0, on: 0, has: false, last: ''
+    };
+    if (!period) return out;
+    ((d.cleaning_revenue || {}).days || []).forEach(function (x) {
+      var ds = String((x && x.d) || '');
+      if (!ds || ds < period.startIso || ds >= period.endIso) return;
+      var s = Number(x.s) || 0, f = Number(x.f) || 0, o = Number(x.o) || 0;
+      out.s += s; out.sr += Number(x.sr) || 0; out.sl += Number(x.sl) || 0;
+      out.sv += Number(x.sv) || 0; out.ex += Number(x.ex) || 0;
+      out.f += f; out.fe += Number(x.fe) || 0; out.fl += Number(x.fl) || 0;
+      out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
+      out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
+      if (s > 0 || f > 0 || o > 0) out.has = true;
+      if (ds > out.last) out.last = ds;
+    });
+    ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
+      var ds = String((x && x.d) || '');
+      if (!ds || ds < period.startIso || ds >= period.endIso) return;
+      if (Number(x.a) > 0) out.has = true;
+      out.tr += Number(x.a) || 0;
+    });
+    out.total = out.s + out.tr + out.f + out.o;
+    return out;
+  }
+
+  function paintRevenue(period) {
+    var box = el('mx-clean-revenue');
+    if (!box || !period) return false;
+    var d = D() || {};
+    var revData = d.cleaning_revenue || {};
+    var payData = d.cleaning_pay || {};
+    var r = revOf(period);
+    var payTotal = 0;
+    payMembers(period).forEach(function (m) { payTotal += Number(m.total) || 0; });
+
+    var head = '<div class="mcr-head">' +
+        '<span class="mcr-title">💵 정산월 매출 요약</span>' +
+        '<span class="mcr-period">' + esc(period.label) + '</span>' +
+      '</div>';
+
+    if (!r.has) {
+      box.innerHTML = head + '<p class="mcr-empty">이 정산 기간 청구 기록이 아직 없어요.</p>';
+      return true;
+    }
+
+    var cnt = r.sn + '방';
+    if (r.fn) cnt += ' · safe ' + r.fn + '건';
+    if (r.on) cnt += ' · OOKINI ' + r.on + '건';
+
+    function row(label, hint, val, cls) {
+      return '<div class="mcr-row' + (cls ? ' ' + cls : '') + '">' +
+          '<span class="mcr-l">' + label + (hint ? '<i>' + hint + '</i>' : '') + '</span>' +
+          '<span class="mcr-v">' + val + '</span>' +
+        '</div>';
+    }
+
+    var rows = '';
+    rows += row('shiwa 청소', r.sn + '방', yen(r.sr));
+    if (r.sl > 0) rows += row('· 데일리 리더 수당', '', yen(r.sl), 'mcr-sub');
+    if (r.sv > 0) rows += row('· 그 외 비용', '', yen(r.sv), 'mcr-sub');
+    rows += row('shiwa 교통비 실비', '고객 청구', yen(r.tr), 'mcr-tr');
+    if (r.fn) rows += row('safe 청소', r.fn + '건 · 교통·세탁 포함', yen(r.f), 'mcr-sub2');
+    if (r.on) rows += row('OOKINI 청소', r.on + '건 · 교통 포함', yen(r.o), 'mcr-sub2');
+
+    /* 참고: 급여 카드와 같은 기준(방 급여 + 리더 수당, EVELYN·mari 제외)으로만 차액을 낸다. */
+    var diff = (r.s - r.ex) - payTotal;
+    var ref = '<div class="mcr-ref">' +
+        row('참고 멤버 급여', 'shiwa', yen(payTotal)) +
+        row('참고 차액', '같은 기준', '<b class="mcr-diff' + (diff < 0 ? ' mcr-neg' : '') + '">' + yen(diff) + '</b>') +
+      '</div>';
+
+    var notes = [];
+    if (revData.ok === false) {
+      notes.push('⚠️ 매출 시트 일부를 못 읽었어요' + (revData.error ? ' (' + esc(String(revData.error).slice(0, 40)) + ')' : ''));
+    }
+    notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
+      (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
+    if (r.fe > 0 || r.oe > 0) {
+      notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
+        ' (safe ' + yen(r.fe) + ' · OOKINI ' + yen(r.oe) + ')');
+    } else {
+      notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음');
+    }
+    if (r.ol > 0) {
+      notes.push('OOKINI 청구식은 세탁비(L열)를 빼고 계산돼요 — 이번 기간 ' + yen(r.ol) + '은 청구서에서 빠져 있어요');
+    }
+    notes.push('차액은 EVELYN·mari 급료 제외한 같은 기준 · safe·OOKINI 인력비는 미포함');
+    if (period.lastIso >= isoOfDate(new Date())) {
+      notes.unshift('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
+    }
+
+    box.innerHTML = head +
+      '<div class="mcr-sum"><b>' + yen(r.total) + '</b><span>' + cnt + '</span></div>' +
+      '<div class="mcr-list">' + rows + '</div>' +
+      ref +
+      '<div class="mcr-note">' + notes.map(esc).join('<br>') + '</div>';
     return true;
   }
 

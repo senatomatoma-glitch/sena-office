@@ -1326,7 +1326,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=27">
+<link rel="stylesheet" href="assets/mint-ux.css?v=28">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1623,6 +1623,7 @@
       </div>
       <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>.</div>
     </div>
+    <div id="mx-clean-revenue"></div>
     <div id="mx-clean-pay"></div>
     <div class="subhead"><h3>📅 오늘부터 7일</h3><span id="clean-span" class="t-meta"></span></div>
     <div id="clean-summary"></div>
@@ -4427,6 +4428,6 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 </script>
-<script src="assets/mint-ux.js?v=37"></script>
+<script src="assets/mint-ux.js?v=38"></script>
 </body>
 </html>
