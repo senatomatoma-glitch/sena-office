@@ -19,6 +19,8 @@ from form_regions import REGION_META, classify as classify_form_region
 JST = timezone(timedelta(hours=9))
 SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
 CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
+# 給料計算(클리닝·Clearning) new — 교통비·리더 수당·급료가 행별로 쌓이는 급여 시트.
+PAY_SHEET_ID = "1_lCmZflxMYDSYAREvxZa9Sh4adSGW8ytYtavV-6Wy-E"
 MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
 REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
 FORM_TAB = "설문지 응답 시트3"
@@ -180,6 +182,7 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     base_dt = datetime.strptime(today, "%Y-%m-%d")
     detail = {}   # date -> [staff entry]
     src = {}      # date -> {tab: 방 수}
+    leader_rows = {}  # (date, 담당자) -> 데일리 리더 수당 합
     dates = set()
     seen = set()
     for cfg in CLEAN_TABS:
@@ -210,7 +213,16 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
                 continue
             room = clean_room(r[2])
             staff = clean_name(r[3])
-            if not room or not staff:
+            if not staff:
+                continue
+            # shiwa: F열 = 청소 단가(safe·OOKINI 중복 행은 0), P열 = 데일리 리더 수당.
+            price = _parse_num(r[5]) if (tab == "shiwa" and len(r) > 5) else 0.0
+            leader_allow = _parse_num(r[15]) if (tab == "shiwa" and len(r) > 15) else 0.0
+            if leader_allow > 0:
+                # 리더 수당은 호실이 빈 '리더 전용 행'도 있어 방별 표와 섞지 않고 따로 모은다.
+                lkey = (nd, staff)
+                leader_rows[lkey] = leader_rows.get(lkey, 0.0) + leader_allow
+            if not room:
                 continue
             key = (nd, room, staff)
             if key in seen:
@@ -221,10 +233,13 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             day_staff = detail.setdefault(nd, [])
             entry = next((s for s in day_staff if s["name"] == staff), None)
             if entry is None:
-                entry = {"name": staff, "count": 0, "rooms": [], "status": "", "warn": False}
+                entry = {"name": staff, "count": 0, "rooms": [], "units": 0, "status": "", "warn": False}
                 day_staff.append(entry)
             entry["rooms"].append(room)
             entry["count"] = len(entry["rooms"])
+            # 급료용 실적은 shiwa 방만. F=0 행(별도 청구·중복)은 빼고, Two room은 2실로 센다.
+            if tab == "shiwa" and price > 0:
+                entry["units"] += 2 if ("two room" in room.lower() or price >= 3500) else 1
 
     sched = _mint_schedule(_mint_grid(token))
     dates.update(sched["dates"])
@@ -269,7 +284,64 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             "window_end": window_end,
         },
         "days": days,
+        "leader": [
+            {"n": name, "d": nd, "a": int(round(amount))}
+            for (nd, name), amount in sorted(leader_rows.items())
+            if amount > 0
+        ],
     }
+
+
+def build_cleaning_pay(token: str) -> dict:
+    """교통비 원장(`給料計算` > `Shiwa`)을 읽어 날짜·담당자별 교통비를 모은다.
+
+    - 교통비는 급여 시트 상세 행의 H열(비용1)·K열(비용2) 두 구간의 합이다(행마다 From/To 짝).
+    - 정산 기간(전월 25일~당월 24일) 구분은 화면이 날짜로 하므로 여기서는 날짜 단위로만 넘긴다.
+    - 시트를 읽지 못하면 ok=False 로 두어 화면이 '교통비 확인 필요'로 표시하게 한다.
+    """
+    out = {
+        "ok": False,
+        "source": "給料計算 > Shiwa · H(비용1)+K(비용2)",
+        "transport": [],
+        "last_date": "",
+        "error": "",
+    }
+    try:
+        rows = fetch_range(token, "Shiwa!A27:K1800", PAY_SHEET_ID)
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+        print("PAY_ERR", out["error"])
+        return out
+    agg = {}
+    last = ""
+    for r in rows:
+        if len(r) < 5:
+            continue
+        nd = norm_date(r[1])
+        if not nd:
+            st = norm_stamp(r[1])
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", st):
+                nd = st
+        name = clean_name(r[3])
+        if not nd or not name:
+            continue
+        h = _parse_num(r[7]) if len(r) > 7 else 0.0
+        k = _parse_num(r[10]) if len(r) > 10 else 0.0
+        amount = h + k
+        if amount <= 0:
+            continue
+        key = (nd, name)
+        agg[key] = agg.get(key, 0.0) + amount
+        if nd > last:
+            last = nd
+    out["transport"] = [
+        {"n": name, "d": nd, "a": int(round(amount))}
+        for (nd, name), amount in sorted(agg.items())
+    ]
+    out["last_date"] = last
+    out["ok"] = True
+    print("CLEAN_PAY", len(out["transport"]), "rows · last", last)
+    return out
 
 
 def _parse_num(val) -> float:
@@ -1282,7 +1354,7 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     return False
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -1461,6 +1533,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "airbnb_monthly": airbnb_monthly,
         "mood_stress": mood_stress,
         "cleaning": cleaning or {"days": []},
+        "cleaning_pay": cleaning_pay or {"ok": False, "transport": []},
         "real_estate": real_estate or {},
         "today_ops": today_ops or {},
         "airbnb_board": airbnb_board or {},
@@ -1575,6 +1648,12 @@ def main():
         cleaning = {"error": str(e)[:200], "days": []}
 
     try:
+        cleaning_pay = build_cleaning_pay(token)
+    except Exception as e:
+        print("CLEAN_PAY_ERR", type(e).__name__, str(e)[:200])
+        cleaning_pay = {"ok": False, "transport": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+    try:
         real_estate = build_real_estate(token)
     except Exception as e:
         print("REAL_ESTATE_ERR", e)
@@ -1616,11 +1695,11 @@ def main():
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board)
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")

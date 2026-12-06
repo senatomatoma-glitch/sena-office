@@ -152,6 +152,68 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 .mx-cal-legend i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; margin-right: 3px; }
 .mx-cal-legend span { font-size: 8.6px; font-weight: 800; color: var(--muted); }
 
+/* ── 청소 방 수 추이(정산월별 월 합계) ── */
+#mx-clean-trend {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 10px 10px 8px; margin-bottom: 12px; animation: mxFade .18s ease-out;
+}
+#mx-clean-trend:empty { display: none; }
+#mx-clean-trend .mct-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#mx-clean-trend .mct-title { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; }
+#mx-clean-trend .mct-sub { font-size: 8.8px; font-weight: 800; color: var(--muted); text-align: right; }
+#mx-clean-trend .mct-chart { display: flex; align-items: flex-end; gap: 3px; margin-top: 8px; }
+#mx-clean-trend .mct-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#mx-clean-trend .mct-track {
+  width: 100%; height: 46px; display: flex; align-items: flex-end;
+  background: #F7F5EF; border-radius: 6px; overflow: hidden;
+}
+#mx-clean-trend .mct-bar {
+  width: 100%; border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #38C2A1 0%, #0F9B7F 100%);
+}
+#mx-clean-trend .mct-cur .mct-bar { background: linear-gradient(180deg, #FFC968 0%, #F0A22E 100%); }
+#mx-clean-trend .mct-val { font-size: 8.4px; font-weight: 900; color: #33564D; font-variant-numeric: tabular-nums; line-height: 1; }
+#mx-clean-trend .mct-cur .mct-val { color: #B06A0E; }
+#mx-clean-trend .mct-m { font-size: 8.4px; font-weight: 800; color: #9AA9A3; line-height: 1; }
+#mx-clean-trend .mct-cur .mct-m { color: #6B4A12; font-weight: 900; }
+#mx-clean-trend .mct-foot { font-size: 8.8px; font-weight: 700; color: #9AA9A3; margin-top: 7px; }
+#mx-clean-trend .mct-foot b { color: #33564D; font-weight: 900; }
+#mx-clean-trend .mct-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
+
+/* ── 청소 급료: 정산 기간 멤버별 예상 급료 ── */
+#mx-clean-pay {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 10px 10px 8px; margin-bottom: 12px; animation: mxFade .18s ease-out;
+}
+#mx-clean-pay:empty { display: none; }
+#mx-clean-pay .mcp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#mx-clean-pay .mcp-title { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; }
+#mx-clean-pay .mcp-period {
+  font-size: 9.5px; font-weight: 900; color: #0A6F5B; background: #E7F8F1;
+  border: 1px solid #BFE6D8; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+#mx-clean-pay .mcp-sum { display: flex; align-items: baseline; gap: 6px; margin: 5px 0 7px; }
+#mx-clean-pay .mcp-sum b { font-size: 17px; font-weight: 900; color: #0B3A30; letter-spacing: -.5px; }
+#mx-clean-pay .mcp-sum span { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+#mx-clean-pay .mcp-grid {
+  display: grid; grid-template-columns: 1.12fr .46fr .52fr .95fr .8fr .8fr 1.02fr;
+  gap: 2px; align-items: center; padding: 5px 0; border-top: 1px dashed #EDE7DA;
+  font-variant-numeric: tabular-nums;
+}
+#mx-clean-pay .mcp-grid.mcp-h {
+  border-top: 0; padding: 0 0 4px; font-size: 8.6px; font-weight: 900; color: #8AA096;
+}
+#mx-clean-pay .mcp-grid.mcp-h span:not(:first-child) { text-align: right; }
+#mx-clean-pay .mcp-grid > span { font-size: 10.5px; font-weight: 800; color: #33564D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mx-clean-pay .mcp-grid > span:not(.mcp-name) { text-align: right; }
+#mx-clean-pay .mcp-name { font-weight: 900; color: var(--ink); }
+#mx-clean-pay .mcp-u { color: #0A6F5B; font-weight: 900; }
+#mx-clean-pay .mcp-rate { color: var(--muted); font-size: 9.8px !important; }
+#mx-clean-pay .mcp-sub { color: #6C877E; }
+#mx-clean-pay .mcp-tot { font-weight: 900; color: #0B3A30; }
+#mx-clean-pay .mcp-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
+#mx-clean-pay .mcp-note { font-size: 8.8px; font-weight: 700; color: #9AA9A3; line-height: 1.5; margin-top: 6px; }
+
 /* 달력 상세(모달 안) */
 .mx-cal-detail .cl-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px dashed var(--border); }
 .mx-cal-detail .cl-row:first-child { border-top: 0; }

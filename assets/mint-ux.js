@@ -1148,6 +1148,8 @@
       });
     }
     G.calReady = true;
+    try { paintTrend(period); } catch (e) { console.warn('[mint] trend', e); }
+    try { paintPay(period); } catch (e) { console.warn('[mint] pay', e); }
     return true;
   }
 
@@ -1159,6 +1161,168 @@
   function calToday() {
     G.calPeriod = periodOf(settleAnchor(new Date()));
     paintCalendar();
+  }
+
+  /* ───────── 청소 급료: 정산 기간 멤버별 예상 급료 ─────────
+     방 실적 = shiwa 탭 방만(days[].staff.units, F=0 별도청구 제외 · Two room 2실)
+     단가 = 개인별 실적 구간(0~29 ¥600 / 30~59 ¥650 / 60~89 ¥700 / 90~119 ¥750 / 120+ ¥800)
+     + 데일리 리더 수당(days[].staff.leader) + 교통비(급여 계산 시트 H·K)
+     EVELYN·mari는 별도 지급이라 화면에서 뺀다. */
+  var PAY_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
+  function payRate(units) {
+    if (units >= 120) return 800;
+    if (units >= 90) return 750;
+    if (units >= 60) return 700;
+    if (units >= 30) return 650;
+    return 600;
+  }
+  function payMembers(period) {
+    var d = D() || {};
+    if (!period) return [];
+    var by = {};
+    function get(name) {
+      if (!by[name]) by[name] = { name: name, units: 0, rooms: 0, leader: 0, tr: 0 };
+      return by[name];
+    }
+    ((d.cleaning || {}).days || []).forEach(function (day) {
+      var ds = String((day && day.date) || '');
+      if (ds < period.startIso || ds >= period.endIso) return;
+      (day.staff || []).forEach(function (s) {
+        var nm = String((s && s.name) || '').trim();
+        if (!nm || PAY_EXCLUDE[nm]) return;
+        var e = get(nm);
+        e.units += Number(s.units) || 0;
+        e.rooms += Number(s.count) || 0;
+      });
+    });
+    /* 데일리 리더 수당은 호실이 빈 리더 전용 행도 있어 따로 받은 목록에서 더한다. */
+    ((d.cleaning || {}).leader || []).forEach(function (x) {
+      var ds = String((x && x.d) || '');
+      var nm = String((x && x.n) || '').trim();
+      if (!nm || PAY_EXCLUDE[nm] || ds < period.startIso || ds >= period.endIso) return;
+      get(nm).leader += Number(x.a) || 0;
+    });
+    ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
+      var ds = String((x && x.d) || '');
+      var nm = String((x && x.n) || '').trim();
+      if (!nm || PAY_EXCLUDE[nm] || ds < period.startIso || ds >= period.endIso) return;
+      get(nm).tr += Number(x.a) || 0;
+    });
+    var out = [];
+    Object.keys(by).forEach(function (k) {
+      var e = by[k];
+      if (!(e.units > 0 || e.leader > 0 || e.tr > 0)) return;
+      e.rate = payRate(e.units);
+      e.roomPay = e.units * e.rate;
+      e.total = e.roomPay + e.leader + e.tr;
+      out.push(e);
+    });
+    out.sort(function (a, b) { return b.total - a.total || String(a.name).localeCompare(String(b.name)); });
+    return out;
+  }
+
+  /* ───────── 청소 방 수 추이: 정산월(전월 25일~당월 24일)별 월 합계 ─────────
+     달력과 같은 기준(각 날짜 total 합 = shiwa+safe+OOKINI 호실·담당 건수)이라 숫자가 어긋나지 않는다. */
+  function paintTrend(period) {
+    var box = el('mx-clean-trend');
+    if (!box || !period || !period.anchor) return false;
+    var d = D() || {};
+    var days = (d.cleaning || {}).days || [];
+    var sums = {};
+    days.forEach(function (day) {
+      var ds = String((day && day.date) || '');
+      var t = Number(day && day.total);
+      if (!ds || !isFinite(t) || t <= 0) return;
+      sums[ds] = t;
+    });
+    var anchor = period.anchor;
+    var cols = [];
+    for (var k = 11; k >= 0; k--) {
+      var p = periodOf(new Date(anchor.getFullYear(), anchor.getMonth() - k, 1));
+      var total = 0, has = false;
+      Object.keys(sums).forEach(function (ds) {
+        if (ds >= p.startIso && ds <= p.lastIso) { total += sums[ds]; has = true; }
+      });
+      cols.push({ p: p, total: total, has: has });
+    }
+    // 데이터가 있는 첫 달부터 보여준다(시트에 기록이 없는 앞 달은 접는다).
+    var first = -1;
+    cols.forEach(function (c, i) { if (first < 0 && c.has) first = i; });
+    var shown = first < 0 ? [] : cols.slice(first);
+    var max = 0, sum = 0;
+    shown.forEach(function (c) { if (c.total > max) max = c.total; sum += c.total; });
+
+    var head = '<div class="mct-head">' +
+        '<span class="mct-title">📈 월별 청소 방 수</span>' +
+        '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지' : '기록 없음') + '</span>' +
+      '</div>';
+
+    var chart;
+    if (!shown.length) {
+      chart = '<p class="mct-empty">아직 청소 기록이 없어요.</p>';
+    } else {
+      chart = '<div class="mct-chart">' + shown.map(function (c) {
+        var h = max ? Math.max(3, Math.round(c.total / max * 100)) : 0;
+        var cur = c.p.anchor.getFullYear() === anchor.getFullYear() && c.p.anchor.getMonth() === anchor.getMonth();
+        return '<div class="mct-col' + (cur ? ' mct-cur' : '') + '" title="' + esc(c.p.title + ' · ' + c.p.label + ' · ' + c.total + '방') + '">' +
+            '<div class="mct-track"><div class="mct-bar" style="height:' + h + '%"></div></div>' +
+            '<span class="mct-val">' + (c.has ? c.total : '–') + '</span>' +
+            '<span class="mct-m">' + (c.p.anchor.getMonth() + 1) + '월</span>' +
+          '</div>';
+      }).join('') + '</div>' +
+      '<div class="mct-foot">해당 정산월 합계 <b>' + sum + '방</b> · 월 평균 <b>' + Math.round(sum / shown.length) + '방</b> · 최고 <b>' + max + '방</b></div>';
+    }
+    box.innerHTML = head + chart;
+    return true;
+  }
+
+  function paintPay(period) {
+    var box = el('mx-clean-pay');
+    if (!box) return false;
+    var d = D() || {};
+    var payData = d.cleaning_pay || {};
+    var rows = payMembers(period);
+    var total = 0, units = 0;
+    rows.forEach(function (r) { total += r.total; units += r.units; });
+
+    var head = '<div class="mcp-head">' +
+        '<span class="mcp-title">💰 멤버별 예상 급료</span>' +
+        '<span class="mcp-period">' + esc(period.label) + '</span>' +
+      '</div>' +
+      '<div class="mcp-sum"><b>' + yen(total) + '</b><span>' + units + '실 · ' + rows.length + '명</span></div>';
+
+    var body;
+    if (!rows.length) {
+      body = '<p class="mcp-empty">이 정산 기간 배정이 아직 없어요.</p>';
+    } else {
+      body = '<div class="mcp-grid mcp-h">' +
+          '<span>이름</span><span>방</span><span>단가</span><span>방 급여</span><span>리더</span><span>교통</span><span>합계</span>' +
+        '</div>' +
+        rows.map(function (r) {
+          return '<div class="mcp-grid">' +
+            '<span class="mcp-name">' + esc(r.name) + '</span>' +
+            '<span class="mcp-u">' + r.units + '</span>' +
+            '<span class="mcp-rate">' + yen(r.rate).replace('¥', '') + '</span>' +
+            '<span class="mcp-pay">' + yen(r.roomPay) + '</span>' +
+            '<span class="mcp-sub">' + (r.leader ? yen(r.leader) : '–') + '</span>' +
+            '<span class="mcp-sub">' + (r.tr ? yen(r.tr) : '–') + '</span>' +
+            '<span class="mcp-tot">' + yen(r.total) + '</span>' +
+          '</div>';
+        }).join('');
+    }
+
+    var notes = [];
+    if (payData.ok === false) {
+      notes.push('⚠️ 교통비 시트를 못 읽어 방 급여·리더 수당만 보여줘요' + (payData.error ? ' (' + esc(String(payData.error).slice(0, 40)) + ')' : ''));
+    } else if (payData.last_date) {
+      var ld = String(payData.last_date);
+      notes.push('교통비는 급여 계산 시트 입력분(' + ld.slice(5).replace('-', '/') + '까지)');
+    }
+    notes.push('shiwa 방만 · 별도 청구(F=0) 제외 · Two room 2실 계산');
+    notes.push('EVELYN·mari 제외(별도 지급)');
+
+    box.innerHTML = head + body + '<div class="mcp-note">' + notes.map(esc).join('<br>') + '</div>';
+    return true;
   }
 
   function cleanDayModal(day) {
