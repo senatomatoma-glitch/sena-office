@@ -4388,7 +4388,7 @@ function renderMembers() {
       convBlock = `
       ${secHead('🎯 멤버별 성약률', `FY24관리용시트 · 누적(24/12~) ${fmtN(cvSum.won)}/${fmtN(cvSum.total)}건 성약`, true)}
       <div class="cv-list">${cvMembers.map(cvCard).join('')}</div>
-      <div class="cv-foot">※ 누적·월별·지역별·연도별 모두 24/12 이후(FY2025~, 24/11 이전 제외) · 연도별 구간 = 회계연도(12/1~익년 11/30) · 성약률 = 성약 ÷ 전체(진행중 포함) · 종료건 기준은 실패·이탈 제외 · 입력일(B열)·진행도(L열) 기준 · 세나·金城·관리 건 제외 · ${esc(cv.as_of || '')}</div>`;
+      <div class="cv-foot">※ 모든 숫자는 2024년 12월 이후 건부터 계산 · 1년은 12월~다음 해 11월 · 성약률은 진행 중인 건도 포함 · 끝난 건 기준은 실패·이탈 빼고 계산 · 입력일(B열)·진행도(L열) 기준 · 세나·金城·관리 건 제외 · ${esc(cv.as_of || '')}</div>`;
     }
 
     reb.innerHTML = `<div class="goal-hub">
