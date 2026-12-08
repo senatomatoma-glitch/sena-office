@@ -27,7 +27,7 @@
     chart: null, cmpMode: 'rev', mounted: false
   };
   var A = {
-    ready: false, bgm: null, bgmKey: '', voices: {}, cur: null,
+    ready: false, bgm: null, bgmKey: '', voices: {}, cur: null, curId: null,
     stamp: 0, last: {}, duckFrom: null, duckTimer: null, unlocked: false
   };
 
@@ -293,11 +293,19 @@
     if (A.voices[key]) return A.voices[key];
     var vi = voiceInfo();
     if (!vi) return null;
+    /* 재생 id 까지 확인한다 — 같은 파일을 stop() → play() 로 다시 틀면
+       앞 재생의 stop 이벤트가 뒤늦게 도착해 새 재생의 덕킹을 풀어 버리기 때문. */
+    var done = function (sid) {
+      var h = A.voices[key];
+      if (A.cur === h && (A.curId == null || A.curId === sid)) { A.cur = null; A.curId = null; duckOff(); }
+    };
     var h = new window.Howl({
       src: [vi.base + key + '.mp3?v=' + vi.ver], format: ['mp3'], preload: true, volume: 0.95,
-      onend: function () { if (A.cur === h) { A.cur = null; duckOff(); } },
-      onstop: function () { if (A.cur === h) { A.cur = null; duckOff(); } },
-      onplayerror: function () { if (A.cur === h) { A.cur = null; duckOff(); } }
+      onend: done, onstop: done,
+      onplayerror: function () {
+        var hh = A.voices[key];
+        if (A.cur === hh) { A.cur = null; A.curId = null; duckOff(); }
+      }
     });
     A.voices[key] = h;
     return h;
@@ -332,18 +340,20 @@
     var h = voiceHowl(key);
     if (!h) return;
     var prev = A.cur;
-    A.cur = null;                                    // 직전 음성의 stop 이 덕킹을 풀지 않게
+    A.cur = null; A.curId = null;                    // 직전 음성의 stop 이 덕킹을 풀지 않게
     if (prev && prev !== h) { try { prev.stop(); } catch (e) {} }
     try { h.stop(); } catch (e) {}
-    A.cur = h;
+    var sid = null;
+    try { sid = h.play(); } catch (e) { duckOff(); return; }
+    A.cur = h; A.curId = sid;
     duckOn();
-    try { h.play(); } catch (e) { A.cur = null; duckOff(); }
   }
   function toggleVoice() {
     var on = !voiceOnNow();
     try { localStorage.setItem('sena_office_voice_on', on ? '1' : '0'); } catch (e) {}
     if (!on) {
-      if (A.cur) { try { A.cur.stop(); } catch (e) {} A.cur = null; }
+      if (A.cur) { try { A.cur.stop(); } catch (e) {} }
+      A.cur = null; A.curId = null;
       duckOff();
     }
     try { if (typeof setVoiceBtn === 'function') setVoiceBtn(); } catch (e) {}
@@ -442,7 +452,7 @@
     armUnlock();
     setTimeout(function () { voiceWarm(); }, 1400);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && A.cur) { try { A.cur.stop(); } catch (e) {} A.cur = null; duckOff(); }
+      if (document.hidden && A.cur) { try { A.cur.stop(); } catch (e) {} A.cur = null; A.curId = null; duckOff(); }
     });
     note('howler ready');
   }
@@ -822,7 +832,7 @@
   /* 진단용(내부 상태) — 검수 뒤 제거 */
   OSS._dbg = function () {
     return {
-      ready: A.ready, stamp: A.stamp, last: A.last, cur: A.cur ? String(A.cur._src).split('/').pop() : null,
+      ready: A.ready, stamp: A.stamp, last: A.last, cur: A.cur ? String(A.cur._src).split('/').pop() : null, curId: A.curId,
       bgm: A.bgm ? String(A.bgm._src).split('/').pop() : null,
       bgmPlaying: A.bgm ? A.bgm.playing() : null, bgmVol: A.bgm ? A.bgm.volume() : null,
       duckFrom: A.duckFrom, howls: (window.Howler ? window.Howler._howls.length : 0),
