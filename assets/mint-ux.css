@@ -662,7 +662,7 @@ header .lock-mini { padding: 0 6px; }
 .cv-card .fseg { background: rgba(255, 255, 255, .72); margin-top: 7px; }
 .cv-card .fseg-b { font-size: 9.2px; padding: 4px 0 3px; color: #7E948C; }
 .cv-card .fseg-b.on { color: var(--cv-ink, #0A6F5B); }
-.cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; }
+.cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; word-break: keep-all; }
 
 
 /* ── 💰 매출 추이 카드 (월별 | 분기별 | 연도별) ──────────────────────────
