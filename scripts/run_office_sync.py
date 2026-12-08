@@ -1663,7 +1663,36 @@ def build_airbnb_board(token: str) -> dict:
     out["ok"] = bool(out["months"])
     if not out["ok"] and not out["error"]:
         out["error"] = "월 요약·원장 모두 비어 있음"
+    # 숙박사업 탭의 예약·청소 달력(FullCalendar)용: 원장 예약을 날짜 범위째 내려준다.
+    # 이미 읽은 reservations 를 그대로 쓰므로 추가 시트 읽기는 없다. 실패해도 달력만 비고 나머지는 그대로.
+    try:
+        out["calendar"] = _nook_calendar(reservations, now)
+    except Exception as e:
+        out["calendar"] = {"ok": False, "stays": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
     return out
+
+
+def _nook_calendar(reservations, now, days_back: int = 25, days_ahead: int = 95) -> dict:
+    """예약 원장 → 달력용 최소 데이터(호실·체크인·체크아웃·정산액).
+
+    오늘 기준 앞 25일 ~ 뒤 95일(다다음달 끝까지)만 담아 payload 를 가볍게 둔다. end 는 체크아웃 날(제외 경계).
+    """
+    today = now.date()
+    lo = today - timedelta(days=days_back)
+    hi = today + timedelta(days=days_ahead)
+    if reservations is None:
+        return {"ok": False, "from": lo.isoformat(), "to": hi.isoformat(), "stays": [], "error": "예약 원장 읽기 실패"}
+    stays = []
+    for x in sorted(reservations, key=lambda z: (z["ci"], z["room"])):
+        if x["co"] <= lo or x["ci"] >= hi:
+            continue
+        stays.append({
+            "room": x["room"],
+            "in": x["ci"].strftime("%Y-%m-%d"),
+            "out": x["co"].strftime("%Y-%m-%d"),
+            "amount": int(x.get("amount") or 0),
+        })
+    return {"ok": True, "from": lo.isoformat(), "to": hi.isoformat(), "stays": stays[:400]}
 
 
 def _num(v) -> int:

@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MINT Office">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>window.__errs=[];addEventListener('error',function(e){try{window.__errs.push(String(e.message||(e.error&&e.error.message)||e.type))}catch(x){}});addEventListener('unhandledrejection',function(e){try{window.__errs.push('promise: '+String((e.reason&&e.reason.message)||e.reason))}catch(x){}});</script>
 <style>
   :root {
     /* ── 팔레트: 프리미엄 민트-에메랄드 × 웜 아이보리 ── */
@@ -1624,6 +1625,7 @@
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
 <link rel="stylesheet" href="assets/mint-ux.css?v=36">
+<link rel="stylesheet" href="assets/mint-oss.css?v=1">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1715,6 +1717,7 @@
       <div class="wx-layer wx-snow" id="wx-snow"><i class="a"></i><i class="b"></i></div>
       <div class="wx-layer wx-flash" id="wx-flash"></div>
       <div class="xmas-snow" id="xmas-snow" hidden></div>
+      <div class="oss-snow" id="oss-snow" aria-hidden="true" hidden></div>
       <button class="xmas-bgm" id="xmas-office-bgm" data-bgm hidden type="button" onclick="toggleBgm()" aria-pressed="false" aria-label="캐롤 BGM 켜기·끄기" title="캐롤 BGM 켜기"><span class="bgm-label">🎄 캐롤</span><span class="bgm-bars"><i></i><i></i><i></i></span></button>
       <div class="char-stack ch-mihyang">
         <div class="rx calm" id="rx-미향" onclick="rxTap('미향')" title="미향 리액션"><span class="rx-ico" id="rxi-미향">💻</span><span class="rx-txt" id="rxt-미향">지금 처리 중!</span></div>
@@ -1843,7 +1846,27 @@
       <h2>숙박 목표 달성률과 예약 현황</h2>
       <p>월 목표 달성률·월별 총매출·가동률과 호실별 매출·공실률까지 모았어요.</p>
     </div>
+    <div class="oss-tools">
+      <button class="oss-chip" id="oss-cal-toggle" type="button" aria-pressed="false" aria-label="예약·청소 달력 열기">📅 달력 보기</button>
+      <button class="oss-chip oss-chip-goal" id="oss-goal-chip" type="button" hidden aria-label="목표 달성 축하 폭죽">🎉 당월 목표 달성</button>
+    </div>
+    <div class="oss-cal" id="oss-cal" hidden>
+      <div class="oss-cal-hd">
+        <b>📅 예약·청소 달력</b>
+        <span class="oss-seg" id="oss-cal-seg">
+          <button type="button" data-oss-view="dayGridMonth" class="on">월간</button>
+          <button type="button" data-oss-view="listMonth">리스트</button>
+        </span>
+      </div>
+      <div class="oss-cal-fc" id="oss-cal-fc"></div>
+      <div class="oss-cal-lg">
+        <span><i class="st"></i>숙박(체크인~체크아웃)</span>
+        <span><i class="cl"></i>청소 배정</span>
+        <span><i class="ck"></i>오늘 체크인</span>
+      </div>
+    </div>
     <div id="goal-board"></div>
+    <div id="oss-ab-extra"></div>
   </div>
   <div id="tab-secret" class="section">
     <div id="secret-lock" class="lock-box" style="margin:12px auto;">
@@ -5312,5 +5335,6 @@ function setChristmasUI() {
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
 <script src="assets/mint-ux.js?v=58"></script>
+<script src="assets/mint-oss.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,127 @@
+/* ===== MINT Office · 오픈소스 통합 (mint-oss.css)
+   tsParticles 눈송이 · canvas-confetti 축하 · Howler 음성/BGM
+   ECharts 호실별 비교 · FullCalendar 예약·청소 달력
+   기존 카드(mx-*) 서식을 그대로 쓰고, 여기서는 새로 붙는 조각만 손본다. */
+
+/* ── 겨울 눈송이 캔버스: 터치는 절대 가로막지 않는다 ── */
+.oss-snow {
+  position: absolute; inset: 0; z-index: 2;
+  pointer-events: none; overflow: hidden; border-radius: var(--r-xl, 22px);
+  contain: strict;
+}
+.oss-snow[hidden] { display: none !important; }
+.oss-snow canvas { pointer-events: none !important; }
+/* tsParticles 가 뜨면 기존 CSS 눈(.xmas-snow)은 겹치지 않게 잠시 숨긴다 */
+.xmas-snow.oss-css-off { display: none !important; }
+
+/* ── 탭 상단 도구 줄(달력 보기 · 축하 배지) ── */
+.oss-tools {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin: 0 14px 10px;
+}
+.oss-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-size: 10.5px; font-weight: 900; letter-spacing: -.3px;
+  color: #0E3B33; background: #FFFFFF;
+  border: 1px solid var(--border, #E7E1D4);
+  box-shadow: 0 6px 16px -14px rgba(18, 59, 51, .9);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s, background .2s, color .2s, border-color .2s;
+}
+.oss-chip:active { transform: scale(.96); }
+.oss-chip.on { background: linear-gradient(135deg, #0F9B7F, #0B7A63); border-color: #0B7A63; color: #fff; }
+.oss-chip-goal {
+  color: #7A4A0B; background: linear-gradient(135deg, #FFF7E6, #FBEBC7);
+  border-color: #EFD9A7;
+}
+.oss-chip-goal[hidden] { display: none !important; }
+
+/* ── 예약·청소 달력 (FullCalendar) ── */
+.oss-cal {
+  margin: 0 14px 12px; padding: 9px 9px 7px;
+  background: var(--card, #fff); border: 1px solid var(--border-soft, #EFEAE0);
+  border-radius: 16px; box-shadow: 0 1px 2px rgba(18, 59, 51, .03);
+  overflow: hidden;
+}
+.oss-cal[hidden] { display: none !important; }
+.oss-cal-hd {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin: 0 2px 7px;
+}
+.oss-cal-hd b { font-size: 11.5px; font-weight: 900; color: #123B33; letter-spacing: -.35px; }
+.oss-seg { display: inline-flex; gap: 2px; padding: 2px; background: #F1F5F3; border-radius: 999px; }
+.oss-seg button {
+  font-family: inherit; font-size: 9.5px; font-weight: 900; letter-spacing: -.3px;
+  color: #5E7B71; background: transparent; border: 0; border-radius: 999px;
+  padding: 3px 9px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.oss-seg button.on { background: #FFFFFF; color: #0B3A30; box-shadow: 0 1px 2px rgba(18, 59, 51, .12); }
+.oss-cal-fc { width: 100%; }
+.oss-cal-lg {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 2px 1px;
+  font-size: 8.6px; font-weight: 800; color: #7E948C;
+}
+.oss-cal-lg span { display: inline-flex; align-items: center; gap: 3px; }
+.oss-cal-lg i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+.oss-cal-lg i.st { background: #D9F1E8; border: 1px solid #8FD3BE; }
+.oss-cal-lg i.ck { background: #FFD9A8; border: 1px solid #E9B36B; }
+.oss-cal-lg i.cl { background: #9BD9C6; border: 1px solid #4FB99B; }
+
+/* FullCalendar 모바일(384px) 다듬기 — 가로 스크롤 없이 한 화면에 */
+.oss-cal .fc { font-size: 10px; color: #24382F; }
+.oss-cal .fc-toolbar { margin-bottom: 6px !important; gap: 4px; }
+.oss-cal .fc-toolbar-chunk { display: flex; align-items: center; gap: 3px; }
+.oss-cal .fc-toolbar-title { font-size: 12.5px !important; font-weight: 900; letter-spacing: -.4px; color: #123B33; }
+.oss-cal .fc-button {
+  font-family: inherit; font-size: 10px !important; font-weight: 900;
+  padding: 2px 7px !important; border-radius: 999px !important;
+  background: #F1F5F3 !important; border: 1px solid #E1EAE6 !important; color: #35604F !important;
+  box-shadow: none !important; text-transform: none;
+}
+.oss-cal .fc-button:hover, .oss-cal .fc-button:focus { background: #E7F1ED !important; }
+.oss-cal .fc-button-active { background: #0F9B7F !important; border-color: #0F9B7F !important; color: #fff !important; }
+.oss-cal .fc-button:disabled { opacity: .45; }
+.oss-cal .fc th { font-size: 9px; font-weight: 900; color: #7E948C; padding: 3px 0 !important; }
+.oss-cal .fc-theme-standard td, .oss-cal .fc-theme-standard th { border-color: #F0EEE7; }
+.oss-cal .fc-scrollgrid { border-color: #F0EEE7 !important; border-radius: 10px; overflow: hidden; }
+.oss-cal .fc-daygrid-day-number { font-size: 9.5px; font-weight: 800; color: #5E7B71; padding: 2px 4px !important; }
+.oss-cal .fc-day-today { background: #F3FBF7 !important; }
+.oss-cal .fc-day-today .fc-daygrid-day-number { color: #0B7A63; font-weight: 900; }
+.oss-cal .fc-day-sun .fc-daygrid-day-number { color: #C25B52; }
+.oss-cal .fc-day-sat .fc-daygrid-day-number { color: #4E7AA8; }
+.oss-cal .fc-event {
+  font-size: 8.4px; font-weight: 900; letter-spacing: -.3px;
+  padding: 0 3px !important; border-radius: 4px !important;
+  margin: 1px 1px 0 !important; cursor: pointer; line-height: 1.35;
+}
+.oss-cal .fc-event-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oss-cal .fc-daygrid-more-link { font-size: 8.4px; font-weight: 900; color: #0B7A63; }
+.oss-cal .fc-list { font-size: 10px; }
+.oss-cal .fc-list-day-cushion { background: #F5FAF7 !important; font-size: 10px; font-weight: 900; }
+.oss-cal .fc-list-event-title { font-size: 10px; font-weight: 800; }
+.oss-cal .fc-list-event-time { font-size: 9px; color: #7E948C; }
+.oss-cal .fc-popover { font-size: 10px; border-radius: 12px; }
+.oss-cal .fc-popover-header { font-size: 10px; font-weight: 900; padding: 4px 8px; }
+
+/* ── 호실별 3개월 비교 차트 카드 ── */
+.oss-cmp-card { margin: 0 14px 14px; }
+.oss-cmp-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.oss-cmp-hd b { font-size: 10.5px; font-weight: 900; color: #33564D; letter-spacing: -.2px; }
+
+/* ── 축하 폭죽 배지 ── */
+.oss-goal-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  margin-left: 4px; padding: 1px 7px; border-radius: 999px;
+  font-size: 8.6px; font-weight: 900; letter-spacing: -.2px;
+  color: #7A4A0B; background: #FDF1D6; border: 1px solid #F0DDAE;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.oss-goal-pill[hidden] { display: none !important; }
+
+@media (max-width: 420px) {
+  .oss-tools, .oss-cal, .oss-cmp-card { margin-left: 10px; margin-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oss-snow { display: none !important; }
+}
