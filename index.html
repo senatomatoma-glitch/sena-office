@@ -60,7 +60,7 @@
   }
   .lock-screen::before {
     content: ""; position: fixed; inset: -40px;
-    background-image: var(--lock-bg, url("office-blur.png?v=19"));
+    background-image: var(--lock-bg, url("office-blur.png?v=20"));
     background-position: center; background-size: cover; background-repeat: no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
@@ -1681,11 +1681,11 @@
         if (h >= 6 && h < 17) m = 'day'; else if (h >= 17 && h < 19) m = 'sunset'; else m = 'night';
         var XM = (function () { var t = Date.now(); return t >= Date.UTC(2026, 10, 30, 15, 0, 0) && t <= Date.UTC(2026, 11, 25, 14, 59, 59, 999); })();
         var F = XM
-          ? { day: 'office-christmas.png?v=1', sunset: 'office-christmas-sunset.png?v=1', night: 'office-christmas-night.png?v=1' }
-          : { day: 'office.png?v=20', sunset: 'office-sunset.png?v=2', night: 'office-night.png?v=2' };
+          ? { day: 'office-christmas.png?v=2', sunset: 'office-christmas-sunset.png?v=2', night: 'office-christmas-night.png?v=2' }
+          : { day: 'office.png?v=21', sunset: 'office-sunset.png?v=3', night: 'office-night.png?v=3' };
         var B = XM
-          ? { day: 'office-christmas-blur.png?v=1', sunset: 'office-christmas-blur-sunset.png?v=1', night: 'office-christmas-blur-night.png?v=1' }
-          : { day: 'office-blur.png?v=19', sunset: 'office-blur-sunset.png?v=2', night: 'office-blur-night.png?v=2' };
+          ? { day: 'office-christmas-blur.png?v=2', sunset: 'office-christmas-blur-sunset.png?v=2', night: 'office-christmas-blur-night.png?v=2' }
+          : { day: 'office-blur.png?v=20', sunset: 'office-blur-sunset.png?v=3', night: 'office-blur-night.png?v=3' };
         document.documentElement.setAttribute('data-xmas', XM ? '1' : '0');
         var img = document.getElementById('office-img');
         if (img) { img.setAttribute('data-src', F[m]); img.src = F[m]; }
@@ -4930,14 +4930,14 @@ const XMAS = (function () {
 
 /* ===== 시간대(낮·노을·야경) 전환 + 살아 움직이는 빛 ===== */
 const TOD_MODES = {
-  day:    { file: 'office.png',        v: 20, label: '☀️ 낮',   blur: 'office-blur.png?v=19' },
-  sunset: { file: 'office-sunset.png', v: 2,  label: '🌇 노을', blur: 'office-blur-sunset.png?v=2' },
-  night:  { file: 'office-night.png',  v: 2,  label: '🌙 야경', blur: 'office-blur-night.png?v=2' },
+  day:    { file: 'office.png',        v: 21, label: '☀️ 낮',   blur: 'office-blur.png?v=20' },
+  sunset: { file: 'office-sunset.png', v: 3,  label: '🌇 노을', blur: 'office-blur-sunset.png?v=3' },
+  night:  { file: 'office-night.png',  v: 3,  label: '🌙 야경', blur: 'office-blur-night.png?v=3' },
 };
 const XMAS_MODES = {
-  day:    { file: 'office-christmas.png',        v: 1, label: '☀️ 낮',   blur: 'office-christmas-blur.png?v=1' },
-  sunset: { file: 'office-christmas-sunset.png', v: 1, label: '🌇 노을', blur: 'office-christmas-blur-sunset.png?v=1' },
-  night:  { file: 'office-christmas-night.png',  v: 1, label: '🌙 야경', blur: 'office-christmas-blur-night.png?v=1' },
+  day:    { file: 'office-christmas.png',        v: 2, label: '☀️ 낮',   blur: 'office-christmas-blur.png?v=2' },
+  sunset: { file: 'office-christmas-sunset.png', v: 2, label: '🌇 노을', blur: 'office-christmas-blur-sunset.png?v=2' },
+  night:  { file: 'office-christmas-night.png',  v: 2, label: '🌙 야경', blur: 'office-christmas-blur-night.png?v=2' },
 };
 function todCfg(mode) { return (XMAS.active ? XMAS_MODES : TOD_MODES)[mode] || TOD_MODES[mode]; }
 let todOverride = null;
