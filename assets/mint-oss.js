@@ -819,6 +819,17 @@
     note('boot');
   }
 
+  /* 진단용(내부 상태) — 검수 뒤 제거 */
+  OSS._dbg = function () {
+    return {
+      ready: A.ready, stamp: A.stamp, last: A.last, cur: A.cur ? String(A.cur._src).split('/').pop() : null,
+      bgm: A.bgm ? String(A.bgm._src).split('/').pop() : null,
+      bgmPlaying: A.bgm ? A.bgm.playing() : null, bgmVol: A.bgm ? A.bgm.volume() : null,
+      duckFrom: A.duckFrom, howls: (window.Howler ? window.Howler._howls.length : 0),
+      voiceOn: voiceOnNow(), vi: !!voiceInfo()
+    };
+  };
+
   /* 검수용 상태(콘솔 에러·라이브러리·렌더 결과) — 화면에는 나오지 않는다 */
   OSS.health = function () {
     var box = el('oss-snow');
