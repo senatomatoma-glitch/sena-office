@@ -3,3 +3,5 @@ work/secret_week_cache.json
 __pycache__/
 work/secret_fetch_report.json
 work/secret_monthly.json
+.data_probe.json
+*.data_probe.*
