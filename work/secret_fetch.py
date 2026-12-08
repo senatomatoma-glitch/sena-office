@@ -789,8 +789,18 @@ def parse_belle(text):
         nm = re.search(r'([^\s<>(){}\[\]]+?)\((\d+)\)', re.sub(r'<[^>]+>', ' ', chunk))
         if not nm:
             continue
+        # 공식 재적 사진(<div class="ph"><img ... src="...">) — 포털에 사진이 없는 인원(惺姫らむ 등)도 카드에 사진이 뜨게
+        ph = re.search(r'<div class="ph">\s*<img\b([^>]*)>', chunk, re.S)
+        img = None
+        if ph:
+            sm = re.search(r'\bsrc="((?:https?:)?//[^"]+)"', ph.group(1))
+            if sm:
+                img = sm.group(1)
+                if img.startswith('//'):
+                    img = 'https:' + img
         people[norm_name(nm.group(1))] = dict(name=nm.group(1), age=int(nm.group(2)), cup=None, height=None,
-                                              pid=pid, url=f'https://osaka-bellefemme.com{href}')
+                                              pid=pid, img=img,
+                                              url=f'https://osaka-bellefemme.com{href}')
     return people
 
 
@@ -2016,14 +2026,26 @@ def load_cache():
         return json.load(f)
 
 
+def registered_shop_keys(cache):
+    """등록 리스트(registered=True) 인원이 속한 가게 키.
+
+    월간 TOP5 에서 빠진 가게라도 등록 인원 본인은 계속 보여야 하므로(2026-12-08 세나님),
+    이 가게들은 active 가 아니어도 출근표·공식 재적만 최소 수집한다. 카드 2·9 에는 넣지 않는다.
+    """
+    return {sp.get('shop') for sp in (cache.get('people') or [])
+            if sp.get('registered') and sp.get('shop')}
+
+
 def build_tasks(cache):
     tasks = []
     # 2026-11-28: 에스타마 월간 가게 랭킹·테라피스트 랭킹 수집은 제거 (세나 지시)
+    reg_shops = registered_shop_keys(cache)
     for shop in cache['shops']:
-        if not shop.get('active'):
+        active = bool(shop.get('active'))
+        if not (active or shop['key'] in reg_shops):
             continue
         # 공식 랭킹 페이지(검증된 가게만) — card2 '가게 랭킹 1위' 의 1순위 근거
-        if shop.get('rank_page'):
+        if active and shop.get('rank_page'):
             tasks.append(dict(kind='official_rank', shop=shop['key'],
                               url=shop['rank_page']['url'], rank_kind=shop['rank_page']['kind']))
         if shop.get('adapter') in ('gal', 'gcms', 'suke'):
@@ -2256,8 +2278,9 @@ def plan_week_tasks(cache, wc, now):
     """7일치 수집 작업 계획 — 내일 이후는 WEEK_TTL 캐시, 오늘/캐시 없음만 실제 fetch.
     반환: (todo, cached, stale) — stale 은 TTL 지난 예전 값(수집 실패 시 보충용)."""
     todo, cached, stale = [], {}, {}
+    reg_shops = registered_shop_keys(cache)
     for shop in cache['shops']:
-        if not shop.get('active'):
+        if not (shop.get('active') or shop['key'] in reg_shops):
             continue
         spec = week_spec(shop, now)
         if not spec:
@@ -2681,7 +2704,8 @@ def main():
             seed_img = sp.get('image') or ''
             if seed_img and os.path.exists(os.path.join(BASE, seed_img)):
                 rec['image'] = seed_img
-            rec['img_url'] = rec.get('img_url') or (sp.get('image') if seed_img.startswith('http') else None)
+            rec['img_url'] = (rec.get('img_url') or sp.get('img_url')
+                              or (sp.get('image') if seed_img.startswith('http') else None))
             for f in ('age', 'cup', 'height'):
                 if not rec.get(f) and sp.get(f):
                     rec[f] = sp[f]
@@ -2700,8 +2724,8 @@ def main():
     for sp in cache['people']:
         if not sp.get('registered'):
             continue
-        if not (shops.get(sp.get('shop')) or {}).get('active'):
-            continue   # 월간 TOP5 이탈로 내려간 가게의 인물은 싣지 않는다
+        if sp.get('shop') not in shops:
+            continue   # 가게 자체가 캐시에서 사라진 경우만 제외 (등록 인원은 월간 TOP5 이탈과 무관하게 유지)
         key = (sp['shop'], norm_name(sp['name']))
         if key in existing_keys:
             continue
@@ -2713,21 +2737,23 @@ def main():
                 continue
         rec = dict(shop=sp['shop'], name=sp['name'], age=sp['age'], cup=sp['cup'], height=sp['height'],
                    registered=True, seed=sp, image=sp.get('image'), img=sp.get('image'),
+                   img_url=sp.get('img_url'), url=sp.get('profile_url'),
                    price_detail=sp.get('price_detail'), features=sp.get('features'),
                    next_shift=sp.get('next_shift'), roles=sp.get('roles', []),
                    kakin=sp.get('kakin'), kakin_note=sp.get('kakin_note'),
                    today=None, sources=['seed'])
         sub = sp.get('sub_status') or ''
         if sub.startswith('오늘') and '~' in sub:
-            tt = sub.replace('오늘 ', '').split(' · ')[0]
-            op, cl = tt.split('~')[:2]
-            cl = cl.replace('예정', '').strip()
-            rec['today'] = dict(open=op.strip(), close=cl, state='', soldout=False)
+            tm = re.search(r'(\d{1,2}:\d{2})\s*[~～-]\s*(\d{1,2}:\d{2})', sub)
+            if tm:
+                rec['today'] = dict(open=tm.group(1), close=tm.group(2), state='', soldout=False)
         people[f"{sp['shop']}|{norm_name(sp['name'])}"] = rec
         existing_keys.add(key)
 
-    # ---- 월간 슬롯에서 내려간 가게의 사람은 싣지 않는다(빠른 모드가 직전 live 를 재사용할 때 대비)
-    for _k in [k for k, r in people.items() if not (shops.get(r.get('shop')) or {}).get('active')]:
+    # ---- 월간 슬롯에서 내려간 가게의 사람은 싣지 않는다(빠른 모드가 직전 live 를 재사용할 때 대비).
+    #      단 등록 리스트 인원은 어느 가게에 있든 남긴다.
+    for _k in [k for k, r in people.items()
+               if not (shops.get(r.get('shop')) or {}).get('active') and not r.get('registered')]:
         people.pop(_k, None)
 
     # ---- 오늘~+6일 출근표 (공식 날짜별 페이지 + 에스타마 주간 뷰 보충)
