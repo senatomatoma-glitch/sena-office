@@ -822,6 +822,17 @@
     loadScript(CDN.howler).then(installAudio).catch(function (e) { note('howler', e); });
     /* 자동 갱신으로 DATA 가 갈아 끼워지면(캐시 복원·재렌더) 달력·칩도 따라간다 */
     setInterval(syncCalData, 60000);
+    /* 화면 폭이 바뀌면 차트·달력도 다시 잡는다(가로/세로 회전·창 크기) */
+    var rzT = null;
+    function onResize() {
+      clearTimeout(rzT);
+      rzT = setTimeout(function () {
+        try { if (S.chart) S.chart.resize(); } catch (e) {}
+        try { if (S.cal) S.cal.updateSize(); } catch (e) {}
+      }, 160);
+    }
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     try {
       var mo = new MutationObserver(function () { syncSnow(); });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xmas'] });
