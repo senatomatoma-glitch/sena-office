@@ -86,6 +86,12 @@
 .oss-cal .fc-theme-standard td, .oss-cal .fc-theme-standard th { border-color: #F0EEE7; }
 .oss-cal .fc-scrollgrid { border-color: #F0EEE7 !important; border-radius: 10px; overflow: hidden; }
 .oss-cal .fc-daygrid-day-number { font-size: 9.5px; font-weight: 800; color: #5E7B71; padding: 2px 4px !important; }
+.oss-cal .oss-daynum { font-size: 9.5px; font-weight: 800; }
+.oss-cal .oss-dayclean {
+  display: block; margin-top: 1px; font-size: 7.6px; font-weight: 900; letter-spacing: -.3px;
+  color: #0B7A63; background: #E3F5EE; border-radius: 4px; padding: 0 2px;
+  text-align: center; line-height: 1.25; white-space: nowrap; overflow: hidden;
+}
 .oss-cal .fc-day-today { background: #F3FBF7 !important; }
 .oss-cal .fc-day-today .fc-daygrid-day-number { color: #0B7A63; font-weight: 900; }
 .oss-cal .fc-day-sun .fc-daygrid-day-number { color: #C25B52; }

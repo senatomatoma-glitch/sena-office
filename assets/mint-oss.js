@@ -85,7 +85,7 @@
         events: { onHover: { enable: false }, onClick: { enable: false }, resize: true }
       },
       particles: {
-        number: { value: small ? 22 : 34, density: { enable: true, area: 1000 } },
+        number: { value: small ? 24 : 34, density: { enable: false } },
         color: { value: ['#FFFFFF', '#F1FAF6'] },
         shape: { type: 'circle' },
         opacity: {
@@ -670,6 +670,13 @@
   function buildCal() {
     var host = el('oss-cal-fc');
     if (!host) return Promise.resolve(false);
+    /* 날짜별 청소 방 수 — 달력 칸 숫자 옆에 늘 보이게 붙인다(예약 막대에 가려지지 않게) */
+    var cleanByDate = {};
+    (((D() || {}).cleaning || {}).days || []).forEach(function (x) {
+      var t = Number((x || {}).total) || 0;
+      if (x && x.date && t > 0) cleanByDate[x.date] = t;
+    });
+    S.cleanByDate = cleanByDate;
     return loadScript(CDN.fullcalendar)
       .then(function () { return loadScript(CDN.fullcalendarKo).catch(function () {}); })
       .then(function () {
@@ -686,6 +693,16 @@
             eventDisplay: 'block',
             displayEventTime: false,
             navLinks: false,
+            dayCellContent: function (arg) {
+              var n = (S.cleanByDate || {})[isoDay(arg.date)] || 0;
+              return {
+                html: '<span class="oss-daynum">' + arg.date.getDate() + '</span>' +
+                  (n ? '<span class="oss-dayclean">🧹' + n + '</span>' : '')
+              };
+            },
+            dateClick: function (info) {
+              if (window.MINTUX && MINTUX.cleanDay) MINTUX.cleanDay(isoDay(info.date));
+            },
             events: calEvents(),
             eventClick: onEventClick,
             eventDidMount: function (info) {
