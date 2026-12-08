@@ -2700,7 +2700,6 @@ function memberTap(name) {
 }
 function mochiTap(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  playVoice('모찌');           // 🐾 핀·말풍선을 누르면 멍!
   const p = document.getElementById('mochi-pop');
   if (!p) return;
   p.hidden = !p.hidden;
@@ -5077,21 +5076,20 @@ const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 
 /* ───────── 🎙️ 캐릭터 음성 (핀·말풍선을 터치할 때) ─────────
-   멤버별 짧은 대사 3개씩(assets/voices/*.mp3)을 미리 받아 두고, 누른 순간 바로 튼다.
+   미향·미유·아카네·아이미 4명의 짧은 대사 3개씩(assets/voices/*.mp3)을 미리 받아 두고, 누른 순간 바로 튼다.
+   세나·모찌는 음성 없이 리액션만 한다.
    - iOS Safari: 사용자 제스처 안에서 같은 <audio> 엘리먼트의 play() 를 불러야 막히지 않는다.
      그래서 풀에 만들어 둔 엘리먼트를 그대로 재사용하고, 핸들러 안에서 동기적으로 play() 한다.
    - 직전 음성은 pause() 로 끊고 새 음성만 들리게, 같은 순간 중복 호출은 220ms 안에서 무시.
    - BGM(캐롤·재즈)이 나오는 중이면 음성이 들리는 동안 30%로 낮췄다가 끝나면 원래대로(ducking). */
 const VOICE_ON_KEY = 'sena_office_voice_on';
 const VOICE_BASE = 'assets/voices/';
-const VOICE_VER = '1';
+const VOICE_VER = '2';   // 소녀 톤으로 재생성 → 캐시 버스팅
 const VOICE_SETS = {
   '미향': ['mihyang-1', 'mihyang-2', 'mihyang-3'],
   '미유': ['miyu-1', 'miyu-2', 'miyu-3'],
   '아카네': ['akane-1', 'akane-2', 'akane-3'],
-  '아이미': ['aimi-1', 'aimi-2', 'aimi-3'],
-  '세나': ['sena-1', 'sena-2', 'sena-3'],
-  '모찌': ['mochi-1', 'mochi-2', 'mochi-3']
+  '아이미': ['aimi-1', 'aimi-2', 'aimi-3']
 };
 const voicePool = {};      // 파일키 → <audio>
 const voiceLast = {};      // 멤버 → 직전에 튼 파일키(같은 대사 연속 방지)
