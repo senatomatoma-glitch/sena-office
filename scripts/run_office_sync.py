@@ -1,0 +1,2282 @@
+import base64
+import calendar
+import hashlib
+import json
+import os
+import re
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
+from form_regions import REGION_META, classify as classify_form_region
+
+JST = timezone(timedelta(hours=9))
+SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
+CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
+# 給料計算(클리닝·Clearning) new — 교통비·리더 수당·급료가 행별로 쌓이는 급여 시트.
+PAY_SHEET_ID = "1_lCmZflxMYDSYAREvxZa9Sh4adSGW8ytYtavV-6Wy-E"
+MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
+REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
+FORM_TAB = "설문지 응답 시트3"
+CLEAN_TABS = [
+    # end 를 두지 않고 날짜 열(B) 끝까지 훑는다 — 시트에 적힌 모든 날짜를 불러오기 위해.
+    {"tab": "shiwa", "start": 98},
+    {"tab": "safe", "start": 2},
+    {"tab": "OOKINI", "start": 2},
+]
+KOR_DOW = ["월", "화", "수", "목", "금", "토", "일"]
+REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INDEX_HTML = os.path.join(REPO_DIR, "index.html")
+HASH_FILE = os.path.join(REPO_DIR, ".office_sync_hash")
+STATE_FILE = os.path.join(REPO_DIR, ".office_sync_state.json")
+OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def get_google_token(sa_info: dict) -> str:
+    now = int(time.time())
+    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    claim = b64url(json.dumps({
+        "iss": sa_info["client_email"],
+        "scope": "https://www.googleapis.com/auth/spreadsheets.readonly",
+        "aud": "https://oauth2.googleapis.com/token",
+        "exp": now + 3600,
+        "iat": now,
+    }).encode())
+    signing_input = f"{header}.{claim}".encode("ascii")
+    priv_key = serialization.load_pem_private_key(sa_info["private_key"].encode("utf-8"), password=None)
+    sig = priv_key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
+    jwt_token = f"{header}.{claim}.{b64url(sig)}"
+
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": jwt_token,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://oauth2.googleapis.com/token",
+        data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))["access_token"]
+
+
+def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str = "") -> list:
+    url = (
+        f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values/"
+        + urllib.parse.quote(a1_range, safe="!:")
+    )
+    if render:
+        # 매출처럼 금액을 그대로 합산할 때는 UNFORMATTED_VALUE로 읽는다.
+        # 기본(FORMATTED_VALUE)은 셀 서식대로 "¥1,838"처럼 반올림된 문자열을 주므로
+        # ¥1,837.5 같은 실제 단가가 0.5씩 부풀려진다.
+        url += "?valueRenderOption=" + urllib.parse.quote(render, safe="")
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        return json.loads(resp.read().decode("utf-8")).get("values", [])
+
+
+def cell_date(value) -> str:
+    """UNFORMATTED_VALUE 응답의 날짜를 'YYYY-MM-DD'로 맞춘다(시트 시리얼값·문자열 둘 다)."""
+    if isinstance(value, (int, float)):
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(value))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    return norm_date(value) or ""
+
+
+def norm_date(value) -> str:
+    """'2026. 11. 28' 같은 표기를 'YYYY-MM-DD'로 맞춘다."""
+    m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})", str(value or "").strip())
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).strftime("%Y-%m-%d")
+    except ValueError:
+        return None
+
+
+def norm_stamp(value) -> str:
+    """'2026. 11. 29 08:00'·'11/29/2026 8:00' 류를 'YYYY-MM-DD HH:MM'으로 맞춘다(표기 메모는 보존)."""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?", s)
+    if m:
+        try:
+            base = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).strftime("%Y-%m-%d")
+        except ValueError:
+            return s
+        t = f"{int(m.group(4)):02d}:{m.group(5)}" if m.group(4) else ""
+        rest = s[m.end():].strip()
+        out = base + (f" {t}" if t else "")
+        return out + (f" {rest}" if rest else "")
+    m2 = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})(?:[ T]+(\d{1,2}):(\d{2}))?", s)
+    if m2:
+        try:
+            base = datetime(int(m2.group(3)), int(m2.group(1)), int(m2.group(2))).strftime("%Y-%m-%d")
+        except ValueError:
+            return s
+        return base + (f" {int(m2.group(4)):02d}:{m2.group(5)}" if m2.group(4) else "")
+    return s
+
+
+def clean_name(value) -> str:
+    s = re.sub(r"\([^)]*\)|（[^）]*）", "", str(value or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def clean_room(value) -> str:
+    """호실명은 괄호 표기(1201(Two room) 등)를 살린다."""
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+def _mint_grid(token: str) -> list:
+    """MINT('Schedule for MINT Clearning') 일정표 앞부분을 읽는다. 읽기 전용.
+
+    1행: 날짜, 4행~: 스태프 이름(A열)과 날짜별 상태(All assigned / OK / Holiday).
+    2행 숫자는 방 수가 아니라 그날 'OK' 인원 수(COUNTIF)라 방 수로 쓰지 않는다.
+    날짜 열은 시트 끝(EQ열, 2027-01-06)까지 본다.
+    """
+    try:
+        return fetch_range(token, "MINT!A1:EZ40", MINT_SHEET_ID)
+    except Exception as e:
+        print("MINT_ERR", e)
+        return []
+
+
+def _mint_schedule(rows: list) -> dict:
+    """MINT 일정표 rows → {"dates": {날짜}, "roster": {날짜: [상태]}}."""
+    out = {"dates": {}, "roster": {}}
+    if len(rows) < 2:
+        return out
+    header = rows[0]
+    col_of = {}
+    for idx, cell in enumerate(header):
+        d = norm_date(cell)
+        if d:
+            col_of[idx] = d
+            out["dates"][d] = True
+    for r in rows[3:]:
+        if not (r and str(r[0]).strip()):
+            continue
+        name = clean_name(r[0])
+        for idx, d in col_of.items():
+            status = str(r[idx]).strip() if len(r) > idx else ""
+            if status:
+                out["roster"].setdefault(d, []).append({"name": name, "status": status})
+    return out
+
+
+def build_roster(token: str, dates: list) -> dict:
+    """MINT 탭: 날짜별 스태프 배정 상태(All assigned / Holiday). 읽기 전용."""
+    sched = _mint_schedule(_mint_grid(token))
+    return {d: sched["roster"].get(d, []) for d in dates}
+
+
+def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
+    """시트에 적힌 모든 날짜의 청소 배정(호실·담당)을 제한 없이 읽는다. 시트는 읽기만 한다.
+
+    - shiwa·safe·OOKINI: 날짜 열(B)을 시트 끝까지 훑어 호실·담당 상세가 있는 날짜를 모두 모은다.
+    - MINT('Schedule for MINT Clearning'): 날짜별 스태프 상태(휴무·OK 등)를 읽는다.
+      호실·담당 상세가 아직 없는 날짜는 MINT 일정표의 OK 인원(mint_ok)만 담는다.
+    화면의 '오늘부터 7일 표'와 달력은 이 days 를 각자 걸러 쓴다(달력=방 수 > 0인 모든 날짜).
+    기간·개수는 range 에 남겨 화면에서 안내 문구로 쓴다.
+    """
+    base_dt = datetime.strptime(today, "%Y-%m-%d")
+    detail = {}   # date -> [staff entry]
+    src = {}      # date -> {tab: 방 수}
+    leader_rows = {}  # (date, 담당자) -> 데일리 리더 수당 합
+    dates = set()
+    seen = set()
+    for cfg in CLEAN_TABS:
+        tab = cfg["tab"]
+        start = cfg["start"]
+        try:
+            date_rows = fetch_range(token, f"{tab}!B{start}:B", CLEAN_SHEET_ID)
+        except Exception as e:
+            print("CLEAN_DATES_ERR", tab, e)
+            continue
+        hits = [start + i for i, r in enumerate(date_rows) if r and norm_date(r[0])]
+        if not hits:
+            continue
+        lo, hi = min(hits), max(hits)
+        try:
+            block = fetch_range(token, f"{tab}!A{lo}:Q{hi}", CLEAN_SHEET_ID)
+        except Exception as e:
+            print("CLEAN_BLOCK_ERR", tab, e)
+            continue
+        for r in block:
+            if len(r) < 2:
+                continue
+            nd = norm_date(r[1])
+            if not nd:
+                continue
+            dates.add(nd)
+            if len(r) < 4:
+                continue
+            room = clean_room(r[2])
+            staff = clean_name(r[3])
+            if not staff:
+                continue
+            # shiwa: F열 = 청소 단가(safe·OOKINI 중복 행은 0), P열 = 데일리 리더 수당.
+            price = _parse_num(r[5]) if (tab == "shiwa" and len(r) > 5) else 0.0
+            leader_allow = _parse_num(r[15]) if (tab == "shiwa" and len(r) > 15) else 0.0
+            if leader_allow > 0:
+                # 리더 수당은 호실이 빈 '리더 전용 행'도 있어 방별 표와 섞지 않고 따로 모은다.
+                lkey = (nd, staff)
+                leader_rows[lkey] = leader_rows.get(lkey, 0.0) + leader_allow
+            if not room:
+                continue
+            key = (nd, room, staff)
+            if key in seen:
+                continue
+            seen.add(key)
+            src.setdefault(nd, {})
+            src[nd][tab] = src[nd].get(tab, 0) + 1
+            day_staff = detail.setdefault(nd, [])
+            entry = next((s for s in day_staff if s["name"] == staff), None)
+            if entry is None:
+                entry = {"name": staff, "count": 0, "rooms": [], "units": 0, "charged": 0, "status": "", "warn": False}
+                day_staff.append(entry)
+            entry["rooms"].append(room)
+            entry["count"] = len(entry["rooms"])
+            # 급료용 실적은 shiwa 방만. F=0 행(별도 청구·중복)은 빼고, Two room은 2실로 센다.
+            if tab == "shiwa" and price > 0:
+                entry["units"] += 2 if ("two room" in room.lower() or price >= 3500) else 1
+                # EVELYN 주급 계산용: F>0 행을 한 방씩(호실 수 그대로, Two room도 1방) 센다.
+                entry["charged"] = entry.get("charged", 0) + 1
+
+    sched = _mint_schedule(_mint_grid(token))
+    dates.update(sched["dates"])
+
+    days = []
+    for d in sorted(dates):
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        offset = (dt - base_dt).days
+        staff = sorted(detail.get(d, []), key=lambda x: (-x["count"], x["name"]))
+        total = sum(s["count"] for s in staff)
+        entries = sched["roster"].get(d) or []
+        status_of = {e["name"]: e["status"] for e in entries}
+        for s in staff:
+            s["status"] = status_of.get(s["name"], "")
+            s["warn"] = "holiday" in (s["status"] or "").lower()
+        day = {
+            "date": d,
+            "label": "오늘" if offset == 0 else ("내일" if offset == 1 else ("모레" if offset == 2 else "")),
+            "past": offset < 0,
+            "dow": KOR_DOW[dt.weekday()],
+            "total": total,
+            "staff": staff,
+            "off": [e["name"] for e in entries if "holiday" in (e["status"] or "").lower()],
+            "sources": [{"tab": t, "rooms": n} for t, n in (src.get(d) or {}).items()],
+        }
+        if total == 0:
+            # 호실·담당 상세가 아직 없는 날짜 — MINT 일정표에 담당 확정(OK)만 있는 경우를 남긴다.
+            ok_n = len([e for e in entries if (e["status"] or "").strip().lower() == "ok"])
+            if ok_n:
+                day["mint_ok"] = ok_n
+        days.append(day)
+
+    window_end = (base_dt + timedelta(days=max(days_count - 1, 0))).strftime("%Y-%m-%d")
+    return {
+        "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "today": today,
+        "range": {
+            "first": days[0]["date"] if days else "",
+            "last": days[-1]["date"] if days else "",
+            "days": len(days),
+            "window_start": today,
+            "window_end": window_end,
+        },
+        "days": days,
+        "leader": [
+            {"n": name, "d": nd, "a": int(round(amount))}
+            for (nd, name), amount in sorted(leader_rows.items())
+            if amount > 0
+        ],
+    }
+
+
+def build_cleaning_pay(token: str) -> dict:
+    """급여 시트(`給料計算(클리닝) new`)를 읽어 shiwa 교통비와 safe·OOKINI 지급 비용을 모은다.
+
+    - shiwa 교통비: 급여 시트 `Shiwa` 상세 행의 H열(비용1)·K열(비용2) 두 구간의 합(행마다 From/To 짝).
+    - safe·OOKINI 비용: 급여 시트 `safe`·`OOKINI` 탭 행마다 실제 나간 돈.
+      급여(M) + 교통비(G+J) + 세탁비(K) + 그 외 비용(O) = 최종지급액(Q).
+      (A3:R 범위 — B 날짜 · D 담당자 · G/J 교통 · K 세탁 · M 급여 · O 그 외 · Q 최종지급액)
+    - 정산 기간(전월 25일~당월 24일) 구분은 화면이 날짜로 하므로 여기서는 날짜 단위로만 넘긴다.
+    - 시트를 읽지 못하면 ok=False 로 두어 화면이 '교통비 확인 필요'로 표시하게 한다.
+    """
+    out = {
+        "ok": False,
+        "source": "給料計算 > Shiwa H+K · safe·OOKINI 급여+교통+세탁",
+        "transport": [],
+        "costs": [],
+        "cost_ok": {},
+        "cost_error": "",
+        "last_date": "",
+        "error": "",
+    }
+    try:
+        rows = fetch_range(token, "Shiwa!A27:K1800", PAY_SHEET_ID)
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+        print("PAY_ERR", out["error"])
+        rows = []
+    agg = {}
+    last = ""
+    for r in rows:
+        if len(r) < 5:
+            continue
+        nd = norm_date(r[1])
+        if not nd:
+            st = norm_stamp(r[1])
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", st):
+                nd = st
+        name = clean_name(r[3])
+        if not nd or not name:
+            continue
+        h = _parse_num(r[7]) if len(r) > 7 else 0.0
+        k = _parse_num(r[10]) if len(r) > 10 else 0.0
+        amount = h + k
+        if amount <= 0:
+            continue
+        key = (nd, name)
+        agg[key] = agg.get(key, 0.0) + amount
+        if nd > last:
+            last = nd
+    out["transport"] = [
+        {"n": name, "d": nd, "a": int(round(amount))}
+        for (nd, name), amount in sorted(agg.items())
+    ]
+    out["last_date"] = last
+    out["ok"] = bool(rows)
+
+    # safe·OOKINI: 급여 시트의 같은 이름 탭. 행마다 급여·교통·세탁·그 외를 나눠 담는다.
+    cost_agg = {}   # (client, date) -> 합계 묶음
+    for client, rng in PAY_COST_TABS:
+        try:
+            rows = fetch_range(token, rng, PAY_SHEET_ID)
+        except Exception as e:
+            out["cost_ok"][client] = False
+            out["cost_error"] = (out["cost_error"] + " " if out["cost_error"] else "") + f"{client} {type(e).__name__}"
+            print("PAY_COST_ERR", client, e)
+            continue
+        out["cost_ok"][client] = True
+        n_rows = 0
+        for raw in rows:
+            r = list(raw) + [""] * (18 - len(raw))
+            nd = cell_date(r[1])
+            if not nd:
+                continue
+            if not (clean_room(r[2]) or clean_name(r[3])):
+                continue
+            sal = _parse_num(r[12])   # M 급여
+            tr = _parse_num(r[6]) + _parse_num(r[9])   # G·J 교통비
+            la = _parse_num(r[10])    # K 세탁비
+            ot = _parse_num(r[14])    # O 그 외 비용
+            tot = sal + tr + la + ot
+            q = _parse_num(r[16])     # Q 최종지급액(확인용)
+            if tot <= 0 and q <= 0:
+                continue
+            key = (client, nd)
+            e = cost_agg.get(key)
+            if e is None:
+                e = {"c": client, "d": nd, "sal": 0.0, "tr": 0.0, "la": 0.0, "ot": 0.0, "tot": 0.0, "n": 0}
+                cost_agg[key] = e
+            e["sal"] += sal
+            e["tr"] += tr
+            e["la"] += la
+            e["ot"] += ot
+            e["tot"] += tot
+            e["n"] += 1
+            n_rows += 1
+        print("PAY_COST", client, n_rows, "rows", "(ok)" if out["cost_ok"].get(client) else "(err)")
+    out["costs"] = [
+        {"c": e["c"], "d": e["d"], "sal": round(e["sal"], 1), "tr": round(e["tr"], 1),
+         "la": round(e["la"], 1), "ot": round(e["ot"], 1), "tot": round(e["tot"], 1), "n": e["n"]}
+        for _, e in sorted(cost_agg.items(), key=lambda kv: (kv[0][1], kv[0][0]))
+    ]
+    print("CLEAN_PAY", len(out["transport"]), "transport rows · last", last,
+          "· costs", len(out["costs"]))
+    return out
+
+
+# safe·OOKINI 지급 비용 탭(A3:R — B 날짜 · D 담당자 · G/J 교통 · K 세탁 · M 급여 · O 그 외 · Q 최종지급액)
+PAY_COST_TABS = [("safe", "safe!A3:R400"), ("OOKINI", "OOKINI!A3:R400")]
+
+
+PAY_EXCLUDE = {"EVELYN", "mari"}
+
+
+def build_cleaning_revenue(token: str) -> dict:
+    """정산월 매출(고객 청구)을 날짜별로 모은다. 시트는 읽기만 한다.
+
+    - shiwa: 최종청구금액 Z(=청구비용 M=F+L + 금액 V + daily leader allowance P)를 그대로 쓴다.
+      방 청구(sr)와 리더 수당(sl=Z-M-V)을 나눠 담고, EVELYN·mari 가 청소한 행 몫(ex)도 따로 센다.
+      급료 카드가 두 사람을 빼고 계산하므로, 같은 기준으로 차액을 내려면 필요하다.
+    - safe: 청구비용 O(=단가+교통비1·2+세탁비+그외), OOKINI: 최종 청구 금액 T(=단가+교통비1·2+그외).
+      두 탭은 교통비가 이미 청구액에 들어 있으므로 여기서 따로 더하지 않는다(이중 합산 금지).
+    - shiwa 실비 교통비는 급여 시트에서 날짜·담당자별로 오므로(build_cleaning_pay) 여기 담지 않는다.
+    - 날짜가 지난 정산월 구분은 화면이 한다(정산월 = 전월 25일 ~ 당월 24일).
+    """
+    out = {
+        "ok": True,
+        "source": "클리닝 관리 시트 · shiwa Z / safe O / OOKINI T",
+        "days": [],
+        "first": "",
+        "last": "",
+        "error": "",
+    }
+    by = {}
+
+    def day(ds: str) -> dict:
+        e = by.get(ds)
+        if e is None:
+            e = {
+                "d": ds,
+                "sr": 0.0, "sl": 0.0, "sv": 0.0, "s": 0.0, "ex": 0.0, "sn": 0,
+                "f": 0.0, "fe": 0.0, "fl": 0.0, "fn": 0,
+                "o": 0.0, "oe": 0.0, "ol": 0.0, "on": 0,
+            }
+            by[ds] = e
+        return e
+
+    errs = []
+    try:
+        # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
+        rows = fetch_range(token, "shiwa!B99:Z2112", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
+        for raw in rows:
+            r = list(raw) + [""] * (25 - len(raw))
+            ds = cell_date(r[0])
+            if not ds:
+                continue
+            e = day(ds)
+            m = _parse_num(r[11])   # M 청구비용(=F 단가 + L 추가금)
+            v = _parse_num(r[20])   # V 금액
+            z = _parse_num(r[24])   # Z 최종청구금액
+            e["sr"] += m
+            e["sv"] += v
+            e["s"] += z
+            if z > 0:
+                e["sl"] += max(0.0, z - m - v)
+            # 호실만 있고 담당이 빈 행은 safe·OOKINI 일감이 shiwa 탭에 남은 자리표시(단가 0)라
+            # 청구 방 수에서 뺀다 — 달력의 방 수와 같은 기준.
+            if clean_room(r[1]) and clean_name(r[2]):
+                e["sn"] += 1
+            if clean_name(r[2]) in PAY_EXCLUDE:
+                e["ex"] += z
+    except Exception as exc:
+        errs.append(f"shiwa {type(exc).__name__}")
+        print("REV_SHIWA_ERR", exc)
+
+    try:
+        rows = fetch_range(token, "safe!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
+        for raw in rows:
+            r = list(raw) + [""] * (23 - len(raw))
+            ds = cell_date(r[1])
+            if not ds:
+                continue
+            e = day(ds)
+            e["f"] += _parse_num(r[14])
+            e["fe"] += _parse_num(r[7]) + _parse_num(r[10])
+            e["fl"] += _parse_num(r[11])
+            e["fn"] += 1
+    except Exception as exc:
+        errs.append(f"safe {type(exc).__name__}")
+        print("REV_SAFE_ERR", exc)
+
+    try:
+        rows = fetch_range(token, "OOKINI!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
+        for raw in rows:
+            r = list(raw) + [""] * (23 - len(raw))
+            ds = cell_date(r[1])
+            if not ds:
+                continue
+            e = day(ds)
+            e["o"] += _parse_num(r[19]) or _parse_num(r[14])
+            e["oe"] += _parse_num(r[7]) + _parse_num(r[10])
+            e["ol"] += _parse_num(r[11])
+            e["on"] += 1
+    except Exception as exc:
+        errs.append(f"OOKINI {type(exc).__name__}")
+        print("REV_OOKINI_ERR", exc)
+
+    if not by:
+        out["ok"] = False
+        out["error"] = ", ".join(errs) or "no rows"
+        return out
+
+    days = []
+    for ds in sorted(by):
+        e = by[ds]
+        for k in ("sr", "sl", "sv", "s", "ex", "f", "fe", "fl", "o", "oe", "ol"):
+            e[k] = round(e[k], 1)
+        days.append(e)
+    out["days"] = days
+    out["first"] = days[0]["d"]
+    out["last"] = days[-1]["d"]
+    if errs:
+        out["ok"] = False
+        out["error"] = ", ".join(errs)
+    print("CLEAN_REV", len(days), "days ·", out["first"], "~", out["last"])
+    return out
+
+
+def _parse_num(val) -> float:
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = re.sub(r"[^\d.-]", "", str(val or ""))
+    try:
+        return float(s) if s else 0.0
+    except ValueError:
+        return 0.0
+
+
+def _sheet_case_date(value, month_key: str = "") -> str:
+    """'모시코미 넣은 날짜'(O열)를 'YYYY-MM-DD'로 맞춘다. 못 읽으면 ''.
+
+    시트 표기는 '2026. 10. 21' 같은 서식 문자열이 기본이지만, 서식이 풀린
+    구글 시리얼값이나 '10/21' 같은 짧은 표기가 들어와도 읽는다.
+    """
+    nd = norm_date(value)
+    if nd:
+        return nd
+    s = str(value or "").strip()
+    m = re.fullmatch(r"(\d{5})(?:\.\d+)?", s)  # 구글 시트 날짜 시리얼값
+    if m:
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    m = re.match(r"^(\d{1,2})\s*[/.\-]\s*(\d{1,2})$", s)  # '10/21' (연도는 해당 월에서)
+    if m and re.match(r"^\d{2}/\d{2}$", month_key or ""):
+        try:
+            return datetime(2000 + int(month_key[:2]), int(m.group(1)), int(m.group(2))).strftime("%Y-%m-%d")
+        except ValueError:
+            return ""
+    return ""
+
+
+def _period_sum(daily: dict, start, end) -> tuple:
+    """날짜 구간(양끝 포함)의 안건수·매출확정 건수 합계."""
+    total = rev = 0
+    day = start
+    while day <= end:
+        c = daily.get(day.strftime("%Y-%m-%d"))
+        if c:
+            total += c["total"]
+            rev += c["rev"]
+        day += timedelta(days=1)
+    return total, rev
+
+
+def _delta(cur: int, prev: int) -> tuple:
+    pct = round((cur - prev) * 100.0 / prev, 1) if prev else None
+    return cur - prev, pct
+
+
+def build_form_comparisons(daily: dict, today_d) -> dict:
+    """설문 접수 건수의 전월·전주·전일 대비와 최근 14일 추이. 기준일은 JST 오늘."""
+    def md(d):
+        return f"{d.month}/{d.day}"
+
+    def ps(start, end) -> int:
+        total = 0
+        day = start
+        while day <= end:
+            total += daily.get(day.strftime("%Y-%m-%d"), 0)
+            day += timedelta(days=1)
+        return total
+
+    # ── 전일 대비 ──
+    yest = today_d - timedelta(days=1)
+    dod_cur, dod_prev = ps(today_d, today_d), ps(yest, yest)
+    dod_delta, dod_pct = _delta(dod_cur, dod_prev)
+
+    # ── 전주 대비 (월~오늘 vs 지난주 같은 요일까지, 참고로 지난주 전체도) ──
+    week_start = today_d - timedelta(days=today_d.weekday())
+    prev_week_start = week_start - timedelta(days=7)
+    prev_same_end = today_d - timedelta(days=7)
+    prev_week_end = week_start - timedelta(days=1)
+    wow_cur = ps(week_start, today_d)
+    wow_prev = ps(prev_week_start, prev_same_end)
+    wow_prev_full = ps(prev_week_start, prev_week_end)
+    wow_delta, wow_pct = _delta(wow_cur, wow_prev)
+
+    # ── 전월 대비 (이번 달 1일~오늘 vs 전월 같은 기간, 전월 전체도 함께) ──
+    first_of_month = today_d.replace(day=1)
+    prev_month_end = first_of_month - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+    same_days = min(today_d.day, prev_month_end.day)
+    prev_same_end_m = prev_month_start + timedelta(days=same_days - 1)
+    mon_cur = ps(first_of_month, today_d)
+    mon_prev = ps(prev_month_start, prev_same_end_m)
+    mon_prev_full = ps(prev_month_start, prev_month_end)
+    mon_delta, mon_pct = _delta(mon_cur, mon_prev)
+
+    # ── 전년 대비 — 회계연도 기준(12/1~익년 11/30), 세나님 지시 2026-12-07 ──
+    # 12월이면 올해 12/1, 1~11월이면 작년 12/1이 이번 회계연도 시작일. FY 표기는 끝나는 해(FY26 = 25/12~26/11).
+    fy_start = (today_d.replace(month=12, day=1) if today_d.month == 12
+                else today_d.replace(year=today_d.year - 1, month=12, day=1))
+    prev_fy_start = fy_start.replace(year=fy_start.year - 1)
+    prev_fy_end = fy_start - timedelta(days=1)          # 직전 회계연도 마지막 날(11/30)
+    prev_same_end = prev_fy_start + (today_d - fy_start)  # 같은 기간만큼 떨어진 날
+    yoy_cur = ps(fy_start, today_d)
+    yoy_prev = ps(prev_fy_start, prev_same_end)
+    yoy_prev_full = ps(prev_fy_start, prev_fy_end)
+    yoy_delta, yoy_pct = _delta(yoy_cur, yoy_prev)
+    fy_label = f"FY{fy_start.year + 1}"
+    prev_fy_label = f"FY{prev_fy_start.year + 1}"
+
+    daily_out = []
+    for i in range(13, -1, -1):
+        dd = today_d - timedelta(days=i)
+        daily_out.append({
+            "date": dd.strftime("%Y-%m-%d"),
+            "md": md(dd),
+            "dow": KOR_DOW[dd.weekday()],
+            "total": daily.get(dd.strftime("%Y-%m-%d"), 0),
+            "today": i == 0,
+        })
+
+    return {
+        "as_of": today_d.strftime("%Y-%m-%d"),
+        "dow": KOR_DOW[today_d.weekday()],
+        "today": daily.get(today_d.strftime("%Y-%m-%d"), 0),
+        "total": sum(daily.values()),
+        "first": min(daily) if daily else "",
+        "dod": {
+            "cur": dod_cur, "prev": dod_prev,
+            "label_cur": f"{md(today_d)}({KOR_DOW[today_d.weekday()]})",
+            "label_prev": f"{md(yest)}({KOR_DOW[yest.weekday()]})",
+            "delta": dod_delta, "pct": dod_pct,
+        },
+        "wow": {
+            "cur": wow_cur, "prev": wow_prev, "prev_full": wow_prev_full,
+            "label_cur": f"{md(week_start)}~{md(today_d)}",
+            "label_prev": f"{md(prev_week_start)}~{md(prev_same_end)}",
+            "label_prev_full": f"{md(prev_week_start)}~{md(prev_week_end)}",
+            "delta": wow_delta, "pct": wow_pct,
+        },
+        "mom": {
+            "cur": mon_cur, "prev": mon_prev, "prev_full": mon_prev_full,
+            "cur_month": f"{today_d.month}월", "prev_month": f"{prev_month_end.month}월",
+            "label_cur": f"{md(first_of_month)}~{md(today_d)}",
+            "label_prev": f"{md(prev_month_start)}~{md(prev_same_end_m)}",
+            "label_prev_full": f"{md(prev_month_start)}~{md(prev_month_end)}",
+            "delta": mon_delta, "pct": mon_pct,
+        },
+        "yoy": {
+            "cur": yoy_cur, "prev": yoy_prev, "prev_full": yoy_prev_full,
+            "fy": fy_label, "prev_fy": prev_fy_label,
+            "label_cur": f"{md(fy_start)}~{md(today_d)}",
+            "label_prev": f"{md(prev_fy_start)}~{md(prev_same_end)}",
+            "label_prev_full": f"{prev_fy_label} 12~11월",
+            "delta": yoy_delta, "pct": yoy_pct,
+        },
+        "daily": daily_out,
+    }
+
+
+def parse_form_stamp(value) -> str:
+    """'2026. 12. 1 오전 11:58:12' 같은 설문 제출 일시를 'YYYY-MM-DD'로 맞춘다."""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    nd = norm_date(s)
+    if nd:
+        return nd
+    m = re.fullmatch(r"(\d{5})(?:\.\d+)?", s)  # 서식이 풀린 시트 날짜 시리얼값
+    if m:
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+        except (ValueError, OverflowError):
+            return ""
+    return ""
+
+
+def _form_buckets(today_d, kind: str, periods: list) -> list:
+    """기간 탭별 막대 하나하나의 (key, 짧은 라벨, 툴팁용 전체 라벨) 목록."""
+    out = []
+    if kind == "day":
+        for i in range(periods[0] - 1, -1, -1):
+            d = today_d - timedelta(days=i)
+            out.append({
+                "key": d.strftime("%Y-%m-%d"),
+                "label": f"{d.month}/{d.day}",
+                "full": f"{d.month}/{d.day}({KOR_DOW[d.weekday()]})",
+            })
+        return out
+    if kind == "week":
+        this_monday = today_d - timedelta(days=today_d.weekday())
+        for i in range(periods[0] - 1, -1, -1):
+            mon = this_monday - timedelta(days=7 * i)
+            sun = mon + timedelta(days=6)
+            out.append({
+                "key": mon.strftime("%Y-%m-%d"),
+                "label": f"{mon.month}/{mon.day}",
+                "full": f"{mon.month}/{mon.day}~{sun.month}/{sun.day} 주",
+            })
+        return out
+    if kind == "month":
+        y, m = today_d.year, today_d.month
+        keys = []
+        for _ in range(periods[0]):
+            keys.append((y, m))
+            m -= 1
+            if m == 0:
+                y, m = y - 1, 12
+        for (yy, mm) in reversed(keys):
+            out.append({
+                "key": f"{yy}-{mm:02d}",
+                "label": f"{mm}",
+                "full": f"{yy}년 {mm}월",
+            })
+        return out
+    # year: 시트에 있는 연도 전체
+    for yy in periods:
+        out.append({"key": str(yy), "label": str(yy), "full": f"{yy}년"})
+    return out
+
+
+def build_form_periods(recs: list, today_d) -> dict:
+    """설문 1건 = (제출일, 지역키). 전체·지역별 × 일/주/월/연 집계를 만든다.
+
+    일별 14일 · 주별 12주(월~일) · 월별 12개월 · 연도별 시트 전체.
+    """
+    daily = {}
+    region_daily = {}
+    region_total = {}
+    for d, reg in recs:
+        daily[d] = daily.get(d, 0) + 1
+        region_daily.setdefault(reg, {})
+        region_daily[reg][d] = region_daily[reg].get(d, 0) + 1
+        region_total[reg] = region_total.get(reg, 0) + 1
+
+    years = sorted({int(d[:4]) for d in daily})
+    specs = [
+        ("day", "일별", 14),
+        ("week", "주별", 12),
+        ("month", "월별", 12),
+    ]
+    out = {}
+    for kind, label, n in specs:
+        buckets = _form_buckets(today_d, kind, [n])
+        series = {"all": []}
+        for key, _, _ in REGION_META:
+            series[key] = []
+        for b in buckets:
+            if kind == "day":
+                keys = [b["key"]]
+            elif kind == "week":
+                mon = datetime.strptime(b["key"], "%Y-%m-%d").date()
+                keys = [(mon + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+            else:
+                keys = [k for k in daily if k[:7] == b["key"]]
+            series["all"].append(sum(daily.get(k, 0) for k in keys))
+            for key, _, _ in REGION_META:
+                rd = region_daily.get(key, {})
+                series[key].append(sum(rd.get(k, 0) for k in keys))
+        b0, bn = buckets[0], buckets[-1]
+        # 주별은 이번 주 월요일이 라벨이라 끝이 지난주처럼 보인다 → 오늘까지로 적는다.
+        span = f"{b0['label']}~{bn['label']}"
+        if kind == "week":
+            span = f"{b0['label']}~{today_d.month}/{today_d.day}"
+        if kind == "month":  # 축은 숫자만 쓰므로 머리말에는 연도를 붙인다
+            span = f"{b0['key'][2:4]}/{b0['key'][5:7]}~{bn['key'][2:4]}/{bn['key'][5:7]}"
+        out[kind] = {
+            "label": label,
+            "span": span,
+            "buckets": buckets,
+            "series": series,
+            "sum": sum(series["all"]),
+        }
+
+    buckets = _form_buckets(today_d, "year", years)
+    series = {"all": []}
+    for key, _, _ in REGION_META:
+        series[key] = []
+    for b in buckets:
+        series["all"].append(sum(v for k, v in daily.items() if k[:4] == b["key"]))
+        for key, _, _ in REGION_META:
+            rd = region_daily.get(key, {})
+            series[key].append(sum(v for k, v in rd.items() if k[:4] == b["key"]))
+    out["year"] = {
+        "label": "연도별",
+        "span": f"{buckets[0]['label']}~{buckets[-1]['label']}" if buckets else "",
+        "buckets": buckets,
+        "series": series,
+        "sum": sum(series["all"]),
+    }
+    # 일별 탭의 막대는 기존 14일 스트립과 같은 날짜를 쓰므로, 스트립 날짜도 여기서 맞춘다.
+    return out, daily, region_total
+
+
+# ───────── 설문 추이 월별·연도별 = FY24관리용시트(24.11~) 기준 ─────────
+# 세나님 지시(2026-12-07): 일별·주별은 '설문지 응답 시트3' 그대로 두고,
+# 월별·연도별은 FY24관리용시트의 입력일(B열, 'YY/MM')·지역(K열)로 집계한다.
+# 관리 건(セナ·金城·宮下)이나 진행도(L열)가 비어 있는 줄도 '입력일에 잡힌 1건'이라
+# 빼지 않고 전부 센다. 2024년(24/xx)은 연도별에서 뺀다.
+# 회계연도는 12/1~익년 11/30 — 24/12~25/11 = FY25(2025), 25/12~26/11 = FY26 (세나님 지시 2026-12-07).
+MANAGED_TAB = "FY24관리용시트(24.11~)"
+MANAGED_MIN = (24, 12)   # 24/12부터. 24/11 이전(24년)은 뺀다.
+# _re_region_key 는 한글 라벨을 돌려주고, 화면 시리즈 키는 form_regions.REGION_META 의 영문 키다.
+RE_REGION_TO_META = {"오사카": "osaka", "도쿄": "tokyo", "후쿠오카": "fukuoka",
+                     "홋카이도": "hokkaido", "나고야": "nagoya", "기타": "etc"}
+
+
+def _fy_key(yy: str, mm: str) -> int:
+    """'26/12' → 2027, '26/11' → 2026 — 회계연도(12/1~익년 11/30) 끝나는 해."""
+    y = 2000 + int(yy)
+    return y + 1 if mm == "12" else y
+
+
+def build_managed_periods(rows: list, today_d) -> dict:
+    """FY24관리용시트 B열(입력일)·K열(지역)로 월별(최근 12개월)·회계연도별을 만든다."""
+    months, years = {}, {}
+    region_months, region_years = {}, {}
+    for row in rows:
+        b = str(row[1] if len(row) > 1 else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", b):
+            continue
+        yy, mm = b[:2], b[3:5]
+        if not yy.isdigit() or (int(yy), int(mm)) < MANAGED_MIN:  # 24/11 이전은 제외
+            continue
+        mk, yk = f"20{yy}-{mm}", f"FY{_fy_key(yy, mm)}"
+        reg = RE_REGION_TO_META.get(_re_region_key(row[10] if len(row) > 10 else ""), "etc")
+        months[mk] = months.get(mk, 0) + 1
+        years[yk] = years.get(yk, 0) + 1
+        rm = region_months.setdefault(reg, {})
+        rm[mk] = rm.get(mk, 0) + 1
+        ry = region_years.setdefault(reg, {})
+        ry[yk] = ry.get(yk, 0) + 1
+    if not months:
+        return {}
+
+    out = {}
+    buckets = _form_buckets(today_d, "month", [12])  # 기존 월별 창(예: 26/01~26/12) 그대로
+    series = {"all": []}
+    for key, _, _ in REGION_META:
+        series[key] = []
+    for b in buckets:
+        series["all"].append(months.get(b["key"], 0))
+        for key, _, _ in REGION_META:
+            series[key].append(region_months.get(key, {}).get(b["key"], 0))
+    b0, bn = buckets[0], buckets[-1]
+    out["month"] = {
+        "label": "월별",
+        "span": f"{b0['key'][2:4]}/{b0['key'][5:7]}~{bn['key'][2:4]}/{bn['key'][5:7]}",
+        "buckets": buckets,
+        "series": series,
+        "sum": sum(series["all"]),
+        "src": "fy24",
+    }
+
+    # 연도별 = 회계연도: FY25(2024.12~2025.11) 처럼 라벨을 짧게, 툴팁에 기간을 적는다.
+    ybuckets = [{
+        "key": y,
+        "label": y,
+        "full": f"{y}({int(y[2:]) - 1}.12~{y[2:]}.11)",
+    } for y in sorted(years, key=lambda s: int(s[2:]))]
+    yseries = {"all": []}
+    for key, _, _ in REGION_META:
+        yseries[key] = []
+    for b in ybuckets:
+        yseries["all"].append(years.get(b["key"], 0))
+        for key, _, _ in REGION_META:
+            yseries[key].append(region_years.get(key, {}).get(b["key"], 0))
+    out["year"] = {
+        "label": "연도별",
+        "span": f"{ybuckets[0]['label']}~{ybuckets[-1]['label']}" if ybuckets else "",
+        "buckets": ybuckets,
+        "series": yseries,
+        "sum": sum(yseries["all"]),
+        "src": "fy24",
+    }
+    return out
+
+
+def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
+    """'설문지 응답 시트3'의 제출 일시(B열)·희망 지역(L열)을 읽어
+    전월·전주·전일 대비 + 14일 추이 + 전체/5대 지역 × 일·주·월·연 집계를 만든다.
+
+    안건 시트(모시코미)와 무관하게 '설문이 들어온 수'만 본다.
+    월별·연도별만 FY24관리용시트(24.11~) 입력일·지역으로 갈아 끼운다(세나님 지시 2026-12-07).
+    managed_rows 는 main 이 이미 읽어 둔 FY24관리용시트 A1:AO4000 값(같은 시트를 두 번 읽지 않으려고).
+    """
+    rows = []
+    last_err = None
+    for rng in (f"'{FORM_TAB}'!B1:L6000", f"{FORM_TAB}!B1:L6000"):
+        try:
+            rows = fetch_range(token, rng, sheet_id=REAL_ESTATE_SHEET_ID)
+            break
+        except Exception as e:  # 탭 이름 따옴표 표기는 서버가 어느 쪽을 받는지 달라 대비
+            last_err = e
+            rows = []
+    if not rows:
+        if last_err:
+            raise last_err
+        return {}
+
+    recs = []
+    multi = 0
+    for row in rows:
+        if not row:
+            continue
+        d = parse_form_stamp(row[0])
+        if not d:
+            continue
+        # B1:L 로 읽으므로 B=0 … L=10 (끝 칸이 비면 구글은 뒤를 잘라 준다)
+        area = row[10] if len(row) > 10 else ""
+        reg, n_regions = classify_form_region(area)
+        if n_regions > 1:
+            multi += 1
+        recs.append((d, reg))
+    if not recs:
+        return {}
+
+    daily = {}
+    for d, _ in recs:
+        daily[d] = daily.get(d, 0) + 1
+    today_d = datetime.now(JST).date()
+    out = build_form_comparisons(daily, today_d)
+    periods, _, region_total = build_form_periods(recs, today_d)
+
+    if managed_rows is None:
+        try:
+            managed_rows = fetch_range(token, f"{MANAGED_TAB}!A1:L4000", sheet_id=REAL_ESTATE_SHEET_ID)
+        except Exception as e:
+            print("FORM_MANAGED_ERR", type(e).__name__, str(e)[:160])
+            managed_rows = []
+    managed = build_managed_periods(managed_rows or [], today_d)
+    if managed:
+        for kind in ("month", "year"):
+            periods[kind] = managed[kind]
+    out["managed"] = {
+        "tab": MANAGED_TAB,
+        "ok": bool(managed),
+        "month_sum": (managed.get("month") or {}).get("sum", 0),
+        "year_sum": (managed.get("year") or {}).get("sum", 0),
+    }
+
+    total = len(recs)
+    out["multi"] = multi
+    out["periods"] = periods
+    out["regions"] = [
+        {
+            "key": key,
+            "name": name,
+            "color": color,
+            "total": region_total.get(key, 0),
+            "share": round(region_total.get(key, 0) * 100.0 / total, 1) if total else 0,
+        }
+        for key, name, color in REGION_META
+    ]
+    return out
+
+
+# 진행도(L열) 앞머리 코드 → 화면에 쓸 짧은 이름. 시트 표기를 그대로 옮긴 것만 쓴다.
+RE_STAGES = [
+    ("10-1", "① 신청중"),
+    ("10-2", "② 서류 작성중"),
+    ("10-3", "③ 重説 대기"),
+    ("13", "④ 입주 대기"),
+    ("14", "⑤ 중개료 입금·AD 미입금"),
+    ("15", "⑥ 입주완료·AD 대기"),
+    ("16", "⑦ 중개료·AD 입금완료"),
+    ("17", "⑧ AD서류 미입수"),
+    ("18", "⑨ 완료"),
+]
+
+
+def _re_stage_code(status: str) -> str:
+    """'10-1. 모시코미중（①申し込む中）' → '10-1'."""
+    m = re.match(r"^\s*(\d{2}(?:-\d)?)\s*\.", str(status or ""))
+    return m.group(1) if m else ""
+
+
+# ───────── 담당자별 성약률 (🏢 부동산사업 탭 맨 아래 '🎯 멤버별 성약률') ─────────
+# 진행도(L열) 앞머리 코드로 성약/실패/진행중을 가른다.
+RE_CONV_WON = {"13", "14", "15", "16", "17", "18"}    # 입주 대기 ~ 완료 = 성약
+RE_CONV_LOST = {"19", "20", "21"}                       # 실패·이탈
+# 지역(K열)은 5대 지역으로 묶고 나머지(교토·카나가와·효고·공란 등)는 기타로.
+RE_CONV_REGIONS = [("오사카", "오사카"), ("도쿄", "도쿄"), ("후쿠오카", "후쿠오카"),
+                   ("홋카이도", "홋카이도"), ("아이치", "나고야")]
+RE_CONV_ETC = "기타"
+RE_CONV_MONTHS = 12
+RE_CONV_YEARS = 3
+# 세나 대표가 직접 넣은 건과 金城·宮下 등 관리 건은 영업 멤버 성약률에서 뺀다(사용자 지시 2026-12-05).
+RE_CONV_SKIP = ("セナ", "세나", "金城", "宮下")
+
+
+def _re_staff_name(raw: str) -> str:
+    """'07イム' → '07 イム' — 공백만 정리해 같은 담당자를 한 이름으로 모은다."""
+    t = re.sub(r"\s+", " ", str(raw or "")).strip()
+    m = re.match(r"^(\d{2})\s*(.+)$", t)
+    return f"{m.group(1)} {m.group(2).strip()}" if m else t
+
+
+def _re_region_key(raw: str) -> str:
+    s = str(raw or "").strip()
+    for needle, label in RE_CONV_REGIONS:
+        if s.startswith(needle):
+            return label
+    return RE_CONV_ETC
+
+
+def _re_outcome(raw: str) -> str:
+    """진행도 문자열 → 'won' | 'lost' | 'open' (공란은 '')."""
+    m = re.match(r"^\s*(\d{2}(?:-\d)?)\s*\.", str(raw or ""))
+    if not m:
+        return ""
+    code = m.group(1)
+    if code in RE_CONV_WON:
+        return "won"
+    if code in RE_CONV_LOST:
+        return "lost"
+    return "open"
+
+
+def _re_conv_block(c: dict) -> dict:
+    total = c.get("total", 0)
+    won = c.get("won", 0)
+    lost = c.get("lost", 0)
+    return {
+        "total": total,
+        "won": won,
+        "lost": lost,
+        "open": total - won - lost,
+        "rate": round(won * 100.0 / total, 1) if total else 0,
+    }
+
+
+def _re_staff_conversion(rows: list, today) -> dict:
+    """FY24관리용시트 데이터로 담당자별 성약률(전체·연도·월·지역)을 만든다.
+
+    입력일(B열) 기준으로 센다 — 모시코미 들어간 달(D열)은 실패·이탈 건이 비어 있어 빠진다.
+    진행도(L열)가 공란인 행은 '아직 단계가 안 적힌 줄'이라 집계에서 뺀다.
+    연도별은 회계연도(12/1~익년 11/30) 기준 — 24/12~25/11 = FY2025, 25/12~26/11 = FY2026
+    (설문 추이 연도별과 같은 기준, 세나님 지시 2026-12-08).
+    24/11 이전(95건)은 누적·월별·지역별·연도별 **모든 집계**에서 뺀다 — 상단 누적과
+    연도별 합이 같은 1,896건이 되도록 통일(세나님 지시 2026-12-08 01:13).
+    """
+    cur = today.replace(day=1)
+    tmon = cur.year * 12 + (cur.month - 1)
+    months = []
+    for i in range(RE_CONV_MONTHS - 1, -1, -1):
+        t = tmon - i
+        months.append(f"{(t // 12) % 100:02d}/{t % 12 + 1:02d}")
+
+    years_seen = set()
+    agg = {}   # name -> {"all": Counter, "y": {...}, "m": {...}, "r": {...}}
+    for row in rows:
+        b = str(row[1] if len(row) > 1 else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", b):
+            continue
+        out = _re_outcome(row[11] if len(row) > 11 else "")
+        if not out:
+            continue
+        name = _re_staff_name(row[4] if len(row) > 4 else "")
+        if not name or any(s in name for s in RE_CONV_SKIP):
+            continue
+        # 24/11 이전(95건)은 누적·월별·지역별·연도별 어디에도 넣지 않는다(대상 = 24/12 이후).
+        yy, mm = b[:2], b[3:5]
+        if (int(yy), int(mm)) < MANAGED_MIN:
+            continue
+        fy = f"FY{_fy_key(yy, mm)}"
+        region = _re_region_key(row[10] if len(row) > 10 else "")
+        years_seen.add(fy)
+        a = agg.setdefault(name, {"all": {}, "y": {}, "m": {}, "r": {}})
+        bags = [(a["all"], ""), (a["m"], b), (a["r"], region), (a["y"], fy)]
+        for bag, key in bags:
+            c = bag.setdefault(key, {"total": 0, "won": 0, "lost": 0, "open": 0})
+            c["total"] += 1
+            c[out] += 1
+
+    years = sorted(years_seen)[-RE_CONV_YEARS:]
+    members = []
+    for name, a in sorted(agg.items(), key=lambda kv: -kv[1]["all"].get("", {}).get("total", 0)):
+        base = _re_conv_block(a["all"].get("", {}))
+        if not base["total"]:
+            continue
+        closed = base["won"] + base["lost"]
+        base["closed_rate"] = round(base["won"] * 100.0 / closed, 1) if closed else 0
+        base["name"] = name
+        # 라벨은 설문 추이 연도별과 같은 FY2025, 툴팁에는 그 기간(FY2025(2024.12~2025.11))을 적는다.
+        base["years"] = [
+            dict(_re_conv_block(a["y"].get(y, {})), label=y,
+                 full=f"{y}({int(y[2:]) - 1}.12~{y[2:]}.11)")
+            for y in years
+        ]
+        base["months"] = [dict(_re_conv_block(a["m"].get(m, {})), label=m) for m in months]
+        base["regions"] = [
+            dict(_re_conv_block(a["r"].get(label, {})), label=label)
+            for _, label in RE_CONV_REGIONS + [("", RE_CONV_ETC)]
+        ]
+        members.append(base)
+
+    return {
+        "as_of": today.strftime("%Y-%m-%d"),
+        "years": years,
+        "members": members,
+    }
+
+
+RE_REV_MONTHS = 12      # 월별 탭: 오늘 기준 최근 12개월
+RE_REV_QUARTERS = 12    # 분기별 탭: 최근 12분기(=3회계연도)
+RE_REV_YEARS = 5        # 연도별 탭: 최근 5회계연도
+
+
+def _re_fy(y: int, m: int) -> int:
+    """(2026, 12) → 2027 — 회계연도(12/1~익년 11/30) 끝나는 해."""
+    return y + 1 if m == 12 else y
+
+
+def _re_quarter_no(m: int) -> int:
+    """회계연도 분기: Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)."""
+    return ((m - 12) % 12) // 3 + 1
+
+
+def _re_rev_periods(by_month: dict, today_d) -> dict:
+    """`FY24관리용시트`의 매출(D열 모시코미 들어간 달)을 월별·분기별·연도별로 묶는다.
+
+    - 월별: 오늘 기준 최근 12개월(예: 26/01~26/12)
+    - 분기별: 회계연도 분기 — Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월), 예: FY25Q1~FY27Q1
+    - 연도별: 회계연도(12/1~익년 11/30), 예: FY2025(24/12~25/11)
+    24/11 이전 행은 설문 추이·성약률과 같은 기준으로 뺀다(대상 = 24/12 이후).
+    매출이 안 잡힌 달도 0 막대로 남겨 '그 달 실적이 없었다'가 보이게 한다.
+    """
+    def mkey(t: int) -> str:
+        return f"{(t // 12) % 100:02d}/{t % 12 + 1:02d}"
+
+    cur_t = today_d.year * 12 + (today_d.month - 1)
+    cur_key = mkey(cur_t)
+    floor_t = (2000 + MANAGED_MIN[0]) * 12 + (MANAGED_MIN[1] - 1)          # 24/12
+    first_t = max(floor_t, cur_t - (RE_REV_MONTHS - 1))
+
+    def cell(key):
+        b = by_month.get(key) or {}
+        rev = float(b.get("revenue", 0.0) or 0.0)
+        cases = int(b.get("rev_cases", 0) or 0)
+        return rev, cases, (round(rev / cases) if cases else 0)
+
+    # ── 월별: 오늘 기준 최근 12개월 ──
+    month_b = []
+    for t in range(first_t, cur_t + 1):
+        k = mkey(t)
+        rev, cases, avg = cell(k)
+        y, m = 2000 + int(k[:2]), int(k[3:5])
+        cur = k == cur_key
+        month_b.append({
+            "id": k, "label": k,
+            "full": f"{y}년 {m}월 ({k})" + (" · 진행" if cur else ""),
+            "revenue": round(rev), "cases": cases, "avg_unit": avg,
+            "current": cur,
+        })
+
+    # ── 분기별: 24/12가 속한 분기(FY2025 Q1)부터 이번 분기까지 ──
+    qagg = {}
+    for t in range(floor_t, cur_t + 1):
+        k = mkey(t)
+        y, m = 2000 + int(k[:2]), int(k[3:5])
+        qk = (_re_fy(y, m), _re_quarter_no(m))
+        rev, cases, _ = cell(k)
+        a = qagg.setdefault(qk, {"revenue": 0.0, "cases": 0})
+        a["revenue"] += rev
+        a["cases"] += cases
+    qkeys = sorted(qagg)[-RE_REV_QUARTERS:]
+    cur_q = (_re_fy(today_d.year, today_d.month), _re_quarter_no(today_d.month))
+    quarter_b = []
+    for fy, q in qkeys:
+        a = qagg[(fy, q)]
+        rev, cases = a["revenue"], a["cases"]
+        # Q1만 해를 넘긴다(12~2월). 나머지는 회계연도 안에서 석 달씩: Q2 3~5월·Q3 6~8월·Q4 9~11월.
+        span = (f"{str(fy - 1)[2:]}/12~{str(fy)[2:]}/02" if q == 1
+                else f"{str(fy)[2:]}/{3 * (q - 1):02d}~{str(fy)[2:]}/{3 * q - 1:02d}")
+        cur = (fy, q) == cur_q
+        quarter_b.append({
+            "id": f"FY{fy}Q{q}", "label": f"FY{str(fy)[2:]}Q{q}",
+            "full": f"FY{fy} Q{q} ({span.split('~')[0]}~진행)" if cur else f"FY{fy} Q{q} ({span})",
+            "revenue": round(rev), "cases": cases,
+            "avg_unit": round(rev / cases) if cases else 0,
+            "current": cur,
+        })
+
+    # ── 연도별: 회계연도(12/1~익년 11/30) ──
+    yagg = {}
+    for t in range(floor_t, cur_t + 1):
+        k = mkey(t)
+        y, m = 2000 + int(k[:2]), int(k[3:5])
+        fy = _re_fy(y, m)
+        rev, cases, _ = cell(k)
+        a = yagg.setdefault(fy, {"revenue": 0.0, "cases": 0})
+        a["revenue"] += rev
+        a["cases"] += cases
+    ykeys = sorted(yagg)[-RE_REV_YEARS:]
+    cur_fy = _re_fy(today_d.year, today_d.month)
+    year_b = []
+    for fy in ykeys:
+        a = yagg[fy]
+        rev, cases = a["revenue"], a["cases"]
+        cur = fy == cur_fy
+        year_b.append({
+            "id": f"FY{fy}", "label": f"FY{fy}",
+            "full": (f"FY{fy} ({str(fy - 1)[2:]}/12~진행)" if cur
+                     else f"FY{fy} ({str(fy - 1)[2:]}/12~{str(fy)[2:]}/11)"),
+            "revenue": round(rev), "cases": cases,
+            "avg_unit": round(rev / cases) if cases else 0,
+            "current": cur,
+        })
+
+    def block(key, title, buckets, span, note):
+        rev = sum(b["revenue"] or 0 for b in buckets)
+        cases = sum(b["cases"] or 0 for b in buckets)
+        return {
+            "key": key, "title": title, "span": span, "buckets": buckets,
+            "sum_revenue": rev, "sum_cases": cases,
+            "avg_unit": round(rev / cases) if cases else 0, "note": note,
+        }
+
+    return {
+        "month": block("month", "월별", month_b,
+                       f"{month_b[0]['label']}~{month_b[-1]['label']}" if month_b else "",
+                       f"최근 {RE_REV_MONTHS}개월"),
+        "quarter": block("quarter", "분기별", quarter_b,
+                         (f"FY{str(qkeys[0][0])[2:]} Q1~FY{str(qkeys[-1][0])[2:]} Q{qkeys[-1][1]}"
+                          if qkeys else ""),
+                         "회계연도 Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)"),
+        "year": block("year", "연도별", year_b,
+                      f"FY{ykeys[0]}~FY{ykeys[-1]}" if ykeys else "",
+                      "회계연도(12/1~익년 11/30)"),
+        "base": "24/12 이후(24/11 이전 제외)",
+    }
+
+
+def build_real_estate(token: str, rows: list = None) -> dict:
+    """'FY24관리용시트(24.11~)'의 매출·진행 정보를 뽑는다(미수금·월별 매출·담당자별 매출).
+
+    rows 를 넘기면 main 이 읽어 둔 값을 그대로 쓴다(설문 추이와 같은 시트를 두 번 읽지 않게).
+    """
+    tab = MANAGED_TAB
+    if rows is None:
+        rows = fetch_range(token, f"{tab}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
+    if not rows or len(rows) < 13:
+        return {}
+
+    uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
+
+    by_month = {}
+    all_cases = {}  # 매출이 비어 있어도 이번 달 신청 건수는 세기 위해 따로 센다
+    stages = {}  # month -> {code: count}
+    for row in rows[12:]:
+        m = str(row[3] if len(row) > 3 else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", m):
+            continue
+        all_cases[m] = all_cases.get(m, 0) + 1
+        code = _re_stage_code(row[11] if len(row) > 11 else "")
+        if code:
+            c = stages.setdefault(m, {})
+            c[code] = c.get(code, 0) + 1
+        staff = str(row[4] if len(row) > 4 else "").strip() or "미지정"
+        rev1 = _parse_num(row[30] if len(row) > 30 else 0)
+        rev2 = _parse_num(row[39] if len(row) > 39 else 0)
+        rev = rev1 if rev1 > 0 else rev2
+        if rev <= 0:  # 매출이 잡히지 않은 행은 매출 지표에서 뺀다
+            continue
+        b = by_month.setdefault(m, {"month": m, "rev_cases": 0, "revenue": 0.0, "staff": {}})
+        b["rev_cases"] += 1
+        b["revenue"] += rev
+        s = b["staff"].setdefault(staff, {"name": staff, "cases": 0, "revenue": 0.0})
+        s["cases"] += 1
+        s["revenue"] += rev
+
+    months_sorted = sorted(by_month.keys(), reverse=True)
+    recent_months = []
+    for m in months_sorted[:3]:
+        b = by_month[m]
+        avg = (b["revenue"] / b["rev_cases"]) if b["rev_cases"] else 0.0
+        recent_months.append({
+            "month": m,
+            "rev_cases": b["rev_cases"],
+            "revenue": round(b["revenue"]),
+            "avg_unit": round(avg),
+        })
+
+    def staff_list_of(month_key):
+        b = by_month.get(month_key)
+        if not b:
+            return []
+        tot = b["revenue"] or 1.0
+        out = []
+        for s in sorted(b["staff"].values(), key=lambda x: -x["revenue"]):
+            out.append({
+                "name": s["name"],
+                "cases": s["cases"],
+                "revenue": round(s["revenue"]),
+                "share": round(s["revenue"] * 100 / tot),
+            })
+        return out
+
+    today_d = datetime.now(JST).date()
+    cur_key = today_d.strftime("%y/%m")
+    prev_key = (today_d.replace(day=1) - timedelta(days=1)).strftime("%y/%m")
+    prev2_key = (today_d.replace(day=1) - timedelta(days=1)).replace(day=1)
+    prev2_key = (prev2_key - timedelta(days=1)).strftime("%y/%m")
+    # 담당자별 매출은 '완료된 지난달'을 기본으로, 이번 달 진행분은 따로 붙인다.
+    full_key = prev_key if by_month.get(prev_key) else next(
+        (m for m in months_sorted if m != cur_key), (months_sorted[0] if months_sorted else "")
+    )
+    cur_info = by_month.get(cur_key) or {}
+    prev_info = by_month.get(prev_key) or {}
+
+    def stage_list_of(month_key):
+        counts = stages.get(month_key) or {}
+        return [
+            {"code": code, "label": label, "count": counts[code]}
+            for code, label in RE_STAGES if counts.get(code)
+        ]
+
+    def month_block(month_key, info):
+        cases = info.get("rev_cases", 0) or 0
+        rev = info.get("revenue", 0.0) or 0.0
+        return {
+            "month": month_key,
+            "rev_cases": cases,
+            "revenue": round(rev),
+            "avg_unit": round(rev / cases) if cases else 0,
+            "all_cases": all_cases.get(month_key, 0),
+        }
+
+    # 담당자별 매출 비교: 당월 + 과거 2개월(총 3개월)을 달마다 같은 모양으로 담는다.
+    staff_months = [
+        {
+            "month": m,
+            "staff": staff_list_of(m),
+            "rev_cases": (by_month.get(m) or {}).get("rev_cases", 0) or 0,
+            "revenue": round((by_month.get(m) or {}).get("revenue", 0.0) or 0.0),
+            "current": m == cur_key,
+        }
+        for m in (prev2_key, prev_key, cur_key)
+    ]
+
+    return {
+        "uncollected": round(uncollected),
+        "months": recent_months,
+        "staff_month": full_key,
+        "staff": staff_list_of(full_key),
+        "staff_months": staff_months,
+        "rev_periods": _re_rev_periods(by_month, today_d),
+        "staff_conversion": _re_staff_conversion(rows, today_d),
+        "cur_month": cur_key if (cur_info or all_cases.get(cur_key)) else "",
+        "cur_staff": staff_list_of(cur_key),
+        "cur_revenue": round(cur_info.get("revenue", 0)),
+        "cur_rev_cases": cur_info.get("rev_cases", 0),
+        "cur_block": month_block(cur_key, cur_info),
+        "cur_stages": stage_list_of(cur_key),
+        "prev_month": prev_key,
+        "prev_block": month_block(prev_key, prev_info),
+        "prev_stages": stage_list_of(prev_key),
+        "as_of": today_d.strftime("%Y-%m-%d"),
+    }
+
+
+AIRBNB_TAB = "에어비앤비 매출"
+NOOK_ROOMS = ["702", "705", "802", "803", "805"]
+
+
+def build_airbnb_monthly(token: str) -> list:
+    """`에어비앤비 매출` 탭의 월별 요약을 읽어 대시보드용 3~4줄로 만든다.
+
+    반환 형식: [{"month": "12월", "detail": "확정매출 ¥... / 예상매출 ¥... / 예약률 81.9% / 공실률 18.1%"}]
+    탭이 없거나 비어 있으면 빈 리스트(기존 `의견 정리` 폴백 유지).
+    """
+    try:
+        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I40")
+    except Exception as e:
+        print("AIRBNB_TAB_ERR", str(e)[:150])
+        return []
+    table = []
+    for r in rows:
+        if len(r) < 7 or not re.match(r"^\d{4}-\d{2}$", str(r[0]).strip()):
+            continue
+        table.append({
+            "key": str(r[0]).strip(),
+            "confirmed": _num(r[1]),
+            "expected": _num(r[2]),
+            "total": _num(r[3]),
+            "nights": str(r[4] or "").strip(),
+            "occ": str(r[5] or "").strip(),
+            "vac": str(r[6] or "").strip(),
+        })
+    if not table:
+        return []
+    now = datetime.now(JST)
+    want = []
+    y, m = now.year, now.month
+    for delta in (-1, 0, 1, 2):
+        mm = m + delta
+        yy = y + (mm - 1) // 12
+        mm = (mm - 1) % 12 + 1
+        want.append(f"{yy}-{mm:02d}")
+    by_key = {t["key"]: t for t in table}
+    out = []
+    for k in want:
+        t = by_key.get(k)
+        if not t:
+            continue
+        month_label = f"{int(k[5:7])}월"
+        detail = (f"확정매출 ¥{t['confirmed']:,} / 예상매출 ¥{t['expected']:,} / "
+                  f"예약률 {t['occ']} / 공실률 {t['vac']} / 숙박 {t['nights']}박")
+        out.append({"month": month_label, "detail": detail})
+    return out
+
+
+HOSTING_GOAL = 1000000
+
+
+def _pct(value) -> float:
+    """'12.90%' → 12.9, '0.00%' → 0.0. 읽을 수 없으면 -1."""
+    m = re.search(r"(-?\d+(?:\.\d+)?)\s*%", str(value or ""))
+    if not m:
+        return -1.0
+    try:
+        return round(float(m.group(1)), 1)
+    except ValueError:
+        return -1.0
+
+
+def _month_key_shift(now: datetime, delta: int) -> str:
+    mm = now.month + delta
+    yy = now.year + (mm - 1) // 12
+    mm = (mm - 1) % 12 + 1
+    return f"{yy}-{mm:02d}"
+
+
+def _room_no(value) -> str:
+    """호실 칸에서 5호실 중 하나를 뽑는다.
+
+    '805(2)'처럼 같은 방의 두 번째 리스팅이 붙어 있어도 805로 합산한다.
+    (판매가능일수는 805호 물리적 방 1개 기준이라 available은 그대로 둔다.)
+    """
+    for m in re.finditer(r"(\d{3})", str(value or "")):
+        if m.group(1) in NOOK_ROOMS:
+            return m.group(1)
+    return ""
+
+
+def _nook_reservations(token: str) -> list:
+    """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
+
+    예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 (코드·호실·체크인·체크아웃)로 묶고
+    취소 행(상태에 '취소')은 버린다.
+    """
+    rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+    h_idx = None
+    for i, r in enumerate(rows):
+        if r and str(r[0]).strip() == "예약코드":
+            h_idx = i
+            break
+    if h_idx is None:
+        raise RuntimeError("원장 헤더(예약코드) 없음")
+    by_key = {}
+    for r in rows[h_idx + 1:]:
+        if not r or len(r) < 4:
+            continue
+        code = str(r[0]).strip()
+        if not code.startswith("HM"):
+            continue
+        room = _room_no(r[1])
+        ci, co = norm_date(r[2]), norm_date(r[3])
+        if not (room and ci and co) or co <= ci:
+            continue
+        status = str(r[8]).strip() if len(r) > 8 else ""
+        canceled = "취소" in status
+        key = (code, room, ci, co)
+        cur = by_key.get(key)
+        if cur is None or (cur["canceled"] and not canceled):
+            by_key[key] = {
+                "room": room,
+                "ci": datetime.strptime(ci, "%Y-%m-%d").date(),
+                "co": datetime.strptime(co, "%Y-%m-%d").date(),
+                "paid": datetime.strptime(norm_date(r[7]), "%Y-%m-%d").date() if len(r) > 7 and norm_date(r[7]) else None,
+                "amount": _num(r[6]) if len(r) > 6 else 0,
+                "canceled": canceled,
+            }
+    return [v for v in by_key.values() if not v["canceled"]]
+
+
+def _month_room_split(reservations: list, key: str) -> dict:
+    """한 달의 호실별 숙박 박수와 정산월 매출."""
+    y, m = int(key[:4]), int(key[5:7])
+    days = calendar.monthrange(y, m)[1]
+    first = datetime(y, m, 1).date()
+    last = datetime(y, m, days).date()
+    rooms = {r: {"room": r, "nights": 0, "available": days, "vac": 100.0, "revenue": 0} for r in NOOK_ROOMS}
+    booked = {r: set() for r in NOOK_ROOMS}  # 같은 방에 겹친 예약은 하루로 한 번만 센다
+    bookings = 0
+    for x in reservations:
+        if x["ci"].year == y and x["ci"].month == m:
+            bookings += 1
+        s, e = max(x["ci"], first), min(x["co"], last + timedelta(days=1))
+        if e > s:
+            for i in range((e - s).days):
+                booked[x["room"]].add(s + timedelta(days=i))
+        if x["paid"] and x["paid"].year == y and x["paid"].month == m:
+            rooms[x["room"]]["revenue"] += x["amount"]
+    nights_total = 0
+    for r in rooms.values():
+        r["nights"] = len(booked[r["room"]])
+        nights_total += r["nights"]
+        r["vac"] = round(max(0.0, (r["available"] - r["nights"]) * 100 / r["available"]), 1)
+    return {
+        "nights": nights_total,
+        "available": days * len(NOOK_ROOMS),
+        "bookings": bookings,
+        "rooms": [rooms[r] for r in NOOK_ROOMS],
+    }
+
+
+def build_airbnb_board(token: str) -> dict:
+    """숙소업 실적 미니 보드용: 전달·당월·익월의 공실률과 매출(확정+예정).
+
+    원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭이다. 월 요약 행(월·확정매출·예상매출·
+    합계·숙박/판매가능·예약률·공실률·예약건수)을 그대로 쓰고, 같은 탭 예약 원장으로
+    숙박 박수를 다시 세어 `ledger_nights` 에 남겨 화면에서 교차 확인할 수 있게 한다.
+    요약 행이 없는 달은 원장에서 계산하고 매출은 '집계 전'(has_rev=False)으로 둔다.
+    """
+    now = datetime.now(JST)
+    out = {
+        "ok": False,
+        "generated": now.strftime("%Y-%m-%d %H:%M JST"),
+        "as_of": "",
+        "goal": HOSTING_GOAL,
+        "rooms": list(NOOK_ROOMS),
+        "source": "에어비앤비 매출 시트",
+        "months": [],
+        "error": "",
+    }
+    try:
+        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I60")
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        return out
+    for r in rows[:4]:
+        for c in r:
+            m = re.search(r"갱신\s*(\d{4}-\d{2}-\d{2}[ T]+\d{1,2}:\d{2})", str(c))
+            if m:
+                out["as_of"] = re.sub(r"\s+", " ", m.group(1))
+                break
+        if out["as_of"]:
+            break
+
+    summary = {}
+    for r in rows:
+        if len(r) < 7 or not re.match(r"^\d{4}-\d{2}$", str(r[0]).strip()):
+            continue
+        key = str(r[0]).strip()
+        nights_raw = str(r[4] or "").strip()
+        nm = re.match(r"^(\d+)\s*/\s*(\d+)$", nights_raw)
+        summary[key] = {
+            "confirmed": _num(r[1]),
+            "expected": _num(r[2]),
+            "total": _num(r[3]),
+            "nights": int(nm.group(1)) if nm else 0,
+            "available": int(nm.group(2)) if nm else 0,
+            "occ": _pct(r[5]),
+            "vac": _pct(r[6]),
+            "bookings": _num(r[7]) if len(r) > 7 and str(r[7]).strip() else 0,
+        }
+
+    try:
+        reservations = _nook_reservations(token)
+    except Exception as e:
+        print("AIRBNB_LEDGER_ERR", type(e).__name__, str(e)[:150])
+        reservations = None
+
+    roles = {-1: "전달", 0: "당월", 1: "익월", 2: "다다음달"}
+    for delta in (-1, 0, 1, 2):
+        key = _month_key_shift(now, delta)
+        s = summary.get(key)
+        split = _month_room_split(reservations, key) if reservations is not None else None
+        if s:
+            month = {
+                "key": key,
+                "label": f"{int(key[5:7])}월",
+                "year": int(key[:4]),
+                "role": roles[delta],
+                "confirmed": s["confirmed"],
+                "expected": s["expected"],
+                "total": s["total"],
+                "nights": s["nights"],
+                "available": s["available"],
+                "occ": s["occ"],
+                "vac": s["vac"],
+                "bookings": s["bookings"],
+                "has_rev": True,
+                "source": "시트 월 요약",
+            }
+        else:
+            base = split or {"nights": 0, "available": 0, "bookings": 0, "rooms": []}
+            available = base["available"] or (calendar.monthrange(int(key[:4]), int(key[5:7]))[1] * len(NOOK_ROOMS))
+            month = {
+                "key": key,
+                "label": f"{int(key[5:7])}월",
+                "year": int(key[:4]),
+                "role": roles[delta],
+                "confirmed": 0,
+                "expected": 0,
+                "total": 0,
+                "nights": base["nights"],
+                "available": available,
+                "occ": round(base["nights"] * 100 / available, 1) if available else -1.0,
+                "vac": round((available - base["nights"]) * 100 / available, 1) if available else -1.0,
+                "bookings": base["bookings"],
+                "has_rev": False,
+                "source": "원장 계산(매출 집계 전)",
+            }
+        month["rooms"] = split["rooms"] if split else []
+        month["ledger_nights"] = split["nights"] if split else None
+        out["months"].append(month)
+
+    # 익월(다음 달) 예상 호실별 카드용: 화면이 role 로 찾지 않아도 되도록 따로 내려준다.
+    nxt = next((m for m in out["months"] if m.get("role") == "익월"), None)
+    out["next_month"] = {k: v for k, v in nxt.items() if k != "rooms"} if nxt else {}
+    out["next_month_rooms"] = (nxt.get("rooms") or []) if nxt else []
+
+    # 3개월 롤링(당월 M · 익월 M+1 · 다다음달 M+2) 예상 섹션용.
+    # 길이 2 = [M+1, M+2]. 예약이 아직 없는 달도 0원/0박(available 은 그 달 일수×5실)로 내려간다.
+    out["future_months"] = [m for m in out["months"] if m.get("role") in ("익월", "다다음달")]
+
+    out["ok"] = bool(out["months"])
+    if not out["ok"] and not out["error"]:
+        out["error"] = "월 요약·원장 모두 비어 있음"
+    return out
+
+
+def _num(v) -> int:
+    s = re.sub(r"[^0-9-]", "", str(v or ""))
+    try:
+        return int(s or 0)
+    except ValueError:
+        return 0
+
+
+def _ops_who(text: str) -> str:
+    """원장의 '게스트' 칸을 짧게. 메일 원천 행은 게스트 대신 리스팅명이 들어와 그대로 보인다."""
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    return s[:26] + "…" if len(s) > 26 else s
+
+
+def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
+    """오늘 현장 미니 보드: 오늘 체크인/체크아웃·오늘 밤 빈방·오늘 청소 배정.
+
+    원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭 원장(예약코드·호실·체크인·체크아웃·상태)
+    과 같은 실행에서 이미 읽은 청소 배정(cleaning)이다. 읽지 못한 값은 0으로 채우지 않고
+    ok=False 로 두어 화면이 '확인 필요'로 표시하게 한다.
+    """
+    out = {
+        "date": today,
+        "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "rooms": NOOK_ROOMS,
+        "source": "에어비앤비 매출 원장 · 청소 배정",
+        "airbnb": {
+            "ok": False, "checkin": 0, "checkout": 0,
+            "checkin_rows": [], "checkout_rows": [], "occupied": [], "vacant": list(NOOK_ROOMS),
+            "canceled": 0, "error": "",
+        },
+        "cleaning": {"ok": False, "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off_count": 0},
+        "tomorrow": {"ok": False, "date": "", "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off": [], "off_count": 0},
+    }
+    try:
+        out["tomorrow"]["date"] = (datetime.strptime(today, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+    except Exception:
+        pass
+
+    days = (cleaning or {}).get("days") or []
+    # days 에는 이번 달 지난 날짜도 함께 들어오므로 인덱스가 아니라 날짜로 찾는다.
+    day0 = next((x for x in days if x.get("date") == today), {})
+    day1 = next((x for x in days if x.get("date") == out["tomorrow"]["date"]), {})
+    if day1 and day1.get("date") == out["tomorrow"]["date"]:
+        staff1 = [{"name": s.get("name", ""), "count": int(s.get("count") or 0)} for s in (day1.get("staff") or [])]
+        total1 = int(day1.get("total") or 0)
+        leader1 = staff1[0] if staff1 and total1 else {"name": "", "count": 0}
+        out["tomorrow"].update({
+            "ok": True,
+            "total": total1,
+            "leader": leader1.get("name", ""),
+            "leader_count": leader1.get("count", 0),
+            "assigned": total1 > 0,
+            "staff": staff1,
+            "off": list(day1.get("off") or []),
+            "off_count": len(day1.get("off") or []),
+        })
+    if day0 and day0.get("date") == today:
+        staff = [{"name": s.get("name", ""), "count": s.get("count", 0)} for s in (day0.get("staff") or [])]
+        total = int(day0.get("total") or 0)
+        leader = staff[0] if staff and total else {"name": "", "count": 0}
+        out["cleaning"] = {
+            "ok": True,
+            "total": total,
+            "leader": leader.get("name", ""),
+            "leader_count": leader.get("count", 0),
+            "assigned": total > 0,
+            "staff": staff,
+            "off_count": len(day0.get("off") or []),
+        }
+    elif (cleaning or {}).get("error"):
+        out["cleaning"]["error"] = str(cleaning.get("error"))[:120]
+
+    try:
+        rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+    except Exception as e:
+        out["airbnb"]["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        return out
+
+    h_idx = None
+    for i, r in enumerate(rows):
+        if r and str(r[0]).strip() == "예약코드":
+            h_idx = i
+            break
+    if h_idx is None:
+        out["airbnb"]["error"] = "원장 헤더(예약코드) 없음"
+        return out
+
+    # 예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 코드+체크인+체크아웃으로 묶고,
+    # 취소가 아닌 행을 우선한다.
+    by_key = {}
+    for r in rows[h_idx + 1:]:
+        if not r or len(r) < 4:
+            continue
+        code = str(r[0]).strip()
+        if not code.startswith("HM"):
+            continue
+        room = _room_no(r[1])
+        ci, co = norm_date(r[2]), norm_date(r[3])
+        if not (room and ci and co):
+            continue
+        status = str(r[8]).strip() if len(r) > 8 else ""
+        key = (code, ci, co, room)
+        cur = by_key.get(key)
+        canceled = "취소" in status
+        if cur is None or (cur["canceled"] and not canceled):
+            by_key[key] = {
+                "code": code, "room": room, "checkin": ci, "checkout": co,
+                "who": _ops_who(r[5] if len(r) > 5 else ""), "status": status, "canceled": canceled,
+            }
+
+    valid = [v for v in by_key.values() if not v["canceled"]]
+    canceled = [v for v in by_key.values() if v["canceled"]]
+    checkins = sorted([v for v in valid if v["checkin"] == today], key=lambda x: x["room"])
+    checkouts = sorted([v for v in valid if v["checkout"] == today], key=lambda x: x["room"])
+    occupied = sorted([v for v in valid if v["checkin"] <= today < v["checkout"]], key=lambda x: x["room"])
+    occupied_rooms = {v["room"] for v in occupied}
+    out["airbnb"] = {
+        "ok": True,
+        "checkin": len(checkins),
+        "checkout": len(checkouts),
+        "checkin_rows": [{"room": v["room"], "code": v["code"], "checkout": v["checkout"], "who": v["who"]} for v in checkins],
+        "checkout_rows": [{"room": v["room"], "code": v["code"], "checkin": v["checkin"], "who": v["who"]} for v in checkouts],
+        "occupied": [{"room": v["room"], "code": v["code"], "checkout": v["checkout"], "who": v["who"]} for v in occupied],
+        "vacant": [r for r in NOOK_ROOMS if r not in occupied_rooms],
+        "canceled": len([v for v in canceled if v["checkin"] == today or v["checkout"] == today]),
+        "error": "",
+    }
+    return out
+
+
+DEADLINE_FULL_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})[\sT]+(\d{1,2}):(\d{2})$")
+DEADLINE_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})$")
+
+
+def deadline_is_overdue(raw, now_str: str) -> bool:
+    """마감 셀이 실제 날짜·시각일 때만 기한 초과로 센다.
+
+    빈 칸, `상시`, `미정` 같은 글자, 날짜만 있는 셀을 문자열 비교로 넘기면
+    전부 기한 초과로 잡힌다(2026-12-05 정리). 규칙 6 개정으로 `상시` 티켓은
+    마감을 비우므로, 마감이 없거나 날짜가 아니면 기한 초과가 아니다.
+    """
+    v = str(raw or "").strip()
+    if not v:
+        return False
+    m = DEADLINE_FULL_RE.match(v)
+    if m:
+        norm = f"{m.group(1)} {int(m.group(2)):02d}:{m.group(3)}"
+        return norm < now_str
+    m2 = DEADLINE_DATE_RE.match(v)
+    if m2:
+        return m2.group(1) < now_str[:10]
+    return False
+
+
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None) -> dict:
+    h_idx = 0
+    for idx, r in enumerate(q_rows):
+        if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
+            h_idx = idx
+            break
+
+    tickets = []
+    for r in q_rows[h_idx + 1:]:
+        if len(r) < 6 or not str(r[14] if len(r) > 14 else "").strip():
+            continue
+        tickets.append({
+            "time": r[0] if len(r) > 0 else "",
+            "area": r[1] if len(r) > 1 else "",
+            "type": r[2] if len(r) > 2 else "",
+            "director": r[3] if len(r) > 3 else "",
+            "owner": r[4] if len(r) > 4 else "",
+            "status": r[5] if len(r) > 5 else "",
+            "started": r[6] if len(r) > 6 else "",
+            "finished": r[7] if len(r) > 7 else "",
+            "verifier": r[8] if len(r) > 8 else "",
+            "ver_started": r[9] if len(r) > 9 else "",
+            "final_owner": r[10] if len(r) > 10 else "",
+            "final_time": r[11] if len(r) > 11 else "",
+            "priority": r[12] if len(r) > 12 else "",
+            "deadline": r[13] if len(r) > 13 else "",
+            "title": r[14] if len(r) > 14 else "",
+            "memo": r[15] if len(r) > 15 else "",
+            "ticket": r[16] if len(r) > 16 else "",
+        })
+
+    opinions = []
+    for r in o_rows[1:]:
+        if len(r) < 2 or not str(r[1]).strip():
+            continue
+        opinions.append({
+            "date": norm_stamp(r[0]) if len(r) > 0 else "",
+            "topic": r[1] if len(r) > 1 else "",
+            "author": r[2] if len(r) > 2 else "",
+            "mihyang": r[3] if len(r) > 3 else "",
+            "miyu": r[4] if len(r) > 4 else "",
+            "aimi": r[5] if len(r) > 5 else "",
+            "conclusion": r[6] if len(r) > 6 else "",
+        })
+
+    done_recent = []
+    for r in d_rows[1:]:
+        if len(r) < 15 or not str(r[14]).strip():
+            continue
+        done_recent.append({
+            "ticket": r[16] if len(r) > 16 else "",
+            "area": r[1] if len(r) > 1 else "",
+            "owner": r[4] if len(r) > 4 else "",
+            "title": r[14] if len(r) > 14 else "",
+            "done_time": (r[11] if len(r) > 11 and str(r[11]).strip() else (r[17] if len(r) > 17 else "")),
+            "archived_at": r[17] if len(r) > 17 else "",
+        })
+    # Also include tickets currently in queue with status == '완료'
+    for t in tickets:
+        if "완료" in (t.get("status") or ""):
+            done_recent.append({
+                "ticket": t.get("ticket", ""),
+                "area": t.get("area", ""),
+                "owner": t.get("owner", ""),
+                "title": t.get("title", ""),
+                "done_time": t.get("final_time") or t.get("finished") or "",
+                "archived_at": "",
+            })
+
+    ceo_briefings = []
+    for o in opinions:
+        topic = (o.get("topic") or "").strip()
+        author = (o.get("author") or "").strip()
+        blob = " ".join(str(o.get(k) or "") for k in ("topic", "author", "conclusion"))
+        is_briefing_row = (
+            "[CEO 브리핑]" in blob
+            or "[브리핑]" in blob
+            or "CEO 브리핑" in topic
+            or (author == "아카네" and re.match(r"^\[[^\]]*브리핑[^\]]*\]", topic))
+        )
+        if is_briefing_row:
+            concl = str(o.get("conclusion") or "").strip()
+            body = concl if len(concl) >= 20 else max(
+                (str(o.get(k) or "") for k in ("conclusion", "mihyang", "miyu", "aimi")),
+                key=len,
+            )
+            ceo_briefings.append({
+                "date": norm_stamp(o.get("date")),
+                "title": topic,
+                "author": author or "아카네",
+                "body": body,
+            })
+    # 회차 순서는 날짜(시각)·제목으로 정렬하고, 같은 회차가 두 번 올라오면 하나만 남긴다.
+    ceo_briefings.sort(key=lambda b: (b.get("date") or "", b.get("title") or ""))
+    seen_brief = set()
+    uniq_brief = []
+    for b in ceo_briefings:
+        k = (b.get("date") or "", b.get("title") or "")
+        if k in seen_brief:
+            continue
+        seen_brief.add(k)
+        uniq_brief.append(b)
+    ceo_briefings = uniq_brief
+
+    lounge = []
+    for r in (l_rows or [])[1:]:
+        if len(r) < 4 or not str(r[3]).strip():
+            continue
+        lounge.append({
+            "time": r[0] if len(r) > 0 else "",
+            "name": r[1] if len(r) > 1 else "",
+            "tag": r[2] if len(r) > 2 else "잡담",
+            "text": r[3] if len(r) > 3 else "",
+        })
+
+    airbnb_monthly = airbnb_rows or []
+    if not airbnb_monthly:
+        for o in reversed(opinions):
+            txt = "\n".join([o.get("topic") or "", o.get("conclusion") or "", o.get("mihyang") or "", o.get("miyu") or "", o.get("aimi") or ""])
+            if "[에어비앤비 월별 실적]" in txt or "월별 실적" in txt:
+                rows = []
+                for line in txt.splitlines():
+                    m = re.match(r"^\s*(\d+월)\s*[:：]\s*(.+)$", line.strip())
+                    if m:
+                        rows.append({"month": m.group(1), "detail": m.group(2).strip()})
+                if rows:
+                    airbnb_monthly = rows[:3]
+                    break
+
+    # Compute mood & stress per member from queue workload + lounge posts
+    now_str = datetime.now(JST).strftime("%Y-%m-%d %H:%M")
+    today_prefix = datetime.now(JST).strftime("%Y-%m-%d")
+    mood_stress = {}
+    for m_name in ["미향", "미유", "아카네", "아이미"]:
+        run_c = sum(1 for t in tickets if t.get("owner") == m_name and t.get("status") == "실행 중")
+        ver_c = sum(1 for t in tickets if t.get("verifier") == m_name and t.get("status") == "검증 중")
+        over_c = sum(
+            1 for t in tickets
+            if t.get("owner") == m_name and t.get("status") in ("실행 중", "접수")
+            and deadline_is_overdue(t.get("deadline"), now_str)
+        )
+        lounge_today = [l for l in lounge if l.get("name") == m_name and str(l.get("time", "")).startswith(today_prefix)]
+        stress = 12 + run_c * 4 + ver_c * 3 + over_c * 9 - min(len(lounge_today) * 6, 18)
+        mood = 82 - over_c * 6 + min(len(lounge_today) * 5, 15)
+        if lounge_today:
+            last_txt = lounge_today[-1].get("text", "")
+            m_s = re.search(r"스트레스\s*[:：]?\s*(\d{1,3})", last_txt)
+            m_m = re.search(r"기분\s*[:：]?\s*(\d{1,3})", last_txt)
+            if m_s:
+                stress = int(m_s.group(1))
+            if m_m:
+                mood = int(m_m.group(1))
+        stress = max(5, min(98, stress))
+        mood = max(10, min(100, mood))
+        if stress >= 70:
+            emoji, fx = "😫", "💢"
+        elif stress >= 45:
+            emoji, fx = "😅", "💦"
+        elif mood >= 80:
+            emoji, fx = "🤩", "✨"
+        else:
+            emoji, fx = "😊", "☕"
+        mood_stress[m_name] = {
+            "stress": stress, "mood": mood, "emoji": emoji, "fx": fx,
+            "run": run_c, "over": over_c, "lounge_cnt": len(lounge_today),
+        }
+
+    return {
+        "updated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "today": today_prefix,
+        "tickets": tickets,
+        "opinions": list(reversed(opinions[-12:])),
+        "done_recent": list(reversed(done_recent[-15:])),
+        "done_total": len(done_recent),
+        "ceo_briefings": list(reversed(ceo_briefings[-14:])),
+        "lounge": lounge[-40:],
+        "airbnb_monthly": airbnb_monthly,
+        "mood_stress": mood_stress,
+        "cleaning": cleaning or {"days": []},
+        "cleaning_pay": cleaning_pay or {"ok": False, "transport": []},
+        "cleaning_revenue": cleaning_revenue or {"ok": False, "days": []},
+        "real_estate": real_estate or {},
+        "today_ops": today_ops or {},
+        "airbnb_board": airbnb_board or {},
+    }
+
+
+def send_ntfy(topic: str, title: str, message: str, tags: str = "clipboard", priority: str = "default"):
+    if not topic:
+        return
+    url = f"https://ntfy.sh/{urllib.parse.quote(topic)}"
+    headers = {
+        "Title": title.encode("utf-8"),
+        "Click": OFFICE_URL,
+        "Tags": tags,
+        "Priority": priority,
+        "Content-Type": "text/plain; charset=utf-8",
+    }
+    req = urllib.request.Request(url, data=message.encode("utf-8"), headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print("NTFY_SENT", resp.status)
+    except Exception as e:
+        print("NTFY_ERR", e)
+
+
+def check_and_notify(payload: dict):
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    cur_done = set()
+    for d in payload.get("done_recent") or []:
+        k = (d.get("ticket") or d.get("title") or "").strip()
+        if k:
+            cur_done.add(k)
+    cur_dec = set()
+    for t in payload.get("tickets") or []:
+        if t.get("status") == "결정 필요":
+            k = (t.get("ticket") or t.get("title") or "").strip()
+            if k:
+                cur_dec.add(k)
+
+    prev = {}
+    if os.path.exists(STATE_FILE):
+        try:
+            prev = json.load(open(STATE_FILE, encoding="utf-8"))
+        except Exception:
+            prev = {}
+
+    if prev:
+        prev_done = set(prev.get("done", []))
+        prev_dec = set(prev.get("dec", []))
+        new_done = [d for d in (payload.get("done_recent") or []) if (d.get("ticket") or d.get("title") or "").strip() in (cur_done - prev_done)]
+        new_dec = [t for t in (payload.get("tickets") or []) if t.get("status") == "결정 필요" and (t.get("ticket") or t.get("title") or "").strip() in (cur_dec - prev_dec)]
+
+        lines = []
+        if new_done:
+            lines.append(f"✅ 새 완료 {len(new_done)}건:")
+            for d in new_done[:4]:
+                title_short = re.sub(r"^\[[^\]]+\]\s*", "", d.get("title", "")).strip()[:40]
+                lines.append(f"• {d.get('ticket','')} ({d.get('owner','')}) {title_short}")
+        if new_dec:
+            lines.append(f"👑 새 대표승인 {len(new_dec)}건:")
+            for t in new_dec[:3]:
+                title_short = re.sub(r"^\[[^\]]+\]\s*", "", t.get("title", "")).strip()[:40]
+                lines.append(f"• {t.get('ticket','')} {title_short}")
+
+        if lines and topic:
+            title_hdr = "세나 비서실 새 알림"
+            if new_dec and not new_done:
+                title_hdr = f"👑 대표승인 {len(new_dec)}건 도착!"
+            elif new_done and not new_dec:
+                title_hdr = f"✅ 접수 큐 완료 {len(new_done)}건!"
+            send_ntfy(topic, title_hdr, "\n".join(lines), tags="crown" if new_dec else "white_check_mark")
+
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump({"done": sorted(cur_done), "dec": sorted(cur_dec)}, f, ensure_ascii=False)
+
+
+def encrypt_payload(payload: dict, pin: str) -> dict:
+    raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=100000)
+    key = kdf.derive(pin.encode("utf-8"))
+    ct = AESGCM(key).encrypt(iv, raw, None)
+    return {
+        "s": base64.b64encode(salt).decode("ascii"),
+        "i": base64.b64encode(iv).decode("ascii"),
+        "c": base64.b64encode(ct).decode("ascii"),
+    }
+
+
+def main():
+    sa_raw = os.environ.get("GOOGLE_SA_JSON", "").strip()
+    pin = os.environ.get("OFFICE_PIN", "").strip()
+    if not sa_raw or not pin:
+        raise RuntimeError("GOOGLE_SA_JSON or OFFICE_PIN environment variable is missing.")
+
+    sa_info = json.loads(sa_raw)
+    token = get_google_token(sa_info)
+    q_rows = fetch_range(token, "접수 큐!A5:Q500")
+    o_rows = fetch_range(token, "의견 정리!A1:G500")
+    d_rows = fetch_range(token, "완료 보관!A1:R1000")
+    try:
+        l_rows = fetch_range(token, "💬 라운지!A1:D500")
+    except Exception:
+        l_rows = []
+
+    now_jst = datetime.now(JST)
+    try:
+        cleaning = build_cleaning(token, now_jst.strftime("%Y-%m-%d"), 7)
+    except Exception as e:
+        print("CLEANING_ERR", e)
+        cleaning = {"error": str(e)[:200], "days": []}
+
+    try:
+        cleaning_pay = build_cleaning_pay(token)
+    except Exception as e:
+        print("CLEAN_PAY_ERR", type(e).__name__, str(e)[:200])
+        cleaning_pay = {"ok": False, "transport": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+    try:
+        cleaning_revenue = build_cleaning_revenue(token)
+    except Exception as e:
+        print("CLEAN_REV_ERR", type(e).__name__, str(e)[:200])
+        cleaning_revenue = {"ok": False, "days": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+    # FY24관리용시트는 매출 카드와 설문 추이(월별·연도별)가 같이 쓰므로 한 번만 읽는다.
+    try:
+        re_rows = fetch_range(token, f"{MANAGED_TAB}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
+    except Exception as e:
+        print("RE_ROWS_ERR", type(e).__name__, str(e)[:160])
+        re_rows = None
+
+    try:
+        real_estate = build_real_estate(token, re_rows)
+    except Exception as e:
+        print("REAL_ESTATE_ERR", e)
+        real_estate = {}
+
+    try:
+        real_estate["form"] = build_form_inquiries(token, re_rows)
+    except Exception as e:
+        print("FORM_ERR", e)
+        real_estate.setdefault("form", {})
+    _fm = real_estate.get("form") or {}
+    _fp = _fm.get("periods") or {}
+    print("FORM_PERIODS", json.dumps(
+        {k: {"span": _fp.get(k, {}).get("span"), "sum": _fp.get(k, {}).get("sum"),
+             "all": _fp.get(k, {}).get("series", {}).get("all")}
+         for k in ("day", "week", "month", "year")}, ensure_ascii=False))
+
+    airbnb_monthly = build_airbnb_monthly(token)
+    print("AIRBNB_MONTHLY", len(airbnb_monthly))
+
+    try:
+        airbnb_board = build_airbnb_board(token)
+    except Exception as e:
+        print("AIRBNB_BOARD_ERR", type(e).__name__, str(e)[:200])
+        airbnb_board = {"ok": False, "months": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
+    print("AIRBNB_BOARD", json.dumps(
+        [{"k": m.get("key"), "vac": m.get("vac"), "total": m.get("total"), "src": m.get("source"),
+          "ledger": m.get("ledger_nights")} for m in (airbnb_board.get("months") or [])],
+        ensure_ascii=False))
+    print("AIRBNB_FUTURE", json.dumps(
+        [{"k": m.get("key"), "label": m.get("label"), "total": m.get("total"), "nights": m.get("nights"),
+          "available": m.get("available"), "has_rev": m.get("has_rev"), "rooms": len(m.get("rooms") or [])}
+         for m in (airbnb_board.get("future_months") or [])],
+        ensure_ascii=False))
+
+    try:
+        today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"))
+    except Exception as e:
+        print("TODAY_OPS_ERR", type(e).__name__, str(e)[:200])
+        today_ops = {}
+    print("TODAY_OPS", json.dumps(
+        {"in": (today_ops.get("airbnb") or {}).get("checkin"), "out": (today_ops.get("airbnb") or {}).get("checkout"),
+         "vacant": (today_ops.get("airbnb") or {}).get("vacant"), "clean": (today_ops.get("cleaning") or {}).get("total"),
+         "tmr": (today_ops.get("tomorrow") or {}).get("total"), "tmr_ok": (today_ops.get("tomorrow") or {}).get("ok"),
+         "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
+        ensure_ascii=False))
+
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue)
+    clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
+    core_hash = hashlib.sha256(
+        json.dumps(
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+
+    prev_hash = open(HASH_FILE, encoding="utf-8").read().strip() if os.path.exists(HASH_FILE) else ""
+    checked_str = now_jst.strftime("%Y-%m-%d %H:%M JST")
+    if core_hash == prev_hash:
+        html = open(INDEX_HTML, encoding="utf-8").read()
+        new_html, n = re.subn(
+            r'const LAST_CHECKED = "[^"]*";',
+            f'const LAST_CHECKED = "{checked_str}";',
+            html,
+            count=1,
+        )
+        if n == 1 and new_html != html:
+            with open(INDEX_HTML, "w", encoding="utf-8") as f:
+                f.write(new_html)
+        print("NO_CHANGES")
+        return
+
+    check_and_notify(payload)
+    enc = encrypt_payload(payload, pin)
+    html = open(INDEX_HTML, encoding="utf-8").read()
+    new_html, n = re.subn(
+        r"const ENC = \{.*?\};",
+        f"const ENC = {json.dumps(enc)};",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    if n != 1:
+        raise RuntimeError("Failed to locate ENC block in index.html")
+    new_html, _ = re.subn(
+        r'const LAST_CHECKED = "[^"]*";',
+        f'const LAST_CHECKED = "{checked_str}";',
+        new_html,
+        count=1,
+    )
+
+    with open(INDEX_HTML, "w", encoding="utf-8") as f:
+        f.write(new_html)
+    with open(HASH_FILE, "w", encoding="utf-8") as f:
+        f.write(core_hash)
+    print(f"UPDATED tickets={len(payload['tickets'])} done={len(payload['done_recent'])}")
+
+
+def _run_nook_availability():
+    """블로그 숙소 소개 글의 예약가능일 시트를 에어비앤비 호스트 캘린더 기준으로 다시 쓴다.
+    별도 워크플로 없이 이 5분 크론에 얹어 돌리고, sync_blog_calendar 쪽 GATE_MINUTES(기본 25분)로
+    실제 쓰기는 30분 간격이 되게 한다. 여기서 실패해도 사무실 대시보드 동기화는 막지 않는다.
+    """
+    try:
+        import sync_blog_calendar as nook
+    except Exception as e:  # 모듈이 없거나 import 실패
+        print("NOOK_AVAIL import_error", type(e).__name__)
+        return
+    try:
+        rc = nook.main()
+        print("NOOK_AVAIL rc=%s" % rc)
+    except Exception as e:
+        print("NOOK_AVAIL error", type(e).__name__)
+
+
+def _run_weather_sync():
+    """오사카 날씨 JSON(data/weather.json)을 이 5분 크론에 얹어 갱신한다.
+
+    별도 weather-sync 워크플로를 만들려면 GitHub App 에 workflows 권한이 있어야 하는데
+    이 저장소 앱에는 없어 yml 을 새로 push 할 수 없다. 그래서 블로그 예약 달력
+    (sync_blog_calendar)과 같은 방식으로 office-sync.yml 의 크론·workflow_dispatch 에
+    얹는다. 실제 쓰기는 fetch_weather.GATE_MINUTES(기본 20분)로 묶여 커밋이 남발되지 않고,
+    여기서 실패해도 사무실 동기화는 막지 않는다.
+    """
+    try:
+        import fetch_weather
+    except Exception as e:
+        print("WEATHER import_error", type(e).__name__)
+        return
+    try:
+        rc = fetch_weather.main([])
+        print("WEATHER rc=%s" % rc)
+    except SystemExit as e:
+        print("WEATHER exit", e)
+    except Exception as e:
+        print("WEATHER error", type(e).__name__, str(e)[:200])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        _run_weather_sync()
+        _run_nook_availability()

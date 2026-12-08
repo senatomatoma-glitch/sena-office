@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""오사카(다카쓰키 인근) 현재 날씨를 받아 data/weather.json 으로 저장한다.
+
+MINT Office 화면은 이 JSON 만 읽는다(브라우저에서 날씨 API 를 직접 부르지 않음).
+키가 필요 없는 Open-Meteo 를 쓴다. 모델은 ECMWF IFS 0.25° 로 고정했는데, 기본
+best_match 보다 세나님 아이폰(Apple Weather)·기상청 예보와 기온이 잘 맞는다
+(2026-12-03 14:15 현재: ECMWF 15.8℃ / Apple 16℃ / best_match 13.3℃).
+
+실행:
+    python3 scripts/fetch_weather.py              # 갱신(20분 게이트 + 변화 없으면 스킵)
+    python3 scripts/fetch_weather.py --force      # 무조건 다시 받아 씀
+    python3 scripts/fetch_weather.py --print      # 표준출력으로만 확인(파일 안 씀)
+
+실패하면 기존 JSON 을 그대로 두고 경고만 남긴다(마지막 값 유지). 기존 파일이
+아예 없을 때만 종료코드 1.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_PATH = os.path.join(ROOT, "data", "weather.json")
+
+JST = timezone(timedelta(hours=9))
+PLACE = {"name": "오사카", "name_ja": "大阪", "lat": 34.6699, "lon": 135.4975}
+MODEL = "ecmwf_ifs025"
+ENDPOINT = "https://api.open-meteo.com/v1/forecast"
+GATE_MINUTES = int(os.environ.get("WEATHER_GATE_MINUTES", "20"))
+
+# WMO weather_code → (condition, intensity, 한국어, 日本語, icon)
+WMO = {
+    0: ("clear", "none", "맑음", "晴れ", "☀️"),
+    1: ("clear", "none", "대체로 맑음", "晴れ", "🌤️"),
+    2: ("partly", "none", "구름 조금", "晴れ時々くもり", "⛅"),
+    3: ("cloudy", "none", "흐림", "くもり", "☁️"),
+    45: ("fog", "none", "안개", "霧", "🌫️"),
+    48: ("fog", "none", "짙은 안개", "濃霧", "🌫️"),
+    51: ("drizzle", "light", "이슬비", "霧雨", "🌦️"),
+    53: ("drizzle", "moderate", "이슬비", "霧雨", "🌦️"),
+    55: ("drizzle", "heavy", "이슬비", "霧雨", "🌦️"),
+    56: ("drizzle", "moderate", "어는 이슬비", "着氷性の霧雨", "🌧️"),
+    57: ("drizzle", "heavy", "어는 이슬비", "着氷性の霧雨", "🌧️"),
+    61: ("rain", "light", "약한 비", "弱い雨", "🌧️"),
+    63: ("rain", "moderate", "비", "雨", "🌧️"),
+    65: ("rain", "heavy", "강한 비", "強い雨", "🌧️"),
+    66: ("rain", "moderate", "어는 비", "着氷性の雨", "🌧️"),
+    67: ("rain", "heavy", "어는 비", "着氷性の雨", "🌧️"),
+    71: ("snow", "light", "약한 눈", "弱い雪", "🌨️"),
+    73: ("snow", "moderate", "눈", "雪", "🌨️"),
+    75: ("snow", "heavy", "강한 눈", "強い雪", "❄️"),
+    77: ("snow", "moderate", "진눈깨비", "みぞれ", "🌨️"),
+    80: ("showers", "light", "소나기", "にわか雨", "🌦️"),
+    81: ("showers", "moderate", "소나기", "にわか雨", "🌧️"),
+    82: ("showers", "heavy", "강한 소나기", "激しいにわか雨", "🌧️"),
+    85: ("snow", "moderate", "소낙눈", "にわか雪", "🌨️"),
+    86: ("snow", "heavy", "강한 소낙눈", "強いにわか雪", "❄️"),
+    95: ("thunder", "moderate", "뇌우", "雷雨", "⛈️"),
+    96: ("thunder", "heavy", "우박 동반 뇌우", "雷雨（ひょう）", "⛈️"),
+    99: ("thunder", "heavy", "우박 동반 뇌우", "雷雨（ひょう）", "⛈️"),
+}
+
+COMPASS16 = [
+    "북", "북북동", "북동", "동북동", "동", "동남동", "남동", "남남동",
+    "남", "남남서", "남서", "서남서", "서", "서북서", "북서", "북북서",
+]
+
+
+def compass16(deg) -> str:
+    try:
+        d = float(deg) % 360.0
+    except (TypeError, ValueError):
+        return ""
+    return COMPASS16[int((d + 11.25) // 22.5) % 16]
+
+
+def wmo(code):
+    try:
+        code = int(code)
+    except (TypeError, ValueError):
+        code = 0
+    return WMO.get(code, ("clear", "none", "맑음", "晴れ", "☀️"))
+
+
+def hhmm(value: str) -> str:
+    """'2026-12-03T06:48' → '06:48'."""
+    s = str(value or "")
+    return s[11:16] if len(s) >= 16 and "T" in s else ""
+
+
+def fetch_json(url: str, attempts: int = 3) -> dict:
+    """Open-Meteo 는 GitHub Actions 러너에서 SSL 핸드셰이크가 가끔 끊긴다(2026-12-03 확인).
+    3회까지 조용히 재시도하고, 모두 실패하면 호출부가 마지막 JSON 을 유지한다."""
+    last = None
+    for i in range(1, attempts + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "MINT-Office-weather/1.0"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print(f"WEATHER_RETRY {i}/{attempts} {type(e).__name__}: {str(e)[:120]}")
+            if i < attempts:
+                time.sleep(3 * i)
+    raise last  # type: ignore[misc]
+
+
+def build_url(lat: float, lon: float) -> str:
+    params = {
+        "latitude": f"{lat}",
+        "longitude": f"{lon}",
+        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,"
+                   "precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m",
+        "daily": "temperature_2m_max,temperature_2m_min,sunrise,sunset,"
+                 "precipitation_probability_max,weather_code",
+        "hourly": "precipitation_probability",
+        "timezone": "Asia/Tokyo",
+        "forecast_days": "1",
+        "models": MODEL,
+    }
+    return ENDPOINT + "?" + urllib.parse.urlencode(params)
+
+
+def build_payload(raw: dict) -> dict:
+    cur = raw.get("current") or {}
+    daily = raw.get("daily") or {}
+    hourly = raw.get("hourly") or {}
+
+    code = cur.get("weather_code")
+    cond, intensity, label_ko, label_ja, icon = wmo(code)
+
+    def first(key):
+        seq = daily.get(key) or []
+        return seq[0] if seq else None
+
+    sunrise = hhmm(first("sunrise"))
+    sunset = hhmm(first("sunset"))
+
+    # 지금 시각(JST)을 실제 일출·일몰과 비교해 낮/밤을 정한다(고정 시각 추정 금지).
+    now = datetime.now(JST)
+    is_day = True
+    if sunrise and sunset:
+        try:
+            h_now = now.hour * 60 + now.minute
+            h_rise = int(sunrise[:2]) * 60 + int(sunrise[3:])
+            h_set = int(sunset[:2]) * 60 + int(sunset[3:])
+            is_day = h_rise <= h_now < h_set
+        except ValueError:
+            is_day = bool(cur.get("is_day", 1))
+    else:
+        is_day = bool(cur.get("is_day", 1))
+
+    # 현재 시각의 시간당 강수확률
+    precip_prob = None
+    times = hourly.get("time") or []
+    probs = hourly.get("precipitation_probability") or []
+    stamp = str(cur.get("time") or "")[:13]
+    for i, t in enumerate(times):
+        if str(t)[:13] == stamp and i < len(probs):
+            precip_prob = probs[i]
+            break
+    if precip_prob is None:
+        precip_prob = first("precipitation_probability_max")
+
+    def num(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    temp_raw = num(cur.get("temperature_2m"))
+    feels_raw = num(cur.get("apparent_temperature"))
+    payload = {
+        "schema": 1,
+        "place": {**PLACE, "timezone": "Asia/Tokyo"},
+        "source": {
+            "provider": "open-meteo",
+            "model": MODEL,
+            "endpoint": ENDPOINT,
+            "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+        },
+        "updated_at": now.isoformat(timespec="seconds"),
+        "updated_at_unix": int(now.timestamp()),
+        "current": {
+            "time": str(cur.get("time") or ""),
+            "temp": round(temp_raw) if temp_raw is not None else None,
+            "temp_raw": temp_raw,
+            "feels": round(feels_raw) if feels_raw is not None else None,
+            "humidity": int(round(num(cur.get("relative_humidity_2m")) or 0)) or None,
+            "code": code,
+            "condition": cond,
+            "intensity": intensity,
+            "label_ko": label_ko,
+            "label_ja": label_ja,
+            "icon": icon,
+            "precip": num(cur.get("precipitation")),
+            "precip_prob": int(precip_prob) if precip_prob is not None else None,
+            "cloud": int(round(num(cur.get("cloud_cover")) or 0)),
+            "wind_speed": round(num(cur.get("wind_speed_10m")) or 0, 1),
+            "wind_dir_deg": num(cur.get("wind_direction_10m")),
+            "wind_dir": compass16(cur.get("wind_direction_10m")),
+            "is_day": is_day,
+        },
+        "today": {
+            "date": str(first("time") or now.strftime("%Y-%m-%d"))[:10],
+            "min": round(num(first("temperature_2m_min"))) if num(first("temperature_2m_min")) is not None else None,
+            "max": round(num(first("temperature_2m_max"))) if num(first("temperature_2m_max")) is not None else None,
+            "min_raw": num(first("temperature_2m_min")),
+            "max_raw": num(first("temperature_2m_max")),
+            "precip_prob_max": int(precip_prob) if precip_prob is not None else None,
+            "sunrise": sunrise,
+            "sunset": sunset,
+            "code": first("weather_code"),
+        },
+    }
+    return payload
+
+
+def fetch_payload() -> dict:
+    raw = fetch_json(build_url(PLACE["lat"], PLACE["lon"]))
+    payload = build_payload(raw)
+    # 모델 하나가 응답을 못 주면 기본(best_match)으로 한 번만 다시 시도한다.
+    if payload["current"]["temp"] is None:
+        params = urllib.parse.urlparse(build_url(PLACE["lat"], PLACE["lon"]))[4]
+        q = urllib.parse.parse_qs(params)
+        q.pop("models", None)
+        raw = fetch_json(ENDPOINT + "?" + urllib.parse.urlencode(q, doseq=True))
+        payload = build_payload(raw)
+        payload["source"]["model"] = "best_match"
+    return payload
+
+
+def read_json(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def is_worth_updating(new: dict, old: dict, gate_minutes: int) -> bool:
+    """값이 그대로면 커밋을 만들지 않는다. 게이트 시간이 지났으면 갱신."""
+    if not old:
+        return True
+    old_unix = old.get("updated_at_unix") or 0
+    if time.time() - float(old_unix) >= gate_minutes * 60:
+        return True
+    oc = old.get("current") or {}
+    nc = new.get("current") or {}
+    for key in ("condition", "intensity", "temp", "is_day"):
+        if oc.get(key) != nc.get(key):
+            return True
+    ot = old.get("today") or {}
+    nt = new.get("today") or {}
+    for key in ("min", "max", "sunrise", "sunset"):
+        if ot.get(key) != nt.get(key):
+            return True
+    return False
+
+
+def write_json(path: str, payload: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def _git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def push_weather(attempts: int = 3) -> None:
+    """GitHub Actions 러너에서만: data/weather.json 을 여기서 커밋·push 한다.
+
+    weather-sync.yml 을 따로 만들려면 워크플로 권한이 필요한데, 이 저장소의 GitHub App
+    에는 workflows 권한이 없어 yml 을 새로 push 할 수 없다. 그래서 블로그 예약 달력
+    (sync_blog_calendar)과 같은 방식으로 office-sync.yml 의 5분 크론에 얹고, 커밋은
+    이 스크립트가 직접 한다. 실제 쓰기는 GATE_MINUTES(기본 20분)로 묶인다.
+    """
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    if not os.path.isdir(os.path.join(ROOT, ".git")):
+        print("[push] git 체크아웃 없음 — 건너뜀")
+        return
+    _git("config", "user.name", "github-actions[bot]")
+    _git("config", "user.email", "github-actions[bot]@users.noreply.github.com")
+    if _git("add", "data/weather.json").returncode != 0:
+        print("[push] git add 실패")
+        return
+    if _git("diff", "--cached", "--quiet").returncode == 0:
+        print("[push] weather.json 변화 없음 — push 생략")
+        return
+    r = _git("commit", "-m", "Update weather.json")
+    if r.returncode != 0:
+        print(f"[push] commit 실패: {r.stderr.strip()[:300]}")
+        return
+    # 사무실 동기화가 index.html 을 방금 다시 썼으면(아직 커밋 전) 작업트리가 더러워
+    # pull --rebase 가 거부된다. 그때는 커밋만 해두고 push 는 워크플로 마지막 단계에 맡긴다
+    # (그 단계가 index.html 과 함께 한 번에 올린다).
+    dirty = [l for l in (_git("status", "--porcelain").stdout or "").splitlines() if l.strip()]
+    if dirty:
+        print("[push] 작업트리에 다른 변경 %d건 — push 는 워크플로 마지막 단계에 위임" % len(dirty))
+        return
+    for i in range(1, attempts + 1):
+        r = _git("pull", "--rebase", "origin", "main")
+        if r.returncode != 0:
+            print(f"[push] pull --rebase 실패(시도 {i}): {r.stderr.strip()[:300]}")
+            _git("rebase", "--abort")
+            time.sleep(3)
+            continue
+        r = _git("push", "origin", "main")
+        if r.returncode == 0:
+            print(f"[push] weather.json push 완료(시도 {i})")
+            return
+        print(f"[push] push 거부(시도 {i}): {r.stderr.strip().splitlines()[:3]}")
+        time.sleep(5)
+    print("[push] weather.json push 실패 — 다음 실행에서 재시도")
+
+
+def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    force = "--force" in argv
+    dry = "--print" in argv
+    out_path = OUT_PATH
+
+    old = read_json(out_path)
+    try:
+        payload = fetch_payload()
+    except Exception as e:  # 네트워크·파싱 실패 → 마지막 값 유지
+        print(f"WEATHER_FETCH_FAILED {type(e).__name__}: {str(e)[:200]}")
+        if dry:
+            return 1
+        if old.get("current"):
+            print("WEATHER_KEEP_LAST updated_at=%s" % old.get("updated_at"))
+            return 0
+        return 1
+
+    cur = payload["current"]
+    print(
+        "WEATHER %s %s(%s) %s℃ min%s/max%s rain%s%% hum%s%% wind %s %skm/h sun %s-%s day=%s"
+        % (
+            payload["updated_at"], cur["label_ko"], cur["condition"],
+            cur["temp"], payload["today"]["min"], payload["today"]["max"],
+            cur["precip_prob"], cur["humidity"], cur["wind_dir"], cur["wind_speed"],
+            payload["today"]["sunrise"], payload["today"]["sunset"], cur["is_day"],
+        )
+    )
+
+    if dry:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    if not force and not is_worth_updating(payload, old, GATE_MINUTES):
+        # 게이트 안이고 값도 그대로면 파일을 건드리지 않는다(불필요한 커밋 방지).
+        print("WEATHER_SKIP unchanged")
+        return 0
+
+    write_json(out_path, payload)
+    print("WEATHER_WRITTEN %s" % out_path)
+    push_weather()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

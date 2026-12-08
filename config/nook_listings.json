@@ -1,0 +1,53 @@
+{
+ "_note": "Nook 5개 리스팅의 공개 가능한 설정. iCal 내보내기 주소(.ics)는 여기에 넣지 않는다. ics 주소는 사용자 비공개 시트 'Nook 달력 ics 설정'(ics_sheet_id, 서비스 계정만 접근)의 ics 탭에 있다. 호실 번호는 내부 식별용이며 시트·블로그에는 slug(balcony/america/paper/terrace/morning)만 쓴다.",
+ "sheet_id": "1Psxo47bfFRI5zTHkRrWMjGbYbi1QhJnoPG6O68uCCU0",
+ "ics_sheet_id": "1A0cSIZ2wsEYwGJPBqwfpjSelQL_0BwKJ4DxgTGKvCAs",
+ "ics_tab": "ics",
+ "state_tab": "state",
+ "sheet_tab": "시트1",
+ "sheet_rows": 700,
+ "months_shown": 3,
+ "rooms": [
+  {
+   "room": "705",
+   "slug": "balcony",
+   "name": "Nook 3rd",
+   "listing_id": "1738341041853429094",
+   "rooms_url": "https://www.airbnb.co.kr/rooms/1738341041853429094",
+   "label": "누쿠하우스 1 · 노을 지는 발코니"
+  },
+  {
+   "room": "802",
+   "slug": "america",
+   "name": "Nook 4th",
+   "listing_id": "1738345955780694881",
+   "rooms_url": "https://www.airbnb.co.kr/rooms/1738345955780694881",
+   "label": "누쿠하우스 2 · 아메리카무라 뷰"
+  },
+  {
+   "room": "803",
+   "slug": "paper",
+   "name": "Nook 2nd",
+   "listing_id": "1738343738871886345",
+   "rooms_url": "https://www.airbnb.co.kr/rooms/1738343738871886345",
+   "label": "누쿠하우스 3 · 종이등 아래"
+  },
+  {
+   "room": "805",
+   "slug": "terrace",
+   "name": "Nook 1st",
+   "listing_id": "1738348983031069227",
+   "rooms_url": "https://www.airbnb.co.kr/rooms/1738348983031069227",
+   "label": "누쿠하우스 4 · 달빛 테라스",
+   "extra_calendars": ["805_2"]
+  },
+  {
+   "room": "702",
+   "slug": "morning",
+   "name": "Nook 5th",
+   "listing_id": "1738338540034444815",
+   "rooms_url": "https://www.airbnb.co.kr/rooms/1738338540034444815",
+   "label": "누쿠하우스 5 · 아침 햇살"
+  }
+ ]
+}
