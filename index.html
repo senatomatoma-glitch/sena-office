@@ -900,6 +900,19 @@
   @media (prefers-reduced-motion: reduce) {
     .xmas-snow { display: none !important; }
   }
+  /* 🔊 캐릭터 음성 토글 — 지금 사무실 바에 작게 붙는다(기본 ON, localStorage 기억) */
+  .voice-toggle {
+    display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+    padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    font-family: inherit; font-size: 10.5px; font-weight: 900; letter-spacing: -.3px;
+    color: #0A6F5B; background: rgba(255,255,255,.92);
+    border: 1px solid var(--border-soft); box-shadow: var(--sh-1);
+    transition: color .2s, background .2s, transform .12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .voice-toggle:active { transform: scale(.95); }
+  .voice-toggle.off { color: #8A9490; background: rgba(255,255,255,.72); }
+  .voice-toggle .vt-ico { font-size: 11px; line-height: 1; }
 
   .light-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: var(--r-xl); }
   .light-fx > * { position: absolute; }
@@ -1657,6 +1670,7 @@
     <div class="tod-bar">
       <div class="tod-lbl">🕒 지금 사무실 · <b id="tod-now">낮</b></div>
       <span class="xmas-badge" id="xmas-badge" hidden>🎄 ~12/25</span>
+      <button class="voice-toggle" id="voice-toggle" type="button" onclick="toggleVoice()" aria-pressed="true" aria-label="캐릭터 음성 켜기·끄기" title="캐릭터 음성 끄기"><span class="vt-ico">🔊</span><span class="vt-label">음성</span></button>
       <div class="tod-seg" id="tod-seg">
         <button data-mode="auto" class="on" onclick="setTod('auto')">🕒 자동</button>
         <button data-mode="day" onclick="setTod('day')">☀️ 낮</button>
@@ -2661,6 +2675,7 @@ function renderReactions() {
 }
 function rxTap(name, ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
+  playVoice(name);            // 🎙️ 말풍선을 눌러도 그 캐릭터 목소리가 나온다
   const el = document.getElementById('rx-' + name);
   if (!el) return;
   const st = rxState(name);
@@ -2677,7 +2692,7 @@ function rxTap(name, ev) {
   el._t = setTimeout(() => el.classList.remove('open'), 4200);
 }
 function memberTap(name) {
-  rxTap(name);
+  rxTap(name);                // 말풍선과 같은 리액션 + 음성(playVoice 는 rxTap 안에서 한 번만 울린다)
   if (name === '세나') {
     const dec = (DATA && DATA.tickets || []).some(t => t.status === '결정 필요');
     if (dec) showApprovalTop(); else openBoss();
@@ -2685,6 +2700,7 @@ function memberTap(name) {
 }
 function mochiTap(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
+  playVoice('모찌');           // 🐾 핀·말풍선을 누르면 멍!
   const p = document.getElementById('mochi-pop');
   if (!p) return;
   p.hidden = !p.hidden;
@@ -5060,9 +5076,128 @@ setTimeout(() => {
 const saved = localStorage.getItem('sena_office_pin');
 if (saved) unlock(saved);
 
+/* ───────── 🎙️ 캐릭터 음성 (핀·말풍선을 터치할 때) ─────────
+   멤버별 짧은 대사 3개씩(assets/voices/*.mp3)을 미리 받아 두고, 누른 순간 바로 튼다.
+   - iOS Safari: 사용자 제스처 안에서 같은 <audio> 엘리먼트의 play() 를 불러야 막히지 않는다.
+     그래서 풀에 만들어 둔 엘리먼트를 그대로 재사용하고, 핸들러 안에서 동기적으로 play() 한다.
+   - 직전 음성은 pause() 로 끊고 새 음성만 들리게, 같은 순간 중복 호출은 220ms 안에서 무시.
+   - BGM(캐롤·재즈)이 나오는 중이면 음성이 들리는 동안 30%로 낮췄다가 끝나면 원래대로(ducking). */
+const VOICE_ON_KEY = 'sena_office_voice_on';
+const VOICE_BASE = 'assets/voices/';
+const VOICE_VER = '1';
+const VOICE_SETS = {
+  '미향': ['mihyang-1', 'mihyang-2', 'mihyang-3'],
+  '미유': ['miyu-1', 'miyu-2', 'miyu-3'],
+  '아카네': ['akane-1', 'akane-2', 'akane-3'],
+  '아이미': ['aimi-1', 'aimi-2', 'aimi-3'],
+  '세나': ['sena-1', 'sena-2', 'sena-3'],
+  '모찌': ['mochi-1', 'mochi-2', 'mochi-3']
+};
+const voicePool = {};      // 파일키 → <audio>
+const voiceLast = {};      // 멤버 → 직전에 튼 파일키(같은 대사 연속 방지)
+let voiceCur = null;       // 지금 재생 중인 audio
+let voiceDuckFrom = null;  // ducking 전 BGM 볼륨
+let voiceDuckTimer = null;
+let voiceStamp = 0;
+function voiceOn() {
+  try { return localStorage.getItem(VOICE_ON_KEY) !== '0'; } catch (e) { return true; }
+}
+function voiceAudio(key) {
+  let a = voicePool[key];
+  if (a) return a;
+  a = new Audio(VOICE_BASE + key + '.mp3?v=' + VOICE_VER);
+  a.preload = 'auto';
+  a.volume = 0.95;
+  a.addEventListener('ended', function () { if (voiceCur === a) { voiceCur = null; voiceDuck(false); } });
+  a.addEventListener('pause', function () { if (voiceCur === a) { voiceCur = null; voiceDuck(false); } });
+  a.addEventListener('error', function () { if (voiceCur === a) { voiceCur = null; voiceDuck(false); } });
+  voicePool[key] = a;
+  return a;
+}
+function voiceWarm(only) {
+  const names = only ? [only] : Object.keys(VOICE_SETS);
+  names.forEach(function (n) { (VOICE_SETS[n] || []).forEach(voiceAudio); });
+}
+function voiceDuck(on) {
+  const b = document.getElementById('bgm-audio');
+  if (!b) return;
+  if (on) {
+    if (voiceDuckFrom === null) voiceDuckFrom = (typeof b.volume === 'number' ? b.volume : BGM_VOL);
+    b.volume = Math.max(0, Math.min(1, voiceDuckFrom * 0.3));
+    clearTimeout(voiceDuckTimer);
+    // ended 가 안 오는 예외(백그라운드 전환 등)에도 볼륨은 되돌린다
+    voiceDuckTimer = setTimeout(function () { voiceDuck(false); }, 15000);
+  } else {
+    clearTimeout(voiceDuckTimer); voiceDuckTimer = null;
+    const back = (voiceDuckFrom === null ? BGM_VOL : voiceDuckFrom);
+    voiceDuckFrom = null;
+    b.volume = back;
+  }
+}
+function playVoice(member) {
+  if (!voiceOn()) return;
+  const set = VOICE_SETS[member];
+  if (!set || !set.length) return;
+  const now = Date.now();
+  if (now - voiceStamp < 220) return;   // 핀과 말풍선이 겹쳐 불려도 한 번만
+  voiceStamp = now;
+  let key = set[Math.floor(Math.random() * set.length)];
+  if (set.length > 1 && key === voiceLast[member]) key = set[(set.indexOf(key) + 1) % set.length];
+  voiceLast[member] = key;
+  const a = voiceAudio(key);
+  const prev = voiceCur;
+  voiceCur = null;                      // 이전 음성의 pause 이벤트가 ducking 을 풀지 않게
+  if (prev && prev !== a) { try { prev.pause(); } catch (e) {} }
+  voiceCur = a;
+  try { a.currentTime = 0; } catch (e) {}
+  voiceDuck(true);
+  try {
+    const p = a.play();
+    if (p && p.catch) p.catch(function () {
+      if (voiceCur === a) { voiceCur = null; voiceDuck(false); }
+    });
+  } catch (e) {
+    if (voiceCur === a) { voiceCur = null; voiceDuck(false); }
+  }
+}
+function setVoiceBtn() {
+  const b = document.getElementById('voice-toggle');
+  if (!b) return;
+  const on = voiceOn();
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.setAttribute('aria-label', '캐릭터 음성 ' + (on ? '끄기' : '켜기'));
+  b.title = '캐릭터 음성 ' + (on ? '끄기' : '켜기');
+  const i = b.querySelector('.vt-ico');
+  if (i) i.textContent = on ? '🔊' : '🔇';
+}
+function toggleVoice() {
+  const on = !voiceOn();
+  try { localStorage.setItem(VOICE_ON_KEY, on ? '1' : '0'); } catch (e) {}
+  if (!on) {
+    if (voiceCur) { try { voiceCur.pause(); } catch (e) {} voiceCur = null; }
+    voiceDuck(false);
+  }
+  setVoiceBtn();
+  if (on) { voiceWarm('미향'); playVoice('미향'); }   // 켤 때 한 번 들려준다
+}
+(function initVoice() {
+  function start() {
+    setVoiceBtn();
+    // 첫 화면을 가볍게 두고, 잠시 뒤 미리 받아 둔다
+    setTimeout(function () { voiceWarm(); }, 1600);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && voiceCur) { try { voiceCur.pause(); } catch (e) {} voiceCur = null; voiceDuck(false); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
 /* ───────── BGM (🎷 라운지 재즈 / 🎄 크리스마스 캐롤) ───────── */
 const BGM_JAZZ = 'assets/bgm/lounge-jazz.mp3';
 const BGM_XMAS = 'assets/bgm/christmas-carol.mp3';
+const BGM_VOL = 0.35;
 const BGM_OFF_KEY = 'sena_xmas_bgm_off';
 function bgmSrc() { return XMAS.active ? BGM_XMAS : BGM_JAZZ; }
 function bgmManuallyOff() { try { return sessionStorage.getItem(BGM_OFF_KEY) === '1'; } catch (e) { return false; } }
@@ -5082,7 +5217,7 @@ function toggleBgm() {
   if (!a) return;
   if (a.paused) {
     setBgmManuallyOff(false);
-    a.volume = 0.35;
+    a.volume = BGM_VOL;
     const p = a.play();
     if (p && p.catch) p.catch(function () { setBgmState(false); });
   } else {
@@ -5110,7 +5245,7 @@ function tryXmasAutoplay() {
   if (!XMAS.active || bgmManuallyOff()) return;
   const a = document.getElementById('bgm-audio');
   if (!a || !a.paused) return;
-  a.volume = 0.35;
+  a.volume = BGM_VOL;
   let p = null;
   try { p = a.play(); } catch (e) { armBgmGesture(); return; }
   if (p && p.catch) p.catch(function () { if (XMAS.active && !bgmManuallyOff()) armBgmGesture(); });
@@ -5168,7 +5303,7 @@ function setChristmasUI() {
       if (b) b.title = 'BGM 파일을 불러오지 못했어요';
     });
     if (a.getAttribute('src') !== bgmSrc()) a.setAttribute('src', bgmSrc());
-    a.volume = 0.35;
+    a.volume = BGM_VOL;
     setBgmState(false);
     setChristmasUI();
     tryXmasAutoplay();
