@@ -107,6 +107,8 @@
 .oss-cal .fc-list-day-cushion { background: #F5FAF7 !important; font-size: 10px; font-weight: 900; }
 .oss-cal .fc-list-event-title { font-size: 10px; font-weight: 800; }
 .oss-cal .fc-list-event-time { font-size: 9px; color: #7E948C; }
+/* 월간 칸에서는 청소를 날짜 숫자 옆 🧹N 배지로 보여 주고, 막대는 예약만 남긴다(중복 없이) */
+.oss-cal .fc-dayGridMonth-view .oss-ev-clean { display: none; }
 .oss-cal .fc-popover { font-size: 10px; border-radius: 12px; }
 .oss-cal .fc-popover-header { font-size: 10px; font-weight: 900; padding: 4px 8px; }
 

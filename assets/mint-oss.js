@@ -615,6 +615,7 @@
         title: '🧹 ' + total + '방',
         start: x.date,
         allDay: true,
+        classNames: ['oss-ev-clean'],
         backgroundColor: c.bg,
         borderColor: c.bg,
         textColor: c.fg,
