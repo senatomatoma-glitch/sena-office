@@ -1309,7 +1309,7 @@
     }
 
     /* ② 利用月별 신청·실입금 추이 (ECharts) — 당년 利用月만, 달마다 봉 2개(신청·실입금) */
-    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + (chartAsc.length ? chartYear + '년 · ' + chartAsc.length + '개월' : '데이터 없음') + '</span></div>'
+    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + (chartAsc.length ? '26.06~ · ' + chartAsc.length + '개월' : '데이터 없음') + '</span></div>'
       + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';

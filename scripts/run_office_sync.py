@@ -726,7 +726,8 @@ def build_homecare_board(token: str) -> dict:
     for b in bills:
         bill_by_month.setdefault(b["key"], []).append(b)
 
-    all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
+    HC_START_YM = "2026/06"  # 26/05 이전은 사업 규모가 달라 26/06 이후부터 집계(2026-12-10 세나 지시)
+    all_keys = sorted((k for k in (set(toukei) | set(bill_by_month) | set(monthly)) if k >= HC_START_YM), reverse=True)
     reconcile_items = []
 
     def add_diff(key, what, a_label, a_val, b_label, b_val):
