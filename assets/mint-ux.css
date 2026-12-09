@@ -764,10 +764,10 @@ header .lock-mini { padding: 0 6px; }
 }
 .hc-user-hd .nm { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 900; color: #234C42; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hc-user-hd .v { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: #14614F; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
-.hc-bar { height: 5px; border-radius: 99px; background: #EEF3F0; overflow: hidden; margin-top: 5px; }
-.hc-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7FD9BE, #0F9B7F); }
-.hc-bar i.rg { background: linear-gradient(90deg, #9BD9E6, #2A6FB0); }
-.hc-bar i.rf { background: linear-gradient(90deg, #F3D59A, #C89A4B); }
+.hc-bar { height: 5px; border-radius: 99px; background: #E7EEEA; overflow: hidden; margin-top: 5px; }
+.hc-bar i { display: block; height: 100%; min-width: 5px; border-radius: 99px; background: linear-gradient(90deg, #4FC3A0, #0A7A65); }
+.hc-bar i.rg { background: linear-gradient(90deg, #6FBFE4, #2A6FB0); }
+.hc-bar i.rf { background: linear-gradient(90deg, #EFC270, #C08A2E); }
 .hc-user-s { margin-top: 3px; font-size: 8.4px; font-weight: 800; color: #9CADA4; letter-spacing: -.3px; }
 
 .hc-stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: #EEF3F0; box-shadow: inset 0 1px 2px rgba(18,59,51,.06); }

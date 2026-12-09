@@ -1307,7 +1307,9 @@
       },
       xAxis: {
         type: 'category',
-        data: asc.map(function (m) { return String(m.label || '').replace('년 ', '.').replace('월', ''); }),
+        data: asc.map(function (m) {
+          return String(m.label || '').replace(/^(\d{4})년\s*(\d+)월$/, function (_, y, mo) { return y.slice(2) + '.' + mo; });
+        }),
         axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
         axisLabel: { fontSize: 8.6, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
       },
