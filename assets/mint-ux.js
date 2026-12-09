@@ -1120,7 +1120,7 @@
     runCountUp();
   }
 
-  /* ───────── 🏥 방문개호사업부 탭 ─────────
+  /* ───────── 🏥 개호사업부 탭 ─────────
      데이터는 office-sync 가 DATA.homecare_board 로 내려 준다(訪問売上 · 訪問介護利用者).
      화면은 전체 → 개별 위계: ① 상단 요약 ② 입금월 추이 ③ 매출 분석 ④ 이용자별 매출
      ⑤ 이용자 파이프라인·분포 ⑥ 입금월별 상세. 숫자는 시트 값만 쓰고, 비어 있으면 비었다고 적는다. */
@@ -1148,7 +1148,7 @@
     if (!box) return;
     var hc = d.homecare_board || {};
     if (!hc.months && !hc.pipeline && !hc.error) {
-      box.innerHTML = '<div class="hc-empty">🏥 방문개호사업부 데이터를 아직 받지 못했어요.<br><span>다음 동기화(5분) 뒤에 채워져요.</span></div>';
+      box.innerHTML = '<div class="hc-empty">🏥 개호사업부 데이터를 아직 받지 못했어요.<br><span>다음 동기화(5분) 뒤에 채워져요.</span></div>';
       return;
     }
     if (hc.error && !(hc.months || []).length && !((hc.pipeline || {}).total)) {
@@ -2251,7 +2251,7 @@
         badge: t.status || '티켓',
         keys: [tk, t.title, t.memo, t.area, t.owner, t.verifier, t.status, t.deadline].join(' '),
         ticket: tk,
-        run: function () { showTab('queue', document.querySelectorAll('.tab-btn')[2]); try { openTicket(i); } catch (e) {} }
+        run: function () { showTab('queue', document.querySelector('.tab-btn[data-tab="queue"]')); try { openTicket(i); } catch (e) {} }
       });
     });
     ['미향', '미유', '아카네', '아이미'].forEach(function (name) {
@@ -2823,7 +2823,7 @@
   else start();
 
   /* ── 사무실 탭 카드 한 번 더 그리기 ──
-     index.html 의 💰 사업부별 매출·🧹 청소 사업부·🏥 방문개호 사업부 카드는 잠금 해제(unlock) 순간에 그려진다.
+     index.html 의 💰 사업부별 매출·🧹 청소 사업부·🏥 개호 사업부 카드는 잠금 해제(unlock) 순간에 그려진다.
      이 스크립트가 그 뒤에 실리거나 느리게(캐시) 오면 그때는 MINTUX.cleanRevenue 가 없어
      청소 매출이 '집계 전'으로 굳어 버린다. 로딩이 끝난 뒤 세 카드를 한 번 더 그려 최신 값을 반영한다. */
   function repaintOfficeCards() {

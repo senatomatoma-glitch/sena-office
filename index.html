@@ -156,12 +156,22 @@
     white-space: nowrap;
   }
   .lock-mini:active { transform: scale(.96); }
+  /* 헤더 🌿 = 비밀 탭 (탭 바에서 빼고 여기로) */
+  .lock-mini.leaf {
+    color: #0A7A65; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
+    border-color: #CFEADF;
+    filter: saturate(1.15);
+  }
+  .lock-mini.leaf.active {
+    background: linear-gradient(135deg, #15AD8E 0%, #0A7A65 100%); color: #fff;
+    border-color: transparent; box-shadow: 0 8px 16px -10px rgba(10,122,101,.95);
+  }
 
   /* ───────────── 탭 네비게이션 (sticky 유리바) ───────────── */
   nav {
     position: sticky; top: 0; z-index: 45;
-    /* 탭 9개(🏥 방문개호사업부 추가) → 3×3 로 딱 떨어지게. 4열이면 마지막 줄에 하나만 남는다. */
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+    /* 탭 8개(비밀은 헤더 🌿 로 이동) → 4열 × 2줄. */
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
     margin: 0 12px 14px; padding: 5px;
     background: rgba(252,249,243,.97);
     -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
@@ -173,7 +183,11 @@
     display: flex; align-items: center; justify-content: center; gap: 3px;
     padding: 9px 2px; border-radius: 12px;
     font-size: 10.5px; font-weight: 800; letter-spacing: -.45px; white-space: nowrap; cursor: pointer;
+    min-width: 0; overflow: hidden;
     transition: background .2s, color .2s, box-shadow .2s, transform .12s;
+  }
+  @media (max-width: 430px) {
+    .tab-btn { font-size: 10px; gap: 2px; padding: 9px 1px; letter-spacing: -.6px; }
   }
   .tab-btn:active { transform: scale(.97); }
   .tab-btn.active {
@@ -1387,7 +1401,7 @@
     .cl-head span { font-size: 8px; }
   }
 
-  /* ───────────── 🏥 방문개호 사업부 서머리 보드 (🧹 청소 사업부 아래) ───────────── */
+  /* ───────────── 🏥 개호 사업부 서머리 보드 (🧹 청소 사업부 아래) ───────────── */
   .hc-off-board {
     margin: 0 14px 12px; padding: 10px 11px 11px; border-radius: var(--r-lg);
     background: linear-gradient(145deg, #FFFDFB 0%, #F4FBF8 55%, #E9F7F1 100%);
@@ -1688,6 +1702,7 @@
       </div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
+      <button class="lock-mini leaf" id="secret-leaf" onclick="showTab('secret', this)" title="비밀 탭 (전용 잠금)">🌿</button>
       <button class="lock-mini" id="mx-search-btn" onclick="MINTUX.openSearch()" title="통합 검색 (⌘K / Ctrl+K / /)">🔍</button>
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
       <button class="lock-mini" onclick="lockNow()" title="잠금">🔒</button>
@@ -1695,15 +1710,14 @@
   </header>
 
   <nav>
-    <button class="tab-btn active" onclick="showTab('map', this)">🏢 사무실</button>
-    <button class="tab-btn" onclick="showTab('briefing', this)">📰 브리핑</button>
-    <button class="tab-btn" onclick="showTab('queue', this)">📋 접수큐</button>
-    <button class="tab-btn" onclick="showTab('meeting', this)">💬 라운지</button>
-    <button class="tab-btn" onclick="showTab('realestate', this)">🏢 부동산사업</button>
-    <button class="tab-btn" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
-    <button class="tab-btn" onclick="showTab('clean', this)">🧹 청소사업</button>
-    <button class="tab-btn" onclick="showTab('homecare', this)">🏥 방문개호사업부</button>
-    <button class="tab-btn" onclick="showTab('secret', this)">🤫 비밀</button>
+    <button class="tab-btn active" data-tab="map" onclick="showTab('map', this)">🏢 사무실</button>
+    <button class="tab-btn" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
+    <button class="tab-btn" data-tab="queue" onclick="showTab('queue', this)">📋 접수큐</button>
+    <button class="tab-btn" data-tab="meeting" onclick="showTab('meeting', this)">💬 라운지</button>
+    <button class="tab-btn" data-tab="realestate" onclick="showTab('realestate', this)">🏢 부동산사업</button>
+    <button class="tab-btn" data-tab="airbnb" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
+    <button class="tab-btn" data-tab="clean" onclick="showTab('clean', this)">🧹 청소사업</button>
+    <button class="tab-btn" data-tab="homecare" onclick="showTab('homecare', this)">🏥 개호사업부</button>
   </nav>
 
   <div id="tab-map" class="section active" style="padding:0;">
@@ -1911,7 +1925,7 @@
   <div id="tab-homecare" class="section">
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div class="banner-tag">🏥 방문개호사업부 · 訪問介護</div>
+        <div class="banner-tag">🏥 개호사업부 · 訪問介護</div>
         <div class="weather-pill">🔄 5분 자동 동기화</div>
       </div>
       <h2>방문개호 매출과 이용자 흐름</h2>
@@ -2084,6 +2098,8 @@ function showTab(name, btn) {
   if (bg && bg.classList.contains('open')) bg.classList.remove('open');
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const leaf = document.getElementById('secret-leaf');
+  if (leaf) leaf.classList.remove('active');
   document.getElementById('tab-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
   if (typeof wxSyncAnim === 'function') wxSyncAnim();
@@ -2120,11 +2136,11 @@ function formatMdRich(txt) {
   return s.replace(/\n/g, '<br>');
 }
 /* ===== 📰 브리핑 탭 · CEO 데스크 ===== */
-const BRIEF_TABS = ['map', 'briefing', 'queue', 'meeting', 'realestate', 'airbnb', 'clean', 'homecare', 'secret'];
+/* 탭은 이제 nav 의 .tab-btn[data-tab] 으로 찾는다(비밀 탭은 헤더 🌿). */
 function goTab(name) {
-  const btns = document.querySelectorAll('.tab-btn');
-  const i = BRIEF_TABS.indexOf(name);
-  showTab(name, i >= 0 && btns[i] ? btns[i] : null);
+  const btn = document.querySelector('.tab-btn[data-tab="' + name + '"]')
+    || (name === 'secret' ? document.getElementById('secret-leaf') : null);
+  showTab(name, btn);
   try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
 }
 function showApprovalTop() {
@@ -2953,9 +2969,9 @@ function renderBizSummary() {
     + rowHtml('clean', '🧹', '청소',
       cvOk ? `확정 · ${cv.label}` : `${mon}월`, clConf,
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
-    + rowHtml('homecare', '🏥', '방문개호',
+    + rowHtml('homecare', '🏥', '개호',
       `${hcCnt}건 · ${hcMon}월 입금`, hcRev,
-      `방문개호사업부 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
+      `개호사업부 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
       + (hcCur ? '' : ' · 해당 월 입금 없음') + ' | 탭 열기');
   const note = (clExp !== null && clExp > clConf)
     ? `청소는 확정 기준 · 예상 포함 시 <b>${bzYen(sumExp)}</b> (+${bzYen(sumExp - sumConf)})`
@@ -2963,7 +2979,7 @@ function renderBizSummary() {
   box.style.display = 'block';
   box.innerHTML = `<div class="bz-head"><b>💰 ${mon}월 사업부별 매출</b><span>${upd ? esc(upd) + ' 기준' : '동기화 기준'}</span></div>`
     + rows
-    + `<div class="bz-total"><span class="bz-t-k">합계</span><span class="bz-t-s">부동산 · 숙박 · 청소 · 방문개호</span><span class="bz-t-v">${bzYen(sumConf)}</span></div>`
+    + `<div class="bz-total"><span class="bz-t-k">합계</span><span class="bz-t-s">부동산 · 숙박 · 청소 · 개호</span><span class="bz-t-v">${bzYen(sumConf)}</span></div>`
     + (note ? `<div class="bz-note">${note}</div>` : '');
 }
 function hcYenFx(n) { return '¥' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
@@ -2982,7 +2998,7 @@ function hcMonthNum(key) {
   const n = parseInt(String(key || '').slice(5, 7), 10);
   return (n >= 1 && n <= 12) ? n : 0;
 }
-/* ───────── 🏥 방문개호 사업부 서머리 보드 (🧹 청소 사업부 카드 아래) ─────────
+/* ───────── 🏥 개호 사업부 서머리 보드 (🧹 청소 사업부 카드 아래) ─────────
    청소 사업부 카드와 같은 톤·여백의 요약 카드. 訪問売上(입금월 기준)의
    이번 달 · 지난 달 · 다음 달 세 달과 訪問介護利用者 파이프라인 한 줄만 보여 준다.
    숫자는 시트 값 그대로이고, 그 달 입금이 없으면 ¥0 으로 적는다. */
@@ -2993,10 +3009,10 @@ function renderOfficeHomecare() {
   const months = hc.months || [];
   const pl = hc.pipeline || {};
   const gen = String(hc.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '').trim();
-  const head = right => `<div class="hc-off-head"><b>🏥 방문개호 사업부</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="방문개호사업부 탭 열기">→</button></div>`;
+  const head = right => `<div class="hc-off-head"><b>🏥 개호 사업부</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="개호사업부 탭 열기">→</button></div>`;
   if (!months.length && !pl.total) {
     box.innerHTML = head(hc.error ? '확인 필요' : '불러오는 중')
-      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="방문개호사업부 탭 열기">`
+      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="개호사업부 탭 열기">`
       + `<span class="hc-off-k">🏥 이번 달</span><span class="hc-off-v">—</span>`
       + `<span class="hc-off-s">${esc(hc.error ? '시트 접근 오류' : '다음 자동 갱신 대기')}</span></button></div>`;
     return;
@@ -3031,7 +3047,7 @@ function renderOfficeHomecare() {
     + `</div>`
     + `<div class="hc-off-foot" title="${esc(foot)}">${esc(foot)}</div>`;
 }
-/* 🏥 방문개호사업부 탭 — 실제 렌더는 assets/mint-ux.js 의 MINTUX.paintHomecare().
+/* 🏥 개호사업부 탭 — 실제 렌더는 assets/mint-ux.js 의 MINTUX.paintHomecare().
    이 함수는 잠금 해제 직후(mint-ux.js 가 아직 안 실렸을 때)에도 탭이 비어 보이지 않도록
    요약 숫자만 먼저 그린다. 탭을 열면 패치된 showTab 이 MINTUX 쪽으로 다시 그린다. */
 function renderHomecareTab() {
@@ -3039,7 +3055,7 @@ function renderHomecareTab() {
   const box = document.getElementById('hc-board');
   if (!box) return;
   const hc = (DATA && DATA.homecare_board) || {};
-  if (!hc.months && !hc.pipeline) { box.innerHTML = '<div class="hc-empty">🏥 방문개호사업부 데이터를 불러오는 중이에요.</div>'; return; }
+  if (!hc.months && !hc.pipeline) { box.innerHTML = '<div class="hc-empty">🏥 개호사업부 데이터를 불러오는 중이에요.</div>'; return; }
   const lm = hc.latest_month || {};
   const an = hc.analytics || {};
   const total = Number(hc.total_sales) || 0;
@@ -5490,7 +5506,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=61"></script>
+<script src="assets/mint-ux.js?v=62"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>
