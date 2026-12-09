@@ -1580,7 +1580,7 @@
   .cmp-dow.sun { color: #E08A72; }
   .cmp-dow.now { color: #0B7C64; }
 
-  /* 오피스 그림 바로 아래 붙는 부서별 현황 — 3줄 슬림 카드 */
+  /* 오피스 그림 바로 아래 붙는 부서별 현황 — 2줄 초슬림 카드 */
   .dept-hub { margin: 0 14px 12px; }
   .dept-hub .subhead { margin: 0 2px 7px; }
   .dept-hub .subhead h3 { font-size: 12.5px; }
@@ -1588,24 +1588,32 @@
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .dept-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: 13px;
-    padding: 7px 9px 8px; cursor: pointer; box-shadow: var(--sh-1); min-width: 0;
+    padding: 7px 8px 7px; cursor: pointer; box-shadow: var(--sh-1); min-width: 0;
     transition: transform .16s, box-shadow .16s, border-color .18s;
   }
   .dept-card:active { transform: scale(.985); box-shadow: var(--sh-2); }
-  .dc-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
-  .dc-ava { width: 19px; height: 19px; border-radius: 7px; display: grid; place-items: center; font-size: 10.5px; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
-  .dc-name { font-size: 11px; font-weight: 900; letter-spacing: -.45px; line-height: 1.1; white-space: nowrap; min-width: 0; }
-  .dc-lv { font-style: normal; font-size: 7.6px; font-weight: 900; color: #0E8F6E; background: #EAF7F2; border-radius: 999px; padding: 1px 5px; margin-left: 3px; vertical-align: 1px; }
-  .dc-dept { margin-left: auto; flex-shrink: 1; min-width: 0; font-size: 7.6px; font-weight: 900; color: #9AAEA7; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc-line { margin-top: 5px; font-size: 8.6px; font-weight: 900; color: #9AAEA7; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 1줄: 아이콘 + 이름 + Lv + MVP 배지 … 오른쪽에 실행·검증·대기(·지연) */
+  .dc-top { display: flex; align-items: center; gap: 3px; min-width: 0; }
+  .dc-ava { width: 17px; height: 17px; border-radius: 6px; display: grid; place-items: center; font-size: 9.5px; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .dc-name { font-size: 10.5px; font-weight: 900; letter-spacing: -.55px; line-height: 1.1; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .dc-lv { font-style: normal; font-size: 6.6px; font-weight: 900; color: #0E8F6E; background: #EAF7F2; border-radius: 999px; padding: 0 3.5px; margin-left: 2px; line-height: 1.45; vertical-align: 1px; letter-spacing: -.2px; }
+  .dc-mvp { font-style: normal; font-size: 7.4px; line-height: 1; margin-left: 1px; vertical-align: 1px; }
+  .dc-line { margin-left: auto; flex-shrink: 0; font-size: 7.8px; font-weight: 900; color: #9AAEA7; letter-spacing: -.45px; white-space: nowrap; }
   .dc-line b { font-weight: 900; }
   .dc-line .r { color: #1C5C99; }
   .dc-line .v { color: #96590A; }
   .dc-line .w { color: #5B6B65; }
-  .dc-line i { font-style: normal; color: #CFDAD6; margin: 0 2px; font-weight: 800; }
-  .dc-stress { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 8.2px; font-weight: 900; color: var(--muted); letter-spacing: -.2px; }
-  .dc-stress .bar { flex: 1 1 auto; height: 4px; border-radius: 99px; background: #EAF0EC; overflow: hidden; }
+  .dc-line .late { color: #DC2626; }
+  .dc-line i { font-style: normal; color: #CFDAD6; margin: 0 1.5px; font-weight: 800; }
+  /* 2줄: 스트레스 숫자 + 짧은 게이지 … 오른쪽에 🏆·☕ 미니 버튼 */
+  .dc-stress { display: flex; align-items: center; gap: 4px; margin-top: 6px; min-width: 0; font-size: 8px; font-weight: 900; color: var(--muted); letter-spacing: -.3px; }
+  .dc-stress > .lbl { flex-shrink: 0; white-space: nowrap; }
+  .dc-stress .bar { flex: 0 1 auto; width: 56px; min-width: 0; max-width: 56px; height: 4px; border-radius: 99px; background: #EAF0EC; overflow: hidden; }
   .dc-stress .bar span { display: block; height: 100%; border-radius: 99px; }
+  .dc-acts { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
+  .dc-acts button { width: 20px; height: 18px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--border); background: #FBF8F1; color: var(--brown); font-size: 9.5px; line-height: 1; font-family: inherit; cursor: pointer; -webkit-appearance: none; }
+  .dc-acts button.on { background: linear-gradient(180deg,#FCEBC4,#F8DEA4); border-color: #E8C783; box-shadow: 0 2px 5px -4px rgba(184,134,40,.9); }
+  .dc-acts button:active { transform: scale(.92); }
 
   /* ───────────── 접수큐 요약 · 그룹 ───────────── */
   .q-sum {
@@ -2460,6 +2468,14 @@ function ticketDueTime(t) {
   return m ? m[1] : '';
 }
 function ticketIsDone(t) { return /완료/.test(String((t && t.status) || '')); }
+/* 지금(일본시간) 기준으로 마감을 넘긴 미완료 티켓인지 — 마감에 시각이 없으면 그날 23:59까지로 본다. */
+function ticketIsLate(t) {
+  if (!t || ticketIsDone(t)) return false;
+  const d = ticketDueDate(t);
+  const now = jstNowStr();
+  if (!d || !now) return false;
+  return (d + ' ' + (ticketDueTime(t) || '23:59')) < now;
+}
 function briefDueLabel(t) {
   const d = ticketDueDate(t);
   const tm = ticketDueTime(t);
@@ -2797,6 +2813,7 @@ function memberStats(name) {
     run: DATA.tickets.filter(t => t.owner === name && t.status === '실행 중').length,
     ver: DATA.tickets.filter(t => t.verifier === name && t.status === '검증 중').length,
     wait: DATA.tickets.filter(t => t.owner === name && ['접수', '보류', '결정 필요'].indexOf(t.status) >= 0).length,
+    late: DATA.tickets.filter(t => (t.owner === name || t.verifier === name) && ticketIsLate(t)).length,
     done: (DATA.done_recent || []).filter(d => (d.owner || '').indexOf(name) >= 0).length,
     st: st,
     mood: typeof ms.mood === 'number' ? ms.mood : 80,
@@ -2980,6 +2997,7 @@ function clCleanRevenueFallback() {          // MINTUX.cleanRevenue() 와 같은
   const period = clPeriodOf(clSettleAnchor(td));
   const conf = clRevOf(period, todayIso);
   const exp = clRevOf(period);
+  const roomsOf = o => (Number(o.sn) || 0) + (Number(o.fn) || 0) + (Number(o.on) || 0);
   const pct = exp.total > 0 ? Math.max(0, Math.min(100, conf.total * 100 / exp.total)) : 0;
   const md = iso => String(iso || '').slice(5).replace('-', '/');
   const remain = todayIso > period.lastIso ? 0 : Math.max(0, clDayGap(clDateFromIso(todayIso), period.last));
@@ -2996,6 +3014,8 @@ function clCleanRevenueFallback() {          // MINTUX.cleanRevenue() 와 같은
     expTo: md(period.lastIso),
     conf,
     exp,
+    confRooms: roomsOf(conf),
+    expRooms: roomsOf(exp),
     pct: Math.round(pct),
     remain
   };
@@ -4745,9 +4765,8 @@ function renderMembers() {
     '아카네': { bg: '#FDF0EC', ink: '#C2673A' },
     '아이미': { bg: '#F1ECFC', ink: '#7C5CC4' },
   };
-  // 오피스 그림 바로 아래 붙는 3줄 슬림 카드 — 이름+Lv / 실행·검증·대기 / 스트레스 게이지
+  // 오피스 그림 바로 아래 붙는 2줄 초슬림 카드 — 아이콘·이름·Lv·실행/검증/대기(·지연) / 스트레스 게이지·MVP·커피
   const box = document.getElementById('member-cards');
-  const shortDept = { '미향': '총괄', '미유': 'SNS', '아카네': '숙박', '아이미': '전략' };
   const tcOf = name => {
     const t = window.TeamCare;
     return (t && t.memberLv) ? (t.memberLv(name) || 0) : 0;
@@ -4756,15 +4775,19 @@ function renderMembers() {
     const r = ROLES[name], s = memberStats(name), pal = palette[name] || { bg: '#F1F5F3', ink: '#33564D' };
     const isMvp = mvp === name;
     const lv = tcOf(name);
-    return `<div class="dept-card" onclick="openMember('${name}')" title="${esc(name)} · ${esc(r.dept)} · 실행 ${s.run} · 검증 ${s.ver} · 대기 ${s.wait} · 스트레스 ${s.st}%">
+    return `<div class="dept-card" onclick="openMember('${name}')" title="${esc(name)} · ${esc(r.dept)} · 실행 ${s.run} · 검증 ${s.ver} · 대기 ${s.wait} · 지연 ${s.late} · 스트레스 ${s.st}%">
       <div class="dc-top">
         <div class="dc-ava" style="background:${pal.bg};color:${pal.ink};">${r.emoji}</div>
-        <div class="dc-name">${name}${lv ? `<i class="dc-lv">Lv.${lv}</i>` : ''}${isMvp ? ' <span class="mvp-badge" style="font-size:7.5px;padding:0 4px;">🏆</span>' : ''}</div>
-        <div class="dc-dept">${shortDept[name] || r.dept}</div>
+        <div class="dc-name">${name}${lv ? `<i class="dc-lv">Lv.${lv}</i>` : ''}${isMvp ? '<i class="dc-mvp" title="오늘의 MVP">🏆</i>' : ''}</div>
+        <div class="dc-line"><b class="r">실${s.run}</b><i>·</i><b class="v">검${s.ver}</b><i>·</i><b class="w">대${s.wait}</b>${s.late ? `<i>·</i><b class="late">지${s.late}</b>` : ''}</div>
       </div>
-      <div class="dc-line"><b class="r">실행 ${s.run}</b><i>·</i><b class="v">검증 ${s.ver}</b><i>·</i><b class="w">대기 ${s.wait}</b></div>
-      <div class="dc-stress">스트레스 ${s.st}%
+      <div class="dc-stress">
+        <span class="lbl">스트레스 ${s.st}%</span>
         <span class="bar"><span style="width:${s.st}%;background:${stressColor(s.st)};"></span></span>
+        <span class="dc-acts">
+          <button type="button" class="${isMvp ? 'on' : ''}" onclick="event.stopPropagation();setMvp('${name}')" title="${isMvp ? '오늘의 MVP' : '오늘의 MVP 지정'}">🏆</button>
+          <button type="button" onclick="event.stopPropagation();sendCoffee('${name}')" title="커피 쏘기">☕</button>
+        </span>
       </div>
     </div>`;
   }).join('');
@@ -4809,11 +4832,15 @@ function renderOfficeClean() {
     const krw = n => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
     if (rv && rv.ok) {
       const pct = Math.max(0, Math.min(100, rv.pct || 0));
-      revHtml = `<button class="cl-rev${rv.has ? '' : ' none'}" onclick="goTab('clean')" title="${esc(`정산월 ${rv.title} · ${rv.label} | 확정 ${krw(rv.conf.total)} (${rv.confFrom}~${rv.confTo}) · 예상 포함 ${krw(rv.exp.total)} (${rv.confFrom}~${rv.expTo} 입력분) · 확정 ${pct}% | 청소사업 탭에서 상세`)}">
+      // 방 개수: 확정(오늘까지 입력분) · 예상 포함(정산월 전체 입력분) 방 수 — 시트 day 별 sn/fn/on 합
+      const roomsOf = o => (Number(o && o.sn) || 0) + (Number(o && o.fn) || 0) + (Number(o && o.on) || 0);
+      const cRms = (typeof rv.confRooms === 'number') ? rv.confRooms : roomsOf(rv.conf);
+      const eRms = (typeof rv.expRooms === 'number') ? rv.expRooms : roomsOf(rv.exp);
+      revHtml = `<button class="cl-rev${rv.has ? '' : ' none'}" onclick="goTab('clean')" title="${esc(`정산월 ${rv.title} · ${rv.label} | 확정 ${cRms}방 ${krw(rv.conf.total)} (${rv.confFrom}~${rv.confTo}) · 예상 포함 ${eRms}방 ${krw(rv.exp.total)} (${rv.confFrom}~${rv.expTo} 입력분) · 확정 ${pct}% | 청소사업 탭에서 상세`)}">
         <span class="cl-rev-h"><span class="cl-rev-t">💵 정산월 매출<i>${esc(rv.label)}</i></span><span class="cl-rev-p">${rv.remain > 0 ? '마감 D-' + rv.remain : '정산 마감'}</span></span>
         <span class="cl-rev-b">
-          <span class="cl-rev-c"><span class="cl-k2">확정</span><b>${krw(rv.conf.total)}</b><span class="cl-s2">${esc(rv.confFrom)}~${esc(rv.confTo)}</span></span>
-          <span class="cl-rev-c pend"><span class="cl-k2">예상 포함</span><b>${krw(rv.exp.total)}</b><span class="cl-s2">${esc(rv.expTo)}까지 입력분</span></span>
+          <span class="cl-rev-c"><span class="cl-k2">확정 · ${cRms}방</span><b>${krw(rv.conf.total)}</b><span class="cl-s2">${esc(rv.confFrom)}~${esc(rv.confTo)}</span></span>
+          <span class="cl-rev-c pend"><span class="cl-k2">예상 포함 · ${eRms}방</span><b>${krw(rv.exp.total)}</b><span class="cl-s2">${esc(rv.expTo)}까지 입력분</span></span>
         </span>
         <span class="cl-rev-bar"><span style="width:${pct}%"></span></span>
       </button>`;

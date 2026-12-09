@@ -1848,6 +1848,7 @@
     var period = periodOf(settleAnchor(td));
     var conf = revOf(period, todayIso);
     var exp = revOf(period);
+    function roomsOf(o) { return (Number(o.sn) || 0) + (Number(o.fn) || 0) + (Number(o.on) || 0); }
     var pct = exp.total > 0 ? Math.max(0, Math.min(100, conf.total * 100 / exp.total)) : 0;
     function md(iso) { return String(iso || '').slice(5).replace('-', '/'); }
     var remain = todayIso > period.lastIso ? 0 : Math.max(0, dayGap(dateFromIso(todayIso), period.last));
@@ -1864,6 +1865,8 @@
       expTo: md(period.lastIso),
       conf: conf,
       exp: exp,
+      confRooms: roomsOf(conf),
+      expRooms: roomsOf(exp),
       pct: Math.round(pct),
       remain: remain
     };
