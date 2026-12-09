@@ -1440,7 +1440,6 @@
     if (!payRowsAll.length) {
       html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
     } else {
-      html += perBtnsHtml();
       html += renderPayPanel(filterByPeriod(payRowsAll, 'recent'), 'recent');
       html += renderPayPanel(filterByPeriod(payRowsAll, 'early'), 'early');
       html += renderPayPanel(payRowsAll, 'all');
