@@ -793,7 +793,8 @@ def build_homecare_board(token: str) -> dict:
         users_map = {}
         for b in bl:
             u = users_map.setdefault(b["user"], {
-                "user": b["user"], "sales": 0, "benefit": 0, "copay": 0, "mobile": 0, "count": 0, "services": [],
+                "user": b["user"], "sales": 0, "benefit": 0, "copay": 0, "mobile": 0, "count": 0,
+                "services": [], "_svc_map": {},
             })
             u["sales"] += b["total"] or 0
             u["benefit"] += b["benefit"] or 0
@@ -803,6 +804,13 @@ def build_homecare_board(token: str) -> dict:
                 u["mobile"] += b["total"] or 0
             if b["service"]:
                 u["services"].append(b["service"])
+            sv_name = b["service"] or "미기재"
+            sv = u["_svc_map"].setdefault(sv_name, {"name": sv_name, "sales": 0, "benefit": 0, "copay": 0})
+            sv["sales"] += b["total"] or 0
+            sv["benefit"] += b["benefit"] or 0
+            sv["copay"] += b["copay"] or 0
+        for u in users_map.values():
+            u["service_details"] = list(u.pop("_svc_map").values())
         items = sorted(users_map.values(), key=lambda x: (-x["sales"], x["user"]))
 
         # 입금(2개월 후) — 利用月 key+2 행의 入金額·返戻金이 이 달 정산이다.

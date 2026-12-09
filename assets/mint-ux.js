@@ -1555,13 +1555,23 @@
             ? '입금 전' + (dep.date ? '(' + esc(dep.date.slice(0, 7)) + ' 예정)' : '')
             : '입금 확인 불가' + (dep.date ? '(' + esc(dep.date.slice(0, 7)) + ' 예정일 경과)' : ''));
         var rows = (m.items || []).map(function (it) {
-          var svcTxt = (it.services || []).map(function (s) {
-            return (s === '移動支援' && Number(it.mobile) > 0) ? ('移動支援 ' + yen(it.mobile)) : s;
-          }).join(' · ');
+          var sds = it.service_details || [];
+          var detailHtml = '';
+          if (sds.length > 1) {
+            detailHtml = sds.map(function (sd) {
+              return '<div class="hc-row-d"><span><b style="color:#16483C">' + esc(sd.name) + '</b> ' + yen(sd.sales) + '</span>'
+                + '<span>給付費 ' + yen(sd.benefit) + '</span><span>負担 ' + yen(sd.copay) + '</span></div>';
+            }).join('');
+          } else {
+            var svcTxt = (it.services || []).map(function (s) {
+              return (s === '移動支援' && Number(it.mobile) > 0) ? ('移動支援 ' + yen(it.mobile)) : s;
+            }).join(' · ');
+            detailHtml = '<div class="hc-row-d"><span>給付費 ' + yen(it.benefit) + '</span><span>負担 ' + yen(it.copay) + '</span>'
+              + '<span>' + esc(svcTxt) + '</span></div>';
+          }
           return '<div class="hc-row">'
             + '<div class="hc-row-l"><b>' + esc(it.user) + '</b><span>' + yen(it.sales) + '</span></div>'
-            + '<div class="hc-row-d"><span>給付費 ' + yen(it.benefit) + '</span><span>負担 ' + yen(it.copay) + '</span>'
-            + '<span>' + esc(svcTxt) + '</span></div>'
+            + detailHtml
             + '</div>';
         }).join('');
         return '<div class="hc-month">'
