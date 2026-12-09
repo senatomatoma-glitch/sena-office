@@ -705,3 +705,120 @@ header .lock-mini { padding: 0 6px; }
 @media (max-width: 340px) {
   .revp-kpi b { font-size: 10px; }
 }
+
+/* ───────── 🏥 방문개호사업부 탭 (訪問売上 · 訪問介護利用者) ─────────
+   전체 → 개별 위계: ① 상단 요약 ② 입금월 추이 ③ 매출 분석 ④ 이용자별 매출
+   ⑤ 이용자 파이프라인·분포 ⑥ 입금월별 상세. 384px 폭에서 한 줄에 다 들어오게 잡았다. */
+.hc-hero {
+  margin: 0 0 12px; padding: 12px 13px 11px; border-radius: var(--r-lg);
+  background: linear-gradient(135deg, #12967C 0%, #0C8288 100%);
+  color: #fff; box-shadow: 0 16px 28px -22px rgba(10,103,86,.95), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.hc-hero-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.hc-tag {
+  font-size: 9.4px; font-weight: 900; letter-spacing: -.25px; white-space: nowrap;
+  background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 9px;
+}
+.hc-as { font-size: 8.3px; font-weight: 800; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-hero-lbl { margin-top: 10px; font-size: 11px; font-weight: 900; color: #D6F2EA; letter-spacing: -.3px; }
+.hc-hero-val { margin-top: 1px; font-size: 29px; font-weight: 900; letter-spacing: -1.4px; line-height: 1.08; font-variant-numeric: tabular-nums; }
+.hc-hero-sub { margin-top: 3px; font-size: 9.6px; font-weight: 800; color: rgba(255,255,255,.84); letter-spacing: -.3px; }
+.hc-hero-foot {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.18);
+}
+.hc-hero-foot > div { min-width: 0; }
+.hc-hero-foot span { display: block; font-size: 8.1px; font-weight: 800; color: rgba(255,255,255,.7); letter-spacing: -.3px; }
+.hc-hero-foot b { display: block; margin-top: 1px; font-size: 12.4px; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+.hc-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 2px 8px; }
+.hc-sec h3 { font-size: 13.5px; font-weight: 900; letter-spacing: -.45px; }
+.hc-sec span { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+.hc-chart-card { margin-top: 0; padding: 8px 8px 3px; }
+.hc-chart { width: 100%; height: 152px; }
+.hc-chart-fb .hc-fb-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: 10px; font-weight: 800; padding: 5px 3px; border-bottom: 1px dashed var(--border-soft);
+}
+.hc-chart-fb .hc-fb-row b { font-weight: 900; color: #14614F; }
+
+.hc-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.hc-kpi-c {
+  min-width: 0; background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
+  padding: 8px 9px 9px; box-shadow: var(--sh-1);
+}
+.hc-kpi-c .k { display: block; font-size: 8.6px; font-weight: 900; color: #8FA79A; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-kpi-c b { display: block; margin-top: 3px; font-size: 14px; font-weight: 900; letter-spacing: -.7px; color: #1D4636; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.hc-kpi-c b.nm { font-size: 12.6px; }
+.hc-kpi-c small { display: block; margin-top: 2px; font-size: 8.2px; font-weight: 800; color: #9CADA4; line-height: 1.35; letter-spacing: -.3px; }
+.hc-kpi-c.up b { color: #0E8F6E; }
+.hc-kpi-c.down b { color: #C7382F; }
+
+.hc-users { display: flex; flex-direction: column; gap: 7px; }
+.hc-user { background: var(--card); border: 1px solid var(--border-soft); border-radius: 13px; padding: 7px 9px 8px; box-shadow: var(--sh-1); }
+.hc-user-hd { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.hc-user-hd .rk {
+  flex: 0 0 auto; width: 15px; height: 15px; border-radius: 5px; background: #EDF6F1; color: #0A6F5B;
+  font-size: 8.6px; font-weight: 900; display: grid; place-items: center;
+}
+.hc-user-hd .nm { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 900; color: #234C42; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-user-hd .v { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: #14614F; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.hc-bar { height: 5px; border-radius: 99px; background: #EEF3F0; overflow: hidden; margin-top: 5px; }
+.hc-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7FD9BE, #0F9B7F); }
+.hc-bar i.rg { background: linear-gradient(90deg, #9BD9E6, #2A6FB0); }
+.hc-bar i.rf { background: linear-gradient(90deg, #F3D59A, #C89A4B); }
+.hc-user-s { margin-top: 3px; font-size: 8.4px; font-weight: 800; color: #9CADA4; letter-spacing: -.3px; }
+
+.hc-stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: #EEF3F0; box-shadow: inset 0 1px 2px rgba(18,59,51,.06); }
+.hc-stack i { display: block; height: 100%; }
+.hc-stack i.s-fixed { background: #0E8F6E; }
+.hc-stack i.s-review { background: #2A6FB0; }
+.hc-stack i.s-progress { background: #5FC6A8; }
+.hc-stack i.s-cancel { background: #D9695F; }
+.hc-stack i.s-blank { background: #C9C0AC; }
+.hc-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.hc-badge { font-size: 9px; font-weight: 900; letter-spacing: -.3px; padding: 3px 7px; border-radius: 9px; border: 1px solid transparent; }
+.hc-badge b { font-size: 10px; }
+.hc-badge.zero { opacity: .5; }
+.hc-badge.s-fixed { background: #E7F8F1; color: #0E8F6E; border-color: #CDEEE0; }
+.hc-badge.s-review { background: #EAF2FA; color: #2A6FB0; border-color: #D5E5F4; }
+.hc-badge.s-progress { background: #ECF8F3; color: #2F7A63; border-color: #D6EFE5; }
+.hc-badge.s-cancel { background: #FDECEA; color: #C7382F; border-color: #F6D6D2; }
+.hc-badge.s-blank { background: #F5F1E8; color: #8A7F6B; border-color: #E9E2D2; }
+
+.hc-sub-hd { margin: 12px 2px 6px; font-size: 11px; font-weight: 900; color: #33564D; letter-spacing: -.3px; }
+.hc-dist { margin-bottom: 6px; }
+.hc-dist-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 9.6px; font-weight: 900; color: #2F4E46; }
+.hc-dist-hd span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-dist-hd b { flex: 0 0 auto; font-size: 9.4px; font-weight: 900; color: #14614F; }
+.hc-dist-hd em { font-style: normal; font-size: 8.4px; font-weight: 800; color: #9CADA4; margin-left: 2px; }
+.hc-dist-more { margin-top: 4px; font-size: 8.6px; font-weight: 800; color: #9CADA4; letter-spacing: -.3px; }
+
+.hc-month { background: var(--card); border: 1px solid var(--border-soft); border-radius: 15px; padding: 8px 10px 9px; box-shadow: var(--sh-1); margin-bottom: 8px; }
+.hc-month-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border-soft); }
+.hc-month-hd b { font-size: 11.5px; font-weight: 900; color: #14614F; letter-spacing: -.35px; }
+.hc-month-hd span { font-size: 9.2px; font-weight: 900; color: #6E8B82; white-space: nowrap; }
+.hc-row { padding: 6px 0; border-bottom: 1px dashed #F0EBE0; }
+.hc-row:last-child { border-bottom: 0; padding-bottom: 1px; }
+.hc-row-l { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.hc-row-l b { min-width: 0; font-size: 10.4px; font-weight: 900; color: #234C42; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-row-l span { flex: 0 0 auto; font-size: 10.6px; font-weight: 900; color: #14614F; font-variant-numeric: tabular-nums; }
+.hc-row-d { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; font-size: 8.2px; font-weight: 800; color: #A6B4AC; letter-spacing: -.3px; }
+
+.hc-empty {
+  background: #FFFCF3; border: 1px solid #F0E2BF; border-radius: 13px; padding: 10px 11px;
+  font-size: 10px; font-weight: 800; color: #97701F; line-height: 1.5;
+}
+.hc-empty span { font-size: 8.6px; color: #B08A3E; word-break: break-all; }
+
+@media (max-width: 400px) {
+  .hc-hero { padding: 11px 11px 10px; }
+  .hc-hero-val { font-size: 26px; }
+  .hc-hero-foot b { font-size: 11.6px; }
+  .hc-kpi-c { padding: 7px 8px 8px; }
+  .hc-kpi-c b { font-size: 12.8px; }
+  .hc-kpi-c b.nm { font-size: 11.6px; }
+  .hc-sec h3 { font-size: 13px; }
+  .hc-chart { height: 142px; }
+}

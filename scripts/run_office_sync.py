@@ -23,6 +23,10 @@ CLEAN_SHEET_ID = "1Il9HtzngOYvzyrxZjNh_YpQbgZnfFFV9-GUnAzJP-Ic"
 PAY_SHEET_ID = "1_lCmZflxMYDSYAREvxZa9Sh4adSGW8ytYtavV-6Wy-E"
 MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
 REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
+# 介護グループ　管理シート — 🏥 방문개호사업부(訪問介護) 탭의 원천. 링크 공유(writer)라 서비스 계정으로 읽는다.
+HOMECARE_SHEET_ID = "1kGX_ZK9QYhZk90ThHKWKoGnAeHiegWCBf6FU_PnTp7k"
+HOMECARE_TAB = "訪問売上"
+HOMECARE_USERS_TAB = "訪問介護利用者"
 FORM_TAB = "설문지 응답 시트3"
 CLEAN_TABS = [
     # end 를 두지 않고 날짜 열(B) 끝까지 훑는다 — 시트에 적힌 모든 날짜를 불러오기 위해.
@@ -532,6 +536,241 @@ def build_cleaning_revenue(token: str) -> dict:
         out["ok"] = False
         out["error"] = ", ".join(errs)
     print("CLEAN_REV", len(days), "days ·", out["first"], "~", out["last"])
+    return out
+
+
+def build_homecare_board(token: str) -> dict:
+    """🏥 방문개호사업부 탭: `介護グループ　管理シート` 의 訪問売上·訪問介護利用者를 읽는다.
+
+    - 訪問売上: A=NO. B=申請月 C=利用者 D=売上 E=入金月. 이용자(C)와 매출(D)이 있는 행만 쓴다.
+      F(入金月売上)는 그룹 합계가 마지막 행에만 적히는 칸이라 읽지 않고 D를 직접 더한다.
+      입금월(E)은 날짜형(시리얼)이라 YYYY-MM 으로 묶고, 비어 있으면 '미정' 그룹으로 둔다.
+    - 訪問介護利用者: A=No B=名前 … I=住所 K=紹介者 M=進捗状況 N=キャンセル理由.
+      이름이 있는 행만 이용자로 세고, 진행 상태는 M·N 글자로 분류한다(추정값을 만들지 않는다).
+    읽기 실패는 ok=False 로 남겨 화면이 '확인 필요'로 표시하게 한다.
+    """
+    now = datetime.now(JST)
+    out = {
+        "ok": False,
+        "generated": now.strftime("%Y-%m-%d %H:%M JST"),
+        "source": "介護グループ　管理シート · 訪問売上 / 訪問介護利用者",
+        "tab": HOMECARE_TAB,
+        "total_sales": 0,
+        "total_count": 0,
+        "months": [],
+        "by_user": [],
+        "latest_month": {},
+        "analytics": {},
+        "pipeline": {},
+        "error": "",
+    }
+
+    def month_label(key: str) -> str:
+        m = re.match(r"^(\d{4})-(\d{2})$", key or "")
+        if not m:
+            return "입금월 미정"
+        return f"{int(m.group(1))}년 {int(m.group(2))}월"
+
+    # ── 1) 訪問売上 → 입금월·이용자별 매출 ──
+    try:
+        rows = fetch_range(
+            token, f"{HOMECARE_TAB}!A1:F1000", sheet_id=HOMECARE_SHEET_ID, render="UNFORMATTED_VALUE"
+        )
+    except Exception as e:
+        out["error"] = f"訪問売上 {type(e).__name__}: {str(e)[:90]}"
+        return out
+
+    items = []
+    for raw in rows:
+        r = list(raw) + [""] * (6 - len(raw))
+        user = re.sub(r"\s+", " ", str(r[2] or "")).strip()
+        if not user or user == "利用者":
+            continue
+        sales = _parse_num(r[3])
+        if sales <= 0:
+            continue  # 합계 전용 행·빈 행은 매출이 없다
+        apply_date = cell_date(r[1])
+        deposit_date = cell_date(r[4])
+        items.append({
+            "user": user,
+            "apply_date": apply_date,
+            "deposit_date": deposit_date,
+            "month": deposit_date[:7] if deposit_date else "",
+            "sales": int(round(sales)),
+        })
+
+    groups = {}
+    users = {}
+    for it in items:
+        key = it["month"] or "미정"
+        g = groups.setdefault(key, {"sales": 0, "items": []})
+        g["sales"] += it["sales"]
+        g["items"].append(it)
+        u = users.setdefault(it["user"], {"user": it["user"], "sales": 0, "count": 0, "latest": ""})
+        u["sales"] += it["sales"]
+        u["count"] += 1
+        if it["month"] and it["month"] > u["latest"]:
+            u["latest"] = it["month"]
+
+    total_sales = sum(it["sales"] for it in items)
+    total_count = len(items)
+    out["total_sales"] = total_sales
+    out["total_count"] = total_count
+
+    # 입금월은 최신순, 날짜가 비어 있는 '미정' 그룹은 항상 맨 뒤.
+    month_keys = sorted([k for k in groups if k != "미정"], reverse=True)
+    if "미정" in groups:
+        month_keys.append("미정")
+
+    months = []
+    for key in month_keys:
+        g = groups[key]
+        its = sorted(g["items"], key=lambda x: (-x["sales"], x["user"]))
+        months.append({
+            "month": key,
+            "label": month_label(key),
+            "sales": g["sales"],
+            "count": len(its),
+            "users": len({x["user"] for x in its}),
+            "items": [
+                {k: x[k] for k in ("user", "apply_date", "deposit_date", "sales")} for x in its
+            ],
+        })
+    out["months"] = months
+
+    by_user = []
+    for u in users.values():
+        by_user.append({
+            "user": u["user"],
+            "sales": u["sales"],
+            "count": u["count"],
+            "share_pct": round(u["sales"] * 100.0 / total_sales, 1) if total_sales else 0.0,
+            "latest_deposit_month": u["latest"],
+            "latest_deposit_label": month_label(u["latest"]) if u["latest"] else "",
+        })
+    by_user.sort(key=lambda x: (-x["sales"], x["user"]))
+    out["by_user"] = by_user
+
+    # 최근(또는 다가오는) 입금월: 이번 달 이후 입금월 중 가장 가까운 달, 없으면 가장 최근 달.
+    cur_key = now.strftime("%Y-%m")
+    dated = [m for m in months if m["month"] != "미정"]
+    upcoming = [m for m in dated if m["month"] >= cur_key]
+    if upcoming:
+        pick, role = min(upcoming, key=lambda m: m["month"]), "다가오는 입금월"
+    elif dated:
+        pick, role = max(dated, key=lambda m: m["month"]), "최근 입금월"
+    else:
+        pick, role = None, ""
+    if pick:
+        out["latest_month"] = {
+            "month": pick["month"],
+            "label": pick["label"],
+            "role": role,
+            "sales": pick["sales"],
+            "count": pick["count"],
+            "users": pick["users"],
+        }
+
+    # ── 2) 매출 분석 지표 (시트 값만으로 계산) ──
+    top3 = by_user[:3]
+    top3_sales = sum(u["sales"] for u in top3)
+    mom = {"ok": False, "reason": "입금월이 1개월치라 전월 비교는 데이터가 쌓이면 표시돼요"}
+    if len(dated) >= 2:
+        cur_m, prev_m = dated[0], dated[1]  # months 는 최신순
+        diff = cur_m["sales"] - prev_m["sales"]
+        mom = {
+            "ok": True,
+            "cur_month": cur_m["month"], "cur_label": cur_m["label"], "cur_sales": cur_m["sales"],
+            "prev_month": prev_m["month"], "prev_label": prev_m["label"], "prev_sales": prev_m["sales"],
+            "diff": diff,
+            "pct": round(diff * 100.0 / prev_m["sales"], 1) if prev_m["sales"] else None,
+        }
+    out["analytics"] = {
+        "avg_per_case": int(round(total_sales / total_count)) if total_count else 0,
+        "avg_per_user": int(round(total_sales / len(by_user))) if by_user else 0,
+        "user_count": len(by_user),
+        "month_count": len(dated),
+        "top_user": ({
+            "user": by_user[0]["user"], "sales": by_user[0]["sales"], "share_pct": by_user[0]["share_pct"],
+        } if by_user else {}),
+        "top3": [{"user": u["user"], "sales": u["sales"], "share_pct": u["share_pct"]} for u in top3],
+        "top3_share_pct": round(top3_sales * 100.0 / total_sales, 1) if total_sales else 0.0,
+        "mom": mom,
+    }
+
+    # ── 3) 訪問介護利用者 → 진행 상태·지역·소개자 분포 ──
+    pipeline = {
+        "ok": False,
+        "total": 0,
+        "statuses": [],
+        "regions": [],
+        "referrers": [],
+        "error": "",
+    }
+    try:
+        urows = fetch_range(token, f"{HOMECARE_USERS_TAB}!A1:N500", sheet_id=HOMECARE_SHEET_ID)
+    except Exception as e:
+        pipeline["error"] = f"訪問介護利用者 {type(e).__name__}: {str(e)[:90]}"
+        urows = None
+    if urows is not None:
+        STATUS_ORDER = [
+            ("fixed", "확정"),
+            ("review", "심사중"),
+            ("progress", "진행·팔로업"),
+            ("cancel", "취소"),
+            ("blank", "미기재"),
+        ]
+        counts = {k: 0 for k, _ in STATUS_ORDER}
+        regions, referrers = {}, {}
+        seen = 0
+        for raw in urows:
+            r = list(raw) + [""] * (14 - len(raw))
+            name = re.sub(r"\s+", " ", str(r[1] or "")).strip()
+            if not name or name in ("名前", "氏名"):
+                continue
+            seen += 1
+            progress = str(r[12] or "").strip()
+            reason = str(r[13] or "").strip()
+            # 進捗状況(M) 글자로 분류한다. 취소는 사유 칸(N)에만 적힌 행도 취소로 본다.
+            if "キャンセル" in progress or "キャンセル" in reason:
+                key = "cancel"
+            elif "決まった" in progress or "決定" in progress or "契約" in progress:
+                key = "fixed"
+            elif "審査中" in progress or "審査" in progress:
+                key = "review"
+            elif progress:
+                key = "progress"
+            else:
+                key = "blank"
+            counts[key] += 1
+            region = re.sub(r"\s+", " ", str(r[8] or "")).strip() or "미기재"
+            referrer = re.sub(r"\s+", " ", str(r[10] or "")).strip() or "미기재"
+            regions[region] = regions.get(region, 0) + 1
+            referrers[referrer] = referrers.get(referrer, 0) + 1
+
+        def dist(d: dict):
+            rows_ = sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))
+            return [
+                {"name": k, "count": v, "pct": round(v * 100.0 / seen, 1) if seen else 0.0}
+                for k, v in rows_
+            ]
+
+        pipeline["total"] = seen
+        pipeline["statuses"] = [
+            {"key": k, "label": lbl, "count": counts[k],
+             "pct": round(counts[k] * 100.0 / seen, 1) if seen else 0.0}
+            for k, lbl in STATUS_ORDER
+        ]
+        pipeline["regions"] = dist(regions)
+        pipeline["referrers"] = dist(referrers)
+        pipeline["ok"] = seen > 0
+        if not pipeline["ok"]:
+            pipeline["error"] = "이용자 행 없음"
+    out["pipeline"] = pipeline
+
+    out["ok"] = bool(items) or bool((out.get("pipeline") or {}).get("total"))
+    if not out["ok"] and not out["error"]:
+        out["error"] = "訪問売上·訪問介護利用者 모두 비어 있음"
     return out
 
 
@@ -1850,7 +2089,7 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     return False
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -2034,6 +2273,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "real_estate": real_estate or {},
         "today_ops": today_ops or {},
         "airbnb_board": airbnb_board or {},
+        "homecare_board": homecare_board or {},
     }
 
 
@@ -2211,11 +2451,26 @@ def main():
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue)
+    try:
+        homecare_board = build_homecare_board(token)
+    except Exception as e:
+        print("HOMECARE_ERR", type(e).__name__, str(e)[:200])
+        homecare_board = {"ok": False, "months": [], "by_user": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
+    print("HOMECARE_BOARD", json.dumps(
+        {"ok": homecare_board.get("ok"), "total": homecare_board.get("total_sales"),
+         "count": homecare_board.get("total_count"),
+         "months": [{"k": m.get("month"), "sales": m.get("sales"), "n": m.get("count")} for m in (homecare_board.get("months") or [])],
+         "users": len(homecare_board.get("by_user") or []),
+         "pipeline": (homecare_board.get("pipeline") or {}).get("total"),
+         "status": [(x.get("label"), x.get("count")) for x in ((homecare_board.get("pipeline") or {}).get("statuses") or [])],
+         "err": homecare_board.get("error")},
+        ensure_ascii=False))
+
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")

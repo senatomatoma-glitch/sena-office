@@ -36,7 +36,7 @@
     fullcalendarKo: 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/ko.global.min.js'
   };
 
-  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, calPeriod: null, clipboard: null, busy: false, abDirty: false, reDirty: false };
+  var G = { notyf: null, charts: {}, lazy: null, fuse: null, idbDb: null, cal: null, calReady: false, calPeriod: null, clipboard: null, busy: false, abDirty: false, reDirty: false, hcDirty: false };
 
   function D() { try { return (typeof DATA !== 'undefined' && DATA) ? DATA : null; } catch (e) { return null; } }
   function el(id) { return document.getElementById(id); }
@@ -1120,10 +1120,232 @@
     runCountUp();
   }
 
+  /* ───────── 🏥 방문개호사업부 탭 ─────────
+     데이터는 office-sync 가 DATA.homecare_board 로 내려 준다(訪問売上 · 訪問介護利用者).
+     화면은 전체 → 개별 위계: ① 상단 요약 ② 입금월 추이 ③ 매출 분석 ④ 이용자별 매출
+     ⑤ 이용자 파이프라인·분포 ⑥ 입금월별 상세. 숫자는 시트 값만 쓰고, 비어 있으면 비었다고 적는다. */
+  function hcDate(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[1] + '.' + m[2] + '.' + m[3]) : '';
+  }
+  function hcShort(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[2] + '/' + m[3]) : '–';
+  }
+  function hcPct(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return '–';
+    return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)) + '%';
+  }
+  function hcBar(pct, cls) {
+    var w = Math.max(0, Math.min(100, Number(pct) || 0));
+    return '<div class="hc-bar"><i class="' + (cls || '') + '" style="width:' + w + '%"></i></div>';
+  }
+
+  function paintHomecare() {
+    var d = D(); if (!d) return;
+    var box = el('hc-board');
+    if (!box) return;
+    var hc = d.homecare_board || {};
+    if (!hc.months && !hc.pipeline && !hc.error) {
+      box.innerHTML = '<div class="hc-empty">🏥 방문개호사업부 데이터를 아직 받지 못했어요.<br><span>다음 동기화(5분) 뒤에 채워져요.</span></div>';
+      return;
+    }
+    if (hc.error && !(hc.months || []).length && !((hc.pipeline || {}).total)) {
+      box.innerHTML = '<div class="hc-empty">⚠️ 訪問売上·訪問介護利用者 시트를 아직 읽지 못했어요.<br><span>' + esc(hc.error) + '</span></div>';
+      return;
+    }
+
+    var months = hc.months || [];
+    var byUser = hc.by_user || [];
+    var an = hc.analytics || {};
+    var lm = hc.latest_month || {};
+    var pl = hc.pipeline || {};
+    var total = Number(hc.total_sales) || 0;
+    var cnt = Number(hc.total_count) || 0;
+    var html = '';
+
+    /* ① 상단 요약 — 최근(또는 다가오는) 입금월 + 전체 누적 */
+    html += '<div class="hc-hero">'
+      + '<div class="hc-hero-hd"><span class="hc-tag">' + (lm.role === '다가오는 입금월' ? '🗓' : '🔥') + ' ' + esc(lm.role || '입금월') + '</span>'
+      + '<span class="hc-as">' + esc(String(hc.generated || '').replace(/^\d{4}-/, '')) + '</span></div>'
+      + '<div class="hc-hero-lbl">' + esc(lm.label || '입금월') + ' 입금 합계</div>'
+      + '<div class="hc-hero-val">' + yen(lm.sales || 0) + '</div>'
+      + '<div class="hc-hero-sub">' + (lm.count || 0) + '건 · 이용자 ' + (lm.users || 0) + '명'
+      + (an.avg_per_case ? ' · 건당 ' + yen(an.avg_per_case) : '') + '</div>'
+      + '<div class="hc-hero-foot">'
+      + '<div><span>전체 누적</span><b>' + yen(total) + '</b></div>'
+      + '<div><span>누적 건수</span><b>' + cnt + '건</b></div>'
+      + '<div><span>이용자</span><b>' + (an.user_count || byUser.length || 0) + '명</b></div>'
+      + '</div></div>';
+
+    /* ② 입금월별 매출 추이 (ECharts) */
+    html += '<div class="hc-sec"><h3>📈 입금월별 매출 추이</h3><span>' + (months.length ? months.length + '개월' : '데이터 없음') + '</span></div>'
+      + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
+      + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
+
+    /* ③ 매출 분석 지표 */
+    var mom = an.mom || {};
+    var momVal, momSub, momCls = '';
+    if (mom.ok) {
+      var up = Number(mom.diff) >= 0;
+      momVal = (up ? '+' : '−') + yen(Math.abs(Number(mom.diff) || 0));
+      momSub = (mom.pct === null || mom.pct === undefined ? '' : (up ? '+' : '') + hcPct(mom.pct) + ' · ') + esc(mom.prev_label || '') + ' ' + yen(mom.prev_sales || 0);
+      momCls = up ? 'up' : 'down';
+    } else {
+      momVal = '—';
+      momSub = esc(mom.reason || '전월 비교 데이터 축적 중');
+    }
+    var top = an.top_user || {};
+    html += '<div class="hc-sec"><h3>🔎 매출 분석</h3><span>시트 값 기준</span></div>'
+      + '<div class="hc-kpi">'
+      + '<div class="hc-kpi-c"><span class="k">건당 평균 (객단가)</span><b>' + yen(an.avg_per_case || 0) + '</b><small>' + cnt + '건 기준</small></div>'
+      + '<div class="hc-kpi-c"><span class="k">최고 매출 이용자</span><b class="nm">' + esc(top.user || '–') + '</b><small>' + yen(top.sales || 0) + ' · ' + hcPct(top.share_pct) + '</small></div>'
+      + '<div class="hc-kpi-c"><span class="k">상위 3명 집중도</span><b>' + hcPct(an.top3_share_pct) + '</b><small>' + (an.top3 || []).map(function (u) { return esc(String(u.user || '').split(' ')[0]); }).join(' · ') + '</small></div>'
+      + '<div class="hc-kpi-c ' + momCls + '"><span class="k">전월 대비</span><b>' + momVal + '</b><small>' + momSub + '</small></div>'
+      + '</div>';
+
+    /* ④ 이용자별 매출 (비중 바) */
+    html += '<div class="hc-sec"><h3>👤 이용자별 매출</h3><span>' + byUser.length + '명</span></div>';
+    if (!byUser.length) {
+      html += '<div class="hc-empty">訪問売上에 매출 행이 아직 없어요.</div>';
+    } else {
+      var maxSales = Math.max.apply(null, byUser.map(function (u) { return Number(u.sales) || 0; })) || 1;
+      html += '<div class="hc-users">' + byUser.map(function (u, i) {
+        var w = (Number(u.sales) || 0) * 100 / maxSales;
+        return '<div class="hc-user">'
+          + '<div class="hc-user-hd"><b class="rk">' + (i + 1) + '</b><span class="nm">' + esc(u.user) + '</span>'
+          + '<span class="v">' + yen(u.sales) + '</span></div>'
+          + hcBar(w)
+          + '<div class="hc-user-s">' + (u.count || 0) + '건 · 비중 ' + hcPct(u.share_pct)
+          + (u.latest_deposit_label ? ' · 최근 ' + esc(u.latest_deposit_label) : '') + '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    /* ⑤ 이용자 파이프라인·분포 (訪問介護利用者) */
+    html += '<div class="hc-sec"><h3>🧭 이용자 파이프라인</h3><span>전체 ' + (pl.total || 0) + '명</span></div>';
+    if (!pl.total) {
+      html += '<div class="hc-empty">訪問介護利用者 시트를 읽지 못했어요' + (pl.error ? '<br><span>' + esc(pl.error) + '</span>' : '') + '</div>';
+    } else {
+      var st = pl.statuses || [];
+      html += '<div class="hc-stack">' + st.filter(function (s) { return s.count > 0; }).map(function (s) {
+        return '<i class="s-' + esc(s.key) + '" style="width:' + (Number(s.pct) || 0) + '%" title="' + esc(s.label) + ' ' + s.count + '명"></i>';
+      }).join('') + '</div>'
+        + '<div class="hc-badges">' + st.map(function (s) {
+          return '<span class="hc-badge s-' + esc(s.key) + (s.count ? '' : ' zero') + '">' + esc(s.label) + ' <b>' + s.count + '</b></span>';
+        }).join('') + '</div>';
+
+      var block = function (title, list, cls) {
+        if (!list || !list.length) return '';
+        var mx = Math.max.apply(null, list.map(function (x) { return Number(x.count) || 0; })) || 1;
+        var rest = list.slice(4);
+        var head = list.slice(0, 4).map(function (x) {
+          return '<div class="hc-dist"><div class="hc-dist-hd"><span>' + esc(x.name) + '</span><b>' + x.count + '명 <em>' + hcPct(x.pct) + '</em></b></div>'
+            + hcBar((Number(x.count) || 0) * 100 / mx, cls) + '</div>';
+        }).join('');
+        var more = rest.length
+          ? '<div class="hc-dist-more">' + rest.map(function (x) { return esc(x.name) + ' <b>' + x.count + '</b>'; }).join(' · ') + '</div>'
+          : '';
+        return '<div class="hc-sub-hd">' + title + '</div>' + head + more;
+      };
+      html += block('📍 지역 분포 (住所)', pl.regions || [], 'rg')
+        + block('🤝 소개자별 유입 (紹介者)', pl.referrers || [], 'rf');
+    }
+
+    /* ⑥ 입금월별 상세 내역 */
+    html += '<div class="hc-sec"><h3>📋 입금월별 상세 내역</h3><span>' + (months.length ? '최신순 · ' + cnt + '건' : '내역 없음') + '</span></div>';
+    if (!months.length) {
+      html += '<div class="hc-empty">입금월이 적힌 매출 행이 아직 없어요.</div>';
+    } else {
+      html += months.map(function (m) {
+        var rows = (m.items || []).map(function (it) {
+          return '<div class="hc-row">'
+            + '<div class="hc-row-l"><b>' + esc(it.user) + '</b><span>' + yen(it.sales) + '</span></div>'
+            + '<div class="hc-row-d"><span>신청 ' + (hcDate(it.apply_date) || '–') + '</span><span>입금 ' + (hcDate(it.deposit_date) || '–') + '</span></div>'
+            + '</div>';
+        }).join('');
+        return '<div class="hc-month">'
+          + '<div class="hc-month-hd"><b>' + esc(m.label) + '</b><span>' + m.count + '건 · ' + yen(m.sales) + '</span></div>'
+          + rows + '</div>';
+      }).join('');
+    }
+
+    html += '<div class="mx-note">※ 介護グループ　管理シート의 訪問売上(入金月 기준) · 訪問介護利用者(進捗状況 기준)를 5분마다 읽어요. 진행 상태는 시트에 적힌 글자로만 분류해요.</div>';
+    box.innerHTML = html;
+
+    /* 차트: 탭이 보일 때만 그린다(숨은 탭에서 그리면 폭이 0px 로 굳음) */
+    if (!tabOpen('homecare')) { G.hcDirty = true; return; }
+    G.hcDirty = false;
+    var fb = el('hc-chart-fb');
+    if (!window.echarts) {
+      if (fb) {
+        fb.hidden = false;
+        fb.innerHTML = months.slice().reverse().map(function (m) {
+          return '<div class="hc-fb-row"><span>' + esc(m.label) + '</span><b>' + yen(m.sales) + '</b></div>';
+        }).join('') || '<div class="hc-empty">표시할 입금월이 없어요.</div>';
+      }
+      return;
+    }
+    var node = el('hc-chart');
+    if (!node) return;
+    var asc = months.slice().reverse();  // 오래된 달 → 최신 달
+    var chart = window.echarts.getInstanceByDom(node) || window.echarts.init(node, null, { renderer: 'canvas' });
+    G.charts['hc-chart'] = chart;
+    var last = asc.length - 1;
+    chart.setOption({
+      animationDuration: 700,
+      grid: { left: 4, right: 8, top: 22, bottom: 2, containLabel: true },
+      tooltip: {
+        trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true,
+        backgroundColor: 'rgba(18,59,51,.94)', borderWidth: 0, padding: [6, 9],
+        textStyle: { color: '#F4FBF8', fontSize: 10.5, fontWeight: 700 },
+        formatter: function (ps) {
+          var p = ps && ps[0]; if (!p) return '';
+          var m = asc[p.dataIndex] || {};
+          return '<b>' + esc(m.label) + '</b><br>' + yen(m.sales) + ' · ' + (m.count || 0) + '건 · ' + (m.users || 0) + '명';
+        }
+      },
+      xAxis: {
+        type: 'category',
+        data: asc.map(function (m) { return String(m.label || '').replace('년 ', '.').replace('월', ''); }),
+        axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
+        axisLabel: { fontSize: 8.6, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
+      },
+      yAxis: {
+        type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
+        axisLabel: {
+          fontSize: 8, fontWeight: 800, color: '#8AA096',
+          formatter: function (v) { return v >= 10000 ? Math.round(v / 10000) + '만' : Math.round(v); }
+        }
+      },
+      series: [{
+        type: 'bar', barMaxWidth: 34,
+        data: asc.map(function (m) { return Number(m.sales) || 0; }),
+        itemStyle: {
+          borderRadius: [7, 7, 0, 0],
+          color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: '#38C4A0' }, { offset: 1, color: '#0A7A65' }
+          ])
+        },
+        label: {
+          show: asc.length <= 6, position: 'top', fontSize: 8.4, fontWeight: 900, color: '#2F6B57',
+          formatter: function (p) {
+            var v = Number(p.value) || 0;
+            return v >= 10000 ? '¥' + Math.round(v / 10000) + '만' : '¥' + v;
+          }
+        }
+      }]
+    }, true);
+    if (last < 0 && fb) { fb.hidden = false; fb.innerHTML = '<div class="hc-empty">표시할 입금월이 없어요.</div>'; }
+  }
+
+  MX.paintHomecare = paintHomecare;
+
   /* 호환용: 지금 화면에 보이는 사업 탭만 그린다. */
   function paintDept() {
     paintAirbnb();
     paintRealEstate();
+    paintHomecare();
   }
 
   function runCountUp() {
@@ -2268,6 +2490,7 @@
       if (typeof applyTod === 'function') applyTod((typeof todOverride !== 'undefined' && todOverride) || todForNow());
       renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge();
       renderOpinions(); renderMembers(); renderCleaning(); renderRealEstateBoard(); renderAirbnbBoard(); renderTodayOps();
+      if (typeof window.renderHomecareTab === 'function') window.renderHomecareTab();
       if (typeof window.renderMapCard === 'function') window.renderMapCard();
     } catch (e) { console.warn('[mint] paint', e); }
   }
@@ -2341,7 +2564,8 @@
         try {
           if (name === 'airbnb') { if (G.abDirty) { try { paintAirbnb(); } catch (e) {} } }
           if (name === 'realestate') { if (G.reDirty) { try { paintRealEstate(); } catch (e) {} } }
-          if (name === 'airbnb' || name === 'realestate') { setTimeout(resizeCharts, 40); setTimeout(resizeCharts, 260); }
+          if (name === 'homecare') { try { paintHomecare(); } catch (e) { console.warn('[mint] homecare', e); } }
+          if (name === 'airbnb' || name === 'realestate' || name === 'homecare') { setTimeout(resizeCharts, 40); setTimeout(resizeCharts, 260); }
           if (name === 'clean') { setTimeout(function () { try { syncCleanCalendar(); } catch (e) {} resizeCharts(); }, 40); }
         } catch (e) {}
         return r;
