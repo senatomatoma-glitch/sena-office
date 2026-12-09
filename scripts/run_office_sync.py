@@ -1964,6 +1964,11 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
             "ok": False, "checkin": 0, "checkout": 0,
             "checkin_rows": [], "checkout_rows": [], "occupied": [], "vacant": list(NOOK_ROOMS),
             "canceled": 0, "error": "",
+            "tomorrow": {
+                "ok": False, "date": "", "checkin_count": 0, "checkout_count": 0,
+                "checkin_rooms": [], "checkout_rooms": [], "checkin_rows": [], "checkout_rows": [],
+                "vacant": list(NOOK_ROOMS),
+            },
         },
         "cleaning": {"ok": False, "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off_count": 0},
         "tomorrow": {"ok": False, "date": "", "total": 0, "leader": "", "leader_count": 0, "assigned": False, "staff": [], "off": [], "off_count": 0},
@@ -2051,6 +2056,11 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
     checkouts = sorted([v for v in valid if v["checkout"] == today], key=lambda x: x["room"])
     occupied = sorted([v for v in valid if v["checkin"] <= today < v["checkout"]], key=lambda x: x["room"])
     occupied_rooms = {v["room"] for v in occupied}
+    # 내일도 같은 원장에서 같은 방식으로 센다(호실 번호까지). 날짜가 없으면 ok=False 로 둔다.
+    tmr_date = out["tomorrow"].get("date") or ""
+    tmr_in = sorted([v for v in valid if tmr_date and v["checkin"] == tmr_date], key=lambda x: x["room"])
+    tmr_out = sorted([v for v in valid if tmr_date and v["checkout"] == tmr_date], key=lambda x: x["room"])
+    tmr_occupied = {v["room"] for v in valid if tmr_date and v["checkin"] <= tmr_date < v["checkout"]}
     out["airbnb"] = {
         "ok": True,
         "checkin": len(checkins),
@@ -2061,6 +2071,17 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
         "vacant": [r for r in NOOK_ROOMS if r not in occupied_rooms],
         "canceled": len([v for v in canceled if v["checkin"] == today or v["checkout"] == today]),
         "error": "",
+        "tomorrow": {
+            "ok": bool(tmr_date),
+            "date": tmr_date,
+            "checkin_count": len(tmr_in),
+            "checkout_count": len(tmr_out),
+            "checkin_rooms": [v["room"] for v in tmr_in],
+            "checkout_rooms": [v["room"] for v in tmr_out],
+            "checkin_rows": [{"room": v["room"], "code": v["code"], "checkout": v["checkout"], "who": v["who"]} for v in tmr_in],
+            "checkout_rows": [{"room": v["room"], "code": v["code"], "checkin": v["checkin"], "who": v["who"]} for v in tmr_out],
+            "vacant": [r for r in NOOK_ROOMS if r not in tmr_occupied],
+        },
     }
     return out
 
@@ -2448,6 +2469,9 @@ def main():
         {"in": (today_ops.get("airbnb") or {}).get("checkin"), "out": (today_ops.get("airbnb") or {}).get("checkout"),
          "vacant": (today_ops.get("airbnb") or {}).get("vacant"), "clean": (today_ops.get("cleaning") or {}).get("total"),
          "tmr": (today_ops.get("tomorrow") or {}).get("total"), "tmr_ok": (today_ops.get("tomorrow") or {}).get("ok"),
+         "air_tmr_in": ((today_ops.get("airbnb") or {}).get("tomorrow") or {}).get("checkin_count"),
+         "air_tmr_out": ((today_ops.get("airbnb") or {}).get("tomorrow") or {}).get("checkout_count"),
+         "air_tmr_vac": ((today_ops.get("airbnb") or {}).get("tomorrow") or {}).get("vacant"),
          "err": (today_ops.get("airbnb") or {}).get("error") or (today_ops.get("cleaning") or {}).get("error", "")},
         ensure_ascii=False))
 
