@@ -1192,17 +1192,32 @@
       document.addEventListener('click', function (e) {
         var t = e.target;
         var b = (t && t.closest) ? t.closest('[data-hcu]') : null;
-        if (!b) return;
-        var mode = b.getAttribute('data-hcu') === 'all' ? 'all' : 'cur';
-        MX.hcUserMode = mode;
-        var bx = el('hc-board');
-        if (!bx) return;
-        bx.querySelectorAll('[data-hcu]').forEach(function (n) {
-          n.classList.toggle('on', n.getAttribute('data-hcu') === mode);
-        });
-        bx.querySelectorAll('[data-hcu-p]').forEach(function (n) {
-          n.hidden = n.getAttribute('data-hcu-p') !== mode;
-        });
+        if (b) {
+          var mode = b.getAttribute('data-hcu') === 'all' ? 'all' : 'cur';
+          MX.hcUserMode = mode;
+          var bx = el('hc-board');
+          if (!bx) return;
+          bx.querySelectorAll('[data-hcu]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-hcu') === mode);
+          });
+          bx.querySelectorAll('[data-hcu-p]').forEach(function (n) {
+            n.hidden = n.getAttribute('data-hcu-p') !== mode;
+          });
+          return;
+        }
+        var bp = (t && t.closest) ? t.closest('[data-hcp]') : null;
+        if (bp) {
+          var pmode = bp.getAttribute('data-hcp') || 'recent';
+          MX.hcPayMode = pmode;
+          var bx2 = el('hc-board');
+          if (!bx2) return;
+          bx2.querySelectorAll('[data-hcp]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-hcp') === pmode);
+          });
+          bx2.querySelectorAll('[data-hcp-p]').forEach(function (n) {
+            n.hidden = n.getAttribute('data-hcp-p') !== pmode;
+          });
+        }
       }, false);
     }
     var hc = d.homecare_board || {};
@@ -1309,50 +1324,49 @@
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
 
-    /* ②-2 신청 · 부담 · 예정 · 실입금 — 신청한 달의 2개월 뒤에 入金이 잡힌다.
-       값은 月別集計의 総費用額(신청) · 利用者負担額(부담) · 給付費請求額(예정) · 두 달 뒤 행의 入金額(실입금). */
-    var payRows = months.filter(function (m) {
+    /* ②-2 신청 · 부담 · 예정 · 실입금 — 기간 3분할(26.06~현재 / ~26.05 / 전체). */
+    var payRowsAll = months.filter(function (m) {
       return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
     });
-    var sumApply = 0, sumDue = 0, sumDueDone = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
-    var retPos = 0, retNeg = 0, retN = 0;
-    payRows.forEach(function (m) {
-      if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
-      if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
-      if (m.copay !== null && m.copay !== undefined) sumCopay += Number(m.copay) || 0;
-      var dp0 = m.deposit || {};
-      if (dp0.amount !== null && dp0.amount !== undefined) {
-        sumIn += Number(dp0.amount) || 0; inN++;
-        if (m.benefit !== null && m.benefit !== undefined) sumDueDone += Number(m.benefit) || 0;
-        var rv = (dp0.returned === null || dp0.returned === undefined) ? 0 : (Number(dp0.returned) || 0);
-        if (rv > 0) { retPos += rv; retN++; } else if (rv < 0) { retNeg += -rv; }
+    var payMode = MX.hcPayMode || 'recent';
+    if (payMode !== 'recent' && payMode !== 'early' && payMode !== 'all') payMode = 'recent';
+    var renderPayPanel = function (rows, key) {
+      var sumApply = 0, sumDue = 0, sumDueDone = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
+      var retPos = 0, retNeg = 0, retN = 0;
+      rows.forEach(function (m) {
+        if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
+        if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
+        if (m.copay !== null && m.copay !== undefined) sumCopay += Number(m.copay) || 0;
+        var dp0 = m.deposit || {};
+        if (dp0.amount !== null && dp0.amount !== undefined) {
+          sumIn += Number(dp0.amount) || 0; inN++;
+          if (m.benefit !== null && m.benefit !== undefined) sumDueDone += Number(m.benefit) || 0;
+          var rv = (dp0.returned === null || dp0.returned === undefined) ? 0 : (Number(dp0.returned) || 0);
+          if (rv > 0) { retPos += rv; retN++; } else if (rv < 0) { retNeg += -rv; }
+        } else if (dp0.status === '입금 전') pendN++;
+      });
+      var payRecover = sumDueDone ? Math.round(sumIn * 1000 / sumDueDone) / 10 : null;
+      var sumRet = retPos - retNeg;
+      var out = '<div data-hcp-p="' + key + '"' + (payMode === key ? '' : ' hidden') + '>';
+      if (!rows.length) {
+        out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
+        return out;
       }
-      else if (dp0.status === '입금 전') pendN++;
-    });
-    /* 회수율은 입금이 끝난 달만(미도래 달을 섞으면 회수율이 실제보다 낮게 보인다) */
-    var payRecover = sumDueDone ? Math.round(sumIn * 1000 / sumDueDone) / 10 : null;
-    var sumRet = retPos - retNeg;  /* 입금 완료분 중 받지 못한 금액(추후입금 반영 후) */
-    html += '<div class="hc-sec"><h3>📑 신청 · 부담 · 예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
-    if (!payRows.length) {
-      html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
-    } else {
       if (inN) {
-        html += '<div class="hc-pay-chips">'
+        out += '<div class="hc-pay-chips">'
           + '<span class="hc-chip ret">반려 미회수 <b>' + esc(yfmt(sumRet)) + '</b>' + (retN ? ' <em>' + retN + '개월</em>' : '') + '</span>'
           + '<span class="hc-chip">회수율 <b>' + (payRecover === null ? '–' : payRecover + '%') + '</b></span>'
           + (retNeg ? '<span class="hc-chip up">추후입금 <b>+' + esc(yfmt(retNeg)) + '</b></span>' : '')
           + '</div>';
       }
-      html += '<div class="hc-tbl hc-tbl-pay">'
+      out += '<div class="hc-tbl hc-tbl-pay">'
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청<em>総費用</em></span><span class="n">부담<em>利用者</em></span><span class="n">예정<em>給付費</em></span><span class="n">실입금</span></div>'
-        + payRows.map(function (m) {
+        + rows.map(function (m) {
           var dp = m.deposit || {};
           var done = dp.amount !== null && dp.amount !== undefined;
           var payCell, sub = '';
           if (done) {
             payCell = '<span class="n">' + fmt(dp.amount) + '</span>';
-            /* 반려금(청구했는데 못 받은 돈) — 실입금 숫자 바로 아래, 오른쪽 정렬.
-               금액은 첫 줄, 회수율은 둘째 줄에 둔다(칸 폭이 좁아 한 줄에 넣으면 잘린다). */
             var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
             var rt = (dp.rate_pct === null || dp.rate_pct === undefined) ? null : Number(dp.rate_pct);
             if (rv > 0) {
@@ -1381,13 +1395,30 @@
             + '<span class="n">' + (m.benefit === null || m.benefit === undefined ? '–' : fmt(m.benefit)) + '</span>'
             + payCell + sub + '</div>';
         }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">누계<em class="hc-tot-m">' + payRows.length + '개월</em></span>'
+        + '<div class="hc-tbl-r tot"><span class="k">누계<em class="hc-tot-m">' + rows.length + '개월</em></span>'
         + '<span class="n">' + fmt(sumApply) + '</span><span class="n cp">' + fmt(sumCopay) + '</span><span class="n">' + fmt(sumDue) + '</span>'
         + '<span class="n">' + fmt(sumIn) + '</span></div>'
         + '</div>'
         + '<div class="hc-tbl-foot">신청 総費用 = 부담 利用者負担額 + 예정 給付費請求額 · 실입금은 2개월 뒤(14일) 입금액(入金+返戻 = 예정액)'
         + (pendN ? ' · 입금 전 <b>' + pendN + '개월</b>' : '')
-        + (payRecover !== null ? ' · 회수율은 입금 완료 ' + inN + '개월 기준 <b>' + payRecover + '%</b>' : '') + '</div>';
+        + (payRecover !== null ? ' · 회수율은 입금 완료 ' + inN + '개월 기준 <b>' + payRecover + '%</b>' : '') + '</div>'
+        + '</div>';
+      return out;
+    };
+    html += '<div class="hc-sec"><h3>📑 신청 · 부담 · 예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
+    if (!payRowsAll.length) {
+      html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
+    } else {
+      var payRowsRecent = payRowsAll.filter(function (m) { return String(m.key || '') >= '2026/06'; });
+      var payRowsEarly = payRowsAll.filter(function (m) { return String(m.key || '') <= '2026/05'; });
+      html += '<div style="margin:6px 0 8px;"><span class="hc-seg">'
+        + '<button type="button" class="hc-seg-b' + (payMode === 'recent' ? ' on' : '') + '" data-hcp="recent">26.06~현재</button>'
+        + '<button type="button" class="hc-seg-b' + (payMode === 'early' ? ' on' : '') + '" data-hcp="early">~26.05</button>'
+        + '<button type="button" class="hc-seg-b' + (payMode === 'all' ? ' on' : '') + '" data-hcp="all">전체</button>'
+        + '</span></div>';
+      html += renderPayPanel(payRowsRecent, 'recent');
+      html += renderPayPanel(payRowsEarly, 'early');
+      html += renderPayPanel(payRowsAll, 'all');
     }
 
     /* ③ 매출 분석 지표 — 2026/06 이후(현재 사업 규모 기준) */
