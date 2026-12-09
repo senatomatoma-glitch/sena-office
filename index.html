@@ -1295,10 +1295,10 @@
   .ab-chip .ab-k { display: flex; align-items: center; gap: 3px; min-width: 0; }
   .ab-chip .ab-mo { font-size: 10.5px; font-weight: 900; color: #A2503C; letter-spacing: -.4px; white-space: nowrap; }
   .ab-chip .ab-role { margin-left: auto; flex: 0 0 auto; font-size: 6.8px; font-weight: 900; color: #B08A78; letter-spacing: -.2px; white-space: nowrap; background: rgba(178,124,100,.13); border-radius: 999px; padding: 1px 4px; }
-  .ab-chip .ab-v { display: block; margin-top: 2px; font-size: 16px; font-weight: 900; color: #7A3A28; letter-spacing: -.9px; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .ab-chip .ab-v em { font-style: normal; font-size: 8.2px; font-weight: 900; color: #B4795F; letter-spacing: -.3px; margin-right: 1px; }
-  .ab-chip .ab-m { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 900; color: #8C4429; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .ab-chip .ab-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #B0A29B; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .ab-chip .ab-v { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; font-size: 16px; font-weight: 900; color: #7A3A28; letter-spacing: -.04em; line-height: 1.12; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+  .ab-chip .ab-v em { flex: 0 0 auto; font-style: normal; font-size: 9px; font-weight: 900; color: #B4795F; letter-spacing: -.02em; }
+  .ab-chip .ab-m { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 900; color: #8C4429; letter-spacing: -.04em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+  .ab-chip .ab-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #B0A29B; letter-spacing: -.03em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
   .ab-chip .ab-s.dim { color: #AC9A91; }
   .ab-chip.full { background: linear-gradient(150deg,#FBFFFC,#EFF9F3); border-color: #D9EEE2; }
   .ab-chip.full .ab-v { color: #1F6E52; }
@@ -1308,18 +1308,40 @@
   .ab-chip.warn .ab-v { color: #9A6C15; }
   .ab-chip.warn .ab-v em { color: #B8944C; }
   .ab-chip.warn .ab-m { color: #8A6A2A; }
-  @media (max-width: 400px) {
-    .ab-grid { gap: 4px; }
-    .ab-chip { padding: 6px 5px 7px; border-radius: 10px; }
+  /* 아이폰(Apple SD Gothic Neo·SF)은 같은 px에서 글자가 더 넓어 401~440px 기기에서도 숫자가 잘렸다.
+     그래서 좁은 화면 공통 규칙을 520px까지 넓히고, 390px 미만(SE·미니·안드로이드 360)은 한 단계 더 줄인다. */
+  @media (max-width: 520px) {
+    .ab-grid { gap: 5px; }
+    .ab-chip { padding: 6px 4px 7px; border-radius: 12px; }
     .ab-chip .ab-k { gap: 2px; }
     .ab-chip .ab-mo { font-size: 9.6px; }
-    .ab-chip .ab-role { font-size: 6.2px; padding: 1px 3px; }
-    .ab-chip .ab-v { font-size: 13.6px; letter-spacing: -.8px; }
-    .ab-chip .ab-v em { font-size: 6.4px; }
-    .ab-chip .ab-m { font-size: 11.8px; letter-spacing: -.7px; }
-    .ab-chip .ab-s { font-size: 7px; letter-spacing: -.4px; }
-    .ab-chip .ab-s.dim { font-size: 6.6px; }
+    .ab-chip .ab-role { font-size: 6px; padding: 1px 3px; }
+    .ab-chip .ab-v { font-size: 13px; letter-spacing: -.045em; gap: 2px; }
+    .ab-chip .ab-v em { font-size: 8.8px; }
+    .ab-chip .ab-m { font-size: 11px; letter-spacing: -.045em; }
+    .ab-chip .ab-s { font-size: 8.8px; letter-spacing: -.035em; }
+    .ab-chip .ab-s.dim { font-size: 8.2px; }
     .ab-head span { font-size: 8px; }
+  }
+  @media (max-width: 389px) {
+    .ab-grid { gap: 4px; }
+    .ab-chip { padding: 6px 3px 7px; border-radius: 10px; }
+    .ab-chip .ab-mo { font-size: 9px; }
+    .ab-chip .ab-role { font-size: 5.6px; padding: 1px 2px; }
+    .ab-chip .ab-v { font-size: 12px; }
+    .ab-chip .ab-v em { font-size: 8.2px; }
+    .ab-chip .ab-m { font-size: 10.4px; }
+    .ab-chip .ab-s { font-size: 8.2px; }
+    .ab-chip .ab-s.dim { font-size: 7.8px; }
+  }
+  @media (max-width: 339px) {
+    .ab-chip .ab-mo { font-size: 8.6px; }
+    .ab-chip .ab-role { font-size: 5.4px; }
+    .ab-chip .ab-v { font-size: 11px; }
+    .ab-chip .ab-v em { font-size: 7.4px; }
+    .ab-chip .ab-m { font-size: 9.8px; }
+    .ab-chip .ab-s { font-size: 7.6px; }
+    .ab-chip .ab-s.dim { font-size: 7.2px; }
   }
 
   /* ───────────── 사업부 서머리 보드 공통 (탭 이동 버튼) ───────────── */
@@ -1435,8 +1457,8 @@
   .hc-off-chip .hc-off-k { display: flex; align-items: center; gap: 3px; min-width: 0; }
   .hc-off-chip .hc-off-mo { font-size: 10.5px; font-weight: 900; color: #1C6B57; letter-spacing: -.4px; white-space: nowrap; }
   .hc-off-chip .hc-off-role { margin-left: auto; flex: 0 0 auto; font-size: 6.8px; font-weight: 900; color: #7FA391; letter-spacing: -.2px; white-space: nowrap; background: rgba(28,107,87,.10); border-radius: 999px; padding: 1px 4px; }
-  .hc-off-chip .hc-off-v { display: block; margin-top: 3px; font-size: 12.8px; font-weight: 900; color: #14614F; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .hc-off-chip .hc-off-s { display: block; margin-top: 2px; font-size: 8.2px; font-weight: 800; color: #92AC9F; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .hc-off-chip .hc-off-v { display: block; margin-top: 3px; font-size: 12.8px; font-weight: 900; color: #14614F; letter-spacing: -.04em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+  .hc-off-chip .hc-off-s { display: block; margin-top: 2px; font-size: 8.2px; font-weight: 800; color: #92AC9F; letter-spacing: -.03em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
   .hc-off-chip.next { background: #FFFEF7; border-color: #EDE6CD; }
   .hc-off-chip.next .hc-off-v { color: #8A6A1C; }
   .hc-off-chip.next .hc-off-mo { color: #8A6A1C; }
@@ -1447,16 +1469,30 @@
   .hc-off-chip.warn .hc-off-v { color: #9A6C15; }
   .hc-off-chip.warn .hc-off-s { color: #B8944C; }
   .hc-off-foot { margin-top: 7px; font-size: 8.5px; font-weight: 800; color: #8FB0A3; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 400px) {
-    .hc-off-grid { gap: 4px; }
-    .hc-off-chip { padding: 6px 5px 7px; border-radius: 10px; }
+  @media (max-width: 520px) {
+    .hc-off-grid { gap: 5px; }
+    .hc-off-chip { padding: 6px 4px 7px; border-radius: 12px; }
     .hc-off-chip .hc-off-k { gap: 2px; }
     .hc-off-chip .hc-off-mo { font-size: 9.6px; }
-    .hc-off-chip .hc-off-role { font-size: 6.2px; padding: 1px 3px; }
-    .hc-off-chip .hc-off-v { font-size: 11.8px; letter-spacing: -.7px; }
-    .hc-off-chip .hc-off-s { font-size: 7.2px; letter-spacing: -.4px; }
+    .hc-off-chip .hc-off-role { font-size: 6px; padding: 1px 3px; }
+    .hc-off-chip .hc-off-v { font-size: 11.5px; letter-spacing: -.045em; }
+    .hc-off-chip .hc-off-s { font-size: 8.8px; letter-spacing: -.035em; }
     .hc-off-head span { font-size: 8px; }
     .hc-off-foot { font-size: 8px; }
+  }
+  @media (max-width: 389px) {
+    .hc-off-grid { gap: 4px; }
+    .hc-off-chip { padding: 6px 3px 7px; border-radius: 10px; }
+    .hc-off-chip .hc-off-mo { font-size: 9px; }
+    .hc-off-chip .hc-off-role { font-size: 5.6px; padding: 1px 2px; }
+    .hc-off-chip .hc-off-v { font-size: 11px; }
+    .hc-off-chip .hc-off-s { font-size: 8.2px; }
+  }
+  @media (max-width: 339px) {
+    .hc-off-chip .hc-off-mo { font-size: 8.6px; }
+    .hc-off-chip .hc-off-role { font-size: 5.4px; }
+    .hc-off-chip .hc-off-v { font-size: 10.4px; }
+    .hc-off-chip .hc-off-s { font-size: 7.6px; }
   }
 
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
@@ -3253,9 +3289,9 @@ function renderAirbnbBoard() {
     const goalPct = Math.round((m.total || 0) * 100 / goal);
     let stateLine;
     if (!m.has_rev) stateLine = '매출 집계 전';
-    else if (!m.expected) stateLine = `전액확정 · ${goalPct}%`;
-    else if (!m.confirmed) stateLine = `전액예정 · ${goalPct}%`;
-    else stateLine = `확정+예정 · ${goalPct}%`;
+    else if (!m.expected) stateLine = `전액확정·${goalPct}%`;
+    else if (!m.confirmed) stateLine = `전액예정·${goalPct}%`;
+    else stateLine = `확정+예정·${goalPct}%`;
     const tip = `${m.year}년 ${m.label} · ${m.role} · 공실률 ${vacTxt} · 매출 ${abYen(m.total)} (확정 ${abYen(m.confirmed)} + 예정 ${abYen(m.expected)}) · 목표 ${goalPct}% · 예약 ${m.bookings || 0}건 · 숙박 ${m.nights || 0}/${m.available || 0}박`;
     return `<button class="ab-chip ${cls}" onclick="openAirbnb(${i})" title="${esc(tip)}">`
       + `<span class="ab-k"><span class="ab-mo">${esc(m.label)}</span><span class="ab-role">${esc(m.role)}</span></span>`
