@@ -737,7 +737,11 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-sec span { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
 
 .hc-chart-card { margin-top: 0; padding: 8px 8px 3px; }
-.hc-chart { width: 100%; height: 152px; }
+.hc-chart { width: 100%; height: 184px; }
+.hc-chart-cap {
+  margin: 1px 2px 4px; font-size: 9px; font-weight: 800; letter-spacing: -.3px;
+  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .hc-chart-fb .hc-fb-row {
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
   font-size: 10px; font-weight: 800; padding: 5px 3px; border-bottom: 1px dashed var(--border-soft);
@@ -821,7 +825,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   .hc-kpi-c b { font-size: 12.8px; }
   .hc-kpi-c b.nm { font-size: 11.6px; }
   .hc-sec h3 { font-size: 13px; }
-  .hc-chart { height: 142px; }
+  .hc-chart { height: 172px; }
 }
 
 /* ───────── 📄 개호 월간 보고 표 · 구성 · 경고 ─────────
