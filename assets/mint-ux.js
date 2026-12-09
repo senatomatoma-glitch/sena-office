@@ -1245,12 +1245,14 @@
     var dm = dbs.monthObj || {};
     var depKnown = dbs.value !== null && dbs.value !== undefined;
     var dueTxt = hcDue(dbs.due);
+    var depState = dbs.isActual ? '입금완료' : (dbs.status === '입금 전' ? '입금예정' : '입금 확인 불가');
+    var heroWarn = (!depKnown || (!dbs.isActual && dbs.status && dbs.status !== '입금 전')) ? ' warn' : '';
     var monN = Number(String(dbs.month || '').slice(5, 7)) || 0;
-    html += '<div class="hc-hero' + (depKnown ? '' : ' warn') + '">'
+    html += '<div class="hc-hero' + heroWarn + '">'
       + '<div class="hc-hero-hd"><span class="hc-tag">' + (monN ? monN + '월 입금분' : '입금분') + '</span>'
       + '<span class="hc-as">' + esc(upd ? '조회 ' + upd : String(hc.generated || '').replace(/^\d{4}-/, '')) + '</span></div>'
       + '<div class="hc-hero-lbl">' + esc((dbs.key || '利用月') + ' 利用月'
-        + (dueTxt ? ' · ' + dueTxt + (dbs.isActual ? ' 입금완료' : ' 입금예정') : '')) + '</div>'
+        + (dueTxt ? ' · ' + dueTxt + ' ' + depState : '')) + '</div>'
       + '<div class="hc-hero-val">' + esc(yfmt(dbs.value)) + '</div>'
       + '<div class="hc-hero-sub">' + (dbs.count === null || dbs.count === undefined ? '건수 확인 불가' : dbs.count + '건')
       + ' · 이용자 ' + (dbs.users === null || dbs.users === undefined ? '확인 불가' : dbs.users + '명')

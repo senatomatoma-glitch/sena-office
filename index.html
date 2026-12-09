@@ -3059,7 +3059,7 @@ function hcBizDepositBasis(hc) {
   const value = (raw === null || raw === undefined || isNaN(Number(raw))) ? null : Number(raw);
   return {
     ym, key: (target && target.key) || '', target, source,
-    due: dep.date || '', isActual: actual !== null, actual, benefit, value,
+    due: dep.date || '', status: dep.status || '확인 불가', isActual: actual !== null, actual, benefit, value,
     total_cost: target ? target.total_cost : null,
     count: target ? target.count : null, users: target ? target.users : null,
     rate_pct: dep.rate_pct === undefined ? null : dep.rate_pct,
@@ -3120,7 +3120,7 @@ function renderBizSummary() {
       cvOk ? `확정 · ${clSpan} · 예상 ${bzYen(clExp)}` : `${mon}월`, clConf,
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
     + rowHtml('homecare', '🏥', '개호',
-      hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : ' 입금예정') : ''}`
+      hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : (hcD.status === '입금 전' ? ' 입금예정' : ' 입금 확인 불가')) : ''}`
            : (hcB.error ? '집계 불가' : '집계 전'), hcRev,
       hcOk ? `개호사업 · ${hcCur.key} 利用月 ${hcD.isActual ? '실입금' : '입금예정'} ${bzYen(hcRev)} (${hcCnt}건)`
              + ` · 신청(総費用) ${bzYen(hcD.total_cost)}`
@@ -3222,15 +3222,16 @@ function renderHomecareTab() {
   const dbs = hcBizDepositBasis(hc);
   const dbsVal = dbs.value === null ? '확인 불가' : hcYenFx(dbs.value);
   const dbsDue = hcDueShort(dbs.due);
+  const dbsState = dbs.isActual ? '입금완료' : (dbs.status === '입금 전' ? '입금예정' : '입금 확인 불가');
   const dbsMon = Number(String(dbs.ym || '').slice(5, 7)) || 0;
   const dbsSub = dbs.isActual
     ? `입금예정 ${hcYenFx(dbs.benefit)}`
       + (dbs.returned !== null && dbs.returned !== undefined && Number(dbs.returned) !== 0 ? ` · 반려 ${hcYenFx(dbs.returned)}` : '')
       + (dbs.rate_pct !== null && dbs.rate_pct !== undefined ? ` · 회수 ${dbs.rate_pct}%` : '')
     : `신청(総費用) ${dbs.total_cost === null || dbs.total_cost === undefined ? '확인 불가' : hcYenFx(dbs.total_cost)}`;
-  box.innerHTML = `<div class="hc-hero${dbs.value === null ? ' warn' : ''}">
+  box.innerHTML = `<div class="hc-hero${dbs.value === null || (!dbs.isActual && dbs.status && dbs.status !== '입금 전') ? ' warn' : ''}">
       <div class="hc-hero-hd"><span class="hc-tag">${dbsMon ? dbsMon + '월 입금분' : '입금분'}</span><span class="hc-as">${esc(String(hc.generated || '').replace(/^\d{4}-/, ''))}</span></div>
-      <div class="hc-hero-lbl">${esc((dbs.key || '利用月') + ' 利用月' + (dbsDue ? ' · ' + dbsDue + (dbs.isActual ? ' 입금완료' : ' 입금예정') : ''))}</div>
+      <div class="hc-hero-lbl">${esc((dbs.key || '利用月') + ' 利用月' + (dbsDue ? ' · ' + dbsDue + ' ' + dbsState : ''))}</div>
       <div class="hc-hero-val">${dbsVal}</div>
       <div class="hc-hero-sub">${dbs.count || 0}건 · 이용자 ${dbs.users === null || dbs.users === undefined ? '확인 불가' : dbs.users + '명'} · ${dbsSub}</div>
       <div class="hc-hero-foot">
@@ -5701,7 +5702,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=66"></script>
+<script src="assets/mint-ux.js?v=67"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>
