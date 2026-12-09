@@ -1205,32 +1205,19 @@
           });
           return;
         }
-        var bp = (t && t.closest) ? t.closest('[data-hcp]') : null;
-        if (bp) {
-          var pmode = bp.getAttribute('data-hcp') || 'recent';
-          MX.hcPayMode = pmode;
+        var bper = (t && t.closest) ? t.closest('[data-hc-period]') : null;
+        if (bper) {
+          var per = bper.getAttribute('data-hc-period') || 'recent';
+          MX.hcPeriodMode = per;
           var bx2 = el('hc-board');
           if (!bx2) return;
-          bx2.querySelectorAll('[data-hcp]').forEach(function (n) {
-            n.classList.toggle('on', n.getAttribute('data-hcp') === pmode);
+          bx2.querySelectorAll('[data-hc-period]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-hc-period') === per);
           });
-          bx2.querySelectorAll('[data-hcp-p]').forEach(function (n) {
-            n.hidden = n.getAttribute('data-hcp-p') !== pmode;
+          bx2.querySelectorAll('[data-hc-p]').forEach(function (n) {
+            n.hidden = n.getAttribute('data-hc-p') !== per;
           });
-          return;
-        }
-        var br = (t && t.closest) ? t.closest('[data-hcr]') : null;
-        if (br) {
-          var rmode = br.getAttribute('data-hcr') || 'recent';
-          MX.hcRepMode = rmode;
-          var bx3 = el('hc-board');
-          if (!bx3) return;
-          bx3.querySelectorAll('[data-hcr]').forEach(function (n) {
-            n.classList.toggle('on', n.getAttribute('data-hcr') === rmode);
-          });
-          bx3.querySelectorAll('[data-hcr-p]').forEach(function (n) {
-            n.hidden = n.getAttribute('data-hcr-p') !== rmode;
-          });
+          if (typeof MX.paintHcChart === 'function') MX.paintHcChart(per);
         }
       }, false);
     }
@@ -1271,8 +1258,22 @@
 
     /* 차트는 당년만 — 올해(JST) 利用月. 올해 행이 없으면(연초 등) 최신 利用月의 해를 쓴다. */
     var yearOf = function (m) { return String((m && (m.key || m.month)) || '').slice(0, 4); };
-    var chartMonths = months.slice();
-    var chartAsc = chartMonths.slice().reverse();  // 오래된 달(개호 시작) → 최신 달
+    var perMode = MX.hcPeriodMode || 'recent';
+    if (perMode !== 'recent' && perMode !== 'early' && perMode !== 'all') perMode = 'recent';
+    var perBtnsHtml = function () {
+      return '<div style="margin:6px 0 8px;"><span class="hc-seg">'
+        + '<button type="button" class="hc-seg-b' + (perMode === 'recent' ? ' on' : '') + '" data-hc-period="recent">26.06~현재</button>'
+        + '<button type="button" class="hc-seg-b' + (perMode === 'early' ? ' on' : '') + '" data-hc-period="early">~26.05</button>'
+        + '<button type="button" class="hc-seg-b' + (perMode === 'all' ? ' on' : '') + '" data-hc-period="all">전체</button>'
+        + '</span></div>';
+    };
+    var filterByPeriod = function (list, mode) {
+      if (mode === 'recent') return list.filter(function (m) { return String(m.key || '') >= '2026/06'; });
+      if (mode === 'early') return list.filter(function (m) { return String(m.key || '') <= '2026/05'; });
+      return list.slice();
+    };
+    var chartMonthsAll = months.slice().reverse();  // 오래된 달(개호 시작) → 최신 달
+    var chartAsc0 = filterByPeriod(chartMonthsAll, perMode);
     var hcDue = function (iso) {
       var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!m) return '';
@@ -1329,21 +1330,20 @@
       html += '<div class="hc-empty" style="margin-top:8px;">⚠️ 일부 탭 읽기 실패 — 화면 숫자 일부가 확인 불가일 수 있어요.<br><span>' + esc(hc.error) + '</span></div>';
     }
 
-    /* ② 利用月별 신청·실입금 추이 (ECharts) — 시작 달부터 전체 기간, 달마다 봉 2개(신청·실입금) */
-    var chartSpan = chartAsc.length
-      ? (String(chartAsc[0].key || '').replace('/', '.').slice(2) + ' ~ ' + String(chartAsc[chartAsc.length - 1].key || '').replace('/', '.').slice(2) + ' · ' + chartAsc.length + '개월')
+    /* ② 利用月별 신청·실입금 추이 (ECharts) — 선택 기간 연동, 달마다 봉 2개(신청·실입금) */
+    var chartSpan0 = chartAsc0.length
+      ? (String(chartAsc0[0].key || '').replace('/', '.').slice(2) + ' ~ ' + String(chartAsc0[chartAsc0.length - 1].key || '').replace('/', '.').slice(2) + ' · ' + chartAsc0.length + '개월')
       : '데이터 없음';
-    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + esc(chartSpan) + '</span></div>'
+    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span id="hc-chart-span">' + esc(chartSpan0) + '</span></div>'
+      + perBtnsHtml()
       + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
 
-    /* ②-2 신청 · 부담 · 예정 · 실입금 — 기간 3분할(26.06~현재 / ~26.05 / 전체). */
+    /* ②-2 신청 · 부담 · 예정 · 실입금 — 선택 기간 연동(26.06~현재 / ~26.05 / 전체). */
     var payRowsAll = months.filter(function (m) {
       return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
     });
-    var payMode = MX.hcPayMode || 'recent';
-    if (payMode !== 'recent' && payMode !== 'early' && payMode !== 'all') payMode = 'recent';
     var renderPayPanel = function (rows, key) {
       var sumApply = 0, sumDue = 0, sumDueDone = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
       var retPos = 0, retNeg = 0, retN = 0;
@@ -1361,7 +1361,7 @@
       });
       var payRecover = sumDueDone ? Math.round(sumIn * 1000 / sumDueDone) / 10 : null;
       var sumRet = retPos - retNeg;
-      var out = '<div data-hcp-p="' + key + '"' + (payMode === key ? '' : ' hidden') + '>';
+      var out = '<div data-hc-p="' + key + '"' + (perMode === key ? '' : ' hidden') + '>';
       if (!rows.length) {
         out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
         return out;
@@ -1423,15 +1423,9 @@
     if (!payRowsAll.length) {
       html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
     } else {
-      var payRowsRecent = payRowsAll.filter(function (m) { return String(m.key || '') >= '2026/06'; });
-      var payRowsEarly = payRowsAll.filter(function (m) { return String(m.key || '') <= '2026/05'; });
-      html += '<div style="margin:6px 0 8px;"><span class="hc-seg">'
-        + '<button type="button" class="hc-seg-b' + (payMode === 'recent' ? ' on' : '') + '" data-hcp="recent">26.06~현재</button>'
-        + '<button type="button" class="hc-seg-b' + (payMode === 'early' ? ' on' : '') + '" data-hcp="early">~26.05</button>'
-        + '<button type="button" class="hc-seg-b' + (payMode === 'all' ? ' on' : '') + '" data-hcp="all">전체</button>'
-        + '</span></div>';
-      html += renderPayPanel(payRowsRecent, 'recent');
-      html += renderPayPanel(payRowsEarly, 'early');
+      html += perBtnsHtml();
+      html += renderPayPanel(filterByPeriod(payRowsAll, 'recent'), 'recent');
+      html += renderPayPanel(filterByPeriod(payRowsAll, 'early'), 'early');
       html += renderPayPanel(payRowsAll, 'all');
     }
 
@@ -1536,14 +1530,12 @@
     }
     html += '</div>';
 
-    /* ⑥ 📄 월간 보고 — 매출 표(정본), 기간 3분할(26.06~현재 / ~26.05 / 전체) */
+    /* ⑥ 📄 월간 보고 — 매출 표(정본), 선택 기간 연동(26.06~현재 / ~26.05 / 전체) */
     var repMonths = rep.months || [];
-    var repMode = MX.hcRepMode || 'recent';
-    if (repMode !== 'recent' && repMode !== 'early' && repMode !== 'all') repMode = 'recent';
     var mByKey = {};
     months.forEach(function (m) { if (m && m.key) mByKey[m.key] = m; });
     var renderRepPanel = function (rows, key) {
-      var out = '<div data-hcr-p="' + key + '"' + (repMode === key ? '' : ' hidden') + '>';
+      var out = '<div data-hc-p="' + key + '"' + (perMode === key ? '' : ' hidden') + '>';
       if (!rows.length) {
         out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
         return out;
@@ -1582,16 +1574,10 @@
     if (!repMonths.length) {
       html += '<div class="hc-empty">월간 보고에 쓸 利用月 행이 없어요 — 확인 불가</div>';
     } else {
-      var repRecent = repMonths.filter(function (m) { return String(m.key || '') >= '2026/06'; });
-      var repEarly = repMonths.filter(function (m) { return String(m.key || '') <= '2026/05'; });
       html += '<div class="hc-sub-hd">매출 (利用月 기준 · 정본)</div>'
-        + '<div style="margin:4px 0 8px;"><span class="hc-seg">'
-        + '<button type="button" class="hc-seg-b' + (repMode === 'recent' ? ' on' : '') + '" data-hcr="recent">26.06~현재</button>'
-        + '<button type="button" class="hc-seg-b' + (repMode === 'early' ? ' on' : '') + '" data-hcr="early">~26.05</button>'
-        + '<button type="button" class="hc-seg-b' + (repMode === 'all' ? ' on' : '') + '" data-hcr="all">전체</button>'
-        + '</span></div>';
-      html += renderRepPanel(repRecent, 'recent');
-      html += renderRepPanel(repEarly, 'early');
+        + perBtnsHtml();
+      html += renderRepPanel(filterByPeriod(repMonths, 'recent'), 'recent');
+      html += renderRepPanel(filterByPeriod(repMonths, 'early'), 'early');
       html += renderRepPanel(repMonths, 'all');
     }
 
@@ -1646,130 +1632,141 @@
     box.innerHTML = html;
 
     /* 차트: 탭이 보일 때만 그린다(숨은 탭에서 그리면 폭이 0px 로 굳음) */
+    MX.paintHcChart = function (mode) {
+      var chartAsc = filterByPeriod(chartMonthsAll, mode || 'recent');
+      var spEl = el('hc-chart-span');
+      if (spEl) {
+        spEl.textContent = chartAsc.length
+          ? (String(chartAsc[0].key || '').replace('/', '.').slice(2) + ' ~ ' + String(chartAsc[chartAsc.length - 1].key || '').replace('/', '.').slice(2) + ' · ' + chartAsc.length + '개월')
+          : '데이터 없음';
+      }
+      var fb = el('hc-chart-fb');
+      if (!chartAsc.length) {
+        if (fb) { fb.hidden = false; fb.innerHTML = '<div class="hc-empty">이 기간 利用月이 아직 없어요.</div>'; }
+        return;
+      }
+      if (fb) fb.hidden = true;
+      if (!window.echarts) {
+        if (fb) {
+          fb.hidden = false;
+          fb.innerHTML = chartAsc.map(function (m) {
+            var dp = m.deposit || {};
+            var inTxt = (dp.amount === null || dp.amount === undefined)
+              ? (dp.status === '입금 전' ? '실입금 입금 전' + (hcDue(dp.date) ? '(' + hcDue(dp.date) + ' 예정)' : '') : '실입금 확인 불가')
+              : '실입금 ' + yfmt(dp.amount)
+                + (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) > 0 ? ' + 반려 ' + yfmt(dp.returned) : '');
+            return '<div class="hc-fb-row"><span>' + esc(m.key || m.label) + '</span><b>신청 ' + yfmt(m.total_cost) + ' · ' + inTxt + '</b></div>';
+          }).join('');
+        }
+        return;
+      }
+      var node = el('hc-chart');
+      if (!node) return;
+      var chart = window.echarts.getInstanceByDom(node) || window.echarts.init(node, null, { renderer: 'canvas' });
+      G.charts['hc-chart'] = chart;
+      var bw = chartAsc.length > 12 ? 10 : 18;
+      var br = chartAsc.length > 12 ? 3 : 4;
+      var apply = chartAsc.map(function (m) {
+        return (m.total_cost === null || m.total_cost === undefined) ? null : Number(m.total_cost);
+      });
+      var got = chartAsc.map(function (m) {
+        var dp = m.deposit || {};
+        if (dp.amount === null || dp.amount === undefined) return null;
+        var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
+        return { value: Number(dp.amount), itemStyle: { borderRadius: rv > 0 ? [0, 0, 0, 0] : [br, br, 0, 0] } };
+      });
+      var ret = chartAsc.map(function (m) {
+        var dp = m.deposit || {};
+        if (dp.amount === null || dp.amount === undefined) return null;
+        var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
+        return rv > 0 ? rv : null;
+      });
+      chart.setOption({
+        animationDuration: 500,
+        legend: {
+          top: 0, left: 0, itemWidth: 9, itemHeight: 9, itemGap: 12, icon: 'roundRect',
+          textStyle: { fontSize: 9.6, fontWeight: 900, color: '#3A6357' },
+          data: ['신청금액', '실입금', '반려(미회수)']
+        },
+        grid: { left: 2, right: 6, top: 25, bottom: 0, containLabel: true },
+        tooltip: {
+          trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(15,155,127,.07)' } }, confine: true,
+          backgroundColor: 'rgba(18,59,51,.95)', borderWidth: 0, padding: [7, 10],
+          textStyle: { color: '#F4FBF8', fontSize: 10.4, fontWeight: 700, lineHeight: 15 },
+          formatter: function (ps) {
+            var p = ps && ps[0]; if (!p) return '';
+            var m = chartAsc[p.dataIndex] || {};
+            var dp = m.deposit || {};
+            var out = ['<b>' + esc(String(m.key || '').replace('/', '.'))
+              + (m.state === '集計中' ? ' <span style="opacity:.65">集計中</span>' : '') + '</b>'];
+            out.push('<span style="color:#5FDAba">●</span> 신청 ' + yfmt(m.total_cost));
+            out.push('<span style="color:#C9D9D3">○</span> 입금예정 ' + yfmt(m.benefit));
+            if (dp.amount !== null && dp.amount !== undefined) {
+              out.push('<span style="color:#60A5FA">●</span> 실입금 ' + yfmt(dp.amount));
+              var tail = [];
+              if (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) !== 0) tail.push('반려 ' + yfmt(dp.returned));
+              if (dp.rate_pct !== null && dp.rate_pct !== undefined) tail.push('회수 ' + dp.rate_pct + '%');
+              if (tail.length) out.push('<span style="opacity:.75">' + tail.join(' · ') + '</span>');
+            } else if (dp.status === '입금 전') {
+              out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">입금 전'
+                + (hcDue(dp.date) ? ' · ' + esc(hcDue(dp.date)) + ' 예정' : '') + '</span>');
+            } else {
+              out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">확인 불가</span>');
+            }
+            return out.join('<br>');
+          }
+        },
+        xAxis: {
+          type: 'category',
+          data: chartAsc.map(function (m, i) {
+            var parts = String(m.key || m.label || '').split('/');
+            if (parts.length === 2) return (i === 0 || parts[1] === '01') ? (parts[0].slice(2) + '.' + parts[1]) : parts[1];
+            return String(m.key || m.label || '').slice(-2);
+          }),
+          axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
+          axisLabel: { fontSize: chartAsc.length > 12 ? 7.8 : 8.8, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
+        },
+        yAxis: {
+          type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
+          axisLabel: {
+            fontSize: 8, fontWeight: 800, color: '#8AA096',
+            formatter: function (v) { return v >= 10000 ? Math.round(v / 10000) + '만' : Math.round(v); }
+          }
+        },
+        series: [
+          {
+            name: '신청금액', type: 'bar', barMaxWidth: bw, barGap: '14%', barCategoryGap: chartAsc.length > 12 ? '26%' : '36%',
+            data: apply,
+            itemStyle: {
+              borderRadius: [br, br, 0, 0],
+              color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#2FC19D' }, { offset: 1, color: '#0A6F5C' }
+              ])
+            },
+            emphasis: { focus: 'series' }
+          },
+          {
+            name: '실입금', type: 'bar', stack: 'actual', barMaxWidth: bw,
+            data: got,
+            itemStyle: {
+              color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#60A5FA' }, { offset: 1, color: '#2563EB' }
+              ])
+            },
+            emphasis: { focus: 'series' }
+          },
+          {
+            name: '반려(미회수)', type: 'bar', stack: 'actual', barMaxWidth: bw,
+            data: ret,
+            itemStyle: { color: '#EF4444', borderRadius: [br, br, 0, 0] },
+            emphasis: { focus: 'series' }
+          }
+        ]
+      }, true);
+    };
     if (!tabOpen('homecare')) { G.hcDirty = true; return; }
     G.hcDirty = false;
-    var fb = el('hc-chart-fb');
-    if (!chartAsc.length) {
-      if (fb) { fb.hidden = false; fb.innerHTML = '<div class="hc-empty">' + chartYear + '년 利用月이 아직 없어요.</div>'; }
-      return;
-    }
-    if (!window.echarts) {
-      if (fb) {
-        fb.hidden = false;
-        fb.innerHTML = chartAsc.map(function (m) {
-          var dp = m.deposit || {};
-          var inTxt = (dp.amount === null || dp.amount === undefined)
-            ? (dp.status === '입금 전' ? '실입금 입금 전' + (hcDue(dp.date) ? '(' + hcDue(dp.date) + ' 예정)' : '') : '실입금 확인 불가')
-            : '실입금 ' + yfmt(dp.amount)
-              + (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) > 0 ? ' + 반려 ' + yfmt(dp.returned) : '');
-          return '<div class="hc-fb-row"><span>' + esc(m.key || m.label) + '</span><b>신청 ' + yfmt(m.total_cost) + ' · ' + inTxt + '</b></div>';
-        }).join('');
-      }
-      return;
-    }
-    var node = el('hc-chart');
-    if (!node) return;
-    var chart = window.echarts.getInstanceByDom(node) || window.echarts.init(node, null, { renderer: 'canvas' });
-    G.charts['hc-chart'] = chart;
-    var apply = chartAsc.map(function (m) {
-      return (m.total_cost === null || m.total_cost === undefined) ? null : Number(m.total_cost);
-    });
-    var got = chartAsc.map(function (m) {
-      var dp = m.deposit || {};
-      if (dp.amount === null || dp.amount === undefined) return null;
-      var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
-      /* 반려가 없으면(또는 추후입금) 이 막대가 맨 위 조각이므로 윗모서리를 둥글게 */
-      return { value: Number(dp.amount), itemStyle: { borderRadius: rv > 0 ? [0, 0, 0, 0] : [4, 4, 0, 0] } };
-    });
-    /* 반려(청구했는데 못 받은 돈) — 실입금 위에 쌓는다. 추후입금(음수)이면 그리지 않는다. */
-    var ret = chartAsc.map(function (m) {
-      var dp = m.deposit || {};
-      if (dp.amount === null || dp.amount === undefined) return null;
-      var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
-      return rv > 0 ? rv : null;
-    });
-    chart.setOption({
-      animationDuration: 700,
-      legend: {
-        top: 0, left: 0, itemWidth: 9, itemHeight: 9, itemGap: 12, icon: 'roundRect',
-        textStyle: { fontSize: 9.6, fontWeight: 900, color: '#3A6357' },
-        data: ['신청금액', '실입금', '반려(미회수)']
-      },
-      grid: { left: 2, right: 6, top: 25, bottom: 0, containLabel: true },
-      tooltip: {
-        trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(15,155,127,.07)' } }, confine: true,
-        backgroundColor: 'rgba(18,59,51,.95)', borderWidth: 0, padding: [7, 10],
-        textStyle: { color: '#F4FBF8', fontSize: 10.4, fontWeight: 700, lineHeight: 15 },
-        formatter: function (ps) {
-          var p = ps && ps[0]; if (!p) return '';
-          var m = chartAsc[p.dataIndex] || {};
-          var dp = m.deposit || {};
-          var out = ['<b>' + esc(String(m.key || '').replace('/', '.'))
-            + (m.state === '集計中' ? ' <span style="opacity:.65">集計中</span>' : '') + '</b>'];
-          out.push('<span style="color:#5FDAba">●</span> 신청 ' + yfmt(m.total_cost));
-          out.push('<span style="color:#C9D9D3">○</span> 입금예정 ' + yfmt(m.benefit));
-          if (dp.amount !== null && dp.amount !== undefined) {
-            out.push('<span style="color:#60A5FA">●</span> 실입금 ' + yfmt(dp.amount));
-            var tail = [];
-            if (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) !== 0) tail.push('반려 ' + yfmt(dp.returned));
-            if (dp.rate_pct !== null && dp.rate_pct !== undefined) tail.push('회수 ' + dp.rate_pct + '%');
-            if (tail.length) out.push('<span style="opacity:.75">' + tail.join(' · ') + '</span>');
-          } else if (dp.status === '입금 전') {
-            out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">입금 전'
-              + (hcDue(dp.date) ? ' · ' + esc(hcDue(dp.date)) + ' 예정' : '') + '</span>');
-          } else {
-            out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">확인 불가</span>');
-          }
-          return out.join('<br>');
-        }
-      },
-      xAxis: {
-        type: 'category',
-        data: chartAsc.map(function (m, i) {
-          var parts = String(m.key || m.label || '').split('/');
-          if (parts.length === 2) return (i === 0 || parts[1] === '01') ? (parts[0].slice(2) + '.' + parts[1]) : parts[1];
-          return String(m.key || m.label || '').slice(-2);
-        }),
-        axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
-        axisLabel: { fontSize: 7.8, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
-      },
-      yAxis: {
-        type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
-        axisLabel: {
-          fontSize: 8, fontWeight: 800, color: '#8AA096',
-          formatter: function (v) { return v >= 10000 ? Math.round(v / 10000) + '만' : Math.round(v); }
-        }
-      },
-      series: [
-        {
-          name: '신청금액', type: 'bar', barMaxWidth: 10, barGap: '12%', barCategoryGap: '26%',
-          data: apply,
-          itemStyle: {
-            borderRadius: [3, 3, 0, 0],
-            color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#2FC19D' }, { offset: 1, color: '#0A6F5C' }
-            ])
-          },
-          emphasis: { focus: 'series' }
-        },
-        {
-          name: '실입금', type: 'bar', stack: 'actual', barMaxWidth: 10,
-          data: got,
-          itemStyle: {
-            color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#60A5FA' }, { offset: 1, color: '#2563EB' }
-            ])
-          },
-          emphasis: { focus: 'series' }
-        },
-        {
-          name: '반려(미회수)', type: 'bar', stack: 'actual', barMaxWidth: 10,
-          data: ret,
-          itemStyle: { color: '#EF4444', borderRadius: [3, 3, 0, 0] },
-          emphasis: { focus: 'series' }
-        }
-      ]
-    }, true);
+    MX.paintHcChart(perMode);
   }
 
   MX.paintHomecare = paintHomecare;
