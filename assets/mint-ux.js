@@ -1242,16 +1242,8 @@
 
     /* 차트는 당년만 — 올해(JST) 利用月. 올해 행이 없으면(연초 등) 최신 利用月의 해를 쓴다. */
     var yearOf = function (m) { return String((m && (m.key || m.month)) || '').slice(0, 4); };
-    var chartYear = new Date().getFullYear();
-    var chartMonths = months.filter(function (m) { return yearOf(m) === String(chartYear); });
-    if (!chartMonths.length) {
-      var lmYear = yearOf(lm);
-      if (lmYear) {
-        chartYear = Number(lmYear);
-        chartMonths = months.filter(function (m) { return yearOf(m) === String(chartYear); });
-      }
-    }
-    var chartAsc = chartMonths.slice().reverse();  // 오래된 달 → 최신 달
+    var chartMonths = months.slice();
+    var chartAsc = chartMonths.slice().reverse();  // 오래된 달(개호 시작) → 최신 달
     var hcDue = function (iso) {
       var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!m) return '';
@@ -1308,8 +1300,11 @@
       html += '<div class="hc-empty" style="margin-top:8px;">⚠️ 일부 탭 읽기 실패 — 화면 숫자 일부가 확인 불가일 수 있어요.<br><span>' + esc(hc.error) + '</span></div>';
     }
 
-    /* ② 利用月별 신청·실입금 추이 (ECharts) — 당년 利用月만, 달마다 봉 2개(신청·실입금) */
-    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + (chartAsc.length ? chartYear + '년 · ' + chartAsc.length + '개월' : '데이터 없음') + '</span></div>'
+    /* ② 利用月별 신청·실입금 추이 (ECharts) — 시작 달부터 전체 기간, 달마다 봉 2개(신청·실입금) */
+    var chartSpan = chartAsc.length
+      ? (String(chartAsc[0].key || '').replace('/', '.').slice(2) + ' ~ ' + String(chartAsc[chartAsc.length - 1].key || '').replace('/', '.').slice(2) + ' · ' + chartAsc.length + '개월')
+      : '데이터 없음';
+    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + esc(chartSpan) + '</span></div>'
       + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
@@ -1672,9 +1667,13 @@
       },
       xAxis: {
         type: 'category',
-        data: chartAsc.map(function (m) { return String(m.key || m.label || '').slice(-2); }),
+        data: chartAsc.map(function (m, i) {
+          var parts = String(m.key || m.label || '').split('/');
+          if (parts.length === 2) return (i === 0 || parts[1] === '01') ? (parts[0].slice(2) + '.' + parts[1]) : parts[1];
+          return String(m.key || m.label || '').slice(-2);
+        }),
         axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
-        axisLabel: { fontSize: 8.8, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
+        axisLabel: { fontSize: 7.8, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
       },
       yAxis: {
         type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
@@ -1685,10 +1684,10 @@
       },
       series: [
         {
-          name: '신청금액', type: 'bar', barMaxWidth: 18, barGap: '16%', barCategoryGap: '38%',
+          name: '신청금액', type: 'bar', barMaxWidth: 10, barGap: '12%', barCategoryGap: '26%',
           data: apply,
           itemStyle: {
-            borderRadius: [4, 4, 0, 0],
+            borderRadius: [3, 3, 0, 0],
             color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: '#2FC19D' }, { offset: 1, color: '#0A6F5C' }
             ])
@@ -1696,7 +1695,7 @@
           emphasis: { focus: 'series' }
         },
         {
-          name: '실입금', type: 'bar', stack: 'actual', barMaxWidth: 18,
+          name: '실입금', type: 'bar', stack: 'actual', barMaxWidth: 10,
           data: got,
           itemStyle: {
             color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -1706,9 +1705,9 @@
           emphasis: { focus: 'series' }
         },
         {
-          name: '반려(미회수)', type: 'bar', stack: 'actual', barMaxWidth: 18,
+          name: '반려(미회수)', type: 'bar', stack: 'actual', barMaxWidth: 10,
           data: ret,
-          itemStyle: { color: '#EF4444', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#EF4444', borderRadius: [3, 3, 0, 0] },
           emphasis: { focus: 'series' }
         }
       ]
