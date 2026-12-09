@@ -1758,7 +1758,7 @@
       <div class="crown">👑</div>
       <div>
         <div class="brand-title">MINT Office</div>
-        <div class="brand-sub"><span class="dot-green"></span> <span id="hdr-sub">한 층 오픈 오피스</span></div>
+        <div class="brand-sub"><span class="dot-green"></span> <span id="hdr-sub">동기화 중</span></div>
       </div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -2092,8 +2092,8 @@ async function unlock(autoPw) {
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
     document.getElementById('hdr-sub').innerText = chkShort
-      ? `한 층 오픈 오피스 · 갱신 ${updShort} · 확인 ${chkShort}`
-      : `한 층 오픈 오피스 · ${DATA.updated}`;
+      ? `갱신 ${updShort} · 확인 ${chkShort}`
+      : `${DATA.updated}`;
     applyTod(todOverride || todForNow());
     tryXmasAutoplay();
     applyMochiBoost();
