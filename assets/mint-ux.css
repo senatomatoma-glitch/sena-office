@@ -855,7 +855,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-pay-sub { grid-column: 1 / -1; margin: -1px 0 1px; font-style: normal; font-size: 7.4px; font-weight: 800; color: #A6B4AC; letter-spacing: -.2px; white-space: nowrap; }
 .hc-pay-sub.m { color: #A9781F; }
 .hc-pay-sub.w { color: #C7382F; }
-.hc-pay-sub.ww { color: #9C1B12; font-weight: 900; }
+.hc-pay-sub.ww { color: #9C1B12; font-weight: 900; justify-self: start; padding: 0 4px 0 3px; background: #FDECEA; border-radius: 4px; }
 .hc-pay-sub.up { color: #0E8F6E; }
 .hc-pay-sub.z { color: #9CADA4; font-weight: 700; }
 /* 반려금 요약 칩 — 표 바로 위 한 줄, 360px에서 넘치면 자동으로 다음 줄 */
