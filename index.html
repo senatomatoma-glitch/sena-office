@@ -167,16 +167,20 @@
     border-color: transparent; box-shadow: 0 8px 16px -10px rgba(10,122,101,.95);
   }
 
-  /* ───────────── 탭 네비게이션 (sticky 유리바) ───────────── */
+  /* ───────────── 탭 네비게이션 (sticky 불투명 바) ───────────── */
   nav {
     position: sticky; top: 0; z-index: 45;
     /* 탭 8개(비밀은 헤더 🌿 로 이동) → 4열 × 2줄. */
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
     margin: 0 12px 14px; padding: 5px;
-    background: rgba(252,249,243,.97);
-    -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
-    border: 1px solid rgba(255,255,255,.92); border-radius: 18px;
-    box-shadow: 0 14px 30px -26px rgba(18,59,51,.9), inset 0 1px 0 #fff;
+    background: #FBFAF5;
+    border: 1px solid #EEE8DC; border-radius: 18px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 16px -18px rgba(18,59,51,.55);
+  }
+  /* 스크롤할 때 뒤 콘텐츠가 좌우 여백·모서리로 비치지 않게 불투명 판을 깐다 */
+  nav::before {
+    content: ""; position: absolute; inset: 0 -12px -1px; z-index: -1;
+    background: #FAF7F0;
   }
   .tab-btn {
     position: relative; border: 0; background: transparent; color: var(--muted);
@@ -838,32 +842,7 @@
     .sp-pill b { font-size: 10px; }
   }
 
-  /* ───────────── 시간대(낮·노을·야경) 전환 + 살아 움직이는 빛 ───────────── */
-  .tod-bar { display: flex; align-items: center; gap: 6px; margin: 0 14px 10px; }
-  .tod-lbl {
-    font-size: 10.5px; font-weight: 900; color: var(--muted); letter-spacing: -.2px;
-    white-space: nowrap; display: flex; align-items: center; gap: 4px;
-  }
-  .tod-lbl b { color: var(--accent-dark); font-weight: 900; }
-  .tod-seg {
-    margin-left: auto; display: flex; gap: 2px; padding: 3px; border-radius: 999px;
-    background: rgba(255,255,255,.92); border: 1px solid var(--border-soft);
-    box-shadow: var(--sh-1);
-  }
-  .tod-seg button {
-    border: 0; background: transparent; color: #5E7C73; font-size: 10.5px; font-weight: 900;
-    padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; letter-spacing: -.4px;
-    transition: background .2s, color .2s, box-shadow .2s, transform .12s; font-family: inherit;
-  }
-  .tod-seg button:active { transform: scale(.95); }
-  .tod-seg button.on { background: linear-gradient(135deg,#14A98B,#0A7A65); color: #fff; box-shadow: 0 6px 14px -10px rgba(10,122,101,1); }
-  .tod-seg button.on[data-mode="sunset"] { background: linear-gradient(135deg,#F2A247,#D97706); box-shadow: 0 6px 14px -10px rgba(217,119,6,1); }
-  .tod-seg button.on[data-mode="night"] { background: linear-gradient(135deg,#41548F,#1E2E5C); box-shadow: 0 6px 14px -10px rgba(30,46,92,1); }
-  @media (max-width: 470px) {
-    .tod-bar { flex-wrap: wrap; gap: 5px; }
-    .tod-seg { width: 100%; margin-left: 0; justify-content: space-between; }
-    .tod-seg button { flex: 1 1 0; text-align: center; padding: 5px 2px; font-size: 10px; }
-  }
+  /* ───────────── 시간대(낮·노을·야경) — 시각에 맞춰 자동 적용(상단 바 없음) ───────────── */
 
   .office-img { width: 100%; display: block; border-radius: var(--r-xl); transition: opacity .45s ease, filter .45s ease; }
   .office-img.loading { opacity: .4; filter: saturate(.92); }
@@ -871,13 +850,6 @@
   html[data-tod="sunset"] .office-img { filter: brightness(1.02) saturate(1.05); }
 
   /* ───────── 🎄 크리스마스 시즌 (2026-12-25 23:59:59 JST 까지) ───────── */
-  .xmas-badge {
-    display: inline-flex; align-items: center; gap: 3px;
-    font-size: 9.5px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap;
-    color: #8A2B22; background: linear-gradient(135deg, #FFF3EC, #FFE1D6);
-    border: 1px solid rgba(199,56,47,.26); border-radius: 999px; padding: 2px 8px;
-    box-shadow: 0 3px 10px -8px rgba(178,44,34,.9);
-  }
   .xmas-badge[hidden], .xmas-bgm[hidden], .xmas-snow[hidden] { display: none !important; }
   /* 은은하게 내리는 눈 — 클릭은 통과시킨다 */
   .xmas-snow {
@@ -916,20 +888,7 @@
   @media (prefers-reduced-motion: reduce) {
     .xmas-snow { display: none !important; }
   }
-  /* 🔊 캐릭터 음성 토글 — 지금 사무실 바에 작게 붙는다(기본 ON, localStorage 기억) */
-  .voice-toggle {
-    display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
-    padding: 4px 9px; border-radius: 999px; cursor: pointer;
-    font-family: inherit; font-size: 10.5px; font-weight: 900; letter-spacing: -.3px;
-    color: #0A6F5B; background: rgba(255,255,255,.92);
-    border: 1px solid var(--border-soft); box-shadow: var(--sh-1);
-    transition: color .2s, background .2s, transform .12s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .voice-toggle:active { transform: scale(.95); }
-  .voice-toggle.off { color: #8A9490; background: rgba(255,255,255,.72); }
-  .voice-toggle .vt-ico { font-size: 11px; line-height: 1; }
-
+  /* 🔊 캐릭터 음성 — UI 버튼 없이 항상 켜진 상태로 동작(터치하면 재생) */
   .light-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: var(--r-xl); }
   .light-fx > * { position: absolute; }
   .sunbeam {
@@ -1022,8 +981,6 @@
     letter-spacing: -.25px; overflow: hidden; text-overflow: ellipsis;
   }
   .os-txt i em { font-style: normal; font-weight: 900; }
-  .office-quick { display: flex; gap: 5px; margin: 0 14px 4px; flex-wrap: wrap; }
-
   /* 오피스 그림 바로 위에 붙는 날씨 카드 — data/weather.json 값을 그린다 */
   .wx-card {
     margin: 0 14px 9px; padding: 9px 11px 8px;
@@ -1037,33 +994,42 @@
   .wx-card[hidden] { display: none; }
   .wx-card.stale { opacity: .62; }
   .wx-card.stale .wx-temp { color: #7A8C86; }
-  .wx-row1 { display: flex; align-items: center; gap: 9px; }
-  .wx-ico { font-size: 23px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(150,110,120,.25)); flex-shrink: 0; }
+  .wx-row1 { display: flex; align-items: center; gap: 8px; }
+  .wx-ico { font-size: 22px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(150,110,120,.25)); flex-shrink: 0; }
   .wx-now { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; }
-  .wx-temp { font-size: 23px; font-weight: 900; letter-spacing: -1.2px; color: #123B33; line-height: 1; }
-  .wx-desc { font-size: 11px; font-weight: 900; color: #7A5A66; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wx-mm { display: flex; gap: 7px; font-size: 10px; font-weight: 800; color: #8A6F78; flex-shrink: 0; }
+  .wx-temp { font-size: 22px; font-weight: 900; letter-spacing: -1.1px; color: #123B33; line-height: 1; }
+  .wx-desc { font-size: 10.5px; font-weight: 900; color: #7A5A66; letter-spacing: -.3px; white-space: nowrap; }
+  .wx-mm { display: flex; gap: 6px; font-size: 9.6px; font-weight: 800; color: #8A6F78; flex-shrink: 0; }
   .wx-mm b { font-weight: 900; color: #123B33; }
-  .wx-row2 { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .wx-upd { flex: 0 0 auto; font-size: 8.2px; font-weight: 800; color: #A08D94; letter-spacing: -.2px; white-space: nowrap; }
+  /* 오늘 세부 칩 — 360px 에서도 한 줄 */
+  .wx-row2 { display: flex; gap: 3px; margin-top: 6px; flex-wrap: nowrap; justify-content: space-between; }
   .wx-chip {
-    font-size: 9.5px; font-weight: 800; color: #6E8580; letter-spacing: -.25px;
+    font-size: 8.4px; font-weight: 800; color: #6E8580; letter-spacing: -.3px;
     background: rgba(255,255,255,.86); border: 1px solid #F0E3E7; border-radius: 999px;
-    padding: 2px 7px; white-space: nowrap;
+    padding: 2px 5px; white-space: nowrap;
   }
   .wx-chip b { font-weight: 900; color: #2C4A43; }
-  .wx-chip.wx-upd { color: #A08D94; background: transparent; border-color: transparent; padding-left: 2px; }
+  .wx-tmr {
+    margin-top: 6px; padding-top: 5px; border-top: 1px dashed #F0DFE4;
+    font-size: 8.8px; font-weight: 800; color: #6E8580; letter-spacing: -.25px;
+    white-space: nowrap; display: flex; align-items: baseline; gap: 4px;
+  }
+  .wx-tmr[hidden] { display: none; }
+  .wx-tmr b { font-weight: 900; color: #2C4A43; }
+  .wx-tmr em { font-style: normal; font-weight: 800; color: #A08D94; }
   @media (max-width: 400px) {
-    .wx-mm { flex-direction: column; gap: 1px; align-items: flex-end; }
+    .wx-card { padding: 8px 9px 7px; }
+    .wx-row1 { gap: 6px; }
+    .wx-temp { font-size: 20px; }
+    .wx-desc { font-size: 10px; }
+    .wx-mm { gap: 5px; font-size: 9px; }
+    .wx-upd { font-size: 7.8px; }
+    .wx-row2 { gap: 2px; }
+    .wx-chip { font-size: 7.9px; padding: 2px 4px; }
+    .wx-tmr { font-size: 8.2px; }
   }
-  .oq {
-    font-size: 10.5px; font-weight: 800; color: #2C4A43; background: rgba(255,255,255,.94);
-    border: 1px solid var(--border-soft); border-radius: 999px; padding: 5px 10px; cursor: pointer;
-    box-shadow: var(--sh-1); font-family: inherit; letter-spacing: -.2px;
-  }
-  .oq.on { background: #E8F8F1; border-color: #BFE9D9; color: #0A6F5B; }
-
-  /* 정리된 이름 핀: 상태 점 + 이름 + (대표승인 배지) */
-  .pin-mini {
+  /* 정리된 이름 핀: 상태 점 + 이름 + (대표승인 배지) */  .pin-mini {
     font-size: 9.5px; padding: 3px 8px; gap: 4px; letter-spacing: -.2px;
     border-color: rgba(15,155,127,.30); box-shadow: 0 5px 12px -8px rgba(18,59,51,.8);
   }
@@ -1251,28 +1217,65 @@
   .re-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
   .re-head b { font-size: 11px; font-weight: 900; color: #2F6B57; letter-spacing: -.3px; white-space: nowrap; }
   .re-head span { font-size: 8.5px; font-weight: 800; color: #94A89D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .re-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .re-chip {
+  .re-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  /* 위 2칸: 지난달 · 이번 달 매출(굵게) + 성약 건수·단가 */
+  .re-big {
     min-width: 0; text-align: left; cursor: pointer; font-family: inherit;
-    background: rgba(255,255,255,.94); border: 1px solid #E1EDE5; border-radius: 13px;
+    background: rgba(255,255,255,.96); border: 1px solid #E1EDE5; border-radius: 13px;
     padding: 7px 8px 8px; box-shadow: 0 5px 12px -11px rgba(40,105,80,.9);
     transition: transform .16s, border-color .16s;
   }
-  .re-chip:active { transform: scale(.98); }
-  .re-chip .re-k { display: block; font-size: 8.6px; font-weight: 900; color: #8FA79A; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .re-chip .re-v { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 900; color: #1D4636; letter-spacing: -.7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .re-chip .re-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #9CADA4; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .re-chip.gold { background: linear-gradient(150deg,#FFFDF6,#FFF6E6); border-color: #F0E3C6; }
-  .re-chip.gold .re-v { color: #9A6C15; }
-  .re-chip.warn { background: #FFFCF3; border-color: #F0E2BF; }
-  .re-chip.warn .re-v { font-size: 11px; color: #97701F; }
+  .re-big:active { transform: scale(.98); }
+  .re-big .re-big-k { display: flex; align-items: baseline; gap: 3px; font-size: 10px; font-weight: 900; color: #2F6B57; letter-spacing: -.35px; white-space: nowrap; }
+  .re-big .re-big-k em { font-style: normal; font-size: 8px; font-weight: 800; color: #A3B4AC; letter-spacing: -.2px; }
+  .re-big .re-big-v { display: block; margin-top: 3px; font-size: 17px; font-weight: 900; color: #1D4636; letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .re-big .re-big-s { display: block; margin-top: 2px; font-size: 8.6px; font-weight: 800; color: #9CADA4; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .re-big.cur { background: linear-gradient(150deg,#F6FFFB,#EAF8F1); border-color: #CFE9DD; }
+  .re-big.cur .re-big-v { color: #0E8F6E; }
+  .re-big.warn .re-big-v { font-size: 10.5px; color: #97701F; }
+  /* 아래 5칸: 당월 멤버별 매출·건수 */
+  .re-mem { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+  .re-mchip {
+    min-width: 0; text-align: center; cursor: pointer; font-family: inherit;
+    background: rgba(255,255,255,.92); border: 1px solid #E8F1EB; border-radius: 11px;
+    padding: 6px 3px 7px; transition: transform .16s, border-color .16s;
+  }
+  .re-mchip:active { transform: scale(.97); }
+  .re-mchip .re-mn { display: block; font-size: 8.6px; font-weight: 900; color: #3C6A5B; letter-spacing: -.03em; white-space: nowrap; }
+  .re-mchip .re-mv { display: block; margin-top: 2px; font-size: 9.4px; font-weight: 900; color: #1D4636; letter-spacing: -.045em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .re-mchip .re-mc { display: block; margin-top: 1px; font-size: 8px; font-weight: 800; color: #9CADA4; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .re-mchip.zero { background: #FFFDF8; border-color: #F1EBDE; }
+  .re-mchip.zero .re-mv { color: #A79E8C; }
+  .re-foot {
+    display: flex; align-items: baseline; gap: 5px; margin-top: 7px;
+    padding: 5px 8px 6px; border-radius: 10px; background: rgba(255,255,255,.7);
+    border: 1px solid #F1EADA; font-size: 8.6px; font-weight: 800; color: #9A8F7B;
+    letter-spacing: -.02em; white-space: nowrap;
+  }
+  .re-foot b { font-size: 10.5px; font-weight: 900; color: #A8761A; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
   .re-stage { display: inline-block; background: #F1F8F4; color: #2F6B57; border: 1px solid #E1EFE7; border-radius: 9px; padding: 3px 7px; font-size: 9px; font-weight: 900; letter-spacing: -.3px; }
   .re-stage b { color: #0F8F6E; }
-  @media (max-width: 400px) {
-    .re-chip { padding: 6px 6px 7px; border-radius: 11px; }
-    .re-chip .re-v { font-size: 12.5px; }
-    .re-chip .re-s { font-size: 7.8px; letter-spacing: -.4px; }
+  @media (max-width: 520px) {
     .re-head span { font-size: 8px; }
+    .re-grid { gap: 5px; }
+    .re-big { padding: 6px 6px 7px; border-radius: 12px; }
+    .re-big .re-big-v { font-size: 15.5px; }
+    .re-big .re-big-s { font-size: 8.2px; }
+    .re-mem { gap: 4px; }
+    .re-mchip { padding: 6px 2px 7px; border-radius: 10px; }
+    .re-mchip .re-mn { font-size: 8.2px; }
+    .re-mchip .re-mv { font-size: 8.8px; }
+    .re-mchip .re-mc { font-size: 7.6px; }
+    .re-foot { font-size: 8.2px; }
+    .re-foot b { font-size: 10px; }
+  }
+  @media (max-width: 389px) {
+    .re-big .re-big-k { font-size: 9.2px; }
+    .re-big .re-big-v { font-size: 14.5px; }
+    .re-big .re-big-s { font-size: 7.8px; }
+    .re-mchip .re-mn { font-size: 7.8px; }
+    .re-mchip .re-mv { font-size: 8.2px; }
+    .re-mchip .re-mc { font-size: 7.2px; }
   }
 
   /* ───────────── 🏠 숙소업 실적 미니 보드 (부동산 실적 아래 · 오늘 현장 위) ───────────── */
@@ -1760,7 +1763,6 @@
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
       <button class="lock-mini leaf" id="secret-leaf" onclick="showTab('secret', this)" title="비밀 탭 (전용 잠금)">🌿</button>
-      <button class="lock-mini" id="mx-search-btn" onclick="MINTUX.openSearch()" title="통합 검색 (⌘K / Ctrl+K / /)">🔍</button>
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
       <button class="lock-mini" onclick="lockNow()" title="잠금">🔒</button>
     </div>
@@ -1779,24 +1781,15 @@
 
   <div id="tab-map" class="section active" style="padding:0;">
     <div id="map-approval" class="map-approval" hidden></div>
-    <div class="tod-bar">
-      <div class="tod-lbl">🕒 지금 사무실 · <b id="tod-now">낮</b></div>
-      <span class="xmas-badge" id="xmas-badge" hidden>🎄 ~12/25</span>
-      <button class="voice-toggle" id="voice-toggle" type="button" onclick="toggleVoice()" aria-pressed="true" aria-label="캐릭터 음성 켜기·끄기" title="캐릭터 음성 끄기"><span class="vt-ico">🔊</span><span class="vt-label">음성</span></button>
-      <div class="tod-seg" id="tod-seg">
-        <button data-mode="auto" class="on" onclick="setTod('auto')">🕒 자동</button>
-        <button data-mode="day" onclick="setTod('day')">☀️ 낮</button>
-        <button data-mode="sunset" onclick="setTod('sunset')">🌇 노을</button>
-        <button data-mode="night" onclick="setTod('night')">🌙 야경</button>
-      </div>
-    </div>
     <div class="wx-card" id="wx-card" hidden aria-live="polite">
       <div class="wx-row1">
         <span class="wx-ico" id="wx-ico">🌦️</span>
         <span class="wx-now"><span class="wx-temp" id="wx-temp">--°</span><span class="wx-desc" id="wx-desc">오사카 날씨</span></span>
         <span class="wx-mm"><span>최저 <b id="wx-min">--°</b></span><span>최고 <b id="wx-max">--°</b></span></span>
+        <span class="wx-upd" id="wx-upd"></span>
       </div>
       <div class="wx-row2" id="wx-chips"></div>
+      <div class="wx-tmr" id="wx-tmr" hidden></div>
     </div>
     <div class="map-wrap">
       <img id="office-img" class="office-img" alt="MINT Office 한 층 오픈 오피스">
@@ -1865,12 +1858,6 @@
       <div id="mochi-fx"></div>
     </div>
     <div class="office-status-bar" id="office-status-bar"></div>
-    <div class="office-quick">
-      <button class="oq" onclick="goTab('meeting')">☕ 라운지</button>
-      <button class="oq" onclick="openConf()">🤝 회의 코너</button>
-      <button class="oq on" id="oq-walk" onclick="toggleWalkers()">🚶 산책 중</button>
-      <button class="oq" id="oq-teamcare" onclick="window.TeamCare&&TeamCare.open()">🎮 팀 육성</button>
-    </div>
     <div class="bz-board" id="biz-sum"></div>
     <div class="re-board" id="re-board"></div>
     <div class="ab-board" id="airbnb-board"></div>
@@ -3180,28 +3167,47 @@ function renderRealEstateBoard() {
   const newApps = (re.cur_stages || [])
     .filter(s => String(s.code || '').indexOf('10') === 0)
     .reduce((a, s) => a + (s.count || 0), 0);
-  const prevExtra = prev && (prev.all_cases || 0) > (prev.rev_cases || 0) ? ` · 등록 ${prev.all_cases}건` : '';
-  const c1 = cur
-    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(curLbl)} 모시코미 들어간 달 기준 · 등록 ${cur.all_cases || 0}건 · 매출 입력 ${cur.rev_cases || 0}건 · ${reYen(cur.revenue)}">
-        <span class="re-k">📈 이번 달 ${esc(curLbl)}</span>
-        <span class="re-v">${cur.rev_cases || 0}건</span>
-        <span class="re-s">${reYen(cur.revenue)}</span>
-        <span class="re-s">단가 ${reYen(cur.avg_unit)}</span></button>`
-    : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📈 이번 달</span><span class="re-v">매출 집계 전</span></button>`;
-  const c2 = prev
-    ? `<button class="re-chip" onclick="openRealEstate()" title="${esc(prevLbl)} 등록 ${prev.all_cases || 0}건 · 매출 입력 ${prev.rev_cases || 0}건 · ${reYen(prev.revenue)}">
-        <span class="re-k">📊 지난달 ${esc(prevLbl)}</span>
-        <span class="re-v">${prev.rev_cases || 0}건</span>
-        <span class="re-s">${reYen(prev.revenue)}</span>
-        <span class="re-s">단가 ${reYen(prev.avg_unit)}${prevExtra}</span></button>`
-    : `<button class="re-chip warn" onclick="openRealEstate()"><span class="re-k">📊 지난달</span><span class="re-v">매출 집계 전</span></button>`;
-  const c3 = `<button class="re-chip gold" onclick="openRealEstate()" title="시트 AB2 미수금 · 회수 대기">
-      <span class="re-k">💸 미수금</span>
-      <span class="re-v">${reYen(re.uncollected)}</span>
-      <span class="re-s">회수 대기</span></button>`;
+  const big = (m, lbl, icon, cls) => m
+    ? `<button class="re-big ${cls}" onclick="openRealEstate()" title="${esc(lbl)} 모시코미 들어간 달 기준 · 등록 ${m.all_cases || 0}건 · 매출 입력 ${m.rev_cases || 0}건 · ${reYen(m.revenue)} · 단가 ${reYen(m.avg_unit)}">
+        <span class="re-big-k">${icon} ${esc(lbl)} <em>매출</em></span>
+        <span class="re-big-v">${reYen(m.revenue)}</span>
+        <span class="re-big-s">성약 ${m.rev_cases || 0}건 · 단가 ${reYen(m.avg_unit)}</span></button>`
+    : `<button class="re-big ${cls} warn" onclick="openRealEstate()"><span class="re-big-k">${icon} ${esc(lbl)}</span><span class="re-big-v">매출 집계 전</span></button>`;
+  const top2 = big(prev, `지난달 ${prevLbl}`, '📊', '') + big(cur, `이번 달 ${curLbl}`, '📈', 'cur');
+
+  /* 아래 5칸: 당월 멤버별 실적. 3개월 안에 나온 멤버를 모두 후보로 두고(이번 달 0건이어도 자리를 지킨다)
+     당월 매출순으로 5명까지만 보여 준다. */
+  const monthsS = re.staff_months || [];
+  const curStaffBlock = monthsS.find(m => m && m.current)
+    || monthsS.find(m => m && m.month === re.cur_month) || null;
+  const curStaff = (curStaffBlock && curStaffBlock.staff) || re.staff || [];
+  const roster = [], seenName = {};
+  const addName = n => {
+    const name = String((n && n.name) || '').trim();
+    if (!name || seenName[name]) return;
+    seenName[name] = true;
+    const hit = curStaff.find(s => s && String(s.name || '').trim() === name);
+    roster.push({ name, cases: Number((hit && hit.cases) || 0), revenue: Number((hit && hit.revenue) || 0) });
+  };
+  monthsS.forEach(m => (m.staff || []).forEach(addName));
+  (re.staff || []).forEach(addName);
+  const shortName = n => String(n || '').replace(/^\d{1,3}\s*/, '').trim() || String(n || '');
+  const members = roster
+    .sort((a, b) => (b.revenue - a.revenue) || (b.cases - a.cases) || String(a.name).localeCompare(String(b.name)))
+    .slice(0, 5);
+  const memHtml = members.length
+    ? members.map(m => `<button class="re-mchip${m.revenue || m.cases ? '' : ' zero'}" onclick="openRealEstate()" title="${esc(m.name)} · ${esc(curLbl)} ${reYen(m.revenue)} · ${m.cases}건">
+        <span class="re-mn">${esc(shortName(m.name))}</span>
+        <span class="re-mv">${reYen(m.revenue)}</span>
+        <span class="re-mc">${m.cases}건</span></button>`).join('')
+    : `<button class="re-mchip zero" onclick="openRealEstate()" title="당월 멤버별 실적이 아직 없어요">
+        <span class="re-mn">멤버</span><span class="re-mv">—</span><span class="re-mc">0건</span></button>`;
   const headRight = (cur && newApps ? `${curLbl} 신청중 ${newApps}건 · ` : '') + (asof ? asof + ' 기준' : 'FY24 시트');
+  const foot = `<div class="re-foot" title="시트 AB2 미수금 · 회수 대기">💸 미수금 <b>${reYen(re.uncollected)}</b> · 회수 대기</div>`;
   box.innerHTML = `<div class="re-head"><b>🏢 부동산 사업부</b><span>${esc(headRight)}</span><button class="bd-go" onclick="goTab('realestate')" title="부동산사업 탭 열기">→</button></div>`
-    + `<div class="re-grid">${c1}${c2}${c3}</div>`;
+    + `<div class="re-grid">${top2}</div>`
+    + `<div class="re-mem">${memHtml}</div>`
+    + foot;
 }
 function openRealEstate() {
   const re = (DATA && DATA.real_estate) || {};
@@ -4203,19 +4209,34 @@ function renderWeatherPanel(d) {
   card.classList.toggle('stale', stale);
   wxSetText('wx-ico', c.icon || '🌤️');
   wxSetText('wx-temp', `${c.temp}°`);
-  wxSetText('wx-desc', [c.label_ko || '오사카', c.label_ja ? `· ${c.label_ja}` : ''].join(' ').trim());
+  wxSetText('wx-desc', c.label_ko || '오사카');
   wxSetText('wx-min', t.min != null ? `${t.min}°` : '--°');
   wxSetText('wx-max', t.max != null ? `${t.max}°` : '--°');
+  const hm = String(d.updated_at || '').slice(11, 16);
+  wxSetText('wx-upd', hm ? `${hm} 갱신${stale ? ' · 지연' : ''}` : '');
   const chips = [];
   if (c.precip_prob != null) chips.push(`<span class="wx-chip">💧 강수 <b>${c.precip_prob}%</b></span>`);
   if (c.humidity != null) chips.push(`<span class="wx-chip">💦 습도 <b>${c.humidity}%</b></span>`);
   if (c.wind_dir || c.wind_speed != null) chips.push(`<span class="wx-chip">💨 ${c.wind_dir || ''} <b>${c.wind_speed != null ? c.wind_speed : '-'}km/h</b></span>`);
   if (t.sunrise) chips.push(`<span class="wx-chip">🌅 일출 <b>${t.sunrise}</b></span>`);
   if (t.sunset) chips.push(`<span class="wx-chip">🌇 일몰 <b>${t.sunset}</b></span>`);
-  const hm = String(d.updated_at || '').slice(11, 16);
-  if (hm) chips.push(`<span class="wx-chip wx-upd">${hm} 갱신${stale ? ' · 지연' : ''}</span>`);
   const box = document.getElementById('wx-chips');
   if (box) box.innerHTML = chips.join('');
+  // 내일 날씨 — weather.json 의 tomorrow(daily[1])
+  const tm = (d && (d.tomorrow || (d.daily && d.daily[1]))) || null;
+  const tmr = document.getElementById('wx-tmr');
+  if (tmr) {
+    if (tm && (tm.min != null || tm.max != null)) {
+      const parts = [`<span>내일 ${tm.icon || '🌤️'} ${esc(tm.label_ko || '')}</span>`.replace(/\s+/g, ' ')];
+      const rng = [tm.min != null ? `최저 ${tm.min}°` : '', tm.max != null ? `최고 ${tm.max}°` : ''].filter(Boolean).join(' / ');
+      if (rng) parts.push(`<b>${rng}</b>`);
+      if (tm.precip_prob_max != null) parts.push(`<em>강수 ${tm.precip_prob_max}%</em>`);
+      tmr.innerHTML = parts.join('<span aria-hidden="true">·</span>');
+      tmr.hidden = false;
+    } else {
+      tmr.hidden = true; tmr.innerHTML = '';
+    }
+  }
 }
 async function loadOsakaWeather() {
   const pill = document.getElementById('osaka-weather-pill');
@@ -5284,12 +5305,6 @@ function applyTod(mode) {
     img.src = src;
   }
   buildLightFx(m);
-  document.querySelectorAll('#tod-seg button').forEach(b => {
-    const bm = b.getAttribute('data-mode');
-    b.classList.toggle('on', todOverride ? bm === m : bm === 'auto');
-  });
-  const nowEl = document.getElementById('tod-now');
-  if (nowEl) nowEl.innerText = cfg.label;
   document.documentElement.style.setProperty('--lock-bg', `url("${cfg.blur}")`);
   document.documentElement.setAttribute('data-tod', m);
   if (typeof applyWeatherTint === 'function') applyWeatherTint();
@@ -5402,7 +5417,8 @@ let voiceDuckFrom = null;  // ducking 전 BGM 볼륨
 let voiceDuckTimer = null;
 let voiceStamp = 0;
 function voiceOn() {
-  try { return localStorage.getItem(VOICE_ON_KEY) !== '0'; } catch (e) { return true; }
+  // 상단 음성 버튼을 없애서 켜고 끌 UI 가 없다 — 저장된 옛 설정과 무관하게 항상 켜 둔다.
+  return true;
 }
 function voiceAudio(key) {
   let a = voicePool[key];

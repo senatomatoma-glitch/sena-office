@@ -123,7 +123,7 @@ def build_url(lat: float, lon: float) -> str:
                  "precipitation_probability_max,weather_code",
         "hourly": "precipitation_probability",
         "timezone": "Asia/Tokyo",
-        "forecast_days": "1",
+        "forecast_days": "2",
         "models": MODEL,
     }
     return ENDPOINT + "?" + urllib.parse.urlencode(params)
@@ -140,6 +140,10 @@ def build_payload(raw: dict) -> dict:
     def first(key):
         seq = daily.get(key) or []
         return seq[0] if seq else None
+
+    def second(key):
+        seq = daily.get(key) or []
+        return seq[1] if len(seq) > 1 else None
 
     sunrise = hhmm(first("sunrise"))
     sunset = hhmm(first("sunset"))
@@ -221,6 +225,28 @@ def build_payload(raw: dict) -> dict:
             "code": first("weather_code"),
         },
     }
+
+    # 내일(daily[1]) — 날씨 카드 하단 한 줄용
+    t_code = second("weather_code")
+    t_cond, t_int, t_ko, t_ja, t_icon = wmo(t_code if t_code is not None else 0)
+    t_min = num(second("temperature_2m_min"))
+    t_max = num(second("temperature_2m_max"))
+    t_prob = second("precipitation_probability_max")
+    if t_code is not None or t_min is not None or t_max is not None:
+        payload["tomorrow"] = {
+            "date": str(second("time") or "")[:10],
+            "min": round(t_min) if t_min is not None else None,
+            "max": round(t_max) if t_max is not None else None,
+            "min_raw": t_min,
+            "max_raw": t_max,
+            "precip_prob_max": int(t_prob) if t_prob is not None else None,
+            "code": t_code,
+            "condition": t_cond,
+            "intensity": t_int,
+            "label_ko": t_ko,
+            "label_ja": t_ja,
+            "icon": t_icon,
+        }
     return payload
 
 
@@ -262,6 +288,11 @@ def is_worth_updating(new: dict, old: dict, gate_minutes: int) -> bool:
     nt = new.get("today") or {}
     for key in ("min", "max", "sunrise", "sunset"):
         if ot.get(key) != nt.get(key):
+            return True
+    om = old.get("tomorrow") or {}
+    nm = new.get("tomorrow") or {}
+    for key in ("min", "max", "code", "precip_prob_max"):
+        if om.get(key) != nm.get(key):
             return True
     return False
 
@@ -346,13 +377,15 @@ def main(argv=None) -> int:
         return 1
 
     cur = payload["current"]
+    tmr = payload.get("tomorrow") or {}
     print(
-        "WEATHER %s %s(%s) %s℃ min%s/max%s rain%s%% hum%s%% wind %s %skm/h sun %s-%s day=%s"
+        "WEATHER %s %s(%s) %s℃ min%s/max%s rain%s%% hum%s%% wind %s %skm/h sun %s-%s day=%s | tomorrow %s(%s) min%s/max%s rain%s%%"
         % (
             payload["updated_at"], cur["label_ko"], cur["condition"],
             cur["temp"], payload["today"]["min"], payload["today"]["max"],
             cur["precip_prob"], cur["humidity"], cur["wind_dir"], cur["wind_speed"],
             payload["today"]["sunrise"], payload["today"]["sunset"], cur["is_day"],
+            tmr.get("label_ko", "-"), tmr.get("code"), tmr.get("min"), tmr.get("max"), tmr.get("precip_prob_max"),
         )
     )
 
