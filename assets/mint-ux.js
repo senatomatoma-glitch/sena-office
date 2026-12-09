@@ -1148,7 +1148,7 @@
     if (!box) return;
     var hc = d.homecare_board || {};
     if (!hc.months && !hc.pipeline && !hc.error) {
-      box.innerHTML = '<div class="hc-empty">🏥 개호사업부 데이터를 아직 받지 못했어요.<br><span>다음 동기화(5분) 뒤에 채워져요.</span></div>';
+      box.innerHTML = '<div class="hc-empty">🏥 개호사업 데이터를 아직 받지 못했어요.<br><span>다음 동기화(5분) 뒤에 채워져요.</span></div>';
       return;
     }
     if (hc.error && !(hc.months || []).length && !((hc.pipeline || {}).total)) {
@@ -2231,7 +2231,7 @@
     { key: 'briefing', label: '브리핑', icon: '📰', sub: 'CEO 데스크 · 아카네 브리핑' },
     { key: 'queue', label: '접수큐', icon: '📋', sub: '티켓 · 의견 정리' },
     { key: 'meeting', label: '라운지', icon: '💬', sub: '팀 실시간 수다' },
-    { key: 'realestate', label: '부동산사업', icon: '🏢', sub: '민트부동산 접수 · 매출 · 미수금' },
+    { key: 'realestate', label: '부동산사업', icon: '🏘️', sub: '민트부동산 접수 · 매출 · 미수금' },
     { key: 'airbnb', label: '숙박사업', icon: '🛏️', sub: '에어비앤비 목표 달성 · 예약 현황' },
     { key: 'clean', label: '청소사업', icon: '🧹', sub: '7일 배정 · 월간 달력' },
     { key: 'secret', label: '비밀', icon: '🤫', sub: '비밀놀이 9종 카드' }

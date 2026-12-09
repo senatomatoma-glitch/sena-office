@@ -125,23 +125,25 @@
 
   /* ───────────── 헤더 ───────────── */
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 16px 16px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 14px 7px;
   }
-  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .crown {
-    width: 46px; height: 46px; border-radius: 16px; flex-shrink: 0;
+    width: 26px; height: 26px; border-radius: 9px; flex-shrink: 0;
     background: linear-gradient(150deg, #FFF7E6 0%, #F0E1C3 100%);
     border: 1px solid #E8D9BC;
-    box-shadow: 0 10px 20px -14px rgba(200,154,75,1), inset 0 1px 0 #fff;
-    display: grid; place-items: center; font-size: 22px;
+    box-shadow: 0 6px 12px -10px rgba(200,154,75,1), inset 0 1px 0 #fff;
+    display: grid; place-items: center; font-size: 14px; line-height: 1;
   }
+  /* 헤더는 한 줄: 👑 MINT Office 14:26 (로고 옆 회색 시각 = 확인 시각) */
+  .brand-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
   .brand-title {
-    font-size: 19px; font-weight: 900; letter-spacing: -.6px; line-height: 1.15;
+    font-size: 17px; font-weight: 900; letter-spacing: -.5px; line-height: 1.1;
+    white-space: nowrap;
   }
-  .brand-sub {
-    font-size: 11px; color: var(--muted); font-weight: 700;
-    display: flex; align-items: center; gap: 5px; margin-top: 3px;
+  .brand-time {
+    font-size: 10.5px; color: var(--muted); font-weight: 700; letter-spacing: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .dot-green {
@@ -156,6 +158,8 @@
     white-space: nowrap;
   }
   .lock-mini:active { transform: scale(.96); }
+  /* 헤더 우측 🌿 · 🔄 슬림 버튼 */
+  header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-radius: 11px; }
   /* 헤더 🌿 = 비밀 탭 (탭 바에서 빼고 여기로) */
   .lock-mini.leaf {
     color: #0A7A65; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
@@ -171,10 +175,10 @@
   nav {
     position: sticky; top: 0; z-index: 45;
     /* 탭 8개(비밀은 헤더 🌿 로 이동) → 4열 × 2줄. */
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
-    margin: 0 12px 14px; padding: 5px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+    margin: 0 12px 10px; padding: 4px;
     background: #FBFAF5;
-    border: 1px solid #EEE8DC; border-radius: 18px;
+    border: 1px solid #EEE8DC; border-radius: 16px;
     box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 16px -18px rgba(18,59,51,.55);
   }
   /* 스크롤할 때 뒤 콘텐츠가 좌우 여백·모서리로 비치지 않게 불투명 판을 깐다 */
@@ -185,13 +189,13 @@
   .tab-btn {
     position: relative; border: 0; background: transparent; color: var(--muted);
     display: flex; align-items: center; justify-content: center; gap: 3px;
-    padding: 9px 2px; border-radius: 12px;
-    font-size: 10.5px; font-weight: 800; letter-spacing: -.45px; white-space: nowrap; cursor: pointer;
+    padding: 6px 2px; border-radius: 10px;
+    font-size: 10px; font-weight: 800; letter-spacing: -.45px; white-space: nowrap; cursor: pointer;
     min-width: 0; overflow: hidden;
     transition: background .2s, color .2s, box-shadow .2s, transform .12s;
   }
   @media (max-width: 430px) {
-    .tab-btn { font-size: 10px; gap: 2px; padding: 9px 1px; letter-spacing: -.6px; }
+    .tab-btn { font-size: 9.6px; gap: 2px; padding: 6px 1px; letter-spacing: -.6px; }
   }
   .tab-btn:active { transform: scale(.97); }
   .tab-btn.active {
@@ -1736,7 +1740,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=38">
+<link rel="stylesheet" href="assets/mint-ux.css?v=39">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
 </head>
 <body>
@@ -1756,15 +1760,14 @@
   <header>
     <div class="brand">
       <div class="crown">👑</div>
-      <div>
-        <div class="brand-title">MINT Office</div>
-        <div class="brand-sub"><span class="dot-green"></span> <span id="hdr-sub">동기화 중</span></div>
+      <div class="brand-main">
+        <span class="brand-title">MINT Office</span>
+        <span class="brand-time" id="hdr-sub">동기화 중</span>
       </div>
     </div>
-    <div style="display:flex;gap:6px;align-items:center;">
+    <div style="display:flex;gap:5px;align-items:center;">
       <button class="lock-mini leaf" id="secret-leaf" onclick="showTab('secret', this)" title="비밀 탭 (전용 잠금)">🌿</button>
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
-      <button class="lock-mini" onclick="lockNow()" title="잠금">🔒</button>
     </div>
   </header>
 
@@ -1773,10 +1776,10 @@
     <button class="tab-btn" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
     <button class="tab-btn" data-tab="queue" onclick="showTab('queue', this)">📋 접수큐</button>
     <button class="tab-btn" data-tab="meeting" onclick="showTab('meeting', this)">💬 라운지</button>
-    <button class="tab-btn" data-tab="realestate" onclick="showTab('realestate', this)">🏢 부동산사업</button>
+    <button class="tab-btn" data-tab="realestate" onclick="showTab('realestate', this)">🏘️ 부동산사업</button>
     <button class="tab-btn" data-tab="airbnb" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
     <button class="tab-btn" data-tab="clean" onclick="showTab('clean', this)">🧹 청소사업</button>
-    <button class="tab-btn" data-tab="homecare" onclick="showTab('homecare', this)">🏥 개호사업부</button>
+    <button class="tab-btn" data-tab="homecare" onclick="showTab('homecare', this)">🏥 개호사업</button>
   </nav>
 
   <div id="tab-map" class="section active" style="padding:0;">
@@ -1927,7 +1930,7 @@
   <div id="tab-realestate" class="section">
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div class="banner-tag">🏢 부동산사업 · 민트부동산</div>
+        <div class="banner-tag">🏘️ 부동산사업 · 민트부동산</div>
         <div class="weather-pill" id="dept-updated">🔄 5분 자동 동기화</div>
       </div>
       <h2>부동산 접수와 매출을 한눈에</h2>
@@ -1969,7 +1972,7 @@
   <div id="tab-homecare" class="section">
     <div class="banner">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div class="banner-tag">🏥 개호사업부 · 訪問介護</div>
+        <div class="banner-tag">🏥 개호사업 · 訪問介護</div>
         <div class="weather-pill">🔄 5분 자동 동기화</div>
       </div>
       <h2>방문개호 매출과 이용자 흐름</h2>
@@ -2091,9 +2094,11 @@ async function unlock(autoPw) {
     try { window._lastChecked = LAST_CHECKED; } catch (e) {}
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const chkShort = LAST_CHECKED ? LAST_CHECKED.replace(/^\d{4}-\d{2}-\d{2}\s*/, '') : '';
-    document.getElementById('hdr-sub').innerText = chkShort
-      ? `갱신 ${updShort} · 확인 ${chkShort}`
-      : `${DATA.updated}`;
+    const hdrSub = document.getElementById('hdr-sub');
+    if (hdrSub) {
+      hdrSub.innerText = (chkShort || updShort || '').replace(/\s*JST$/, '').trim() || '동기화 중';
+      hdrSub.title = chkShort ? `갱신 ${updShort} · 확인 ${chkShort}` : `${DATA.updated || ''}`;
+    }
     applyTod(todOverride || todForNow());
     tryXmasAutoplay();
     applyMochiBoost();
@@ -3035,7 +3040,7 @@ function renderBizSummary() {
     + `<span class="bz-sub">${esc(sub)}</span>`
     + `<span class="bz-v">${val === null ? '집계 전' : bzYen(val)}</span></button>`;
   const rows = ''
-    + rowHtml('realestate', '🏢', '부동산', `${reCases}건 · ${mon}월`, reRev,
+    + rowHtml('realestate', '🏘️', '부동산', `${reCases}건 · ${mon}월`, reRev,
       `부동산사업 · ${mon}월 매출 입력 ${reCases}건 · ${reRev === null ? '집계 전' : bzYen(reRev)} | 탭 열기`)
     + rowHtml('airbnb', '🛏️', '숙박',
       abCur ? `${abCur.nights || 0}/${abCur.available || 0}박 · ${mon}월` : `${mon}월`, abRev,
@@ -3046,7 +3051,7 @@ function renderBizSummary() {
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
     + rowHtml('homecare', '🏥', '개호',
       `${hcCnt}건 · ${hcMon}월 입금`, hcRev,
-      `개호사업부 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
+      `개호사업 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
       + (hcCur ? '' : ' · 해당 월 입금 없음') + ' | 탭 열기');
   const note = (clExp !== null && clExp > clConf)
     ? `청소는 확정 기준 · 예상 포함 시 <b>${bzYen(sumExp)}</b> (+${bzYen(sumExp - sumConf)})`
@@ -3084,10 +3089,10 @@ function renderOfficeHomecare() {
   const months = hc.months || [];
   const pl = hc.pipeline || {};
   const gen = String(hc.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '').trim();
-  const head = right => `<div class="hc-off-head"><b>🏥 개호 사업부</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="개호사업부 탭 열기">→</button></div>`;
+  const head = right => `<div class="hc-off-head"><b>🏥 개호사업</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="개호사업 탭 열기">→</button></div>`;
   if (!months.length && !pl.total) {
     box.innerHTML = head(hc.error ? '확인 필요' : '불러오는 중')
-      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="개호사업부 탭 열기">`
+      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="개호사업 탭 열기">`
       + `<span class="hc-off-k"><span class="hc-off-mo">이번 달</span><span class="hc-off-role">개호</span></span><span class="hc-off-v">—</span>`
       + `<span class="hc-off-s">${esc(hc.error ? '시트 접근 오류' : '다음 자동 갱신 대기')}</span></button></div>`;
     return;
@@ -3134,7 +3139,7 @@ function renderHomecareTab() {
   const box = document.getElementById('hc-board');
   if (!box) return;
   const hc = (DATA && DATA.homecare_board) || {};
-  if (!hc.months && !hc.pipeline) { box.innerHTML = '<div class="hc-empty">🏥 개호사업부 데이터를 불러오는 중이에요.</div>'; return; }
+  if (!hc.months && !hc.pipeline) { box.innerHTML = '<div class="hc-empty">🏥 개호사업 데이터를 불러오는 중이에요.</div>'; return; }
   const lm = hc.latest_month || {};
   const an = hc.analytics || {};
   const total = Number(hc.total_sales) || 0;
@@ -3204,7 +3209,7 @@ function renderRealEstateBoard() {
         <span class="re-mn">멤버</span><span class="re-mv">—</span><span class="re-mc">0건</span></button>`;
   const headRight = (cur && newApps ? `${curLbl} 신청중 ${newApps}건 · ` : '') + (asof ? asof + ' 기준' : 'FY24 시트');
   const foot = `<div class="re-foot" title="시트 AB2 미수금 · 회수 대기">💸 미수금 <b>${reYen(re.uncollected)}</b> · 회수 대기</div>`;
-  box.innerHTML = `<div class="re-head"><b>🏢 부동산 사업부</b><span>${esc(headRight)}</span><button class="bd-go" onclick="goTab('realestate')" title="부동산사업 탭 열기">→</button></div>`
+  box.innerHTML = `<div class="re-head"><b>🏘️ 부동산사업</b><span>${esc(headRight)}</span><button class="bd-go" onclick="goTab('realestate')" title="부동산사업 탭 열기">→</button></div>`
     + `<div class="re-grid">${top2}</div>`
     + `<div class="re-mem">${memHtml}</div>`
     + foot;
@@ -3255,7 +3260,7 @@ function openRealEstate() {
   body += `<div class="card" style="cursor:default;background:#FFFBF3;border-color:#F2E4C6;">
       <div class="card-head"><strong style="color:#9A6C15;">${reYen(re.uncollected)}</strong><span class="t-meta">시트 AB2 · 회수 대기</span></div></div>`;
   body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">※ 출처 FY24관리용시트(24.11~) · 매출은 '모시코미 들어간 달' 기준, 매출 칸이 빈 행은 매출에서 제외 · 진행도는 L열 값 · ${esc(re.as_of || '')} 동기화</p>`;
-  document.getElementById('modal-title').innerText = '🏢 민트부동산 안건 실적';
+  document.getElementById('modal-title').innerText = '🏘️ 민트부동산 안건 실적';
   document.getElementById('modal-body').innerHTML = body;
   document.getElementById('modal-bg').classList.add('open');
 }
@@ -5631,7 +5636,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=62"></script>
+<script src="assets/mint-ux.js?v=63"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>

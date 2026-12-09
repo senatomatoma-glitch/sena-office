@@ -407,19 +407,20 @@ img.lazy-loaded { animation: none; }
   .mx-gauges { grid-template-columns: 1fr; }
 }
 
-/* ── 헤더: 버튼 3개(🔍🔄🔒)가 되어도 제목/갱신문구가 겹치지 않게 ── */
+/* ── 헤더: 한 줄 슬림(👑 MINT Office 14:26 + 🌿 🔄) ── */
 header { gap: 6px; }
 header > .brand { flex: 1 1 auto; overflow: hidden; }
 header > .brand > div { min-width: 0; }
-header .brand-sub { min-width: 0; }
-#hdr-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header .brand-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+header #hdr-sub { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header > div:last-child { flex: 0 0 auto; }
-header .lock-mini { padding: 0 6px; }
+header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-radius: 11px; }
 #mx-search-btn { font-size: 15px; }
 @media (max-width: 390px) {
-  header .crown { width: 42px; height: 42px; border-radius: 14px; font-size: 20px; }
-  .brand-title { font-size: 17.5px; }
-  #hdr-sub { max-width: 132px; }
+  header { padding: 7px 12px 6px; }
+  header .crown { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
+  .brand-title { font-size: 16px; }
+  header .brand-time { font-size: 10px; }
 }
 
 /* 검색 결과 줄바꿈 방지 */
