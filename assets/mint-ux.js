@@ -1491,13 +1491,13 @@
     }
     html += '</div>';
 
-    /* ⑥ 📄 월간 보고 — 매출 표(정본) + 구성 */
+    /* ⑥ 📄 월간 보고 — 매출 표(정본) */
     var repMonths = rep.months || [];
     html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
     if (!repMonths.length) {
       html += '<div class="hc-empty">월간 보고에 쓸 利用月 행이 없어요 — 확인 불가</div>';
     } else {
-      html += '<div class="hc-sub-hd">① 매출 (利用月 기준 · 정본)</div>'
+      html += '<div class="hc-sub-hd">매출 (利用月 기준 · 정본)</div>'
         + '<div class="hc-tbl hc-tbl-sale">'
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">売上</span><span class="n">件数</span><span class="n">利用者</span><span class="n">前月比</span></div>'
         + repMonths.map(function (m) {
@@ -1516,25 +1516,6 @@
         + '</div>'
         + '<div class="hc-tbl-foot">월평균 売上 <b>' + esc(yfmt(rep.avg)) + '</b> · 누계 <b>' + esc(yfmt(rep.total)) + '</b>'
         + ' <span>' + repMonths.length + '개월</span></div>';
-
-      /* 구성 — 최신 달 (2026/11) */
-      var comp = rep.composition || {};
-      if ((comp.services || []).length) {
-        html += '<div class="hc-sub-hd">② ' + esc(comp.label || '') + ' 구성</div>'
-          + '<div class="hc-comp">';
-        (comp.services || []).forEach(function (s) {
-          html += '<div class="hc-comp-r"><span class="k">' + esc(s.name) + '</span>'
-            + '<i class="hc-bar"><i style="width:' + Math.max(0, Math.min(100, Number(s.pct) || 0)) + '%"></i></i>'
-            + '<b>' + yen(s.sales) + '</b><em>' + hcPct(s.pct) + '</em></div>';
-        });
-        html += '</div>';
-        html += '<div class="hc-comp2">'
-          + (comp.jigyo || []).map(function (s) {
-            return '<span class="hc-chip">' + esc(s.name) + ' <b>' + yen(s.sales) + '</b> <em>' + hcPct(s.pct) + '</em></span>';
-          }).join('')
-          + '<span class="hc-chip">상위 3명 <b>' + hcPct(comp.top3_pct) + '</b> <em>' + (comp.top3 || []).map(function (t) { return esc(String(t.user).split(' ')[0]); }).join('·') + '</em></span>'
-          + '</div>';
-      }
     }
 
     /* ⑦ 利用月별 상세 내역 */
