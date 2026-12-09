@@ -794,12 +794,14 @@ def build_homecare_board(token: str) -> dict:
         users_map = {}
         for b in bl:
             u = users_map.setdefault(b["user"], {
-                "user": b["user"], "sales": 0, "benefit": 0, "copay": 0, "count": 0, "services": [],
+                "user": b["user"], "sales": 0, "benefit": 0, "copay": 0, "mobile": 0, "count": 0, "services": [],
             })
             u["sales"] += b["total"] or 0
             u["benefit"] += b["benefit"] or 0
             u["copay"] += b["copay"] or 0
             u["count"] += 1
+            if b["service"] == "移動支援":
+                u["mobile"] += b["total"] or 0
             if b["service"]:
                 u["services"].append(b["service"])
         items = sorted(users_map.values(), key=lambda x: (-x["sales"], x["user"]))

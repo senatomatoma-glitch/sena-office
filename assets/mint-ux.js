@@ -1557,10 +1557,13 @@
             ? '입금 전' + (dep.date ? '(' + esc(dep.date.slice(0, 7)) + ' 예정)' : '')
             : '입금 확인 불가' + (dep.date ? '(' + esc(dep.date.slice(0, 7)) + ' 예정일 경과)' : ''));
         var rows = (m.items || []).map(function (it) {
+          var svcTxt = (it.services || []).map(function (s) {
+            return (s === '移動支援' && Number(it.mobile) > 0) ? ('移動支援 ' + yen(it.mobile)) : s;
+          }).join(' · ');
           return '<div class="hc-row">'
             + '<div class="hc-row-l"><b>' + esc(it.user) + '</b><span>' + yen(it.sales) + '</span></div>'
             + '<div class="hc-row-d"><span>給付費 ' + yen(it.benefit) + '</span><span>負担 ' + yen(it.copay) + '</span>'
-            + '<span>' + esc((it.services || []).join(' · ')) + '</span></div>'
+            + '<span>' + esc(svcTxt) + '</span></div>'
             + '</div>';
         }).join('');
         return '<div class="hc-month">'
@@ -1568,7 +1571,9 @@
           + (m.count === null || m.count === undefined ? '–' : m.count + '건') + ' · ' + yfmt(m.sales) + '</span></div>'
           + '<div class="hc-row-d" style="margin:2px 0 4px;">'
           + '<span>総費用 ' + yfmt(m.total_cost) + '</span><span>給付費請求 ' + yfmt(m.benefit) + '</span>'
-          + '<span>負担 ' + yfmt(m.copay) + '</span><span class="' + (dep.status === '입금 완료' ? '' : 'hc-dim') + '">' + depLine + '</span>'
+          + '<span>負担 ' + yfmt(m.copay) + '</span>'
+          + (Number(m.mobile) > 0 ? '<span>移動支援 ' + yfmt(m.mobile) + '</span>' : '')
+          + '<span class="' + (dep.status === '입금 완료' ? '' : 'hc-dim') + '">' + depLine + '</span>'
           + '</div>'
           + rows + '</div>';
       }).join('');
