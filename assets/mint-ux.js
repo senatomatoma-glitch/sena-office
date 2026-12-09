@@ -1217,6 +1217,20 @@
           bx2.querySelectorAll('[data-hcp-p]').forEach(function (n) {
             n.hidden = n.getAttribute('data-hcp-p') !== pmode;
           });
+          return;
+        }
+        var br = (t && t.closest) ? t.closest('[data-hcr]') : null;
+        if (br) {
+          var rmode = br.getAttribute('data-hcr') || 'recent';
+          MX.hcRepMode = rmode;
+          var bx3 = el('hc-board');
+          if (!bx3) return;
+          bx3.querySelectorAll('[data-hcr]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-hcr') === rmode);
+          });
+          bx3.querySelectorAll('[data-hcr-p]').forEach(function (n) {
+            n.hidden = n.getAttribute('data-hcr-p') !== rmode;
+          });
         }
       }, false);
     }
@@ -1522,16 +1536,30 @@
     }
     html += '</div>';
 
-    /* ⑥ 📄 월간 보고 — 매출 표(정본) */
+    /* ⑥ 📄 월간 보고 — 매출 표(정본), 기간 3분할(26.06~현재 / ~26.05 / 전체) */
     var repMonths = rep.months || [];
-    html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
-    if (!repMonths.length) {
-      html += '<div class="hc-empty">월간 보고에 쓸 利用月 행이 없어요 — 확인 불가</div>';
-    } else {
-      html += '<div class="hc-sub-hd">매출 (利用月 기준 · 정본)</div>'
-        + '<div class="hc-tbl hc-tbl-sale">'
+    var repMode = MX.hcRepMode || 'recent';
+    if (repMode !== 'recent' && repMode !== 'early' && repMode !== 'all') repMode = 'recent';
+    var mByKey = {};
+    months.forEach(function (m) { if (m && m.key) mByKey[m.key] = m; });
+    var renderRepPanel = function (rows, key) {
+      var out = '<div data-hcr-p="' + key + '"' + (repMode === key ? '' : ' hidden') + '>';
+      if (!rows.length) {
+        out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
+        return out;
+      }
+      var totSales = 0, totCnt = 0, uSet = {};
+      rows.forEach(function (m) {
+        totSales += Number(m.sales) || 0;
+        totCnt += Number(m.count) || 0;
+        var mo = mByKey[m.key];
+        if (mo && mo.items) mo.items.forEach(function (it) { if (it && it.user) uSet[it.user] = 1; });
+      });
+      var uCnt = Object.keys(uSet).length || (key === 'all' ? (an.user_count || '–') : '–');
+      var avgSales = rows.length ? Math.round(totSales / rows.length) : 0;
+      out += '<div class="hc-tbl hc-tbl-sale">'
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">売上</span><span class="n">件数</span><span class="n">利用者</span><span class="n">前月比</span></div>'
-        + repMonths.map(function (m) {
+        + rows.map(function (m) {
           var p = m.mom_pct, cls = '', txt = '–';
           if (p !== null && p !== undefined) { txt = (p > 0 ? '+' : '') + p + '%'; cls = p >= 0 ? ' up' : ' down'; }
           return '<div class="hc-tbl-r">'
@@ -1541,12 +1569,30 @@
             + '<span class="n">' + (m.users === null || m.users === undefined ? '–' : m.users) + '</span>'
             + '<span class="n' + cls + '">' + txt + '</span></div>';
         }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">' + (rep.month_n || repMonths.length) + '개월 누계</span><span class="n">' + fmt(rep.total) + '</span>'
-        + '<span class="n">' + (hc.total_count === null || hc.total_count === undefined ? '–' : hc.total_count) + '</span>'
-        + '<span class="n">' + (an.user_count || '–') + '</span><span class="n">–</span></div>'
+        + '<div class="hc-tbl-r tot"><span class="k">' + rows.length + '개월 누계</span><span class="n">' + fmt(totSales) + '</span>'
+        + '<span class="n">' + totCnt + '</span>'
+        + '<span class="n">' + uCnt + '</span><span class="n">–</span></div>'
         + '</div>'
-        + '<div class="hc-tbl-foot">월평균 売上 <b>' + esc(yfmt(rep.avg)) + '</b> · 누계 <b>' + esc(yfmt(rep.total)) + '</b>'
-        + ' <span>' + repMonths.length + '개월</span></div>';
+        + '<div class="hc-tbl-foot">월평균 売上 <b>' + esc(yfmt(avgSales)) + '</b> · 누계 <b>' + esc(yfmt(totSales)) + '</b>'
+        + ' <span>' + rows.length + '개월</span></div>'
+        + '</div>';
+      return out;
+    };
+    html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
+    if (!repMonths.length) {
+      html += '<div class="hc-empty">월간 보고에 쓸 利用月 행이 없어요 — 확인 불가</div>';
+    } else {
+      var repRecent = repMonths.filter(function (m) { return String(m.key || '') >= '2026/06'; });
+      var repEarly = repMonths.filter(function (m) { return String(m.key || '') <= '2026/05'; });
+      html += '<div class="hc-sub-hd">매출 (利用月 기준 · 정본)</div>'
+        + '<div style="margin:4px 0 8px;"><span class="hc-seg">'
+        + '<button type="button" class="hc-seg-b' + (repMode === 'recent' ? ' on' : '') + '" data-hcr="recent">26.06~현재</button>'
+        + '<button type="button" class="hc-seg-b' + (repMode === 'early' ? ' on' : '') + '" data-hcr="early">~26.05</button>'
+        + '<button type="button" class="hc-seg-b' + (repMode === 'all' ? ' on' : '') + '" data-hcr="all">전체</button>'
+        + '</span></div>';
+      html += renderRepPanel(repRecent, 'recent');
+      html += renderRepPanel(repEarly, 'early');
+      html += renderRepPanel(repMonths, 'all');
     }
 
     /* ⑦ 利用月별 상세 내역 */
