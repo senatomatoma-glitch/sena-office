@@ -1282,21 +1282,22 @@
     var payRows = months.filter(function (m) {
       return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
     });
-    var sumApply = 0, sumDue = 0, sumIn = 0, inN = 0, pendN = 0;
+    var sumApply = 0, sumDue = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
     payRows.forEach(function (m) {
       if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
       if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
+      if (m.copay !== null && m.copay !== undefined) sumCopay += Number(m.copay) || 0;
       var dp0 = m.deposit || {};
       if (dp0.amount !== null && dp0.amount !== undefined) { sumIn += Number(dp0.amount) || 0; inN++; }
       else if (dp0.status === '입금 전') pendN++;
     });
     var payRecover = sumDue ? Math.round(sumIn * 1000 / sumDue) / 10 : null;
-    html += '<div class="hc-sec"><h3>📑 신청 · 입금예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
+    html += '<div class="hc-sec"><h3>📑 신청 · 부담 · 예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
     if (!payRows.length) {
       html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
     } else {
       html += '<div class="hc-tbl hc-tbl-pay">'
-        + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청(総費用)</span><span class="n">입금예정(給付費)</span><span class="n">실입금</span></div>'
+        + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청<em>総費用</em></span><span class="n">부담<em>利用者</em></span><span class="n">예정<em>給付費</em></span><span class="n">실입금</span></div>'
         + payRows.map(function (m) {
           var dp = m.deposit || {};
           var done = dp.amount !== null && dp.amount !== undefined;
@@ -1320,13 +1321,15 @@
           return '<div class="hc-tbl-r">'
             + '<span class="k">' + esc(String(m.key || '').replace(/^(\d{4})\//, function (_, y) { return y.slice(2) + '.'; })) + '</span>'
             + '<span class="n">' + (m.total_cost === null || m.total_cost === undefined ? '–' : fmt(m.total_cost)) + '</span>'
+            + '<span class="n cp">' + (m.copay === null || m.copay === undefined ? '–' : fmt(m.copay)) + '</span>'
             + '<span class="n">' + (m.benefit === null || m.benefit === undefined ? '–' : fmt(m.benefit)) + '</span>'
             + payCell + sub + '</div>';
         }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">누계</span><span class="n">' + fmt(sumApply) + '</span><span class="n">' + fmt(sumDue) + '</span>'
-        + '<span class="n">' + fmt(sumIn) + '<em class="tot-n">' + inN + '개월</em></span></div>'
+        + '<div class="hc-tbl-r tot"><span class="k">누계<em class="hc-tot-m">' + payRows.length + '개월</em></span>'
+        + '<span class="n">' + fmt(sumApply) + '</span><span class="n cp">' + fmt(sumCopay) + '</span><span class="n">' + fmt(sumDue) + '</span>'
+        + '<span class="n">' + fmt(sumIn) + '</span></div>'
         + '</div>'
-        + '<div class="hc-tbl-foot">실입금은 신청 2개월 뒤(14일) 입금액 · 入金額+返戻金 = 입금예정액'
+        + '<div class="hc-tbl-foot">신청 総費用 = 부담 利用者負担額 + 예정 給付費請求額 · 실입금은 2개월 뒤(14일) 입금액 · 入金額+返戻金 = 예정액'
         + (pendN ? ' · 입금 전 <b>' + pendN + '개월</b>' : '')
         + (payRecover !== null ? ' · 누계 회수 <b>' + payRecover + '%</b>' : '') + '</div>';
     }
