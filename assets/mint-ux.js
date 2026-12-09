@@ -1194,7 +1194,7 @@
       + (an.avg_per_case ? ' · 건당 ' + yen(an.avg_per_case) : '')
       + ' · ' + esc(lm.deposit_label || '입금 확인 불가') + '</div>'
       + '<div class="hc-hero-foot">'
-      + '<div><span>12개월 누계</span><b>' + esc(yfmt(hc.total_sales)) + '</b></div>'
+      + '<div><span>' + (rep.month_n || months.length) + '개월 누계</span><b>' + esc(yfmt(hc.total_sales)) + '</b></div>'
       + '<div><span>누적 건수</span><b>' + (hc.total_count === null || hc.total_count === undefined ? '–' : cnt + '건') + '</b></div>'
       + '<div><span>이용자</span><b>' + (an.user_count || byUser.length || '–') + '명</b></div>'
       + '</div></div>';
@@ -1230,7 +1230,7 @@
       + '</div>';
 
     /* ④ 이용자별 매출 (12개월 누계, 비중 바) */
-    html += '<div class="hc-sec"><h3>👤 이용자별 매출</h3><span>' + byUser.length + '명 · 12개월</span></div>';
+    html += '<div class="hc-sec"><h3>👤 이용자별 매출</h3><span>' + byUser.length + '명 · ' + (rep.month_n || months.length) + '개월 누계</span></div>';
     if (!byUser.length) {
       html += '<div class="hc-empty">請求データ에 매출 행이 아직 없어요.</div>';
     } else {
@@ -1293,13 +1293,13 @@
           var p = m.mom_pct, cls = '', txt = '–';
           if (p !== null && p !== undefined) { txt = (p > 0 ? '+' : '') + p + '%'; cls = p >= 0 ? ' up' : ' down'; }
           return '<div class="hc-tbl-r">'
-            + '<span class="k">' + esc(m.key) + (m.state && m.state !== '確定' ? '<em class="hc-tbl-tag">' + esc(m.state) + '</em>' : '') + '</span>'
+            + '<span class="k">' + esc(m.key) + (m.state === '集計中' ? '<em class="hc-tbl-tag">集計中</em>' : '') + '</span>'
             + '<span class="n">' + fmt(m.sales) + '</span>'
             + '<span class="n">' + (m.count === null || m.count === undefined ? '–' : m.count) + '</span>'
             + '<span class="n">' + (m.users === null || m.users === undefined ? '–' : m.users) + '</span>'
             + '<span class="n' + cls + '">' + txt + '</span></div>';
         }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">12개월 누계</span><span class="n">' + fmt(rep.total) + '</span>'
+        + '<div class="hc-tbl-r tot"><span class="k">' + (rep.month_n || repMonths.length) + '개월 누계</span><span class="n">' + fmt(rep.total) + '</span>'
         + '<span class="n">' + (hc.total_count === null || hc.total_count === undefined ? '–' : hc.total_count) + '</span>'
         + '<span class="n">' + (an.user_count || '–') + '</span><span class="n">–</span></div>'
         + '</div>'
@@ -1326,7 +1326,7 @@
       }
 
       /* 입금 정산 — 2개월 뒤. 매출과 섞지 않고 回収率로 다시 본다. */
-      var deps = (rep.deposits || []).slice(0, 12);
+      var deps = rep.deposits || [];   // 매출 표와 같은 달 수(현재 13개월)를 그대로
       html += '<div class="hc-sub-hd">③ 입금 정산 <em class="hc-sub-note">신청 2개월 뒤 · 給付費請求 중 실제 입금</em></div>';
       if (!deps.length) {
         html += '<div class="hc-empty">月別集計의 입금·返戻 칸을 읽지 못했어요 — 확인 불가</div>';
@@ -1335,7 +1335,7 @@
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">給付費請求</span><span class="n">입금</span><span class="n">返戻金</span><span class="n">回収率</span></div>'
         + deps.map(function (m) {
           var rate = m.rate_pct === null || m.rate_pct === undefined
-            ? (m.status === '입금 전' ? '입금 전' : '–')
+            ? (m.status === '입금 전' ? '입금 전' : '기록 없음')
             : m.rate_pct + '%';
           return '<div class="hc-tbl-r' + (m.warn ? ' warn' : '') + '">'
             + '<span class="k">' + esc(m.key) + (m.warn ? '<em class="hc-tbl-tag w">⚠</em>' : '') + '</span>'

@@ -937,7 +937,9 @@ def build_homecare_board(token: str) -> dict:
 
     dated = [m for m in months if m["key"] and m["sales"] is not None]
     mom = {"ok": False, "reason": "전월 데이터가 아직 없어요"}
-    if len(dated) >= 2:
+    if len(dated) >= 2 and _hc_shift_key(dated[1]["key"], 1) != dated[0]["key"]:
+        mom = {"ok": False, "reason": "전월과 이어진 달이 없어 비교하지 않아요"}
+    elif len(dated) >= 2:
         cur_m, prev_m = dated[0], dated[1]
         diff = cur_m["sales"] - prev_m["sales"]
         mom = {
@@ -964,17 +966,18 @@ def build_homecare_board(token: str) -> dict:
 
     # ── 4) 📄 월간 보고용 표 (미유 월 1회 검토) ──
     rep_months = []
-    prev_sales = None
+    prev_key, prev_sales = "", None
     for m in sorted([x for x in months if x["sales"] is not None], key=lambda x: x["key"]):
+        # 전월 비교는 달이 실제로 이어질 때만(중간에 빈 달이 있으면 비교하지 않는다).
         mom_pct = None
-        if prev_sales:
+        if prev_sales and prev_key and _hc_shift_key(prev_key, 1) == m["key"]:
             mom_pct = round((m["sales"] - prev_sales) * 100.0 / prev_sales, 1)
         rep_months.append({
             "key": m["key"], "label": m["label"], "month": m["month"],
             "sales": m["sales"], "count": m["count"], "users": m["users"],
             "mom_pct": mom_pct, "state": m["state"],
         })
-        prev_sales = m["sales"]
+        prev_key, prev_sales = m["key"], m["sales"]
     rep_months.reverse()
 
     comp_month = months[0] if months else {}
