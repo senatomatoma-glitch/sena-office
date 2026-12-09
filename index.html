@@ -2585,7 +2585,7 @@ function renderBriefing() {
       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.ticket ? `<b>${esc(t.ticket)}</b> · ` : ''}${esc(t.owner || '-')} · ${tShort}</span>
       <span style="color:#C2410C;font-weight:800;white-space:nowrap;" title="마감 ${esc(dueLbl || '-')}">${days ? `D+${days}일 지연` : '오늘 지연'}</span>
     </div>`;
-  }).join('') || '<div style="font-size:11.5px;padding:8px 0 2px;border-top:1px dashed var(--border);color:#047857;font-weight:800;">기한 지연 없음 ✨ (모두 마감 내 진행 중)</div>';
+  }).join('') || '<div style="font-size:11.5px;padding:8px 0 2px;border-top:1px dashed var(--border);color:#047857;font-weight:800;">모두 마감 내 진행 중 ✨</div>';
   const lateMore = lateItems.length > 5
     ? `<div class="t-meta" style="margin-top:4px;">외 ${lateItems.length - 5}건은 📋 접수큐에서 볼 수 있어요.</div>`
     : '';
