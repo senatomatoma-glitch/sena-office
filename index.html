@@ -2180,6 +2180,16 @@ function strHash36(s) {
 function jstToday() {
   return (DATA && (DATA.today || String(DATA.updated || '').slice(0, 10))) || '';
 }
+/* 지금 시각(일본시간) — 기한 지연 판정은 화면을 보는 순간을 기준으로 한다. */
+function jstNowStr() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  try {
+    const s = d.toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' });
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return s.slice(0, 16);
+  } catch (e) {}
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 function briefDayKey(c) {
   const m = String((c && c.date) || '').match(/(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})/);
   if (m) return m[1] + String(m[2]).padStart(2, '0') + String(m[3]).padStart(2, '0');
@@ -2478,13 +2488,29 @@ function renderBriefing() {
   const tickets = D.tickets || [];
   const doneList = D.done_recent || [];
   const todayDone = doneList.filter(d => String(d.done_time || '').startsWith(todayStr) || String(d.archived_at || '').startsWith(todayStr));
-  const showList = todayDone.length ? todayDone.slice(0, 5) : doneList.slice(0, 3);
   const doneTotal = D.done_total || doneList.length;
 
   const indexed = tickets.map((t, i) => ({ t: t, i: i }));
   const decItems = indexed.filter(x => x.t.status === '결정 필요');
   const todayDueItems = indexed.filter(x => ticketDueDate(x.t) === todayStr && !ticketIsDone(x.t));
   const overdueItems = indexed.filter(x => { const d = ticketDueDate(x.t); return d && todayStr && d < todayStr && !ticketIsDone(x.t); });
+  // 사무실 탭 요약은 완료 목록 대신 '지금 기한이 지난 티켓'을 보여 준다(세나 지시 2026-12-09 14:0x).
+  // 마감에 시각이 있을 때는 그 시각까지, 없으면 그날 23:59까지로 본다.
+  const nowJst = jstNowStr();
+  const dueKeyOf = t => {
+    const d = ticketDueDate(t);
+    return d ? d + ' ' + (ticketDueTime(t) || '23:59') : '';
+  };
+  const lateItems = indexed
+    .filter(x => { const k = dueKeyOf(x.t); return !!k && !!nowJst && k < nowJst && !ticketIsDone(x.t); })
+    .sort((a, b) => dueKeyOf(a.t).localeCompare(dueKeyOf(b.t)));
+  const lateDays = t => {
+    const d = ticketDueDate(t);
+    if (!d || !nowJst) return 0;
+    const a = Date.parse(d + 'T00:00:00+09:00');
+    const b = Date.parse(nowJst.slice(0, 10) + 'T00:00:00+09:00');
+    return (isFinite(a) && isFinite(b)) ? Math.max(0, Math.round((b - a) / 86400000)) : 0;
+  };
 
   // --- 4칸 KPI ---
   const cleanDay = ((D.cleaning || {}).days || []).find(d => d.date === todayStr) || null;
@@ -2550,18 +2576,23 @@ function renderBriefing() {
   <div style="display:flex;gap:8px;font-size:10px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap;">
     <span>🔴 승인 ${decCnt}</span><span>🔵 실행 ${runCnt}</span><span>🟠 검증 ${verCnt}</span><span>⚪ 대기/보류 ${holdCnt}</span><span>✅ 누적완료 ${doneTotal}</span>
   </div>`;
-  const rowsHtml = showList.map(d => {
-    const tShort = esc(String(d.title || '').replace(/^\[[^\]]+\]\s*/, '').slice(0, 34));
-    const tm = esc(String(d.done_time || d.archived_at || '').slice(5, 16));
-    return `<div style="font-size:11.5px;padding:4px 0;border-top:1px dashed var(--border);display:flex;justify-content:space-between;gap:8px;">
-      <span><b>✅ ${esc(d.ticket || '완료')}</b> (${esc(d.owner || '-')}) ${tShort}</span>
-      <span style="color:var(--muted);white-space:nowrap;">${tm}</span>
+  const lateRows = lateItems.slice(0, 5).map(x => {
+    const t = x.t;
+    const days = lateDays(t);
+    const dueLbl = briefDueLabel(t);
+    const tShort = esc(String(t.title || '').replace(/^\[[^\]]{0,26}\]\s*/, '').slice(0, 34));
+    return `<div style="font-size:11.5px;padding:4px 0;border-top:1px dashed var(--border);display:flex;justify-content:space-between;gap:8px;align-items:baseline;">
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>${esc(t.ticket || '-')}</b> · ${esc(t.owner || '-')} · ${tShort}</span>
+      <span style="color:#C2410C;font-weight:800;white-space:nowrap;" title="마감 ${esc(dueLbl || '-')}">${days ? `D+${days}일 지연` : '오늘 지연'}</span>
     </div>`;
-  }).join('') || '<div class="t-meta">아직 완료 기록이 없어.</div>';
+  }).join('') || '<div style="font-size:11.5px;padding:8px 0 2px;border-top:1px dashed var(--border);color:#047857;font-weight:800;">기한 지연 없음 ✨ (모두 마감 내 진행 중)</div>';
+  const lateMore = lateItems.length > 5
+    ? `<div class="t-meta" style="margin-top:4px;">외 ${lateItems.length - 5}건은 📋 접수큐에서 볼 수 있어요.</div>`
+    : '';
   const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
-    <strong style="font-size:13.5px;">📰 ${todayDone.length ? `오늘(${todayStr.slice(5)}) 완료 ${todayDone.length}건` : '최근 완료 브리핑'}</strong>
+    <strong style="font-size:13.5px;">${lateItems.length ? `🚨 기한 지연 ${lateItems.length}건` : '✨ 기한 지연 없음'}</strong>
     <span style="font-size:11px;color:var(--muted);font-weight:700;">큐 ${tickets.length}건 · 오늘 마감 ${todayDueItems.length}건</span>
-  </div>${barHtml}${rowsHtml}`;
+  </div>${barHtml}${lateRows}${lateMore}`;
   const box = document.getElementById('briefing-box');
   if (box) box.innerHTML = summaryHtml;
   // 브리핑 탭 맨 아래 '✅ 오늘 완료 · 현황 브리핑' 섹션은 화면에서 뻈습니다(세나 지시 2026-12-08 01:36).
