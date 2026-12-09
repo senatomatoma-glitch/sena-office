@@ -3033,6 +3033,44 @@ function clCleanRevenue() {                  // MINTUX 가 있으면 그 값을,
    - 청소만 '확정/예상 포함'이 나뉘므로 합계는 네 카드 머리 숫자 그대로(청소 확정) 더하고,
      예상 포함 합계와 차액을 아래 줄에 함께 적어 오해가 없게 한다. */
 function bzYen(n) { return '¥' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
+/* 이번 달 입금 기준 利用月 — 入金予定日이 이번 달인 달(예: 2026-12 → 2026/09).
+   없으면 이번 달-3개월, 그다음 최신 利用月. 값은 실입금 > 給付費請求額(benefit) 순. */
+function hcBizDepositBasis(hc) {
+  const months = (hc && hc.months) || [];
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const srv = hc && hc.deposit_basis;
+  let target = null, source = 'pay_due';
+  if (srv && srv.month === ym && srv.key) {
+    target = months.find(m => m.key === srv.key) || null;
+    source = srv.source || 'pay_due';
+  }
+  if (!target) target = months.find(m => String((m.deposit || {}).date || '').slice(0, 7) === ym) || null;
+  if (!target) {
+    const fb = String(hcShiftMonthKey(ym, -3)).replace('-', '/');
+    target = months.find(m => m.key === fb) || null;
+    source = 'fallback';
+  }
+  if (!target && months.length) { target = months[0]; source = 'latest'; }
+  const dep = (target && target.deposit) || {};
+  const actual = (dep.amount === null || dep.amount === undefined) ? null : Number(dep.amount);
+  const benefit = target && target.benefit !== undefined ? target.benefit : null;
+  const raw = actual !== null ? actual : benefit;
+  const value = (raw === null || raw === undefined || isNaN(Number(raw))) ? null : Number(raw);
+  return {
+    ym, key: (target && target.key) || '', target, source,
+    due: dep.date || '', isActual: actual !== null, actual, benefit, value,
+    total_cost: target ? target.total_cost : null,
+    count: target ? target.count : null, users: target ? target.users : null,
+    rate_pct: dep.rate_pct === undefined ? null : dep.rate_pct,
+    returned: dep.returned === undefined ? null : dep.returned
+  };
+}
+function hcDueShort(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  return (m[1] !== String(new Date().getFullYear()) ? m[1].slice(2) + '/' : '') + Number(m[2]) + '/' + Number(m[3]);
+}
 function renderBizSummary() {
   const box = document.getElementById('biz-sum');
   if (!box || !DATA) return;
@@ -3049,14 +3087,15 @@ function renderBizSummary() {
   const clConf = cvOk ? Number(cv.conf.total) : null;
   const clExp = cvOk ? Number(cv.exp.total) : null;
   const clSpan = cvOk ? String(cv.label || '').replace(/\s*~\s*/, '~') : '';
-  // 🏥 방문개호 = 최신 利用月(이용한 달) 매출. 입금은 2개월 뒤라 같은 축에 섞지 않는다.
-  // 값이 없으면 0이 아니라 null → '확인 불가'로 드러낸다.
+  // 🏥 방문개호 = 이번 달 입금 기준(入金予定日이 이번 달인 利用月). 실입금이 찍히면 실입금,
+  // 아직이면 給付費請求額(입금예정). 값이 없으면 0이 아니라 null → '확인 불가'로 드러낸다.
   const hcB = DATA.homecare_board || {};
-  const hcMonths = hcB.months || [];
-  const hcCur = hcMonths.length ? hcMonths[0] : null;
-  const hcOk = !!(hcB.ok && hcCur && hcCur.sales !== null && hcCur.sales !== undefined && !isNaN(Number(hcCur.sales)));
-  const hcRev = hcOk ? Number(hcCur.sales) : null;
+  const hcD = hcBizDepositBasis(hcB);
+  const hcCur = hcD.target;
+  const hcOk = !!(hcB.ok && hcCur && hcD.value !== null);
+  const hcRev = hcOk ? Number(hcD.value) : null;
   const hcCnt = hcCur && hcCur.count !== null && hcCur.count !== undefined ? Number(hcCur.count) : null;
+  const hcDue = hcDueShort(hcD.due);
   if (reRev === null && abRev === null && clConf === null && !hcCur) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const mm = parseInt(String((cur || {}).month || '').slice(3), 10);
   const mon = (mm >= 1 && mm <= 12) ? mm : (new Date().getMonth() + 1);
@@ -3081,10 +3120,12 @@ function renderBizSummary() {
       cvOk ? `확정 · ${clSpan} · 예상 ${bzYen(clExp)}` : `${mon}월`, clConf,
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
     + rowHtml('homecare', '🏥', '개호',
-      hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key} 利用月`
+      hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : ' 입금예정') : ''}`
            : (hcB.error ? '집계 불가' : '집계 전'), hcRev,
-      hcOk ? `개호사업 · ${hcCur.key} 利用月 매출 ${bzYen(hcRev)} (${hcCnt}건)`
-             + ` · 입금(2개월 후) ${(hcCur.deposit || {}).label || '확인 불가'} | 탭 열기`
+      hcOk ? `개호사업 · ${hcCur.key} 利用月 ${hcD.isActual ? '실입금' : '입금예정'} ${bzYen(hcRev)} (${hcCnt}건)`
+             + ` · 신청(総費用) ${bzYen(hcD.total_cost)}`
+             + (hcD.isActual ? ` · 반려 ${bzYen(hcD.returned || 0)} · 회수 ${hcD.rate_pct}%` : '')
+             + ` | 탭 열기`
            : `개호사업 · 확인 불가${hcB.error ? ' — ' + hcB.error : ''}`, '확인 불가');
   // 청소 예상 포함 합계는 카드 아래 설명 줄을 없애고 합계 줄 툴팁으로만 남긴다(카드가 깔끔히 끝나게)
   const totalTip = (clExp !== null && clExp > clConf)
@@ -3174,15 +3215,24 @@ function renderHomecareTab() {
   if (!box) return;
   const hc = (DATA && DATA.homecare_board) || {};
   if (!hc.months && !hc.pipeline) { box.innerHTML = '<div class="hc-empty">🏥 개호사업 데이터를 불러오는 중이에요.</div>'; return; }
-  const lm = hc.latest_month || {};
   const an = hc.analytics || {};
   const total = Number(hc.total_sales) || 0;
   const cnt = Number(hc.total_count) || 0;
-  box.innerHTML = `<div class="hc-hero">
-      <div class="hc-hero-hd"><span class="hc-tag">🔥 ${esc(lm.role || '입금월')}</span><span class="hc-as">${esc(String(hc.generated || '').replace(/^\d{4}-/, ''))}</span></div>
-      <div class="hc-hero-lbl">${esc(lm.label || '利用月')} 매출</div>
-      <div class="hc-hero-val">${hcYenFx(lm.sales)}</div>
-      <div class="hc-hero-sub">${lm.count || 0}건 · 이용자 ${lm.users === null || lm.users === undefined ? '확인 불가' : lm.users + '명'} · ${esc(lm.deposit_label || '입금 확인 불가')}</div>
+  // 히어로는 이번 달 입금 기준(入金予定日이 이번 달인 利用月) · 실입금 > 給付費請求額
+  const dbs = hcBizDepositBasis(hc);
+  const dbsVal = dbs.value === null ? '확인 불가' : hcYenFx(dbs.value);
+  const dbsDue = hcDueShort(dbs.due);
+  const dbsMon = Number(String(dbs.ym || '').slice(5, 7)) || 0;
+  const dbsSub = dbs.isActual
+    ? `입금예정 ${hcYenFx(dbs.benefit)}`
+      + (dbs.returned !== null && dbs.returned !== undefined && Number(dbs.returned) !== 0 ? ` · 반려 ${hcYenFx(dbs.returned)}` : '')
+      + (dbs.rate_pct !== null && dbs.rate_pct !== undefined ? ` · 회수 ${dbs.rate_pct}%` : '')
+    : `신청(総費用) ${dbs.total_cost === null || dbs.total_cost === undefined ? '확인 불가' : hcYenFx(dbs.total_cost)}`;
+  box.innerHTML = `<div class="hc-hero${dbs.value === null ? ' warn' : ''}">
+      <div class="hc-hero-hd"><span class="hc-tag">${dbsMon ? dbsMon + '월 입금분' : '입금분'}</span><span class="hc-as">${esc(String(hc.generated || '').replace(/^\d{4}-/, ''))}</span></div>
+      <div class="hc-hero-lbl">${esc((dbs.key || '利用月') + ' 利用月' + (dbsDue ? ' · ' + dbsDue + (dbs.isActual ? ' 입금완료' : ' 입금예정') : ''))}</div>
+      <div class="hc-hero-val">${dbsVal}</div>
+      <div class="hc-hero-sub">${dbs.count || 0}건 · 이용자 ${dbs.users === null || dbs.users === undefined ? '확인 불가' : dbs.users + '명'} · ${dbsSub}</div>
       <div class="hc-hero-foot">
         <div><span>12개월 누계</span><b>${hcYenFx(total)}</b></div>
         <div><span>누적 건수</span><b>${cnt}건</b></div>
@@ -5651,7 +5701,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=65"></script>
+<script src="assets/mint-ux.js?v=66"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>

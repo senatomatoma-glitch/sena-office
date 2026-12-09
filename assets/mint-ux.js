@@ -1141,6 +1141,46 @@
     var w = Math.max(0, Math.min(100, Number(pct) || 0));
     return '<div class="hc-bar"><i class="' + (cls || '') + '" style="width:' + w + '%"></i></div>';
   }
+  /* 이번 달 입금 기준 — 入金予定日이 이번 달인 利用月(예: 2026-12 → 2026/09, 12/14 입금).
+     入金予定日이 없으면 이번 달-3개월 利用月, 그것도 없으면 최신 利用月로 폴백한다.
+     표시 금액은 실입금(入金額)이 있으면 그 값, 아직이면 給付費請求額(benefit)이다. */
+  function hcDepositBasis(hc) {
+    var months = (hc && hc.months) || [];
+    var now = new Date();
+    var ym = now.getFullYear() + '-' + (now.getMonth() + 1 < 10 ? '0' : '') + (now.getMonth() + 1);
+    var srv = (hc && hc.deposit_basis) || null;
+    var target = null, source = 'pay_due';
+    if (srv && srv.month === ym && srv.key) {
+      target = months.filter(function (m) { return m.key === srv.key; })[0] || null;
+      source = srv.source || 'pay_due';
+    }
+    if (!target) {
+      for (var i = 0; i < months.length; i++) {
+        if (String((months[i].deposit || {}).date || '').slice(0, 7) === ym) { target = months[i]; break; }
+      }
+    }
+    if (!target) {
+      var pd = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+      var pk = pd.getFullYear() + '/' + (pd.getMonth() + 1 < 10 ? '0' : '') + (pd.getMonth() + 1);
+      target = months.filter(function (m) { return m.key === pk; })[0] || null;
+      source = 'fallback';
+    }
+    if (!target && months.length) { target = months[0]; source = 'latest'; }
+    var dep = (target && target.deposit) || {};
+    var actual = (dep.amount === null || dep.amount === undefined) ? null : Number(dep.amount);
+    var benefit = (target && target.benefit !== undefined) ? target.benefit : null;
+    return {
+      month: ym, key: (target && target.key) || '', label: (target && target.label) || '',
+      monthObj: target, due: dep.date || '', status: dep.status || '확인 불가', source: source,
+      actual: actual, benefit: benefit, value: actual !== null ? actual : benefit,
+      total_cost: (target && target.total_cost !== undefined) ? target.total_cost : null,
+      returned: (dep.returned === undefined ? null : dep.returned),
+      rate_pct: (dep.rate_pct === undefined ? null : dep.rate_pct),
+      count: (target && target.count !== undefined) ? target.count : null,
+      users: (target && target.users !== undefined) ? target.users : null,
+      isActual: actual !== null
+    };
+  }
 
   function paintHomecare() {
     var d = D(); if (!d) return;
@@ -1195,22 +1235,30 @@
     }
     var chartAsc = chartMonths.slice().reverse();  // 오래된 달 → 최신 달
     var hcDue = function (iso) {
-      var s = String(iso || '');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
-      return s.slice(2, 4) + '/' + Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10));
+      var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      return (m[1] !== String(new Date().getFullYear()) ? m[1].slice(2) + '/' : '') + Number(m[2]) + '/' + Number(m[3]);
     };
 
-    /* ① 상단 요약 — 최신 利用月 매출 + 12개월 누계 */
-    var salesKnown = lm.sales !== null && lm.sales !== undefined;
-    html += '<div class="hc-hero' + (salesKnown ? '' : ' warn') + '">'
-      + '<div class="hc-hero-hd"><span class="hc-tag">' + (lm.state === '集計中' ? '集計中' : '최신 利用月') + '</span>'
+    /* ① 상단 요약 — 이번 달 입금 기준(入金予定日이 이번 달인 利用月) + 누계 */
+    var dbs = hcDepositBasis(hc);
+    var dm = dbs.monthObj || {};
+    var depKnown = dbs.value !== null && dbs.value !== undefined;
+    var dueTxt = hcDue(dbs.due);
+    var monN = Number(String(dbs.month || '').slice(5, 7)) || 0;
+    html += '<div class="hc-hero' + (depKnown ? '' : ' warn') + '">'
+      + '<div class="hc-hero-hd"><span class="hc-tag">' + (monN ? monN + '월 입금분' : '입금분') + '</span>'
       + '<span class="hc-as">' + esc(upd ? '조회 ' + upd : String(hc.generated || '').replace(/^\d{4}-/, '')) + '</span></div>'
-      + '<div class="hc-hero-lbl">' + esc(lm.label || '利用月') + ' 매출</div>'
-      + '<div class="hc-hero-val">' + esc(yfmt(lm.sales)) + '</div>'
-      + '<div class="hc-hero-sub">' + (lm.count === null || lm.count === undefined ? '건수 확인 불가' : lm.count + '건')
-      + ' · 이용자 ' + (lm.users === null || lm.users === undefined ? '확인 불가' : lm.users + '명')
-      + (an.avg_per_case ? ' · 건당 ' + yen(an.avg_per_case) : '')
-      + ' · ' + esc(lm.deposit_label || '입금 확인 불가') + '</div>'
+      + '<div class="hc-hero-lbl">' + esc((dbs.key || '利用月') + ' 利用月'
+        + (dueTxt ? ' · ' + dueTxt + (dbs.isActual ? ' 입금완료' : ' 입금예정') : '')) + '</div>'
+      + '<div class="hc-hero-val">' + esc(yfmt(dbs.value)) + '</div>'
+      + '<div class="hc-hero-sub">' + (dbs.count === null || dbs.count === undefined ? '건수 확인 불가' : dbs.count + '건')
+      + ' · 이용자 ' + (dbs.users === null || dbs.users === undefined ? '확인 불가' : dbs.users + '명')
+      + (dbs.isActual
+        ? ' · 입금예정 ' + esc(yfmt(dbs.benefit))
+          + (dbs.returned !== null && dbs.returned !== undefined && Number(dbs.returned) !== 0 ? ' · 반려 ' + esc(yfmt(dbs.returned)) : '')
+          + (dbs.rate_pct !== null && dbs.rate_pct !== undefined ? ' · 회수 ' + esc(String(dbs.rate_pct)) + '%' : '')
+        : ' · 신청(総費用) ' + esc(yfmt(dbs.total_cost))) + '</div>'
       + '<div class="hc-hero-foot">'
       + '<div><span>' + (rep.month_n || months.length) + '개월 누계</span><b>' + esc(yfmt(hc.total_sales)) + '</b></div>'
       + '<div><span>누적 건수</span><b>' + (hc.total_count === null || hc.total_count === undefined ? '–' : cnt + '건') + '</b></div>'

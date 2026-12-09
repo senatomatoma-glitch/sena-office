@@ -603,6 +603,7 @@ def build_homecare_board(token: str) -> dict:
         "months": [],
         "by_user": [],
         "latest_month": {},
+        "deposit_basis": {},
         "analytics": {},
         "pipeline": {},
         "monthly_report": {},
@@ -936,6 +937,45 @@ def build_homecare_board(token: str) -> dict:
     }
 
     dated = [m for m in months if m["key"] and m["sales"] is not None]
+
+    # 이번 달 입금 기준 — 入金予定日이 이번 달인 利用月(예: 2026-12 → 2026/09, 12/14 입금).
+    # 入金予定日이 없으면 이번 달-3개월 利用月, 그것도 없으면 최신 利用月로 폴백한다.
+    # 표시 금액은 실입금(入金額)이 있으면 그 값, 아직이면 給付費請求額(benefit)이다.
+    cur_ym = now.strftime("%Y-%m")
+    dep_target = None
+    dep_source = "pay_due"
+    for m in months:
+        if str((m.get("deposit") or {}).get("date") or "")[:7] == cur_ym:
+            dep_target = m
+            break
+    if dep_target is None:
+        fb_key = _hc_shift_key(cur_ym.replace("-", "/"), -3)
+        dep_target = next((m for m in months if m.get("key") == fb_key), None)
+        dep_source = "fallback"
+    if dep_target is None and months:
+        dep_target = months[0]
+        dep_source = "latest"
+    dep_row = (dep_target or {}).get("deposit") or {}
+    dep_actual = dep_row.get("amount")
+    dep_benefit = (dep_target or {}).get("benefit")
+    out["deposit_basis"] = {
+        "month": cur_ym,
+        "key": (dep_target or {}).get("key", ""),
+        "label": (dep_target or {}).get("label", ""),
+        "due": dep_row.get("date", ""),
+        "status": dep_row.get("status", ""),
+        "source": dep_source if dep_target else "none",
+        "is_actual": dep_actual is not None,
+        "actual": dep_actual,
+        "benefit": dep_benefit,
+        "value": dep_actual if dep_actual is not None else dep_benefit,
+        "total_cost": (dep_target or {}).get("total_cost"),
+        "returned": dep_row.get("returned"),
+        "rate_pct": dep_row.get("rate_pct"),
+        "count": (dep_target or {}).get("count"),
+        "users": (dep_target or {}).get("users"),
+    }
+
     mom = {"ok": False, "reason": "전월 데이터가 아직 없어요"}
     if len(dated) >= 2 and _hc_shift_key(dated[1]["key"], 1) != dated[0]["key"]:
         mom = {"ok": False, "reason": "전월과 이어진 달이 없어 비교하지 않아요"}
