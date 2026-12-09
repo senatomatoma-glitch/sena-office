@@ -1309,7 +1309,7 @@
     }
 
     /* ② 利用月별 신청·실입금 추이 (ECharts) — 당년 利用月만, 달마다 봉 2개(신청·실입금) */
-    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + (chartAsc.length ? '26.06~ · ' + chartAsc.length + '개월' : '데이터 없음') + '</span></div>'
+    html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span>' + (chartAsc.length ? chartYear + '년 · ' + chartAsc.length + '개월' : '데이터 없음') + '</span></div>'
       + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
@@ -1395,7 +1395,35 @@
         + (payRecover !== null ? ' · 회수율은 입금 완료 ' + inN + '개월 기준 <b>' + payRecover + '%</b>' : '') + '</div>';
     }
 
-    /* ③ 매출 분석 지표 */
+    /* ③ 매출 분석 지표 — 2026/06 이후(현재 사업 규모 기준) */
+    var m2606 = months.filter(function (m) { return String(m && m.key || '') >= '2026/06'; });
+    var cnt2606 = 0, sales2606 = 0, uMap2606 = {};
+    m2606.forEach(function (m) {
+      cnt2606 += Number(m.count) || 0;
+      sales2606 += Number(m.sales) || 0;
+      (m.items || []).forEach(function (it) {
+        if (!it || !it.user) return;
+        var u = uMap2606[it.user];
+        if (!u) {
+          u = { user: it.user, sales: 0, count: 0, latest_month: m.key };
+          uMap2606[it.user] = u;
+        }
+        u.sales += Number(it.sales) || 0;
+        u.count += Number(it.count) || 0;
+        if (!u.latest_month || String(m.key) > String(u.latest_month)) u.latest_month = m.key;
+      });
+    });
+    var users2606 = Object.keys(uMap2606).map(function (k) {
+      var u = uMap2606[k];
+      u.share_pct = sales2606 ? Math.round(u.sales * 1000 / sales2606) / 10 : null;
+      return u;
+    }).sort(function (a, b) { return (b.sales - a.sales) || String(a.user).localeCompare(String(b.user)); });
+    var avg2606 = cnt2606 ? Math.round(sales2606 / cnt2606) : an.avg_per_case;
+    var top2606 = users2606[0] || an.top_user || {};
+    var top3_2606 = users2606.slice(0, 3);
+    var top3Sum2606 = top3_2606.reduce(function (s2, u) { return s2 + (Number(u.sales) || 0); }, 0);
+    var top3Share2606 = sales2606 ? Math.round(top3Sum2606 * 1000 / sales2606) / 10 : an.top3_share_pct;
+
     var mom = an.mom || {};
     var momVal, momSub, momCls = '';
     if (mom.ok) {
@@ -1407,17 +1435,17 @@
       momVal = '—';
       momSub = esc(mom.reason || '전월 비교 데이터 축적 중');
     }
-    var top = an.top_user || {};
-    html += '<div class="hc-sec"><h3>🔎 매출 분석</h3><span>利用月 기준 · 시트 값</span></div>'
+    html += '<div class="hc-sec"><h3>🔎 매출 분석</h3><span>' + (m2606.length ? '26.06~ · ' + m2606.length + '개월 기준' : '利用月 기준 · 시트 값') + '</span></div>'
       + '<div class="hc-kpi">'
-      + '<div class="hc-kpi-c"><span class="k">건당 평균 (객단가)</span><b>' + esc(an.avg_per_case === null || an.avg_per_case === undefined ? '–' : yen(an.avg_per_case)) + '</b><small>' + cnt + '건 기준</small></div>'
-      + '<div class="hc-kpi-c"><span class="k">최고 매출 이용자</span><b class="nm">' + esc(top.user || '–') + '</b><small>' + (top.user ? yen(top.sales || 0) + ' · ' + hcPct(top.share_pct) : '–') + '</small></div>'
-      + '<div class="hc-kpi-c"><span class="k">상위 3명 집중도</span><b>' + hcPct(an.top3_share_pct) + '</b><small>' + (an.top3 || []).map(function (u) { return esc(String(u.user || '').split(' ')[0]); }).join(' · ') + '</small></div>'
+      + '<div class="hc-kpi-c"><span class="k">건당 평균 (객단가)</span><b>' + esc(avg2606 === null || avg2606 === undefined ? '–' : yen(avg2606)) + '</b><small>' + (m2606.length ? cnt2606 : cnt) + '건 기준</small></div>'
+      + '<div class="hc-kpi-c"><span class="k">최고 매출 이용자</span><b class="nm">' + esc(top2606.user || '–') + '</b><small>' + (top2606.user ? yen(top2606.sales || 0) + ' · ' + hcPct(top2606.share_pct) : '–') + '</small></div>'
+      + '<div class="hc-kpi-c"><span class="k">상위 3명 집중도</span><b>' + hcPct(top3Share2606) + '</b><small>' + top3_2606.map(function (u) { return esc(String(u.user || '').split(' ')[0]); }).join(' · ') + '</small></div>'
       + '<div class="hc-kpi-c ' + momCls + '"><span class="k">전월 대비</span><b>' + momVal + '</b><small>' + momSub + '</small></div>'
       + '</div>';
 
-    /* ④ 이용자별 매출 — 기본은 최신 利用月의 현역 이용자, 누적은 토글로 */
-    var accN = rep.month_n || months.length;
+    /* ④ 이용자별 매출 — 기본은 최신 利用月의 현역 이용자, 누적(26.06~)은 토글로 */
+    var accN = m2606.length || rep.month_n || months.length;
+    var accUsers = users2606.length ? users2606 : byUser;
     var curUsers = ((lmObj.items) || []).filter(function (u) {
       return u && u.user && (Number(u.sales) || 0) > 0;
     }).slice().sort(function (a, b) { return (Number(b.sales) || 0) - (Number(a.sales) || 0); });
@@ -1453,16 +1481,16 @@
       }
     }
     html += '</div>';
-    /* 누적 = 과거 포함 전체 기간(비중 분석용) */
+    /* 누적 = 2026/06 이후 누적(비중 분석용) */
     html += '<div class="hc-users" data-hcu-p="all"' + (userMode === 'all' ? '' : ' hidden') + '>';
-    if (!byUser.length) {
+    if (!accUsers.length) {
       html += '<div class="hc-empty">請求データ에 매출 행이 아직 없어요.</div>';
     } else {
-      var maxSales = Math.max.apply(null, byUser.map(function (u) { return Number(u.sales) || 0; })) || 1;
-      html += '<div class="hc-users-note">' + byUser.length + '명 · ' + accN + '개월 누적 · 매출순</div>'
-        + byUser.slice(0, 8).map(function (u, i) { return userCard(u, i, maxSales, true); }).join('');
-      if (byUser.length > 8) {
-        html += '<div class="hc-dist-more">외 ' + (byUser.length - 8) + '명 — ' + byUser.slice(8)
+      var maxSales = Math.max.apply(null, accUsers.map(function (u) { return Number(u.sales) || 0; })) || 1;
+      html += '<div class="hc-users-note">' + accUsers.length + '명 · 26.06~ ' + accN + '개월 누적 · 매출순</div>'
+        + accUsers.slice(0, 8).map(function (u, i) { return userCard(u, i, maxSales, true); }).join('');
+      if (accUsers.length > 8) {
+        html += '<div class="hc-dist-more">외 ' + (accUsers.length - 8) + '명 — ' + accUsers.slice(8)
           .map(function (u) { return esc(String(u.user).split(' ')[0]) + ' ' + yen(u.sales); }).join(' · ') + '</div>';
       }
     }
