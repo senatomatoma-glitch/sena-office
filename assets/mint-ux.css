@@ -839,6 +839,16 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-tbl-r.warn .n:last-child { color: #C7382F; font-weight: 900; }
 .hc-tbl-sale .hc-tbl-hd, .hc-tbl-sale .hc-tbl-r { grid-template-columns: 74px minmax(0, 1fr) 22px 22px 42px; }
 .hc-tbl-dep .hc-tbl-hd, .hc-tbl-dep .hc-tbl-r { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 34px; }
+/* 신청 · 입금예정 · 실입금 — 차트 바로 아래. 달별 금액은 잘리지 않게 nowrap+우측 정렬, 返戻는 아래 줄 */
+.hc-tbl-pay .hc-tbl-hd, .hc-tbl-pay .hc-tbl-r { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+.hc-tbl-pay .hc-tbl-r { padding-top: 4px; padding-bottom: 4px; }
+.hc-tbl-pay .k { font-size: 9px; letter-spacing: -.4px; overflow: visible; text-overflow: clip; }
+.hc-tbl-pay .n { font-variant-numeric: tabular-nums; }
+.hc-tbl-pay .n.pend { color: #8A6A1C; }
+.hc-tbl-pay .n.miss { color: #C7382F; }
+.hc-pay-sub { grid-column: 1 / -1; margin: -1px 0 1px; font-style: normal; font-size: 7.4px; font-weight: 800; color: #A6B4AC; letter-spacing: -.2px; white-space: nowrap; }
+.hc-pay-sub.w { color: #C7382F; }
+.hc-tbl-pay .tot-n { font-style: normal; margin-left: 3px; font-size: 7.2px; font-weight: 800; color: #8AA096; }
 .hc-tbl-tag { font-style: normal; margin-left: 2px; font-size: 6.2px; font-weight: 900; color: #8A6A1C; background: #FBF3DC; border-radius: 4px; padding: 1px 3px; vertical-align: 1px; white-space: nowrap; }
 .hc-tbl-tag.w { color: #C7382F; background: #FDECEA; }
 .hc-tbl-foot { margin: 5px 2px 0; font-size: 8.5px; font-weight: 800; color: #8AA096; letter-spacing: -.2px; line-height: 1.45; }
@@ -866,5 +876,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   .hc-tbl-r { font-size: 9.2px; }
   .hc-tbl-sale .hc-tbl-hd, .hc-tbl-sale .hc-tbl-r { grid-template-columns: 68px minmax(0, 1fr) 20px 20px 38px; }
   .hc-tbl-dep .hc-tbl-hd, .hc-tbl-dep .hc-tbl-r { grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 32px; }
+  .hc-tbl-pay .hc-tbl-hd, .hc-tbl-pay .hc-tbl-r { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); padding-left: 6px; padding-right: 6px; }
+  .hc-tbl-pay .hc-tbl-r { font-size: 9.2px; }
   .hc-tbl-hd { font-size: 7.8px; }
 }

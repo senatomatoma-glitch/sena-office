@@ -1122,7 +1122,7 @@
 
   /* ───────── 🏥 개호사업부 탭 ─────────
      데이터는 office-sync 가 DATA.homecare_board 로 내려 준다(統計照合 · 請求データ · 月別集計 · 訪問介護利用者).
-     화면은 전체 → 개별 위계: ① 상단 요약 ② 입금월 추이 ③ 매출 분석 ④ 이용자별 매출
+     화면은 전체 → 개별 위계: ① 상단 요약 ② 입금월 추이 + 신청·입금예정·실입금 표 ③ 매출 분석 ④ 이용자별 매출
      ⑤ 이용자 파이프라인·분포 ⑥ 입금월별 상세. 숫자는 시트 값만 쓰고, 비어 있으면 비었다고 적는다. */
   function hcDate(s) {
     var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1207,6 +1207,60 @@
     html += '<div class="hc-sec"><h3>📈 利用月별 매출 추이</h3><span>' + (months.length ? months.length + '개월' : '데이터 없음') + '</span></div>'
       + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
+
+    /* ②-2 신청 · 입금예정 · 실입금 — 신청한 달의 2개월 뒤에 入金이 잡힌다.
+       값은 月別集計의 総費用額(신청) · 給付費請求額(입금예정) · 두 달 뒤 행의 入金額(실입금). */
+    var payRows = months.filter(function (m) {
+      return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
+    });
+    var sumApply = 0, sumDue = 0, sumIn = 0, inN = 0, pendN = 0;
+    payRows.forEach(function (m) {
+      if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
+      if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
+      var dp0 = m.deposit || {};
+      if (dp0.amount !== null && dp0.amount !== undefined) { sumIn += Number(dp0.amount) || 0; inN++; }
+      else if (dp0.status === '입금 전') pendN++;
+    });
+    var payRecover = sumDue ? Math.round(sumIn * 1000 / sumDue) / 10 : null;
+    html += '<div class="hc-sec"><h3>📑 신청 · 입금예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
+    if (!payRows.length) {
+      html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
+    } else {
+      html += '<div class="hc-tbl hc-tbl-pay">'
+        + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청(総費用)</span><span class="n">입금예정(給付費)</span><span class="n">실입금</span></div>'
+        + payRows.map(function (m) {
+          var dp = m.deposit || {};
+          var done = dp.amount !== null && dp.amount !== undefined;
+          var payCell, sub = '';
+          if (done) {
+            payCell = '<span class="n">' + fmt(dp.amount) + '</span>';
+            var bits = [];
+            if (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) !== 0) bits.push('返戻 ' + fmt(dp.returned));
+            if (dp.rate_pct !== null && dp.rate_pct !== undefined) bits.push('회수 ' + dp.rate_pct + '%');
+            if (bits.length) sub = '<em class="hc-pay-sub' + (dp.rate_pct !== null && dp.rate_pct < 60 ? ' w' : '') + '">' + esc(bits.join(' · ')) + '</em>';
+          } else if (dp.status === '입금 전') {
+            var dueTxt = '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(String(dp.date || ''))) {
+              dueTxt = (String(dp.date).slice(0, 4) !== String(m.key || '').slice(0, 4) ? String(dp.date).slice(2, 4) + '/' : '')
+                + Number(String(dp.date).slice(5, 7)) + '/' + Number(String(dp.date).slice(8, 10));
+            }
+            payCell = '<span class="n pend">' + esc((dueTxt || '–') + ' 예정') + '</span>';
+          } else {
+            payCell = '<span class="n miss">미입금</span>';
+          }
+          return '<div class="hc-tbl-r">'
+            + '<span class="k">' + esc(String(m.key || '').replace(/^(\d{4})\//, function (_, y) { return y.slice(2) + '.'; })) + '</span>'
+            + '<span class="n">' + (m.total_cost === null || m.total_cost === undefined ? '–' : fmt(m.total_cost)) + '</span>'
+            + '<span class="n">' + (m.benefit === null || m.benefit === undefined ? '–' : fmt(m.benefit)) + '</span>'
+            + payCell + sub + '</div>';
+        }).join('')
+        + '<div class="hc-tbl-r tot"><span class="k">누계</span><span class="n">' + fmt(sumApply) + '</span><span class="n">' + fmt(sumDue) + '</span>'
+        + '<span class="n">' + fmt(sumIn) + '<em class="tot-n">' + inN + '개월</em></span></div>'
+        + '</div>'
+        + '<div class="hc-tbl-foot">실입금은 신청 2개월 뒤(14일) 입금액 · 入金額+返戻金 = 입금예정액'
+        + (pendN ? ' · 입금 전 <b>' + pendN + '개월</b>' : '')
+        + (payRecover !== null ? ' · 누계 회수 <b>' + payRecover + '%</b>' : '') + '</div>';
+    }
 
     /* ③ 매출 분석 지표 */
     var mom = an.mom || {};
@@ -1325,28 +1379,9 @@
           + '</div>';
       }
 
-      /* 입금 정산 — 2개월 뒤. 매출과 섞지 않고 回収率로 다시 본다. */
-      var deps = rep.deposits || [];   // 매출 표와 같은 달 수(현재 13개월)를 그대로
-      html += '<div class="hc-sub-hd">③ 입금 정산 <em class="hc-sub-note">신청 2개월 뒤 · 給付費請求 중 실제 입금</em></div>';
-      if (!deps.length) {
-        html += '<div class="hc-empty">月別集計의 입금·返戻 칸을 읽지 못했어요 — 확인 불가</div>';
-      } else {
-      html += '<div class="hc-tbl hc-tbl-dep">'
-        + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">給付費請求</span><span class="n">입금</span><span class="n">返戻金</span><span class="n">回収率</span></div>'
-        + deps.map(function (m) {
-          var rate = m.rate_pct === null || m.rate_pct === undefined
-            ? (m.status === '입금 전' ? '입금 전' : '기록 없음')
-            : m.rate_pct + '%';
-          return '<div class="hc-tbl-r' + (m.warn ? ' warn' : '') + '">'
-            + '<span class="k">' + esc(m.key) + (m.warn ? '<em class="hc-tbl-tag w">⚠</em>' : '') + '</span>'
-            + '<span class="n">' + fmt(m.benefit) + '</span>'
-            + '<span class="n">' + (m.amount === null || m.amount === undefined ? '–' : fmt(m.amount)) + '</span>'
-            + '<span class="n">' + (m.returned === null || m.returned === undefined ? '–' : fmt(m.returned)) + '</span>'
-            + '<span class="n">' + esc(rate) + '</span></div>';
-        }).join('')
-        + '</div>'
+      /* 입금 정산 — 달별 표는 위 '📑 신청 · 입금예정 · 실입금'으로 옴겼다. 여기는 경고만 남긴다. */
+      html += '<div class="hc-sub-hd">③ 입금 정산 <em class="hc-sub-note">달별 금액은 위 표 · 여기는 회수율 경고</em></div>'
         + '<div class="hc-tbl-foot">' + esc(rep.deposit_note || '') + '</div>';
-      }
 
       if ((rep.deposit_warnings || []).length) {
         html += '<div class="hc-warnbox"><b>⚠ 회수율 60% 미만</b>' + (rep.deposit_warnings || []).map(function (w) {
