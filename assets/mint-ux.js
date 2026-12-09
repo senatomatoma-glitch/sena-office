@@ -2492,6 +2492,7 @@
       if (typeof applyTod === 'function') applyTod((typeof todOverride !== 'undefined' && todOverride) || todForNow());
       renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge();
       renderOpinions(); renderMembers(); renderCleaning(); renderRealEstateBoard(); renderAirbnbBoard(); renderTodayOps();
+      if (typeof window.renderOfficeHomecare === 'function') window.renderOfficeHomecare();
       if (typeof window.renderHomecareTab === 'function') window.renderHomecareTab();
       if (typeof window.renderMapCard === 'function') window.renderMapCard();
     } catch (e) { console.warn('[mint] paint', e); }
@@ -2822,13 +2823,14 @@
   else start();
 
   /* ── 사무실 탭 카드 한 번 더 그리기 ──
-     index.html 의 💰 사업부별 매출·🧹 청소 사업부 카드는 잠금 해제(unlock) 순간에 그려진다.
+     index.html 의 💰 사업부별 매출·🧹 청소 사업부·🏥 방문개호 사업부 카드는 잠금 해제(unlock) 순간에 그려진다.
      이 스크립트가 그 뒤에 실리거나 느리게(캐시) 오면 그때는 MINTUX.cleanRevenue 가 없어
-     청소 매출이 '집계 전'으로 굳어 버린다. 로딩이 끝난 뒤 두 카드를 한 번 더 그려 최신 값을 반영한다. */
+     청소 매출이 '집계 전'으로 굳어 버린다. 로딩이 끝난 뒤 세 카드를 한 번 더 그려 최신 값을 반영한다. */
   function repaintOfficeCards() {
     if (!D()) return;
     try { if (typeof window.renderBizSummary === 'function') window.renderBizSummary(); } catch (e) { console.warn('[mint] biz-sum', e); }
     try { if (typeof window.renderOfficeClean === 'function') window.renderOfficeClean(); } catch (e) { console.warn('[mint] clean-board', e); }
+    try { if (typeof window.renderOfficeHomecare === 'function') window.renderOfficeHomecare(); } catch (e) { console.warn('[mint] homecare-board', e); }
   }
   MX.repaintOfficeCards = repaintOfficeCards;
   if (document.readyState === 'complete') setTimeout(repaintOfficeCards, 0);

@@ -1301,7 +1301,7 @@
   }
 
   /* ───────────── 사업부 서머리 보드 공통 (탭 이동 버튼) ───────────── */
-  .re-head span, .ab-head span, .cl-head span { margin-left: auto; }
+  .re-head span, .ab-head span, .cl-head span, .hc-off-head span { margin-left: auto; }
   .bd-go {
     flex: 0 0 auto; margin-left: 5px; font-family: inherit; font-size: 10px; font-weight: 900;
     color: #6E8B82; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.06);
@@ -1385,6 +1385,43 @@
     .cl-chip .cl-v { font-size: 12.5px; }
     .cl-chip .cl-s { font-size: 7.8px; letter-spacing: -.4px; }
     .cl-head span { font-size: 8px; }
+  }
+
+  /* ───────────── 🏥 방문개호 사업부 서머리 보드 (🧹 청소 사업부 아래) ───────────── */
+  .hc-off-board {
+    margin: 0 14px 12px; padding: 10px 11px 11px; border-radius: var(--r-lg);
+    background: linear-gradient(145deg, #FFFDFB 0%, #F4FBF8 55%, #E9F7F1 100%);
+    border: 1px solid #DAEEE5; box-shadow: var(--sh-1), inset 0 1px 0 #fff;
+  }
+  .hc-off-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+  .hc-off-head b { font-size: 11px; font-weight: 900; color: #1C6B57; letter-spacing: -.3px; white-space: nowrap; }
+  .hc-off-head span { font-size: 8.5px; font-weight: 800; color: #8FB0A3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc-off-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hc-off-chip {
+    min-width: 0; text-align: left; cursor: pointer; font-family: inherit;
+    background: rgba(255,255,255,.95); border: 1px solid #DEEDE5; border-radius: 13px;
+    padding: 7px 8px 8px; box-shadow: 0 5px 12px -11px rgba(20,95,75,.85);
+    transition: transform .16s, border-color .16s;
+  }
+  .hc-off-chip:active { transform: scale(.98); }
+  .hc-off-chip .hc-off-k { display: block; font-size: 8.6px; font-weight: 900; color: #8BA79A; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc-off-chip .hc-off-v { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 900; color: #14614F; letter-spacing: -.7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .hc-off-chip .hc-off-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #9CB3A6; letter-spacing: -.35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hc-off-chip.next { background: #FFFEF7; border-color: #EDE6CD; }
+  .hc-off-chip.next .hc-off-v { color: #8A6A1C; }
+  .hc-off-chip.next .hc-off-s { color: #B3A077; }
+  .hc-off-chip.none .hc-off-v { color: #9A8F7B; }
+  .hc-off-chip.warn { background: #FFFCF3; border-color: #F0E2BF; }
+  .hc-off-chip.warn .hc-off-v { color: #9A6C15; }
+  .hc-off-chip.warn .hc-off-s { color: #B8944C; }
+  .hc-off-foot { margin-top: 7px; font-size: 8.5px; font-weight: 800; color: #8FB0A3; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 400px) {
+    .hc-off-chip { padding: 6px 6px 7px; border-radius: 11px; }
+    .hc-off-chip .hc-off-v { font-size: 12.5px; letter-spacing: -.8px; }
+    .hc-off-chip .hc-off-s { font-size: 7.8px; letter-spacing: -.4px; }
+    .hc-off-chip .hc-off-k { font-size: 8.2px; }
+    .hc-off-head span { font-size: 8px; }
+    .hc-off-foot { font-size: 8px; }
   }
 
   /* 살아있는 캐릭터: 바닥 동선 위 은은하고 작은 칩 */
@@ -1767,6 +1804,7 @@
     <div class="re-board" id="re-board"></div>
     <div class="ab-board" id="airbnb-board"></div>
     <div class="cl-board" id="clean-board"></div>
+    <div class="hc-off-board" id="office-hc-board"></div>
     <div style="padding:0 14px;">
       <div id="briefing-box" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px;"></div>
       <div class="subhead"><h3>🏢 부서별 현황</h3><span id="dept-count"></span></div>
@@ -2001,7 +2039,7 @@ async function unlock(autoPw) {
     applyTod(todOverride || todForNow());
     tryXmasAutoplay();
     applyMochiBoost();
-    renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
     document.getElementById('err-msg').innerText = '비밀번호가 맞지 않아!';
@@ -2863,9 +2901,10 @@ function clCleanRevenue() {                  // MINTUX 가 있으면 그 값을,
   try { const fb = clCleanRevenueFallback(); return (fb && fb.ok) ? fb : rv; } catch (e2) { return rv; }
 }
 /* ───────── 💰 사업부별 당월 매출 요약 (팀 육성 아래 · 부동산 사업부 위) ─────────
-   세 사업부 카드가 보여 주는 당월 숫자를 그대로 모아 합계를 낸다(카드와 100% 같은 값).
-   - 부동산 = 이번 달(예 12월) 매출 입력분 · 숙박 = 이번 달 확정+예상 · 청소 = 정산월(전월 25일~당월 24일) 확정.
-   - 청소만 '확정/예상 포함'이 나뉘므로 합계는 세 카드 머리 숫자 그대로(청소 확정) 더하고,
+   네 사업부 카드가 보여 주는 당월 숫자를 그대로 모아 합계를 낸다(카드와 100% 같은 값).
+   - 부동산 = 이번 달(예 12월) 매출 입력분 · 숙박 = 이번 달 확정+예상 · 청소 = 정산월(전월 25일~당월 24일) 확정
+   - 방문개호 = 訪問売上 중 당월(YYYY-MM) 입금월 매출(없으면 ¥0).
+   - 청소만 '확정/예상 포함'이 나뉘므로 합계는 네 카드 머리 숫자 그대로(청소 확정) 더하고,
      예상 포함 합계와 차액을 아래 줄에 함께 적어 오해가 없게 한다. */
 function bzYen(n) { return '¥' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
 function renderBizSummary() {
@@ -2883,15 +2922,23 @@ function renderBizSummary() {
   const cvOk = !!(cv && cv.ok && cv.has);
   const clConf = cvOk ? Number(cv.conf.total) : null;
   const clExp = cvOk ? Number(cv.exp.total) : null;
-  if (reRev === null && abRev === null && clConf === null) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  // 🏥 방문개호 = 訪問売上 중 당월(YYYY-MM) 입금월. 그 달 자료가 없으면 ¥0 · 0건.
+  const hcMonths = (DATA.homecare_board || {}).months || [];
+  const todayIso = String(DATA.today || '').slice(0, 10);
+  const hcNowKey = hcShiftMonthKey(/^\d{4}-\d{2}/.test(todayIso) ? todayIso.slice(0, 7) : '', 0);
+  const hcCur = hcMonths.find(m => m && m.month === hcNowKey) || null;
+  const hcRev = hcCur ? (Number(hcCur.sales) || 0) : 0;
+  const hcCnt = hcCur ? (Number(hcCur.count) || 0) : 0;
+  if (reRev === null && abRev === null && clConf === null && !hcCur) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const mm = parseInt(String((cur || {}).month || '').slice(3), 10);
   const mon = (mm >= 1 && mm <= 12) ? mm : (new Date().getMonth() + 1);
+  const hcMon = hcMonthNum(hcNowKey) || mon;
   const upd = String(DATA.updated || '')
     .replace(/^\d{4}-(\d{2})-(\d{2})\s*/, '$1/$2 ')
     .replace(/\s*JST$/, '')
     .trim();
-  const sumConf = (reRev || 0) + (abRev || 0) + (clConf || 0);
-  const sumExp = (reRev || 0) + (abRev || 0) + (clExp || 0);
+  const sumConf = (reRev || 0) + (abRev || 0) + (clConf || 0) + hcRev;
+  const sumExp = (reRev || 0) + (abRev || 0) + (clExp || 0) + hcRev;
   const rowHtml = (tab, ico, name, sub, val, tip) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
     + `<span class="bz-ico">${ico}</span><span class="bz-k">${esc(name)}</span>`
     + `<span class="bz-sub">${esc(sub)}</span>`
@@ -2905,17 +2952,85 @@ function renderBizSummary() {
       + (abCur ? ` (확정 ${bzYen(abCur.confirmed)} + 예상 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
     + rowHtml('clean', '🧹', '청소',
       cvOk ? `확정 · ${cv.label}` : `${mon}월`, clConf,
-      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전');
+      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
+    + rowHtml('homecare', '🏥', '방문개호',
+      `${hcCnt}건 · ${hcMon}월 입금`, hcRev,
+      `방문개호사업부 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
+      + (hcCur ? '' : ' · 해당 월 입금 없음') + ' | 탭 열기');
   const note = (clExp !== null && clExp > clConf)
     ? `청소는 확정 기준 · 예상 포함 시 <b>${bzYen(sumExp)}</b> (+${bzYen(sumExp - sumConf)})`
     : '';
   box.style.display = 'block';
   box.innerHTML = `<div class="bz-head"><b>💰 ${mon}월 사업부별 매출</b><span>${upd ? esc(upd) + ' 기준' : '동기화 기준'}</span></div>`
     + rows
-    + `<div class="bz-total"><span class="bz-t-k">합계</span><span class="bz-t-s">부동산 · 숙박 · 청소</span><span class="bz-t-v">${bzYen(sumConf)}</span></div>`
+    + `<div class="bz-total"><span class="bz-t-k">합계</span><span class="bz-t-s">부동산 · 숙박 · 청소 · 방문개호</span><span class="bz-t-v">${bzYen(sumConf)}</span></div>`
     + (note ? `<div class="bz-note">${note}</div>` : '');
 }
 function hcYenFx(n) { return '¥' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
+/* 'YYYY-MM' 키를 delta 달 만큼 옮긴다. 키가 비어 있으면 오늘 달 기준. */
+function hcShiftMonthKey(key, delta) {
+  const k = String(key || '');
+  let y, m;
+  if (/^\d{4}-\d{2}$/.test(k)) { y = parseInt(k.slice(0, 4), 10); m = parseInt(k.slice(5, 7), 10); }
+  else { const nd = new Date(); y = nd.getFullYear(); m = nd.getMonth() + 1; }
+  if (!y || !m) return '';
+  const d = new Date(y, m - 1 + (delta || 0), 1);
+  const mm2 = d.getMonth() + 1;
+  return d.getFullYear() + '-' + (mm2 < 10 ? '0' : '') + mm2;
+}
+function hcMonthNum(key) {
+  const n = parseInt(String(key || '').slice(5, 7), 10);
+  return (n >= 1 && n <= 12) ? n : 0;
+}
+/* ───────── 🏥 방문개호 사업부 서머리 보드 (🧹 청소 사업부 카드 아래) ─────────
+   청소 사업부 카드와 같은 톤·여백의 요약 카드. 訪問売上(입금월 기준)의
+   이번 달 · 지난 달 · 다음 달 세 달과 訪問介護利用者 파이프라인 한 줄만 보여 준다.
+   숫자는 시트 값 그대로이고, 그 달 입금이 없으면 ¥0 으로 적는다. */
+function renderOfficeHomecare() {
+  const box = document.getElementById('office-hc-board');
+  if (!box) return;
+  const hc = (DATA && DATA.homecare_board) || {};
+  const months = hc.months || [];
+  const pl = hc.pipeline || {};
+  const gen = String(hc.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '').trim();
+  const head = right => `<div class="hc-off-head"><b>🏥 방문개호 사업부</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="방문개호사업부 탭 열기">→</button></div>`;
+  if (!months.length && !pl.total) {
+    box.innerHTML = head(hc.error ? '확인 필요' : '불러오는 중')
+      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="방문개호사업부 탭 열기">`
+      + `<span class="hc-off-k">🏥 이번 달</span><span class="hc-off-v">—</span>`
+      + `<span class="hc-off-s">${esc(hc.error ? '시트 접근 오류' : '다음 자동 갱신 대기')}</span></button></div>`;
+    return;
+  }
+  const todayIso = String((DATA && DATA.today) || '').slice(0, 10);
+  const curKey = hcShiftMonthKey(/^\d{4}-\d{2}/.test(todayIso) ? todayIso.slice(0, 7) : '', 0);
+  const prevKey = hcShiftMonthKey(curKey, -1);
+  const nextKey = hcShiftMonthKey(curKey, 1);
+  const pick = k => months.find(m => m && m.month === k) || null;
+  const cell = (kind, key, label) => {
+    const m = pick(key);
+    const sales = m ? (Number(m.sales) || 0) : 0;
+    const cnt = m ? (Number(m.count) || 0) : 0;
+    const sub = kind === 'next' ? `${cnt}건 예정` : `${cnt}건 입금`;
+    const tip = `${hcMonthNum(key)}월 입금월 · ${bzYen(sales)} · ${cnt}건` + (m ? '' : ' · 해당 월 입금 없음');
+    return `<button class="hc-off-chip${kind === 'next' ? ' next' : ''}${m ? '' : ' none'}" onclick="goTab('homecare')" title="${esc(tip + ' | 탭 열기')}">`
+      + `<span class="hc-off-k">${esc(label)}</span>`
+      + `<span class="hc-off-v">${bzYen(sales)}</span>`
+      + `<span class="hc-off-s">${esc(sub)}</span></button>`;
+  };
+  const shortLabel = { fixed: '확정', review: '심사중', progress: '진행', cancel: '취소', blank: '미기재' };
+  const stTxt = (pl.statuses || []).filter(s => s && s.count > 0)
+    .map(s => `${shortLabel[s.key] || s.label} ${s.count}`).join(' · ');
+  const foot = pl.total
+    ? `이용자 ${pl.total}명${stTxt ? ' · ' + stTxt : ''}`
+    : '이용자 현황 확인 필요';
+  box.innerHTML = head(gen ? gen + ' 기준' : '입금월 기준')
+    + `<div class="hc-off-grid">`
+    + cell('cur', curKey, `이번 달 ${hcMonthNum(curKey)}월`)
+    + cell('prev', prevKey, `지난 달 ${hcMonthNum(prevKey)}월`)
+    + cell('next', nextKey, `다음 달 ${hcMonthNum(nextKey)}월`)
+    + `</div>`
+    + `<div class="hc-off-foot" title="${esc(foot)}">${esc(foot)}</div>`;
+}
 /* 🏥 방문개호사업부 탭 — 실제 렌더는 assets/mint-ux.js 의 MINTUX.paintHomecare().
    이 함수는 잠금 해제 직후(mint-ux.js 가 아직 안 실렸을 때)에도 탭이 비어 보이지 않도록
    요약 숫자만 먼저 그린다. 탭을 열면 패치된 showTab 이 MINTUX 쪽으로 다시 그린다. */
@@ -5375,7 +5490,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=60"></script>
+<script src="assets/mint-ux.js?v=61"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>
