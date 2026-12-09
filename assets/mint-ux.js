@@ -1581,12 +1581,12 @@
       html += renderRepPanel(repMonths, 'all');
     }
 
-    /* ⑦ 利用月별 상세 내역 */
-    html += '<div class="hc-sec"><h3>利用月별 상세</h3><span>' + (months.length ? '최신순 · ' + cnt + '건' : '내역 없음') + '</span></div>';
+    /* ⑦ 利用月별 상세 내역 — 최신 2달만 펼치고 옛날 달은 기본 접힘 */
+    html += '<div class="hc-sec"><h3>利用月별 상세</h3><span>' + (months.length ? '최신 2달 펼침 · ' + cnt + '건' : '내역 없음') + '</span></div>';
     if (!months.length) {
       html += '<div class="hc-empty">利用月이 적힌 행이 아직 없어요 — 확인 불가</div>';
     } else {
-      html += months.map(function (m) {
+      html += months.map(function (m, idx) {
         var dep = m.deposit || {};
         var depLine = dep.status === '입금 완료'
           ? '입금(2개월 후) ' + yfmt(dep.amount) + ' · 返戻 ' + yfmt(dep.returned) + ' · 회수 ' + hcPct(dep.rate_pct)
@@ -1613,16 +1613,17 @@
             + detailHtml
             + '</div>';
         }).join('');
-        return '<div class="hc-month">'
-          + '<div class="hc-month-hd"><b>' + esc(m.label) + '</b><span>'
-          + (m.count === null || m.count === undefined ? '–' : m.count + '건') + ' · ' + yfmt(m.sales) + '</span></div>'
-          + '<div class="hc-row-d" style="margin:2px 0 4px;">'
+        return '<details class="hc-month"' + (idx < 2 ? ' open' : '') + '>'
+          + '<summary class="hc-month-sum"><div class="hc-month-hd"><b>' + esc(m.label) + '</b><span>'
+          + (m.count === null || m.count === undefined ? '–' : m.count + '건') + ' · ' + yfmt(m.sales)
+          + ' <em class="hc-fold-ico">▾</em></span></div></summary>'
+          + '<div class="hc-row-d" style="margin:4px 0 4px;">'
           + '<span>総費用 ' + yfmt(m.total_cost) + '</span><span>給付費請求 ' + yfmt(m.benefit) + '</span>'
           + '<span>負担 ' + yfmt(m.copay) + '</span>'
           + (Number(m.mobile) > 0 ? '<span>移動支援 ' + yfmt(m.mobile) + '</span>' : '')
           + '<span class="' + (dep.status === '입금 완료' ? '' : 'hc-dim') + '">' + depLine + '</span>'
           + '</div>'
-          + rows + '</div>';
+          + rows + '</details>';
       }).join('');
     }
 
