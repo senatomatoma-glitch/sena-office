@@ -1723,7 +1723,7 @@
   .mem-hero .nums b { font-size: 12px; color: #26453D; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=39">
+<link rel="stylesheet" href="assets/mint-ux.css?v=40">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
 </head>
 <body>
@@ -1960,7 +1960,7 @@
         <div class="weather-pill">🔄 5분 자동 동기화</div>
       </div>
       <h2>방문개호 매출과 이용자 흐름</h2>
-      <p>介護グループ　管理シート의 訪問売上(입금월별 매출)과 訪問介護利用者(진행 상태·지역·소개자)를 5분마다 읽어서 모았어요.</p>
+      <p>介護グループ　管理シート의 統計照合·請求データ·月別集計(利用月 매출·입금 정산)와 訪問介護利用者(진행 상태·지역·소개자)를 5분마다 읽어서 모았어요.</p>
     </div>
     <div id="hc-board"></div>
   </div>
@@ -3029,7 +3029,7 @@ function clCleanRevenue() {                  // MINTUX 가 있으면 그 값을,
 /* ───────── 💰 사업부별 당월 매출 요약 (팀 육성 아래 · 부동산 사업부 위) ─────────
    네 사업부 카드가 보여 주는 당월 숫자를 그대로 모아 합계를 낸다(카드와 100% 같은 값).
    - 부동산 = 이번 달(예 12월) 매출 입력분 · 숙박 = 이번 달 확정+예상 · 청소 = 정산월(전월 25일~당월 24일) 확정
-   - 방문개호 = 訪問売上 중 당월(YYYY-MM) 입금월 매출(없으면 ¥0).
+   - 방문개호 = 최신 利用月(이용한 달) 매출. 입금은 2개월 뒤 정산이라 합계 축에 섞지 않고, 값이 없으면 '확인 불가'.
    - 청소만 '확정/예상 포함'이 나뉘므로 합계는 네 카드 머리 숫자 그대로(청소 확정) 더하고,
      예상 포함 합계와 차액을 아래 줄에 함께 적어 오해가 없게 한다. */
 function bzYen(n) { return '¥' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
@@ -3049,27 +3049,27 @@ function renderBizSummary() {
   const clConf = cvOk ? Number(cv.conf.total) : null;
   const clExp = cvOk ? Number(cv.exp.total) : null;
   const clSpan = cvOk ? String(cv.label || '').replace(/\s*~\s*/, '~') : '';
-  // 🏥 방문개호 = 訪問売上 중 당월(YYYY-MM) 입금월. 그 달 자료가 없으면 ¥0 · 0건.
-  const hcMonths = (DATA.homecare_board || {}).months || [];
-  const todayIso = String(DATA.today || '').slice(0, 10);
-  const hcNowKey = hcShiftMonthKey(/^\d{4}-\d{2}/.test(todayIso) ? todayIso.slice(0, 7) : '', 0);
-  const hcCur = hcMonths.find(m => m && m.month === hcNowKey) || null;
-  const hcRev = hcCur ? (Number(hcCur.sales) || 0) : 0;
-  const hcCnt = hcCur ? (Number(hcCur.count) || 0) : 0;
+  // 🏥 방문개호 = 최신 利用月(이용한 달) 매출. 입금은 2개월 뒤라 같은 축에 섞지 않는다.
+  // 값이 없으면 0이 아니라 null → '확인 불가'로 드러낸다.
+  const hcB = DATA.homecare_board || {};
+  const hcMonths = hcB.months || [];
+  const hcCur = hcMonths.length ? hcMonths[0] : null;
+  const hcOk = !!(hcB.ok && hcCur && hcCur.sales !== null && hcCur.sales !== undefined && !isNaN(Number(hcCur.sales)));
+  const hcRev = hcOk ? Number(hcCur.sales) : null;
+  const hcCnt = hcCur && hcCur.count !== null && hcCur.count !== undefined ? Number(hcCur.count) : null;
   if (reRev === null && abRev === null && clConf === null && !hcCur) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const mm = parseInt(String((cur || {}).month || '').slice(3), 10);
   const mon = (mm >= 1 && mm <= 12) ? mm : (new Date().getMonth() + 1);
-  const hcMon = hcMonthNum(hcNowKey) || mon;
   const upd = String(DATA.updated || '')
     .replace(/^\d{4}-(\d{2})-(\d{2})\s*/, '$1/$2 ')
     .replace(/\s*JST$/, '')
     .trim();
   const sumConf = (reRev || 0) + (abRev || 0) + (clConf || 0) + hcRev;
   const sumExp = (reRev || 0) + (abRev || 0) + (clExp || 0) + hcRev;
-  const rowHtml = (tab, ico, name, sub, val, tip) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
+  const rowHtml = (tab, ico, name, sub, val, tip, nullTxt) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
     + `<span class="bz-ico">${ico}</span><span class="bz-k">${esc(name)}</span>`
     + `<span class="bz-sub">${esc(sub)}</span>`
-    + `<span class="bz-v">${val === null ? '집계 전' : bzYen(val)}</span></button>`;
+    + `<span class="bz-v">${val === null ? esc(nullTxt || '집계 전') : bzYen(val)}</span></button>`;
   const rows = ''
     + rowHtml('realestate', '🏘️', '부동산', `${reCases}건 · ${mon}월`, reRev,
       `부동산사업 · ${mon}월 매출 입력 ${reCases}건 · ${reRev === null ? '집계 전' : bzYen(reRev)} | 탭 열기`)
@@ -3081,9 +3081,11 @@ function renderBizSummary() {
       cvOk ? `확정 · ${clSpan} · 예상 ${bzYen(clExp)}` : `${mon}월`, clConf,
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
     + rowHtml('homecare', '🏥', '개호',
-      `${hcCnt}건 · ${hcMon}월 입금`, hcRev,
-      `개호사업 · ${hcMon}월 입금월 매출 ${bzYen(hcRev)} (${hcCnt}건)`
-      + (hcCur ? '' : ' · 해당 월 입금 없음') + ' | 탭 열기');
+      hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key} 利用月`
+           : (hcB.error ? '집계 불가' : '집계 전'), hcRev,
+      hcOk ? `개호사업 · ${hcCur.key} 利用月 매출 ${bzYen(hcRev)} (${hcCnt}건)`
+             + ` · 입금(2개월 후) ${(hcCur.deposit || {}).label || '확인 불가'} | 탭 열기`
+           : `개호사업 · 확인 불가${hcB.error ? ' — ' + hcB.error : ''}`, '확인 불가');
   // 청소 예상 포함 합계는 카드 아래 설명 줄을 없애고 합계 줄 툴팁으로만 남긴다(카드가 깔끔히 끝나게)
   const totalTip = (clExp !== null && clExp > clConf)
     ? ` title="청소 예상 포함 시 합계 ${bzYen(sumExp)} (+${bzYen(sumExp - sumConf)})"`
@@ -3119,49 +3121,50 @@ function renderOfficeHomecare() {
   const hc = (DATA && DATA.homecare_board) || {};
   const months = hc.months || [];
   const pl = hc.pipeline || {};
-  const gen = String(hc.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '').trim();
+  const upd = String((DATA && DATA.updated) || '')
+    .replace(/^\d{4}-(\d{2})-(\d{2})\s*/, '$1/$2 ').replace(/\s*JST$/, '').trim();
   const head = right => `<div class="hc-off-head"><b>🏥 개호사업</b><span>${esc(right)}</span><button class="bd-go" onclick="goTab('homecare')" title="개호사업 탭 열기">→</button></div>`;
-  if (!months.length && !pl.total) {
-    box.innerHTML = head(hc.error ? '확인 필요' : '불러오는 중')
-      + `<div class="hc-off-grid"><button class="hc-off-chip warn" onclick="goTab('homecare')" title="개호사업 탭 열기">`
-      + `<span class="hc-off-k"><span class="hc-off-mo">이번 달</span><span class="hc-off-role">개호</span></span><span class="hc-off-v">—</span>`
-      + `<span class="hc-off-s">${esc(hc.error ? '시트 접근 오류' : '다음 자동 갱신 대기')}</span></button></div>`;
+  const hcYen = n => (n === null || n === undefined || n === '' || isNaN(Number(n)))
+    ? '확인 불가' : '¥' + Math.round(Number(n)).toLocaleString('en-US');
+  if (!hc.ok || !months.length) {
+    box.innerHTML = head('확인 불가')
+      + `<div class="hc-off-grid">` + [0, 1, 2, 3].map(() =>
+        `<button class="hc-off-chip warn none" onclick="goTab('homecare')" title="개호사업 탭 열기">`
+        + `<span class="hc-off-k"><span class="hc-off-mo">—</span><span class="hc-off-role">利用月</span></span>`
+        + `<span class="hc-off-v">확인 불가</span>`
+        + `<span class="hc-off-s">${esc(hc.error ? '시트 읽기 실패' : '데이터 없음')}</span></button>`).join('')
+      + `</div>`
+      + `<div class="hc-off-foot" title="${esc(hc.error || '統計照合·請求データ·月別集計를 읽지 못했어요')}">`
+      + `${esc(hc.error || '統計照合·請求データ·月別集計를 읽지 못했어요')}</div>`;
     return;
   }
-  const todayIso = String((DATA && DATA.today) || '').slice(0, 10);
-  const curKey = hcShiftMonthKey(/^\d{4}-\d{2}/.test(todayIso) ? todayIso.slice(0, 7) : '', 0);
-  const pick = k => months.find(m => m && m.month === k) || null;
-  // 전달 → 당월 → 익월 → 다다음달, 시간순 4칸.
-  const cells = [
-    { shift: -1, role: '전달', sub: '입금' },
-    { shift: 0, role: '당월', sub: '입금' },
-    { shift: 1, role: '익월', sub: '예정' },
-    { shift: 2, role: '다다음달', sub: '예정' },
-  ];
-  const cell = ({ shift, role, sub }) => {
-    const key = hcShiftMonthKey(curKey, shift);
-    const m = pick(key);
-    const sales = m ? (Number(m.sales) || 0) : 0;
-    const cnt = m ? (Number(m.count) || 0) : 0;
-    const future = shift > 0;
-    const tip = `${hcMonthNum(key)}월 ${role} · 입금월 ${hcMonthNum(key)}월 · ${bzYen(sales)} · ${cnt}건${future ? ' 예정' : ' 입금'}` + (m ? '' : ' · 해당 월 입금 없음');
-    return `<button class="hc-off-chip${future ? ' next' : ''}${m ? '' : ' none'}" onclick="goTab('homecare')" title="${esc(tip + ' | 탭 열기')}">`
-      + `<span class="hc-off-k"><span class="hc-off-mo">${hcMonthNum(key)}월</span><span class="hc-off-role">${role}</span></span>`
-      + `<span class="hc-off-v">${bzYen(sales)}</span>`
-      + `<span class="hc-off-s">${cnt}건 ${sub}</span></button>`;
+  // 최신 4개 利用月을 오래된 → 최신 순으로. 매출 축은 利用月 하나(입금은 2개월 뒤 별도).
+  const cells = months.slice(0, 4).slice().reverse();
+  const cell = m => {
+    const d = m.deposit || {};
+    const depTxt = d.status === '입금 완료'
+      ? `회수 ${d.rate_pct === null || d.rate_pct === undefined ? '–' : d.rate_pct + '%'}`
+      : (d.status === '입금 전' ? '입금 전' : '입금 확인 불가');
+    const tip = `${m.label || m.key} 매출 ${hcYen(m.sales)} · ${m.count === null || m.count === undefined ? '건수 확인 불가' : m.count + '건'}`
+      + ` · 이용자 ${m.users === null || m.users === undefined ? '확인 불가' : m.users + '명'}`
+      + ` · 입금(2개월 후) ${d.label || '확인 불가'}${d.amount === null || d.amount === undefined ? '' : ' ' + hcYen(d.amount)}`
+      + ` | 탭 열기`;
+    return `<button class="hc-off-chip" onclick="goTab('homecare')" title="${esc(tip)}">`
+      + `<span class="hc-off-k"><span class="hc-off-mo">${esc(m.key || m.month || '—')}</span><span class="hc-off-role">利用月</span></span>`
+      + `<span class="hc-off-v">${esc(hcYen(m.sales))}</span>`
+      + `<span class="hc-off-s">${m.count === null || m.count === undefined ? '건수 확인 불가' : m.count + '건'} · ${esc(depTxt)}</span></button>`;
   };
   const shortLabel = { fixed: '확정', review: '심사중', progress: '진행', cancel: '취소', blank: '미기재' };
   const stTxt = (pl.statuses || []).filter(s => s && s.count > 0)
     .map(s => `${shortLabel[s.key] || s.label} ${s.count}`).join(' · ');
   const foot = pl.total
     ? `이용자 ${pl.total}명${stTxt ? ' · ' + stTxt : ''}`
-    : '이용자 현황 확인 필요';
-  box.innerHTML = head(gen ? gen + ' 기준' : '입금월 기준')
-    + `<div class="hc-off-grid">`
-    + cells.map(cell).join('')
-    + `</div>`
-    + `<div class="hc-off-foot" title="${esc(foot)}">${esc(foot)}</div>`;
+    : '이용자 현황 확인 불가';
+  box.innerHTML = head(`集計中 · 조회 ${upd || '—'}`)
+    + `<div class="hc-off-grid">${cells.map(cell).join('')}</div>`
+    + `<div class="hc-off-foot" title="${esc(foot + ' | 매출은 利用月(이용한 달) 기준 · 입금은 2개월 뒤 별도 정산이라 더하지 않음')}">${esc(foot)}</div>`;
 }
+
 /* 🏥 개호사업부 탭 — 실제 렌더는 assets/mint-ux.js 의 MINTUX.paintHomecare().
    이 함수는 잠금 해제 직후(mint-ux.js 가 아직 안 실렸을 때)에도 탭이 비어 보이지 않도록
    요약 숫자만 먼저 그린다. 탭을 열면 패치된 showTab 이 MINTUX 쪽으로 다시 그린다. */
@@ -3177,11 +3180,11 @@ function renderHomecareTab() {
   const cnt = Number(hc.total_count) || 0;
   box.innerHTML = `<div class="hc-hero">
       <div class="hc-hero-hd"><span class="hc-tag">🔥 ${esc(lm.role || '입금월')}</span><span class="hc-as">${esc(String(hc.generated || '').replace(/^\d{4}-/, ''))}</span></div>
-      <div class="hc-hero-lbl">${esc(lm.label || '입금월')} 입금 합계</div>
+      <div class="hc-hero-lbl">${esc(lm.label || '利用月')} 매출</div>
       <div class="hc-hero-val">${hcYenFx(lm.sales)}</div>
-      <div class="hc-hero-sub">${lm.count || 0}건 · 이용자 ${lm.users || 0}명</div>
+      <div class="hc-hero-sub">${lm.count || 0}건 · 이용자 ${lm.users === null || lm.users === undefined ? '확인 불가' : lm.users + '명'} · ${esc(lm.deposit_label || '입금 확인 불가')}</div>
       <div class="hc-hero-foot">
-        <div><span>전체 누적</span><b>${hcYenFx(total)}</b></div>
+        <div><span>12개월 누계</span><b>${hcYenFx(total)}</b></div>
         <div><span>누적 건수</span><b>${cnt}건</b></div>
         <div><span>건당 평균</span><b>${hcYenFx(an.avg_per_case)}</b></div>
       </div>
@@ -5648,7 +5651,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=63"></script>
+<script src="assets/mint-ux.js?v=64"></script>
 <script src="assets/mint-oss.js?v=7"></script>
 </body>
 </html>

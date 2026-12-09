@@ -25,7 +25,10 @@ MINT_SHEET_ID = "15lJkLS9j1SSLfpUUNmgSrEA0iWLIjUMDLnlAXzCV9Ys"
 REAL_ESTATE_SHEET_ID = "1X1kNWvJAXbkC2oIJ5U_QiYjGVSVK0JszsGwiLxg8ymM"
 # 介護グループ　管理シート — 🏥 방문개호사업부(訪問介護) 탭의 원천. 링크 공유(writer)라 서비스 계정으로 읽는다.
 HOMECARE_SHEET_ID = "1kGX_ZK9QYhZk90ThHKWKoGnAeHiegWCBf6FU_PnTp7k"
-HOMECARE_TAB = "訪問売上"
+# 2026-12-09 시트 개편: 訪問売上 탭이 없어지고 집계 3탭(統計照合·請求データ·月別集計)으로 나뉘었다.
+HOMECARE_LEFT_TAB = "統計照合"     # 월별 売上 블록(정본) — 利用月·事業区分·이용자별 금액
+HOMECARE_BILL_TAB = "請求データ"   # 청구 1행 = 이용자×서비스 (利用月·入金予定日·総費用額·給付費請求額·利用者負担額)
+HOMECARE_MONTH_TAB = "月別集計"    # 월별 件数·금액 + 入金額(2개월 뒤)·返戻金
 HOMECARE_USERS_TAB = "訪問介護利用者"
 FORM_TAB = "설문지 응답 시트3"
 CLEAN_TABS = [
@@ -539,179 +542,503 @@ def build_cleaning_revenue(token: str) -> dict:
     return out
 
 
-def build_homecare_board(token: str) -> dict:
-    """🏥 방문개호사업부 탭: `介護グループ　管理シート` 의 訪問売上·訪問介護利用者를 읽는다.
+def _hc_key(value) -> str:
+    """'2026/11'·'2026-11'·'2026. 11.' 류를 'YYYY/MM'으로 맞춘다. 못 읽으면 ''."""
+    m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})", str(value or "").strip())
+    if not m:
+        return ""
+    y, mo = int(m.group(1)), int(m.group(2))
+    return f"{y}/{mo:02d}" if 1 <= mo <= 12 else ""
 
-    - 訪問売上: A=NO. B=申請月 C=利用者 D=売上 E=入金月. 이용자(C)와 매출(D)이 있는 행만 쓴다.
-      F(入金月売上)는 그룹 합계가 마지막 행에만 적히는 칸이라 읽지 않고 D를 직접 더한다.
-      입금월(E)은 날짜형(시리얼)이라 YYYY-MM 으로 묶고, 비어 있으면 '미정' 그룹으로 둔다.
-    - 訪問介護利用者: A=No B=名前 … I=住所 K=紹介者 M=進捗状況 N=キャンセル理由.
-      이름이 있는 행만 이용자로 세고, 진행 상태는 M·N 글자로 분류한다(추정값을 만들지 않는다).
-    읽기 실패는 ok=False 로 남겨 화면이 '확인 필요'로 표시하게 한다.
+
+def _hc_shift_key(key: str, delta: int) -> str:
+    """'2026/11' 을 delta 달 만큼 옮긴다(2026/11 + 2 → 2027/01)."""
+    m = re.match(r"^(\d{4})/(\d{2})$", key or "")
+    if not m:
+        return ""
+    t = int(m.group(1)) * 12 + (int(m.group(2)) - 1) + delta
+    return f"{t // 12}/{t % 12 + 1:02d}"
+
+
+def _hc_num(value):
+    """빈 칸은 None(0 아님), 숫자·'1,043,116' 은 정수."""
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    return int(round(_parse_num(value)))
+
+
+def _hc_label(key: str) -> str:
+    return f"{key} 利用月" if key else "利用月 확인 불가"
+
+
+def build_homecare_board(token: str) -> dict:
+    """🏥 방문개호사업부 탭 — `介護グループ　管理シート` 의 집계 세 탭 + 이용자 탭을 읽는다.
+
+    - 統計照合: 'YYYY/MM 売上' 머리 ~ '利用者合計' 행의 월별 블록. 월 売上과 事業区分(障害者総合支援·
+      地域生活支援事業), 이용자별 금액, 시트에 적힌 경고 문구를 그대로 보존한다. ← 월 매출 정본
+    - 請求データ: 청구 1행 = 이용자×서비스. 利用月·入金予定日·総費用額·給付費請求額·利用者負担額.
+      월별 건수·이용자 수·서비스/사업구분 구성·이용자별 내역을 여기서 만든다.
+    - 月別集計: 월별 件数·総費用額·給付費請求額·利用者負担額·移動支援請求額 + 入金額·返戻金.
+      입금은 **그 행의 利用月 매출에 대한 입금이 아니라 두 달 전 利用月의 정산**이다
+      (검증: 入金額 + 返戻金 == 利用月-2개월의 給付費請求額). 그래서 매출에 더하지 않고
+      利用月+2개월 행에서만 읽어 '입금(2개월 후)'로 따로 둔다.
+    - 訪問介護利用者: 진행 상태·지역·소개자 파이프라인(기존과 동일).
+    읽지 못한 탭·값은 0이 아니라 None/오류로 남긴다(화면이 '확인 불가'로 드러나게).
     """
     now = datetime.now(JST)
+    today_iso = now.strftime("%Y-%m-%d")
     out = {
         "ok": False,
+        # generated 는 해시에서 빠지지만 as_of 같은 새 시각 키를 보드에 넣으면 5분마다 커밋이 생긴다.
+        # 화면 기준 시각은 payload.updated(매 동기화 갱신)를 쓴다.
         "generated": now.strftime("%Y-%m-%d %H:%M JST"),
-        "source": "介護グループ　管理シート · 訪問売上 / 訪問介護利用者",
-        "tab": HOMECARE_TAB,
-        "total_sales": 0,
-        "total_count": 0,
+        "state": "集計中",
+        "source": "介護グループ　管理シート · 統計照合 / 請求データ / 月別集計 / 訪問介護利用者",
+        "basis": "利用月",
+        "tabs": {},
+        "total_sales": None,
+        "total_count": None,
         "months": [],
         "by_user": [],
         "latest_month": {},
         "analytics": {},
         "pipeline": {},
+        "monthly_report": {},
+        "reconcile": {"ok": False, "count": 0, "items": []},
         "error": "",
     }
+    errs = []
 
-    def month_label(key: str) -> str:
-        m = re.match(r"^(\d{4})-(\d{2})$", key or "")
-        if not m:
-            return "입금월 미정"
-        return f"{int(m.group(1))}년 {int(m.group(2))}월"
+    def read_tab(tab: str, rng: str, render: str = ""):
+        try:
+            rows = fetch_range(token, f"{tab}!{rng}", sheet_id=HOMECARE_SHEET_ID, render=render)
+            out["tabs"][tab] = {"ok": True, "rows": len(rows)}
+            return rows
+        except Exception as e:
+            msg = f"{type(e).__name__}: {str(e)[:90]}"
+            out["tabs"][tab] = {"ok": False, "rows": 0, "error": msg}
+            errs.append(f"{tab} {msg}")
+            return None
 
-    # ── 1) 訪問売上 → 입금월·이용자별 매출 ──
-    try:
-        rows = fetch_range(
-            token, f"{HOMECARE_TAB}!A1:F1000", sheet_id=HOMECARE_SHEET_ID, render="UNFORMATTED_VALUE"
-        )
-    except Exception as e:
-        out["error"] = f"訪問売上 {type(e).__name__}: {str(e)[:90]}"
-        return out
+    # ── 1) 세 집계 탭 읽기 ──
+    toukei_rows = read_tab(HOMECARE_LEFT_TAB, "A1:F400", "UNFORMATTED_VALUE")
+    bill_rows = read_tab(HOMECARE_BILL_TAB, "A1:K1000", "UNFORMATTED_VALUE")
+    month_rows = read_tab(HOMECARE_MONTH_TAB, "A1:L120", "UNFORMATTED_VALUE")
 
-    items = []
-    for raw in rows:
-        r = list(raw) + [""] * (6 - len(raw))
-        user = re.sub(r"\s+", " ", str(r[2] or "")).strip()
-        if not user or user == "利用者":
+    # ── 1-1) 統計照合 → 월별 블록 ──
+    toukei = {}
+    for raw in (toukei_rows or []):
+        r = list(raw) + [""] * (5 - len(raw))
+        a = str(r[0] or "").strip()
+        m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\s*売上", a)
+        if m:
+            key = _hc_key(a[:7] if re.match(r"^\d{4}/\d{1,2}", a) else f"{m.group(1)}/{m.group(2)}")
+            blk = toukei.get(key) or {"key": key, "sales": None, "jigyo": {}, "users": [], "goukei": None, "warnings": []}
+            blk["sales"] = _hc_num(r[1])
+            for cell in (r[2], r[3]):
+                s = str(cell or "").strip()
+                mm = re.match(r"^(障害者総合支援|地域生活支援事業)\s*([\d,]+)?", s)
+                if mm:
+                    # 금액이 비어 있으면 None(0 아님) — 그 달 그 사업구분 매출이 확인 불가라는 뜻.
+                    blk["jigyo"][mm.group(1)] = (_hc_num(mm.group(2)) if mm.group(2) else None)
+                elif s:
+                    blk["warnings"].append(s)
+            toukei[key] = blk
             continue
-        sales = _parse_num(r[3])
-        if sales <= 0:
-            continue  # 합계 전용 행·빈 행은 매출이 없다
-        apply_date = cell_date(r[1])
-        deposit_date = cell_date(r[4])
-        items.append({
+        if not a or not toukei:
+            continue
+        cur = list(toukei.values())[-1]
+        if a in ("利用者合計", "利用者計", "合計"):
+            cur["goukei"] = _hc_num(r[1])
+            for cell in (r[2], r[3]):
+                s = str(cell or "").strip()
+                if s:
+                    cur["warnings"].append(s)
+            continue
+        amount = _hc_num(r[1])
+        if amount is None:
+            continue
+        cur["users"].append({"user": a, "sales": amount})
+        for cell in (r[2], r[3]):
+            s = str(cell or "").strip()
+            if s:
+                cur["warnings"].append(f"{a}: {s}")
+
+    # ── 1-2) 請求データ → 청구 행 ──
+    bills = []
+    for raw in (bill_rows or []):
+        r = list(raw) + [""] * (11 - len(raw))
+        if str(r[0] or "").strip() == "申請日":
+            continue
+        key = _hc_key(r[1])
+        user = re.sub(r"\s+", " ", str(r[6] or "")).strip()
+        if not key or not user:
+            continue
+        bills.append({
+            "apply": norm_date(r[0]) or "",
+            "key": key,
+            "pay_due": norm_date(r[2]) or "",
+            "jigyo": str(r[3] or "").strip(),
+            "service": str(r[4] or "").strip(),
+            "city": str(r[5] or "").strip(),
             "user": user,
-            "apply_date": apply_date,
-            "deposit_date": deposit_date,
-            "month": deposit_date[:7] if deposit_date else "",
-            "sales": int(round(sales)),
+            "total": _hc_num(r[7]),
+            "benefit": _hc_num(r[8]),
+            "copay": _hc_num(r[9]),
+            "note": str(r[10] or "").strip(),
         })
 
-    groups = {}
-    users = {}
-    for it in items:
-        key = it["month"] or "미정"
-        g = groups.setdefault(key, {"sales": 0, "items": []})
-        g["sales"] += it["sales"]
-        g["items"].append(it)
-        u = users.setdefault(it["user"], {"user": it["user"], "sales": 0, "count": 0, "latest": ""})
-        u["sales"] += it["sales"]
-        u["count"] += 1
-        if it["month"] and it["month"] > u["latest"]:
-            u["latest"] = it["month"]
-
-    total_sales = sum(it["sales"] for it in items)
-    total_count = len(items)
-    out["total_sales"] = total_sales
-    out["total_count"] = total_count
-
-    # 입금월은 최신순, 날짜가 비어 있는 '미정' 그룹은 항상 맨 뒤.
-    month_keys = sorted([k for k in groups if k != "미정"], reverse=True)
-    if "미정" in groups:
-        month_keys.append("미정")
-
-    months = []
-    for key in month_keys:
-        g = groups[key]
-        its = sorted(g["items"], key=lambda x: (-x["sales"], x["user"]))
-        months.append({
-            "month": key,
-            "label": month_label(key),
-            "sales": g["sales"],
-            "count": len(its),
-            "users": len({x["user"] for x in its}),
-            "items": [
-                {k: x[k] for k in ("user", "apply_date", "deposit_date", "sales")} for x in its
-            ],
-        })
-    out["months"] = months
-
-    by_user = []
-    for u in users.values():
-        by_user.append({
-            "user": u["user"],
-            "sales": u["sales"],
-            "count": u["count"],
-            "share_pct": round(u["sales"] * 100.0 / total_sales, 1) if total_sales else 0.0,
-            "latest_deposit_month": u["latest"],
-            "latest_deposit_label": month_label(u["latest"]) if u["latest"] else "",
-        })
-    by_user.sort(key=lambda x: (-x["sales"], x["user"]))
-    out["by_user"] = by_user
-
-    # 최근(또는 다가오는) 입금월: 이번 달 이후 입금월 중 가장 가까운 달, 없으면 가장 최근 달.
-    cur_key = now.strftime("%Y-%m")
-    dated = [m for m in months if m["month"] != "미정"]
-    upcoming = [m for m in dated if m["month"] >= cur_key]
-    if upcoming:
-        pick, role = min(upcoming, key=lambda m: m["month"]), "다가오는 입금월"
-    elif dated:
-        pick, role = max(dated, key=lambda m: m["month"]), "최근 입금월"
-    else:
-        pick, role = None, ""
-    if pick:
-        out["latest_month"] = {
-            "month": pick["month"],
-            "label": pick["label"],
-            "role": role,
-            "sales": pick["sales"],
-            "count": pick["count"],
-            "users": pick["users"],
+    # ── 1-3) 月別集計 → 월별 정산 행 ──
+    monthly = {}
+    for raw in (month_rows or []):
+        r = list(raw) + [""] * (12 - len(raw))
+        if str(r[0] or "").strip() == "申請日":
+            continue
+        key = _hc_key(r[1])
+        if not key:
+            continue
+        monthly[key] = {
+            "key": key,
+            "apply": norm_date(r[0]) or "",
+            "pay_due": norm_date(r[2]) or "",
+            "count": _hc_num(r[3]),
+            "total": _hc_num(r[4]),
+            "benefit": _hc_num(r[5]),
+            "copay": _hc_num(r[6]),
+            "mobile": _hc_num(r[7]),
+            "pay_month": cell_date(r[8]),
+            "amount": _hc_num(r[9]),
+            "returned": _hc_num(r[10]),
+            "returned_cum": _hc_num(r[11]),
         }
 
-    # ── 2) 매출 분석 지표 (시트 값만으로 계산) ──
-    top3 = by_user[:3]
-    top3_sales = sum(u["sales"] for u in top3)
-    mom = {"ok": False, "reason": "입금월이 1개월치라 전월 비교는 데이터가 쌓이면 표시돼요"}
+    if not toukei and not bills and not monthly:
+        out["pipeline"] = {"ok": False, "total": 0, "statuses": [], "regions": [], "referrers": [],
+                           "error": "집계 세 탭을 모두 읽지 못함"}
+        out["error"] = " · ".join(errs) or "統計照合·請求データ·月別集計 모두 비어 있음"
+        return out
+
+    # ── 2) 월별 정리 ──
+    bill_by_month = {}
+    for b in bills:
+        bill_by_month.setdefault(b["key"], []).append(b)
+
+    all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
+    reconcile_items = []
+
+    def add_diff(key, what, a_label, a_val, b_label, b_val):
+        if a_val is None or b_val is None:
+            return
+        if int(a_val) == int(b_val):
+            return
+        reconcile_items.append({
+            "month": key, "label": _hc_label(key), "what": what,
+            "a_label": a_label, "a": int(a_val), "b_label": b_label, "b": int(b_val),
+            "diff": int(a_val) - int(b_val),
+        })
+
+    months = []
+    for key in all_keys:
+        tk = toukei.get(key) or {}
+        mk = monthly.get(key) or {}
+        bl = bill_by_month.get(key) or []
+        sum_total = sum(b["total"] or 0 for b in bl) if bl else None
+        sum_benefit = sum(b["benefit"] or 0 for b in bl) if bl else None
+        sum_copay = sum(b["copay"] or 0 for b in bl) if bl else None
+
+        sales = tk.get("sales")
+        sales_source = "統計照合"
+        if sales is None:
+            sales = mk.get("total")
+            sales_source = "月別集計"
+        if sales is None:
+            sales = sum_total
+            sales_source = "請求データ"
+        if sales is None:
+            sales_source = "확인 불가"
+
+        count = mk.get("count")
+        count_source = "月別集計"
+        if count is None:
+            count = len(bl) if bl else None
+            count_source = "請求データ"
+        if count is None:
+            count_source = "확인 불가"
+
+        total_cost = mk.get("total")
+        if total_cost is None:
+            total_cost = sum_total
+        benefit = mk.get("benefit")
+        if benefit is None:
+            benefit = sum_benefit
+        copay = mk.get("copay")
+        if copay is None:
+            copay = sum_copay
+        mobile = mk.get("mobile")
+
+        # 사업구분·서비스 구성 (請求データ)
+        jigyo, services = {}, {}
+        for b in bl:
+            for bucket, name in ((jigyo, b["jigyo"] or "미기재"), (services, b["service"] or "미기재")):
+                e = bucket.setdefault(name, {"name": name, "sales": 0, "benefit": 0, "copay": 0, "count": 0})
+                e["sales"] += b["total"] or 0
+                e["benefit"] += b["benefit"] or 0
+                e["copay"] += b["copay"] or 0
+                e["count"] += 1
+
+        # 이용자별 내역 (請求データ)
+        users_map = {}
+        for b in bl:
+            u = users_map.setdefault(b["user"], {
+                "user": b["user"], "sales": 0, "benefit": 0, "copay": 0, "count": 0, "services": [],
+            })
+            u["sales"] += b["total"] or 0
+            u["benefit"] += b["benefit"] or 0
+            u["copay"] += b["copay"] or 0
+            u["count"] += 1
+            if b["service"]:
+                u["services"].append(b["service"])
+        items = sorted(users_map.values(), key=lambda x: (-x["sales"], x["user"]))
+
+        # 입금(2개월 후) — 利用月 key+2 행의 入金額·返戻金이 이 달 정산이다.
+        dep_key = _hc_shift_key(key, 2)
+        dep_row = monthly.get(dep_key) or {}
+        dep_amount = dep_row.get("amount")
+        dep_returned = dep_row.get("returned")
+        pay_due = mk.get("pay_due") or (bl[0]["pay_due"] if bl and bl[0]["pay_due"] else "")
+        deposit = {
+            "status": "확인 불가",
+            "label": "확인 불가",
+            "date": pay_due,
+            "record_month": dep_key if dep_row else "",
+            "amount": dep_amount,
+            "returned": dep_returned,
+            "benefit": benefit,
+            "rate_pct": None,
+            "check_ok": None,
+            "note": "",
+        }
+        if dep_amount is not None or dep_returned is not None:
+            amt = int(dep_amount or 0)
+            ret = int(dep_returned or 0)
+            deposit["status"] = "입금 완료"
+            deposit["label"] = "입금 완료"
+            if benefit:
+                deposit["rate_pct"] = round(amt * 100.0 / benefit, 1)
+                deposit["check_ok"] = abs(amt + ret - benefit) <= 1
+                if not deposit["check_ok"]:
+                    deposit["note"] = f"入金+返戻 ≠ 給付費請求 (차 {amt + ret - benefit:+,})"
+                    reconcile_items.append({
+                        "month": key, "label": _hc_label(key), "what": "入金+返戻 vs 給付費請求",
+                        "a_label": f"{dep_key} 入金 {amt:,} + 返戻 {ret:,}", "a": amt + ret,
+                        "b_label": f"{key} 給付費請求", "b": benefit, "diff": amt + ret - benefit,
+                    })
+            else:
+                deposit["note"] = "給付費請求額 확인 불가"
+            if amt == 0 and ret == 0:
+                deposit["label"] = "입금 0 기록"
+        elif pay_due:
+            if pay_due >= today_iso:
+                deposit["status"] = "입금 전"
+                deposit["label"] = f"입금 전({pay_due[:7]} 예정)"
+            else:
+                deposit["status"] = "확인 불가"
+                deposit["label"] = f"입금 기록 없음({pay_due[:7]} 예정일 경과)"
+        else:
+            deposit["note"] = "入金予定日 없음"
+
+        # 이 달 자체의 照合 (탭끼리 어긋나면 숨기지 않고 남긴다)
+        add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"))
+        add_diff(key, "総費用額(月別集計 vs 請求データ)", "月別集計", mk.get("total"), "請求データ 합", sum_total)
+        add_diff(key, "件数(月別集計 vs 請求データ)", "月別集計 件数", mk.get("count"), "請求データ 행수", len(bl) if bl else None)
+        add_diff(key, "給付費請求額", "月別集計", mk.get("benefit"), "請求データ 합", sum_benefit)
+        add_diff(key, "利用者負担額", "月別集計", mk.get("copay"), "請求データ 합", sum_copay)
+
+        # 확정/중간 판정은 시트 상태로만: 입금(정산)이 기록된 달만 確定, 아직이면 集計中,
+        # 예정일이 지났는데 기록이 없으면 확인 불가. 코드가 임의로 '확정'을 만들지 않는다.
+        if deposit["status"] == "입금 완료":
+            month_state = "確定"
+        elif deposit["status"] == "입금 전":
+            month_state = "集計中"
+        else:
+            month_state = "확인 불가"
+        months.append({
+            "month": key.replace("/", "-"),
+            "key": key,
+            "label": _hc_label(key),
+            "state": month_state,
+            "sales": sales,
+            "sales_source": sales_source,
+            "count": count,
+            "count_source": count_source,
+            "users": len(items) if bl else None,
+            "total_cost": total_cost,
+            "benefit": benefit,
+            "copay": copay,
+            "mobile": mobile,
+            "goukei": tk.get("goukei"),
+            "jigyo": sorted(jigyo.values(), key=lambda x: -x["sales"]),
+            "services": sorted(services.values(), key=lambda x: -x["sales"]),
+            "items": items,
+            "deposit": deposit,
+            "warnings": [w for w in (tk.get("warnings") or []) if w],
+        })
+
+    # ── 3) 누계·이용자별·분석 ──
+    known = [m for m in months if m["sales"] is not None]
+    total_sales = sum(m["sales"] for m in known) if known else None
+    total_count = sum(m["count"] for m in months if m["count"] is not None) or None
+    out["total_sales"] = total_sales
+    out["total_count"] = total_count
+    out["months"] = months
+
+    by_user = {}
+    for m in months:
+        for it in m["items"]:
+            u = by_user.setdefault(it["user"], {"user": it["user"], "sales": 0, "benefit": 0, "copay": 0,
+                                                "count": 0, "latest": "", "months": set()})
+            u["sales"] += it["sales"]
+            u["benefit"] += it["benefit"]
+            u["copay"] += it["copay"]
+            u["count"] += it["count"]
+            u["months"].add(m["key"])
+            if m["key"] > u["latest"]:
+                u["latest"] = m["key"]
+    user_total = sum(u["sales"] for u in by_user.values())
+    by_user_list = []
+    for u in by_user.values():
+        by_user_list.append({
+            "user": u["user"], "sales": u["sales"], "benefit": u["benefit"], "copay": u["copay"],
+            "count": u["count"], "month_count": len(u["months"]),
+            "share_pct": round(u["sales"] * 100.0 / user_total, 1) if user_total else None,
+            "latest_month": u["latest"],
+            "latest_deposit_month": u["latest"],   # 옛 키 유지(이제는 최근 利用月)
+            "latest_deposit_label": _hc_label(u["latest"]) if u["latest"] else "",
+        })
+    by_user_list.sort(key=lambda x: (-x["sales"], x["user"]))
+    out["by_user"] = by_user_list
+
+    # 최신 利用月 (매출 기준)
+    latest = months[0] if months else {}
+    out["latest_month"] = {
+        "month": latest.get("key", ""),
+        "key": latest.get("key", ""),
+        "label": latest.get("label", ""),
+        "role": "최신 利用月",
+        "sales": latest.get("sales"),
+        "count": latest.get("count"),
+        "users": latest.get("users"),
+        "benefit": latest.get("benefit"),
+        "deposit_label": (latest.get("deposit") or {}).get("label", ""),
+        "state": latest.get("state", ""),
+    }
+
+    dated = [m for m in months if m["key"] and m["sales"] is not None]
+    mom = {"ok": False, "reason": "전월 데이터가 아직 없어요"}
     if len(dated) >= 2:
-        cur_m, prev_m = dated[0], dated[1]  # months 는 최신순
+        cur_m, prev_m = dated[0], dated[1]
         diff = cur_m["sales"] - prev_m["sales"]
         mom = {
             "ok": True,
-            "cur_month": cur_m["month"], "cur_label": cur_m["label"], "cur_sales": cur_m["sales"],
-            "prev_month": prev_m["month"], "prev_label": prev_m["label"], "prev_sales": prev_m["sales"],
+            "cur_month": cur_m["key"], "cur_label": cur_m["label"], "cur_sales": cur_m["sales"],
+            "prev_month": prev_m["key"], "prev_label": prev_m["label"], "prev_sales": prev_m["sales"],
             "diff": diff,
             "pct": round(diff * 100.0 / prev_m["sales"], 1) if prev_m["sales"] else None,
         }
+    top3 = by_user_list[:3]
+    top3_sales = sum(u["sales"] for u in top3)
     out["analytics"] = {
-        "avg_per_case": int(round(total_sales / total_count)) if total_count else 0,
-        "avg_per_user": int(round(total_sales / len(by_user))) if by_user else 0,
-        "user_count": len(by_user),
-        "month_count": len(dated),
-        "top_user": ({
-            "user": by_user[0]["user"], "sales": by_user[0]["sales"], "share_pct": by_user[0]["share_pct"],
-        } if by_user else {}),
-        "top3": [{"user": u["user"], "sales": u["sales"], "share_pct": u["share_pct"]} for u in top3],
-        "top3_share_pct": round(top3_sales * 100.0 / total_sales, 1) if total_sales else 0.0,
+        "avg_per_case": int(round(total_sales / total_count)) if (total_sales and total_count) else None,
+        "avg_per_user": int(round(user_total / len(by_user_list))) if by_user_list else None,
+        "avg_month_sales": int(round(total_sales / len(known))) if known else None,
+        "user_count": len(by_user_list),
+        "month_count": len(known),
+        "top_user": ({"user": by_user_list[0]["user"], "sales": by_user_list[0]["sales"],
+                      "share_pct": by_user_list[0]["share_pct"]} if by_user_list else {}),
+        "top3": top3,
+        "top3_share_pct": round(top3_sales * 100.0 / user_total, 1) if user_total else None,
         "mom": mom,
     }
 
-    # ── 3) 訪問介護利用者 → 진행 상태·지역·소개자 분포 ──
-    pipeline = {
-        "ok": False,
-        "total": 0,
-        "statuses": [],
-        "regions": [],
-        "referrers": [],
-        "error": "",
+    # ── 4) 📄 월간 보고용 표 (미유 월 1회 검토) ──
+    rep_months = []
+    prev_sales = None
+    for m in sorted([x for x in months if x["sales"] is not None], key=lambda x: x["key"]):
+        mom_pct = None
+        if prev_sales:
+            mom_pct = round((m["sales"] - prev_sales) * 100.0 / prev_sales, 1)
+        rep_months.append({
+            "key": m["key"], "label": m["label"], "month": m["month"],
+            "sales": m["sales"], "count": m["count"], "users": m["users"],
+            "mom_pct": mom_pct, "state": m["state"],
+        })
+        prev_sales = m["sales"]
+    rep_months.reverse()
+
+    comp_month = months[0] if months else {}
+    comp_services = comp_month.get("services") or []
+    comp_total = sum(s["sales"] for s in comp_services) or (comp_month.get("sales") or 0)
+    deposits = []
+    dep_warnings = []
+    for m in months:
+        d = m.get("deposit") or {}
+        if m.get("benefit") is None:
+            continue
+        rate = d.get("rate_pct")
+        warn = bool(rate is not None and rate < 60)
+        deposits.append({
+            "key": m["key"], "label": m["label"], "benefit": m.get("benefit"),
+            "amount": d.get("amount"), "returned": d.get("returned"),
+            "rate_pct": rate, "warn": warn, "status": d.get("status"), "date": d.get("date"),
+            "state": m["state"],
+        })
+        if warn:
+            dep_warnings.append(f"{m['key']} 회수율 {rate}% ({d.get('amount'):,} / {m.get('benefit'):,})")
+    out["monthly_report"] = {
+        "state": "集計中",
+        "basis": "利用月",
+        "months": rep_months,
+        "total": total_sales,
+        "avg": int(round(total_sales / len(rep_months))) if (total_sales and rep_months) else None,
+        "month_n": len(rep_months),
+        "composition": {
+            "label": comp_month.get("label", ""),
+            "key": comp_month.get("key", ""),
+            "services": [
+                {"name": s["name"], "sales": s["sales"], "count": s["count"],
+                 "pct": round(s["sales"] * 100.0 / comp_total, 1) if comp_total else None}
+                for s in comp_services
+            ],
+            "jigyo": [
+                {"name": s["name"], "sales": s["sales"], "count": s["count"],
+                 "pct": round(s["sales"] * 100.0 / comp_total, 1) if comp_total else None}
+                for s in (comp_month.get("jigyo") or [])
+            ],
+            "top3": [{"user": u["user"], "sales": u["sales"],
+                      "pct": round(u["sales"] * 100.0 / comp_total, 1) if comp_total else None}
+                     for u in (comp_month.get("items") or [])[:3]],
+            "top3_pct": round(sum(i["sales"] for i in (comp_month.get("items") or [])[:3]) * 100.0 / comp_total, 1)
+                        if comp_total else None,
+            "total": comp_total,
+        },
+        "deposits": deposits,
+        "deposit_warnings": dep_warnings,
+        "deposit_note": "입금은 申請 2개월 뒤. 入金額+返戻金 = 같은 利用月의 給付費請求額(회수율 100%).",
     }
-    try:
-        urows = fetch_range(token, f"{HOMECARE_USERS_TAB}!A1:N500", sheet_id=HOMECARE_SHEET_ID)
-    except Exception as e:
-        pipeline["error"] = f"訪問介護利用者 {type(e).__name__}: {str(e)[:90]}"
-        urows = None
+
+    # 글로벌 照合 결과
+    out["reconcile"] = {
+        "ok": not reconcile_items,
+        "count": len(reconcile_items),
+        "items": reconcile_items,
+        "note": "같은 달인데 탭끼리 숫자가 다르면 0으로 덮지 않고 여기에 남깁니다.",
+    }
+
+    # ── 5) 訪問介護利用者 → 진행 상태·지역·소개자 분포 (기존 로직 유지) ──
+    pipeline = {"ok": False, "total": 0, "statuses": [], "regions": [], "referrers": [], "error": ""}
+    urows = read_tab(HOMECARE_USERS_TAB, "A1:N500")
     if urows is not None:
         STATUS_ORDER = [
             ("fixed", "확정"),
@@ -731,7 +1058,6 @@ def build_homecare_board(token: str) -> dict:
             seen += 1
             progress = str(r[12] or "").strip()
             reason = str(r[13] or "").strip()
-            # 進捗状況(M) 글자로 분류한다. 취소는 사유 칸(N)에만 적힌 행도 취소로 본다.
             if "キャンセル" in progress or "キャンセル" in reason:
                 key = "cancel"
             elif "決まった" in progress or "決定" in progress or "契約" in progress:
@@ -749,10 +1075,9 @@ def build_homecare_board(token: str) -> dict:
             referrers[referrer] = referrers.get(referrer, 0) + 1
 
         def dist(d: dict):
-            rows_ = sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))
             return [
                 {"name": k, "count": v, "pct": round(v * 100.0 / seen, 1) if seen else 0.0}
-                for k, v in rows_
+                for k, v in sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))
             ]
 
         pipeline["total"] = seen
@@ -768,9 +1093,14 @@ def build_homecare_board(token: str) -> dict:
             pipeline["error"] = "이용자 행 없음"
     out["pipeline"] = pipeline
 
-    out["ok"] = bool(items) or bool((out.get("pipeline") or {}).get("total"))
-    if not out["ok"] and not out["error"]:
-        out["error"] = "訪問売上·訪問介護利用者 모두 비어 있음"
+    out["ok"] = bool(months) or bool(pipeline.get("total"))
+    if not out["ok"]:
+        out["error"] = " · ".join(errs) or "統計照合·請求データ·月別集計 모두 비어 있음"
+    elif errs:
+        out["error"] = "일부 탭 읽기 실패 — " + " · ".join(errs)
+    if not months:
+        out["ok"] = False
+        out["error"] = out["error"] or "월별 집계 행 없음"
     return out
 
 
@@ -2483,10 +2813,17 @@ def main():
     print("HOMECARE_BOARD", json.dumps(
         {"ok": homecare_board.get("ok"), "total": homecare_board.get("total_sales"),
          "count": homecare_board.get("total_count"),
-         "months": [{"k": m.get("month"), "sales": m.get("sales"), "n": m.get("count")} for m in (homecare_board.get("months") or [])],
+         "months": [{"k": m.get("month"), "sales": m.get("sales"), "n": m.get("count"),
+                     "u": m.get("users"), "src": m.get("sales_source"),
+                     "dep": (m.get("deposit") or {}).get("status"),
+                     "dep_amt": (m.get("deposit") or {}).get("amount"),
+                     "rate": (m.get("deposit") or {}).get("rate_pct")} for m in (homecare_board.get("months") or [])],
          "users": len(homecare_board.get("by_user") or []),
          "pipeline": (homecare_board.get("pipeline") or {}).get("total"),
          "status": [(x.get("label"), x.get("count")) for x in ((homecare_board.get("pipeline") or {}).get("statuses") or [])],
+         "tabs": {k: ("ok" if v.get("ok") else "fail") for k, v in (homecare_board.get("tabs") or {}).items()},
+         "reconcile": (homecare_board.get("reconcile") or {}).get("count"),
+         "rep_n": len(((homecare_board.get("monthly_report") or {}).get("months")) or []),
          "err": homecare_board.get("error")},
         ensure_ascii=False))
 
