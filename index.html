@@ -4860,6 +4860,7 @@ function renderOfficeClean() {
     return;
   }
   const day1 = idx >= 0 ? (days[idx + 1] || null) : null;
+  const day2 = idx >= 0 ? (days[idx + 2] || null) : null;
   const total = day0.total || 0;
   const staff = day0.staff || [];
   const srcs = day0.sources || [];
@@ -4875,8 +4876,11 @@ function renderOfficeClean() {
   const unassigned = total > 0 ? 0 : mintOk;
   const unWarn = total === 0;
   const tmrStaff = (day1 && day1.staff) || [];
+  const datStaff = (day2 && day2.staff) || [];
   const staffTip = staff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 없음';
   const tmrTip = tmrStaff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 전';
+  const datTip = datStaff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 전';
+  const datDow = (day2 && day2.dow) ? ` (${day2.dow})` : '';
   const hier = `${dShort} (${day0.dow || ''}) · ${esc(String(c.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, ''))}`;
   // 정산월(전월 25일 ~ 당월 24일) 확정·예상 매출 — 계산은 mint-ux.js cleanRevenue(청소사업 탭과 같은 식)
   // mint-ux.js 가 없거나 구버전이면 clCleanRevenue() 가 index.html 자체 계산으로 대신한다
@@ -4905,9 +4909,9 @@ function renderOfficeClean() {
     <div class="cl-grid">
       <button class="cl-chip" onclick="goTab('clean')" title="${esc(staffTip)}"><span class="cl-k">🧹 오늘 청소</span><span class="cl-v">${total}<em>방</em></span><span class="cl-s">담당 ${staff.length}명${leader ? ' · ' + esc(leader.name) : ''}</span></button>
       <button class="cl-chip" onclick="goTab('clean')" title="${esc(tmrTip)}"><span class="cl-k">📅 내일</span><span class="cl-v">${day1 ? (day1.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day1 ? '배정 전' : (tmrStaff.length ? esc(tmrStaff[0].name) + (tmrStaff.length > 1 ? ` 외 ${tmrStaff.length - 1}명` : '') : '배정 없음')}</span></button>
-      <button class="cl-chip${unWarn ? ' warn' : ''}" onclick="goTab('clean')"><span class="cl-k">⚪ 미배정</span><span class="cl-v">${unassigned}<em>${unWarn && mintOk ? '명' : '건'}</em></span><span class="cl-s">${total > 0 ? '호실 배정 완료' : (mintOk ? '일정만 · 입력 전' : '호실 배정 전')}</span></button>
+      <button class="cl-chip" onclick="goTab('clean')" title="${esc(datTip)}"><span class="cl-k">📅 모레${esc(datDow)}</span><span class="cl-v">${day2 ? (day2.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day2 ? '배정 전' : (datStaff.length ? esc(datStaff[0].name) + (datStaff.length > 1 ? ` 외 ${datStaff.length - 1}명` : '') : '배정 없음')}</span></button>
     </div>
-    <div class="cl-foot">7일 합계 ${weekTotal}방 · OOKINI ${ook}방${safe ? ` · safe ${safe}방` : ''} · 휴무 ${offN}명</div>`;
+    <div class="cl-foot">7일 합계 ${weekTotal}방 · OOKINI ${ook}방${safe ? ` · safe ${safe}방` : ''} · 휴무 ${offN}명${unWarn ? ` · <b style="color:#DC2626">⚠️ 미배정 ${unassigned}${mintOk ? '명' : '건'}</b>` : ''}</div>`;
 }
 
 function renderCleaning() {
