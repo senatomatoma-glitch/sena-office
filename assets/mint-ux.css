@@ -891,12 +891,6 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-chip { font-size: 8.4px; font-weight: 800; color: #2F6B57; background: #EFF8F3; border: 1px solid #DCEDE4; border-radius: 999px; padding: 2px 6px; white-space: nowrap; }
 .hc-chip b { font-weight: 900; color: #14614F; }
 .hc-chip em { font-style: normal; color: #8AA096; }
-.hc-warnbox { margin-top: 8px; background: #FFF9F6; border: 1px solid #F6DCD4; border-radius: 12px; padding: 7px 9px; font-size: 8.8px; font-weight: 800; color: #A85644; line-height: 1.5; }
-.hc-warnbox b { display: block; font-size: 9.2px; color: #C7382F; margin-bottom: 2px; }
-.hc-warnbox span { display: block; letter-spacing: -.2px; }
-.hc-warnbox.info { background: #FFFCF3; border-color: #F0E2BF; color: #97701F; }
-.hc-warnbox.info b { color: #8A6A1C; }
-.hc-sub-note { font-style: normal; font-size: 8.2px; font-weight: 800; color: #A6B4AC; margin-left: 4px; }
 .hc-dim { color: #A6B4AC; }
 @media (max-width: 389px) {
   .hc-tbl-hd, .hc-tbl-r { padding: 5px 6px; gap: 3px; }

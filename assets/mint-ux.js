@@ -1222,7 +1222,6 @@
     var lm = hc.latest_month || {};
     var pl = hc.pipeline || {};
     var rep = hc.monthly_report || {};
-    var rc = hc.reconcile || {};
     var upd = String((d && d.updated) || '').replace(/^\d{4}-(\d{2})-(\d{2})\s*/, '$1/$2 ').replace(/\s*JST$/, '').trim();
     var total = Number(hc.total_sales) || 0;
     var cnt = Number(hc.total_count) || 0;
@@ -1499,7 +1498,7 @@
         + block('🤝 소개자별 유입 (紹介者)', pl.referrers || [], 'rf');
     }
 
-    /* ⑥ 📄 월간 보고 — 매출 표(정본) + 구성 + 입금 정산(2개월 후) */
+    /* ⑥ 📄 월간 보고 — 매출 표(정본) + 구성 */
     var repMonths = rep.months || [];
     html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
     if (!repMonths.length) {
@@ -1543,35 +1542,6 @@
           + '<span class="hc-chip">상위 3명 <b>' + hcPct(comp.top3_pct) + '</b> <em>' + (comp.top3 || []).map(function (t) { return esc(String(t.user).split(' ')[0]); }).join('·') + '</em></span>'
           + '</div>';
       }
-
-      /* 입금 정산 — 달별 표는 위 '📑 신청 · 부담 · 예정 · 실입금'으로 옴겼다. 여기는 경고만 남긴다. */
-      html += '<div class="hc-sub-hd">③ 입금 정산 <em class="hc-sub-note">달별 금액은 위 표 · 여기는 회수율 경고</em></div>'
-        + '<div class="hc-tbl-foot">' + esc(rep.deposit_note || '') + '</div>';
-
-      if ((rep.deposit_warnings || []).length) {
-        html += '<div class="hc-warnbox"><b>⚠ 회수율 60% 미만</b>' + (rep.deposit_warnings || []).map(function (w) {
-          return '<span>' + esc(w) + '</span>';
-        }).join('') + '</div>';
-      }
-    }
-
-    /* ⑥-2 시트 경고·照合差異 — 0으로 덮지 않고 그대로 보여 준다 */
-    var sheetWarns = [];
-    months.forEach(function (m) {
-      (m.warnings || []).forEach(function (w) { sheetWarns.push(m.key + ' · ' + w); });
-    });
-    if (sheetWarns.length) {
-      html += '<div class="hc-warnbox info"><b>📝 시트에 적힌 경고</b>'
-        + sheetWarns.slice(0, 6).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('')
-        + (sheetWarns.length > 6 ? '<span>외 ' + (sheetWarns.length - 6) + '건</span>' : '')
-        + '</div>';
-    }
-    if (rc.count) {
-      html += '<div class="hc-warnbox"><b>≠ 照合差異 ' + rc.count + '건</b>'
-        + (rc.items || []).slice(0, 6).map(function (it) {
-          return '<span>' + esc(it.label) + ' · ' + esc(it.what) + ' — ' + esc(it.a_label) + ' ' + fmt(it.a)
-            + ' vs ' + esc(it.b_label) + ' ' + fmt(it.b) + ' (차 ' + (it.diff > 0 ? '+' : '') + fmt(it.diff) + ')</span>';
-        }).join('') + '</div>';
     }
 
     /* ⑦ 利用月별 상세 내역 */
