@@ -1646,16 +1646,16 @@
           out.push('<span style="color:#5FDAba">●</span> 신청 ' + yfmt(m.total_cost));
           out.push('<span style="color:#C9D9D3">○</span> 입금예정 ' + yfmt(m.benefit));
           if (dp.amount !== null && dp.amount !== undefined) {
-            out.push('<span style="color:#FF9C6B">●</span> 실입금 ' + yfmt(dp.amount));
+            out.push('<span style="color:#60A5FA">●</span> 실입금 ' + yfmt(dp.amount));
             var tail = [];
             if (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) !== 0) tail.push('반려 ' + yfmt(dp.returned));
             if (dp.rate_pct !== null && dp.rate_pct !== undefined) tail.push('회수 ' + dp.rate_pct + '%');
             if (tail.length) out.push('<span style="opacity:.75">' + tail.join(' · ') + '</span>');
           } else if (dp.status === '입금 전') {
-            out.push('<span style="color:#FF9C6B">●</span> 실입금 <span style="opacity:.8">입금 전'
+            out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">입금 전'
               + (hcDue(dp.date) ? ' · ' + esc(hcDue(dp.date)) + ' 예정' : '') + '</span>');
           } else {
-            out.push('<span style="color:#FF9C6B">●</span> 실입금 <span style="opacity:.8">확인 불가</span>');
+            out.push('<span style="color:#60A5FA">●</span> 실입금 <span style="opacity:.8">확인 불가</span>');
           }
           return out.join('<br>');
         }
@@ -1690,7 +1690,7 @@
           data: got,
           itemStyle: {
             color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#FFB27A' }, { offset: 1, color: '#EF6B3A' }
+              { offset: 0, color: '#60A5FA' }, { offset: 1, color: '#2563EB' }
             ])
           },
           emphasis: { focus: 'series' }
@@ -1698,7 +1698,7 @@
         {
           name: '반려(미회수)', type: 'bar', stack: 'actual', barMaxWidth: 18,
           data: ret,
-          itemStyle: { color: '#F58C82', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#EF4444', borderRadius: [4, 4, 0, 0] },
           emphasis: { focus: 'series' }
         }
       ]
