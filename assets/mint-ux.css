@@ -853,7 +853,19 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-tbl-pay .n.pend { color: #8A6A1C; }
 .hc-tbl-pay .n.miss { color: #C7382F; }
 .hc-pay-sub { grid-column: 1 / -1; margin: -1px 0 1px; font-style: normal; font-size: 7.4px; font-weight: 800; color: #A6B4AC; letter-spacing: -.2px; white-space: nowrap; }
+.hc-pay-sub.m { color: #A9781F; }
 .hc-pay-sub.w { color: #C7382F; }
+.hc-pay-sub.ww { color: #9C1B12; font-weight: 900; }
+.hc-pay-sub.up { color: #0E8F6E; }
+.hc-pay-sub.z { color: #9CADA4; font-weight: 700; }
+/* 반려금 요약 칩 — 표 바로 위 한 줄, 360px에서 넘치면 자동으로 다음 줄 */
+.hc-pay-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -2px 0 6px; }
+.hc-pay-chips .hc-chip { font-size: 8.8px; }
+.hc-pay-chips .hc-chip b { font-variant-numeric: tabular-nums; }
+.hc-pay-chips .hc-chip em { margin-left: 3px; font-style: normal; font-weight: 800; color: #B08A8A; }
+.hc-pay-chips .hc-chip.ret { color: #A85644; background: #FDECEA; border-color: #F6DCD4; }
+.hc-pay-chips .hc-chip.ret b { color: #A01A12; }
+.hc-pay-chips .hc-chip.up { color: #0E7A66; background: #EFF8F3; border-color: #DCEDE4; }
 .hc-tot-m { display: block; font-style: normal; font-size: 6.4px; font-weight: 800; color: #8AA096; letter-spacing: 0; }
 .hc-tbl-tag { font-style: normal; margin-left: 2px; font-size: 6.2px; font-weight: 900; color: #8A6A1C; background: #FBF3DC; border-radius: 4px; padding: 1px 3px; vertical-align: 1px; white-space: nowrap; }
 .hc-tbl-tag.w { color: #C7382F; background: #FDECEA; }

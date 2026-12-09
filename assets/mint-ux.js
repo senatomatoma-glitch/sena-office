@@ -1282,20 +1282,35 @@
     var payRows = months.filter(function (m) {
       return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
     });
-    var sumApply = 0, sumDue = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
+    var sumApply = 0, sumDue = 0, sumDueDone = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
+    var retPos = 0, retNeg = 0, retN = 0;
     payRows.forEach(function (m) {
       if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
       if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
       if (m.copay !== null && m.copay !== undefined) sumCopay += Number(m.copay) || 0;
       var dp0 = m.deposit || {};
-      if (dp0.amount !== null && dp0.amount !== undefined) { sumIn += Number(dp0.amount) || 0; inN++; }
+      if (dp0.amount !== null && dp0.amount !== undefined) {
+        sumIn += Number(dp0.amount) || 0; inN++;
+        if (m.benefit !== null && m.benefit !== undefined) sumDueDone += Number(m.benefit) || 0;
+        var rv = (dp0.returned === null || dp0.returned === undefined) ? 0 : (Number(dp0.returned) || 0);
+        if (rv > 0) { retPos += rv; retN++; } else if (rv < 0) { retNeg += -rv; }
+      }
       else if (dp0.status === '입금 전') pendN++;
     });
-    var payRecover = sumDue ? Math.round(sumIn * 1000 / sumDue) / 10 : null;
+    /* 회수율은 입금이 끝난 달만(미도래 달을 섞으면 회수율이 실제보다 낮게 보인다) */
+    var payRecover = sumDueDone ? Math.round(sumIn * 1000 / sumDueDone) / 10 : null;
+    var sumRet = retPos - retNeg;  /* 입금 완료분 중 받지 못한 금액(추후입금 반영 후) */
     html += '<div class="hc-sec"><h3>📑 신청 · 부담 · 예정 · 실입금</h3><span>신청 2개월 뒤 입금</span></div>';
     if (!payRows.length) {
       html += '<div class="hc-empty">月別集計의 総費用額·給付費請求額·入金額을 읽지 못했어요 — 확인 불가</div>';
     } else {
+      if (inN) {
+        html += '<div class="hc-pay-chips">'
+          + '<span class="hc-chip ret">반려 미회수 <b>' + esc(yfmt(sumRet)) + '</b>' + (retN ? ' <em>' + retN + '개월</em>' : '') + '</span>'
+          + '<span class="hc-chip">회수율 <b>' + (payRecover === null ? '–' : payRecover + '%') + '</b></span>'
+          + (retNeg ? '<span class="hc-chip up">추후입금 <b>+' + esc(yfmt(retNeg)) + '</b></span>' : '')
+          + '</div>';
+      }
       html += '<div class="hc-tbl hc-tbl-pay">'
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청<em>総費用</em></span><span class="n">부담<em>利用者</em></span><span class="n">예정<em>給付費</em></span><span class="n">실입금</span></div>'
         + payRows.map(function (m) {
@@ -1304,10 +1319,18 @@
           var payCell, sub = '';
           if (done) {
             payCell = '<span class="n">' + fmt(dp.amount) + '</span>';
-            var bits = [];
-            if (dp.returned !== null && dp.returned !== undefined && Number(dp.returned) !== 0) bits.push('返戻 ' + fmt(dp.returned));
-            if (dp.rate_pct !== null && dp.rate_pct !== undefined) bits.push('회수 ' + dp.rate_pct + '%');
-            if (bits.length) sub = '<em class="hc-pay-sub' + (dp.rate_pct !== null && dp.rate_pct < 60 ? ' w' : '') + '">' + esc(bits.join(' · ')) + '</em>';
+            /* 반려금(청구했는데 못 받은 돈)을 한국어로 — 많을수록 진하게 */
+            var rv = (dp.returned === null || dp.returned === undefined) ? 0 : (Number(dp.returned) || 0);
+            var rt = (dp.rate_pct === null || dp.rate_pct === undefined) ? null : Number(dp.rate_pct);
+            var rateTxt = (rt === null ? '' : ' (회수 ' + rt + '%)');
+            if (rv > 0) {
+              var lv = (rt !== null && rt < 60) ? ' ww' : ((rt !== null && rt < 80) ? ' w' : ' m');
+              sub = '<em class="hc-pay-sub' + lv + '">반려 −' + yfmt(rv) + rateTxt + '</em>';
+            } else if (rv < 0) {
+              sub = '<em class="hc-pay-sub up">+' + yfmt(-rv) + ' 추후입금</em>';
+            } else {
+              sub = '<em class="hc-pay-sub z">전액 회수</em>';
+            }
           } else if (dp.status === '입금 전') {
             var dueTxt = '';
             if (/^\d{4}-\d{2}-\d{2}$/.test(String(dp.date || ''))) {
@@ -1329,9 +1352,9 @@
         + '<span class="n">' + fmt(sumApply) + '</span><span class="n cp">' + fmt(sumCopay) + '</span><span class="n">' + fmt(sumDue) + '</span>'
         + '<span class="n">' + fmt(sumIn) + '</span></div>'
         + '</div>'
-        + '<div class="hc-tbl-foot">신청 総費用 = 부담 利用者負担額 + 예정 給付費請求額 · 실입금은 2개월 뒤(14일) 입금액 · 入金額+返戻金 = 예정액'
+        + '<div class="hc-tbl-foot">신청 総費用 = 부담 利用者負担額 + 예정 給付費請求額 · 실입금은 2개월 뒤(14일) 입금액(入金+返戻 = 예정액)'
         + (pendN ? ' · 입금 전 <b>' + pendN + '개월</b>' : '')
-        + (payRecover !== null ? ' · 누계 회수 <b>' + payRecover + '%</b>' : '') + '</div>';
+        + (payRecover !== null ? ' · 회수율은 입금 완료 ' + inN + '개월 기준 <b>' + payRecover + '%</b>' : '') + '</div>';
     }
 
     /* ③ 매출 분석 지표 */
