@@ -731,6 +731,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-hero-foot > div { min-width: 0; }
 .hc-hero-foot span { display: block; font-size: 8.1px; font-weight: 800; color: rgba(255,255,255,.7); letter-spacing: -.3px; }
 .hc-hero-foot b { display: block; margin-top: 1px; font-size: 12.4px; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.hc-hero-foot b.ret { color: #FFC0B4; }
 
 .hc-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 2px 8px; }
 .hc-sec h3 { font-size: 13.5px; font-weight: 900; letter-spacing: -.45px; }
@@ -761,6 +762,12 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-kpi-c.down b { color: #C7382F; }
 
 .hc-users { display: flex; flex-direction: column; gap: 7px; }
+.hc-users[hidden] { display: none; }
+.hc-users-note { margin: 0 1px 0; font-size: 8.6px; font-weight: 800; color: #9CADA4; letter-spacing: -.3px; }
+/* 이용자별 매출 — 현재 달 / 누적 토글 */
+.hc-seg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: #F2F6F3; border: 1px solid var(--border-soft); border-radius: 999px; }
+.hc-seg-b { border: 0; background: transparent; padding: 3px 9px; border-radius: 999px; font-family: inherit; font-size: 8.8px; font-weight: 800; letter-spacing: -.3px; color: #7D9A90; cursor: pointer; line-height: 1.35; }
+.hc-seg-b.on { background: #fff; color: #14614F; box-shadow: 0 1px 2px rgba(20,97,79,.14); }
 .hc-user { background: var(--card); border: 1px solid var(--border-soft); border-radius: 13px; padding: 7px 9px 8px; box-shadow: var(--sh-1); }
 .hc-user-hd { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .hc-user-hd .rk {
@@ -852,10 +859,12 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .hc-tbl-pay .n.cp { color: #2F6B57; }
 .hc-tbl-pay .n.pend { color: #8A6A1C; }
 .hc-tbl-pay .n.miss { color: #C7382F; }
-.hc-pay-sub { grid-column: 1 / -1; margin: -1px 0 1px; font-style: normal; font-size: 7.4px; font-weight: 800; color: #A6B4AC; letter-spacing: -.2px; white-space: nowrap; }
+.hc-pay-sub { grid-column: 5 / 6; justify-self: end; text-align: right; margin: -1px 0 1px; font-style: normal; font-size: 7.4px; font-weight: 800; color: #A6B4AC; letter-spacing: -.2px; white-space: nowrap; line-height: 1.3; }
+.hc-pay-sub span { display: block; }
+.hc-pay-sub b { display: block; font-size: 7px; font-weight: 800; letter-spacing: -.1px; opacity: .92; }
 .hc-pay-sub.m { color: #A9781F; }
 .hc-pay-sub.w { color: #C7382F; }
-.hc-pay-sub.ww { color: #9C1B12; font-weight: 900; justify-self: start; padding: 0 4px 0 3px; background: #FDECEA; border-radius: 4px; }
+.hc-pay-sub.ww { color: #9C1B12; font-weight: 900; padding: 0 4px 0 3px; background: #FDECEA; border-radius: 4px; }
 .hc-pay-sub.up { color: #0E8F6E; }
 .hc-pay-sub.z { color: #9CADA4; font-weight: 700; }
 /* 반려금 요약 칩 — 표 바로 위 한 줄, 360px에서 넘치면 자동으로 다음 줄 */
@@ -898,4 +907,10 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   .hc-tbl-pay .hc-tbl-hd em, .hc-tot-m { font-size: 6.2px; }
   .hc-tbl-pay .hc-tbl-r { font-size: 9.2px; }
   .hc-tbl-hd { font-size: 7.8px; }
+}
+/* 아주 좁은 화면(320~344px): 실입금 아래 반려·추후 서브라인이 칸을 넘지 않게 한 단계 줄인다 */
+@media (max-width: 344px) {
+  .hc-pay-sub { font-size: 7px; }
+  .hc-pay-sub b { font-size: 6.6px; }
+  .hc-pay-sub.ww { padding: 0 3px 0 2px; }
 }
