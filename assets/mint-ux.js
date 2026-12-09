@@ -1496,36 +1496,6 @@
     }
     html += '</div>';
 
-    /* ⑤ 이용자 파이프라인·분포 (訪問介護利用者) */
-    html += '<div class="hc-sec"><h3>🧭 이용자 파이프라인</h3><span>전체 ' + (pl.total || 0) + '명</span></div>';
-    if (!pl.total) {
-      html += '<div class="hc-empty">訪問介護利用者 시트를 읽지 못했어요 — 확인 불가' + (pl.error ? '<br><span>' + esc(pl.error) + '</span>' : '') + '</div>';
-    } else {
-      var st = pl.statuses || [];
-      html += '<div class="hc-stack">' + st.filter(function (s) { return s.count > 0; }).map(function (s) {
-        return '<i class="s-' + esc(s.key) + '" style="width:' + (Number(s.pct) || 0) + '%" title="' + esc(s.label) + ' ' + s.count + '명"></i>';
-      }).join('') + '</div>'
-        + '<div class="hc-badges">' + st.map(function (s) {
-          return '<span class="hc-badge s-' + esc(s.key) + (s.count ? '' : ' zero') + '">' + esc(s.label) + ' <b>' + s.count + '</b></span>';
-        }).join('') + '</div>';
-
-      var block = function (title, list, cls) {
-        if (!list || !list.length) return '';
-        var mx = Math.max.apply(null, list.map(function (x) { return Number(x.count) || 0; })) || 1;
-        var rest = list.slice(4);
-        var head = list.slice(0, 4).map(function (x) {
-          return '<div class="hc-dist"><div class="hc-dist-hd"><span>' + esc(x.name) + '</span><b>' + x.count + '명 <em>' + hcPct(x.pct) + '</em></b></div>'
-            + hcBar((Number(x.count) || 0) * 100 / mx, cls) + '</div>';
-        }).join('');
-        var more = rest.length
-          ? '<div class="hc-dist-more">' + rest.map(function (x) { return esc(x.name) + ' <b>' + x.count + '</b>'; }).join(' · ') + '</div>'
-          : '';
-        return '<div class="hc-sub-hd">' + title + '</div>' + head + more;
-      };
-      html += block('📍 지역 분포 (住所)', pl.regions || [], 'rg')
-        + block('🤝 소개자별 유입 (紹介者)', pl.referrers || [], 'rf');
-    }
-
     /* ⑥ 📄 월간 보고 — 매출 표(정본) + 구성 */
     var repMonths = rep.months || [];
     html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
