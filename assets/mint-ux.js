@@ -1340,17 +1340,21 @@
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
 
-    /* ②-2 신청 · 부담 · 예정 · 실입금 — 선택 기간 연동(26.06~현재 / ~26.05 / 전체). */
+    /* ②-2 신청 · 부담 · 예정 · 실입금 + 월간 보고 통합 — 선택 기간 연동(26.06~현재 / ~26.05 / 전체). */
+    var repByKey = {};
+    (rep.months || []).forEach(function (rm) { if (rm && rm.key) repByKey[rm.key] = rm; });
     var payRowsAll = months.filter(function (m) {
       return (m.total_cost !== null && m.total_cost !== undefined) || (m.benefit !== null && m.benefit !== undefined);
     });
     var renderPayPanel = function (rows, key) {
       var sumApply = 0, sumDue = 0, sumDueDone = 0, sumIn = 0, sumCopay = 0, inN = 0, pendN = 0;
-      var retPos = 0, retNeg = 0, retN = 0;
+      var retPos = 0, retNeg = 0, retN = 0, totCnt = 0, uSet = {};
       rows.forEach(function (m) {
         if (m.total_cost !== null && m.total_cost !== undefined) sumApply += Number(m.total_cost) || 0;
         if (m.benefit !== null && m.benefit !== undefined) sumDue += Number(m.benefit) || 0;
         if (m.copay !== null && m.copay !== undefined) sumCopay += Number(m.copay) || 0;
+        totCnt += Number(m.count) || 0;
+        (m.items || []).forEach(function (it) { if (it && it.user) uSet[it.user] = 1; });
         var dp0 = m.deposit || {};
         if (dp0.amount !== null && dp0.amount !== undefined) {
           sumIn += Number(dp0.amount) || 0; inN++;
@@ -1361,22 +1365,24 @@
       });
       var payRecover = sumDueDone ? Math.round(sumIn * 1000 / sumDueDone) / 10 : null;
       var sumRet = retPos - retNeg;
+      var avgApply = rows.length ? Math.round(sumApply / rows.length) : 0;
+      var uCnt = Object.keys(uSet).length || (key === 'all' ? (an.user_count || 0) : 0);
       var out = '<div data-hc-p="' + key + '"' + (perMode === key ? '' : ' hidden') + '>';
       if (!rows.length) {
         out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
         return out;
       }
-      if (inN) {
-        out += '<div class="hc-pay-chips">'
-          + '<span class="hc-chip ret">반려 미회수 <b>' + esc(yfmt(sumRet)) + '</b>' + (retN ? ' <em>' + retN + '개월</em>' : '') + '</span>'
-          + '<span class="hc-chip">회수율 <b>' + (payRecover === null ? '–' : payRecover + '%') + '</b></span>'
-          + (retNeg ? '<span class="hc-chip up">추후입금 <b>+' + esc(yfmt(retNeg)) + '</b></span>' : '')
-          + '</div>';
-      }
+      out += '<div class="hc-pay-chips">'
+        + '<span class="hc-chip">월평균 <b>' + esc(yfmt(avgApply)) + '</b></span>'
+        + (inN ? '<span class="hc-chip ret">반려 미회수 <b>' + esc(yfmt(sumRet)) + '</b>' + (retN ? ' <em>' + retN + '개월</em>' : '') + '</span>' : '')
+        + (inN ? '<span class="hc-chip">회수율 <b>' + (payRecover === null ? '–' : payRecover + '%') + '</b></span>' : '')
+        + (inN && retNeg ? '<span class="hc-chip up">추후입금 <b>+' + esc(yfmt(retNeg)) + '</b></span>' : '')
+        + '</div>';
       out += '<div class="hc-tbl hc-tbl-pay">'
         + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">신청<em>総費用</em></span><span class="n">부담<em>利用者</em></span><span class="n">예정<em>給付費</em></span><span class="n">실입금</span></div>'
         + rows.map(function (m) {
           var dp = m.deposit || {};
+          var rm = repByKey[m.key] || {};
           var done = dp.amount !== null && dp.amount !== undefined;
           var payCell, sub = '';
           if (done) {
@@ -1402,14 +1408,25 @@
           } else {
             payCell = '<span class="n miss">미입금</span>';
           }
+          var cTxt = (m.count !== null && m.count !== undefined) ? (m.count + '건') : '';
+          var uTxt = (m.users !== null && m.users !== undefined) ? (m.users + '명') : '';
+          var cuTxt = (cTxt && uTxt) ? (cTxt + '·' + uTxt) : (cTxt || uTxt);
+          var mom = rm.mom_pct, momHtml = '';
+          if (mom !== null && mom !== undefined) {
+            momHtml = ' <b class="' + (mom >= 0 ? 'up' : 'down') + '">' + (mom > 0 ? '+' : '') + mom + '%</b>';
+          }
+          var ymSub = (cuTxt || momHtml) ? '<em class="hc-ym-sub">' + esc(cuTxt) + momHtml + '</em>' : '';
           return '<div class="hc-tbl-r">'
-            + '<span class="k">' + esc(String(m.key || '').replace(/^(\d{4})\//, function (_, y) { return y.slice(2) + '.'; })) + '</span>'
+            + '<span class="k">' + esc(String(m.key || '').replace(/^(\d{4})\//, function (_, y) { return y.slice(2) + '.'; }))
+            + (m.state === '集計中' ? '<em class="hc-tbl-tag">集計中</em>' : '')
+            + ymSub + '</span>'
             + '<span class="n">' + (m.total_cost === null || m.total_cost === undefined ? '–' : fmt(m.total_cost)) + '</span>'
             + '<span class="n cp">' + (m.copay === null || m.copay === undefined ? '–' : fmt(m.copay)) + '</span>'
             + '<span class="n">' + (m.benefit === null || m.benefit === undefined ? '–' : fmt(m.benefit)) + '</span>'
             + payCell + sub + '</div>';
         }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">누계<em class="hc-tot-m">' + rows.length + '개월</em></span>'
+        + '<div class="hc-tbl-r tot"><span class="k">누계<em class="hc-tot-m">' + rows.length + '개월'
+        + (totCnt ? ' · ' + totCnt + '건' : '') + (uCnt ? '·' + uCnt + '명' : '') + '</em></span>'
         + '<span class="n">' + fmt(sumApply) + '</span><span class="n cp">' + fmt(sumCopay) + '</span><span class="n">' + fmt(sumDue) + '</span>'
         + '<span class="n">' + fmt(sumIn) + '</span></div>'
         + '</div>'
@@ -1529,57 +1546,6 @@
       }
     }
     html += '</div>';
-
-    /* ⑥ 📄 월간 보고 — 매출 표(정본), 선택 기간 연동(26.06~현재 / ~26.05 / 전체) */
-    var repMonths = rep.months || [];
-    var mByKey = {};
-    months.forEach(function (m) { if (m && m.key) mByKey[m.key] = m; });
-    var renderRepPanel = function (rows, key) {
-      var out = '<div data-hc-p="' + key + '"' + (perMode === key ? '' : ' hidden') + '>';
-      if (!rows.length) {
-        out += '<div class="hc-empty">이 기간 데이터가 아직 없어요.</div></div>';
-        return out;
-      }
-      var totSales = 0, totCnt = 0, uSet = {};
-      rows.forEach(function (m) {
-        totSales += Number(m.sales) || 0;
-        totCnt += Number(m.count) || 0;
-        var mo = mByKey[m.key];
-        if (mo && mo.items) mo.items.forEach(function (it) { if (it && it.user) uSet[it.user] = 1; });
-      });
-      var uCnt = Object.keys(uSet).length || (key === 'all' ? (an.user_count || '–') : '–');
-      var avgSales = rows.length ? Math.round(totSales / rows.length) : 0;
-      out += '<div class="hc-tbl hc-tbl-sale">'
-        + '<div class="hc-tbl-hd"><span>利用月</span><span class="n">売上</span><span class="n">件数</span><span class="n">利用者</span><span class="n">前月比</span></div>'
-        + rows.map(function (m) {
-          var p = m.mom_pct, cls = '', txt = '–';
-          if (p !== null && p !== undefined) { txt = (p > 0 ? '+' : '') + p + '%'; cls = p >= 0 ? ' up' : ' down'; }
-          return '<div class="hc-tbl-r">'
-            + '<span class="k">' + esc(m.key) + (m.state === '集計中' ? '<em class="hc-tbl-tag">集計中</em>' : '') + '</span>'
-            + '<span class="n">' + fmt(m.sales) + '</span>'
-            + '<span class="n">' + (m.count === null || m.count === undefined ? '–' : m.count) + '</span>'
-            + '<span class="n">' + (m.users === null || m.users === undefined ? '–' : m.users) + '</span>'
-            + '<span class="n' + cls + '">' + txt + '</span></div>';
-        }).join('')
-        + '<div class="hc-tbl-r tot"><span class="k">' + rows.length + '개월 누계</span><span class="n">' + fmt(totSales) + '</span>'
-        + '<span class="n">' + totCnt + '</span>'
-        + '<span class="n">' + uCnt + '</span><span class="n">–</span></div>'
-        + '</div>'
-        + '<div class="hc-tbl-foot">월평균 売上 <b>' + esc(yfmt(avgSales)) + '</b> · 누계 <b>' + esc(yfmt(totSales)) + '</b>'
-        + ' <span>' + rows.length + '개월</span></div>'
-        + '</div>';
-      return out;
-    };
-    html += '<div class="hc-sec"><h3>📋 월간 보고</h3><span>' + esc('集計中 · 조회 ' + (upd || '—')) + '</span></div>';
-    if (!repMonths.length) {
-      html += '<div class="hc-empty">월간 보고에 쓸 利用月 행이 없어요 — 확인 불가</div>';
-    } else {
-      html += '<div class="hc-sub-hd">매출 (利用月 기준 · 정본)</div>'
-        + perBtnsHtml();
-      html += renderRepPanel(filterByPeriod(repMonths, 'recent'), 'recent');
-      html += renderRepPanel(filterByPeriod(repMonths, 'early'), 'early');
-      html += renderRepPanel(repMonths, 'all');
-    }
 
     /* ⑦ 利用月별 상세 내역 — 최신 2달만 펼치고 옛날 달은 기본 접힘 */
     html += '<div class="hc-sec"><h3>利用月별 상세</h3><span>' + (months.length ? '최신 2달 펼침 · ' + cnt + '건' : '내역 없음') + '</span></div>';
