@@ -4818,6 +4818,15 @@ function renderMembers() {
         <span style="font-size:8.8px;font-weight:900;color:#33564D;">${esc(reData.cur_month || '')} 진행분</span>
         ${curSt.map(s => `<span style="background:#F1ECFC;color:#7C5CC4;padding:2px 7px;border-radius:8px;font-size:9px;font-weight:800;">${esc(s.name)} ${s.cases}건 ${yen(s.revenue)}</span>`).join('')}
       </div>` : ''}
+      ${(() => {
+        const d3 = reData.delta3h;
+        if (!d3 || !d3.base_label) return '';
+        const items = (d3.staff || []).map(x => `${esc(x.name)} ${x.d > 0 ? '+' : '−'}${yen(Math.abs(x.d))}`);
+        const totalTxt = d3.total === 0 ? '변동 없음' : `<b style="color:${d3.total > 0 ? '#0F9B7F' : '#C2410C'};">${d3.total > 0 ? '+' : '−'}${yen(Math.abs(d3.total))}</b>`;
+        return `<div id="re-d3h" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:8.8px;font-weight:800;color:#33564D;line-height:1.5;">
+          <span style="color:#0F9B7F;">🕒 ${esc(d3.base_label)} 대비</span> ${totalTxt}${items.length ? `<span style="color:#6B7F78;"> · ${items.join(' · ')}</span>` : ''}
+        </div>`;
+      })()}
       <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 매출은 FY24관리용시트의 '모시코미 들어간 달' 기준 · 매출 칸이 비어 있는 행은 제외 · 미수금은 AB2 · 월·분기·연도는 24/12 이후(FY2025~) · 회계연도 12/1~익년 11/30 · 분기 Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)</div>`;
     }
 

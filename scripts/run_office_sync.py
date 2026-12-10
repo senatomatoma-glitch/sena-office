@@ -2776,7 +2776,8 @@ def check_and_notify(payload: dict):
             send_ntfy(topic, title_hdr, "\n".join(lines), tags="crown" if new_dec else "white_check_mark")
 
     with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump({"done": sorted(cur_done), "dec": sorted(cur_dec)}, f, ensure_ascii=False)
+        json.dump({"done": sorted(cur_done), "dec": sorted(cur_dec),
+                   "re3h": (prev.get("re3h") or [])}, f, ensure_ascii=False)
 
 
 def encrypt_payload(payload: dict, pin: str) -> dict:
@@ -2790,6 +2791,84 @@ def encrypt_payload(payload: dict, pin: str) -> dict:
         "s": base64.b64encode(salt).decode("ascii"),
         "i": base64.b64encode(iv).decode("ascii"),
         "c": base64.b64encode(ct).decode("ascii"),
+    }
+
+
+
+# ───────── 담당자별 매출 3시간 스냅샷 (Pickle 크레딧 0 · 대시보드 표시용) ─────────
+RE3H_KEY = "re3h"
+RE3H_GAP_MIN = 55          # 한 시간에 한 번만 스냅샷(크론 지연 여유)
+RE3H_BASE_MIN = 150        # 증감 기준 = 2시간 30분 이상 지난 스냅샷 중 가장 최근
+
+
+def _read_state_file():
+    if os.path.exists(STATE_FILE):
+        try:
+            return json.load(open(STATE_FILE, encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def record_re_snapshot(real_estate, now_jst):
+    """당월 담당자별 매출을 .office_sync_state.json 에 남기고, 약 3시간 전 대비 증감을
+    real_estate['delta3h'] 에 담는다. 시트를 따로 읽지 않으므로 추가 쿼터가 없다."""
+    if not real_estate:
+        return
+    cur_month = real_estate.get("cur_month") or ""
+    cur_staff = real_estate.get("cur_staff") or []
+    if not cur_month or not cur_staff:
+        return
+    state = _read_state_file()
+    snaps = [x for x in (state.get(RE3H_KEY) or []) if x.get("month") == cur_month]
+    staff_now = {s["name"]: s["revenue"] for s in cur_staff}
+    total_now = sum(staff_now.values())
+    now_dt = now_jst
+    last = snaps[-1] if snaps else None
+    gap = None
+    if last:
+        try:
+            last_dt = datetime.strptime(last["ts"], "%Y-%m-%dT%H:%M").replace(tzinfo=JST)
+            gap = (now_dt - last_dt).total_seconds() / 60.0
+        except Exception:
+            gap = None
+    if last is None or gap is None or gap >= RE3H_GAP_MIN:
+        snaps.append({"ts": now_dt.strftime("%Y-%m-%dT%H:%M"), "month": cur_month,
+                      "total": round(total_now), "staff": staff_now})
+        snaps = snaps[-400:]
+        state[RE3H_KEY] = snaps
+        try:
+            with open(STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump(state, f, ensure_ascii=False)
+        except Exception as e:
+            print("RE3H_STATE_ERR", e)
+
+    # 기준 스냅샷: 2시간 30분 이상 지난 것 중 가장 최근. 없으면 가장 오래된 것.
+    base = None
+    for snap in reversed(snaps):
+        try:
+            snap_dt = datetime.strptime(snap["ts"], "%Y-%m-%dT%H:%M").replace(tzinfo=JST)
+        except Exception:
+            continue
+        if (now_dt - snap_dt).total_seconds() / 60.0 >= RE3H_BASE_MIN:
+            base = snap
+            break
+    if base is None and snaps:
+        base = snaps[0]
+    if not base:
+        return
+    base_staff = base.get("staff") or {}
+    delta = []
+    for s in cur_staff:
+        name = s["name"]
+        d = int(round(s["revenue"] - base_staff.get(name, 0)))
+        if d != 0:
+            delta.append({"name": name, "d": d})
+    real_estate["delta3h"] = {
+        "base_ts": base.get("ts", ""),
+        "base_label": (base.get("ts", "") or "")[11:16],
+        "total": int(round(total_now - (base.get("total") or 0))),
+        "staff": delta,
     }
 
 
@@ -2840,6 +2919,11 @@ def main():
     except Exception as e:
         print("REAL_ESTATE_ERR", e)
         real_estate = {}
+
+    try:
+        record_re_snapshot(real_estate, now_jst)
+    except Exception as e:
+        print("RE3H_ERR", type(e).__name__, str(e)[:160])
 
     try:
         real_estate["form"] = build_form_inquiries(token, re_rows)
