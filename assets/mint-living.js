@@ -60,7 +60,7 @@
     {
       id: 'mihyang', name: '미향', face: 1,
       home: { x: 7.5, y: 47.6, node: 'A1' },
-      visit: { x: 13.5, y: 48.2, node: 'A1' },
+      visit: { x: 14.5, y: 48.2, node: 'A1' },
       lines: {
         desk: ['티켓 3건 정리 완료!', '잠깐, 브리핑 한 번 하자', '오늘도 순조로워'],
         chat: ['진행 상황 어때?', '이번 주 일정 확인해 줘', '좋아, 그렇게 가자'],
@@ -75,7 +75,7 @@
     {
       id: 'sena', name: '세나', face: 1,
       home: { x: 50, y: 46.2, node: 'A7' },
-      visit: { x: 44.5, y: 46.9, node: 'A7' },
+      visit: { x: 42.5, y: 46.8, node: 'A7' },
       lines: {
         desk: ['다들 수고했어!', '이번 주도 잘 부탁해', '오늘 분위기 좋네'],
         chat: ['다들 수고했어!', '커피 한 잔 하자', '이번 주도 잘 부탁해'],
@@ -90,7 +90,7 @@
     {
       id: 'miyu', name: '미유', face: -1,
       home: { x: 85.5, y: 47.4, node: 'A13' },
-      visit: { x: 79.5, y: 48, node: 'A13' },
+      visit: { x: 78, y: 47.9, node: 'A13' },
       lines: {
         desk: ['블로그 글 올렸어요~', '오늘 트래픽 좋은데?', '사진 좀 봐줘요!'],
         chat: ['블로그 글 올렸어요~', '오늘 트래픽 좋은데?', '사진 좀 봐줘요!'],
@@ -105,7 +105,7 @@
     {
       id: 'akane', name: '아카네', face: 1,
       home: { x: 9, y: 79.4, node: 'F1' },
-      visit: { x: 15.5, y: 79.8, node: 'F1' },
+      visit: { x: 17, y: 79.6, node: 'F1' },
       lines: {
         desk: ['체크인 4건 남았어요', '후기 별 다섯 개!', '키 반납 확인했어요'],
         chat: ['체크인 4건 남았어요', '후기 별 다섯 개!', '키 반납 확인했어요'],
@@ -120,7 +120,7 @@
     {
       id: 'aimi', name: '아이미', face: -1,
       home: { x: 88, y: 80.4, node: 'R5' },
-      visit: { x: 81, y: 80.6, node: 'R5' },
+      visit: { x: 80, y: 80.4, node: 'R5' },
       lines: {
         desk: ['이번 달 목표 달성!', '매출 그래프 봤어요?', '숫자가 예뻐요'],
         chat: ['이번 달 목표 달성!', '매출 그래프 봤어요?', '숫자가 예뻐요'],
@@ -424,8 +424,14 @@
     if (this.stretchK) lift += this.stretchK * SPRITE_H * 0.045;
     var lean = this.walking ? Math.sin(this.phase) * 1.7 : Math.sin(this.age * 0.8 + this.seed) * 0.6;
     if (this.stretchK) lean += this.stretchK * -2.2;
+    var squash = 1;
+    if (this.sit > 0.02) {
+      lean -= 3.2 * this.sit;
+      squash = 1 - 0.035 * this.sit;
+    }
 
-    this.sway.style.transform = 'translateY(' + (-lift).toFixed(2) + 'px) rotate(' + lean.toFixed(2) + 'deg)';
+    this.sway.style.transform = 'translateY(' + (-lift).toFixed(2) + 'px) rotate(' + lean.toFixed(2) +
+      'deg) scaleY(' + squash.toFixed(3) + ')';
     this.img.style.transform = this.facing > 0 ? 'scaleX(-1)' : 'scaleX(1)';
 
     if (this.iconEl.textContent) {
@@ -472,10 +478,10 @@
   }
 
   var CHAT_SPOTS = [
-    [{ x: 19.5, y: 51.3, node: 'A2' }, { x: 25, y: 51.3, node: 'A4' }],
-    [{ x: 36.5, y: 52, node: 'A5' }, { x: 42, y: 52, node: 'A6' }],
-    [{ x: 56.5, y: 50.2, node: 'A9' }, { x: 62, y: 50.2, node: 'A10' }],
-    [{ x: 74.5, y: 51.3, node: 'A12' }, { x: 80, y: 51.3, node: 'A13' }]
+    [{ x: 18.5, y: 51.3, node: 'A2' }, { x: 25.8, y: 51.3, node: 'A4' }],
+    [{ x: 35.2, y: 52, node: 'A5' }, { x: 42.4, y: 52, node: 'A6' }],
+    [{ x: 55.5, y: 50.2, node: 'A9' }, { x: 62.6, y: 50.2, node: 'A10' }],
+    [{ x: 73.5, y: 51.3, node: 'A12' }, { x: 80.8, y: 51.3, node: 'A13' }]
   ];
 
   var SCENES = [
