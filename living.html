@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MINT Office · LIVING</title>
+<meta name="theme-color" content="#e6dfcf">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="assets/mint-living.css?v=1">
+</head>
+<body>
+<div id="app">
+  <div id="backdrop"></div>
+
+  <div id="stage">
+    <img id="bg" src="office-empty.png" alt="MINT 오피스" draggable="false">
+    <div class="layer" id="shadows"></div>
+    <div class="layer" id="chars"></div>
+    <img id="fg" src="sprites/living/sofa-front.png" alt="" aria-hidden="true" draggable="false">
+  </div>
+
+  <div id="grade" aria-hidden="true"></div>
+  <div class="layer" id="bubbles" aria-live="off"></div>
+
+  <div class="chip" id="label" aria-hidden="true">
+    <span class="name">🏢 MINT Office</span>
+    <span class="dot"></span>
+  </div>
+
+  <button class="chip" id="toggle" type="button" aria-label="일시정지" aria-pressed="false">
+    <svg class="ic-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.6" y="1.2" width="2.8" height="9.6" rx="1"/><rect x="7.6" y="1.2" width="2.8" height="9.6" rx="1"/></svg>
+    <svg class="ic-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.8 1.4v9.2c0 .7.76 1.12 1.36.74l6.2-4.6a.9.9 0 0 0 0-1.48l-6.2-4.6C3.56.28 2.8.7 2.8 1.4z"/></svg>
+  </button>
+
+  <div id="caption">미리보기 · 실제 대시보드에는 아직 적용 전</div>
+
+  <div id="loader"><div class="spinner"></div></div>
+</div>
+<script src="assets/mint-living.js?v=1"></script>
+</body>
+</html>
