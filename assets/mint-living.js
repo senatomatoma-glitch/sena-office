@@ -11,7 +11,7 @@
     dY0: 45, dK: 0.0105, dBase: 0.62, dMin: 0.44, dMax: 1.34,
     walk: 0.20,           // 스테이지 높이 대비 초당 이동량(depth 계수 곱)
     sitShrink: 0.25,      // 앉으면 키를 25% 줄인다
-    gap: [9.2, 10.9],     // 장면 간격(초) — 60초에 5~6장면
+    gap: [10.2, 11.8],    // 장면 간격(초) — 60초에 5~6장면
     cycle: 60,
     first: 0.8
   };
@@ -487,7 +487,7 @@
   var SCENES = [
     /* 쇼파에서 커피 한 잔 */
     {
-      id: 'sofa', weight: 1.15,
+      id: 'sofa', weight: 1.15, solo: true,
       run: function () {
         var a = pickOne(freeActors());
         if (!a) return false;
@@ -496,11 +496,11 @@
           { t: 'walk', spot: 'sofa_side' },
           { t: 'sit', spot: 'sofa_seat' },
           { t: 'icon', ch: '☕', s: 10 },
-          { t: 'wait', s: 1.5 },
-          { t: 'say', text: line(a, 'sofa'), s: 2.7 },
-          { t: 'wait', s: 3.2 },
+          { t: 'wait', s: 1.3 },
+          { t: 'say', text: line(a, 'sofa'), s: 2.6 },
+          { t: 'wait', s: 2.4 },
           { t: 'say', text: line(a, 'sip'), s: 2.3 },
-          { t: 'wait', s: 3.4 },
+          { t: 'wait', s: 2.6 },
           { t: 'stand' },
           { t: 'walk', x: home.x, y: home.y, node: home.node }
         ]);
@@ -586,7 +586,7 @@
 
     /* 창가 구경 */
     {
-      id: 'window', weight: 0.85,
+      id: 'window', weight: 0.85, solo: true,
       run: function () {
         var a = pickOne(freeActors());
         if (!a) return false;
@@ -605,7 +605,7 @@
 
     /* 사무실 한 바퀴 산책 */
     {
-      id: 'stroll', weight: 1.0,
+      id: 'stroll', weight: 1.0, solo: true,
       run: function () {
         var a = pickOne(freeActors());
         if (!a) return false;
@@ -625,7 +625,7 @@
 
     /* 자리에서 기지개 */
     {
-      id: 'stretch', weight: 0.8,
+      id: 'stretch', weight: 0.8, solo: true,
       run: function () {
         var free = freeActors().filter(function (a) {
           return Math.abs(a.x - a.def.home.x) < 1 &&
@@ -670,6 +670,16 @@
       if (recent.length > 2) recent.shift();
       lastSofa = t;
       return true;
+    }
+    if (freeActors().length <= 2) {
+      var soloPool = SCENES.filter(function (x) { return x.solo; });
+      var solo = pickOne(soloPool);
+      if (solo && solo.run()) {
+        recent.push(solo.id);
+        if (recent.length > 2) recent.shift();
+        if (solo.id === 'sofa') lastSofa = t;
+        return true;
+      }
     }
     var order = [], pool = SCENES.slice();
     while (pool.length) {
