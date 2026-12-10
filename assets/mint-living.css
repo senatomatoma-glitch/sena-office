@@ -33,13 +33,13 @@ html, body {
 /* 세로 화면에서는 배경을 블러로 깔고 사무실 전체를 담는다 */
 #backdrop {
   position: absolute;
-  inset: -8%;
+  inset: -10%;
   background: #cfc6b2 center/cover no-repeat;
-  filter: blur(26px) saturate(1.05) brightness(.94);
+  filter: blur(30px) saturate(1.06) brightness(.9);
   opacity: 0;
   transition: opacity .4s ease;
 }
-#backdrop.on { opacity: .9; }
+#backdrop.on { opacity: 1; }
 
 /* 스테이지: 배경 이미지와 같은 좌표계. 크기는 JS가 잡는다 */
 #stage {
@@ -50,6 +50,7 @@ html, body {
   height: 100%;
   transform: translateX(-50%);
   transform-origin: 50% 0;
+  box-shadow: 0 0 70px 20px rgba(46, 34, 14, .22);
 }
 
 #bg {
@@ -176,6 +177,7 @@ html, body {
   position: absolute;
   left: 0;
   top: 0;
+  width: max-content;
   max-width: 10.5em;
   padding: .52em .78em .56em;
   border-radius: .95em;

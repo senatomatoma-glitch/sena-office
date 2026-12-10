@@ -7,7 +7,7 @@
   var IMG_W = 1448, IMG_H = 1086, SPRITE_H = 280;
 
   var CFG = {
-    baseH: 0.31,          // depth 계수 1일 때 캐릭터 키 / 스테이지 높이
+    baseH: 0.27,          // depth 계수 1일 때 캐릭터 키 / 스테이지 높이
     dY0: 45, dK: 0.0105, dBase: 0.62, dMin: 0.44, dMax: 1.34,
     walk: 0.20,           // 스테이지 높이 대비 초당 이동량(depth 계수 곱)
     sitShrink: 0.25,      // 앉으면 키를 25% 줄인다
@@ -680,24 +680,33 @@
     var ar = vw / vh;
     var cover = Math.max(vw / IMG_W, vh / IMG_H);
     var contain = Math.min(vw / IMG_W, vh / IMG_H);
-    var isContain = ar < 1.14;
-    var sc = isContain ? contain : cover;
+    var sc;
+    var isContain = ar < 1.12;
+    if (isContain) {
+      // 세로 화면: 사무실 전체를 카드처럼 담고 나머지는 블러
+      sc = contain;
+    } else {
+      // 가로 화면: 위(창·하늘)는 최대 20%만 잘라낸다
+      var keep = vh / (IMG_H * 0.80);
+      sc = Math.max(contain, Math.min(cover, keep));
+    }
     var sw = Math.round(IMG_W * sc);
     var sh = Math.round(IMG_H * sc);
 
     stage.style.width = sw + 'px';
     stage.style.height = sh + 'px';
 
-    // 넓은 화면에서는 위(창·하늘)만 잘라내고 바닥은 최대한 살린다
     var over = sh - vh;
-    var topCut = isContain ? 0 : Math.max(0, Math.min(over, sh * 0.34));
-    stage.style.top = (isContain ? Math.round(vh / 2 - sh / 2) : -Math.round(topCut)) + 'px';
+    var topCut = Math.max(0, Math.min(over, sh * 0.20));
+    var top = sh > vh ? -Math.round(topCut) : Math.round((vh - sh) / 2);
+    stage.style.top = top + 'px';
 
     // 캐릭터 좌표계 = 스테이지
     size.w = sw;
     size.h = sh;
 
-    backdrop.classList.toggle('on', isContain);
+    var full = sw >= vw - 1 && sh >= vh - 1;
+    backdrop.classList.toggle('on', !full);
     stage.classList.toggle('card', isContain);
   }
 
@@ -730,6 +739,7 @@
     shadows = document.getElementById('shadows');
     charsEl = document.getElementById('chars');
     backdrop = document.getElementById('backdrop');
+    backdrop.style.backgroundImage = 'url("office-empty.png")';
     loader = document.getElementById('loader');
     toggleBtn = document.getElementById('toggle');
 
