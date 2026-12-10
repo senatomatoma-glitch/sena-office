@@ -1470,6 +1470,14 @@ def build_managed_periods(rows: list, today_d) -> dict:
     """FY24관리용시트 B열(입력일)·K열(지역)로 월별(최근 12개월)·회계연도별을 만든다."""
     months, years = {}, {}
     region_months, region_years = {}, {}
+    # 지역 열은 머리글로 찾는다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)이고,
+    # 예전 고정값 10번째는 메모 열이라 모든 건이 '기타'로 빠졌다.
+    hdr = rows[11] if len(rows) > 11 else []
+    rcol = 7
+    for i, h in enumerate(hdr):
+        if str(h).replace("\n", "").replace(" ", "").startswith("지역"):
+            rcol = i
+            break
     for row in rows:
         b = str(row[1] if len(row) > 1 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", b):
@@ -1478,7 +1486,7 @@ def build_managed_periods(rows: list, today_d) -> dict:
         if not yy.isdigit() or (int(yy), int(mm)) < MANAGED_MIN:  # 24/11 이전은 제외
             continue
         mk, yk = f"20{yy}-{mm}", f"FY{_fy_key(yy, mm)}"
-        reg = RE_REGION_TO_META.get(_re_region_key(row[10] if len(row) > 10 else ""), "etc")
+        reg = RE_REGION_TO_META.get(_re_region_key(row[rcol] if len(row) > rcol else ""), "etc")
         months[mk] = months.get(mk, 0) + 1
         years[yk] = years.get(yk, 0) + 1
         rm = region_months.setdefault(reg, {})
@@ -1703,6 +1711,10 @@ def _re_staff_conversion(rows: list, today) -> dict:
                 return i
         return default
 
+    # 지역(K열)도 시트가 바뀌면 밀린다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)인데
+    # 코드가 10번째(なんでも뭐든지 메모)를 읽어 모든 건이 '기타'로 빠지고 지역별 차트가 비었다.
+    region_col = _cov("지역", 10)
+
     cur = today.replace(day=1)
     tmon = cur.year * 12 + (cur.month - 1)
     months = []
@@ -1727,7 +1739,7 @@ def _re_staff_conversion(rows: list, today) -> dict:
         if (int(yy), int(mm)) < MANAGED_MIN:
             continue
         fy = f"FY{_fy_key(yy, mm)}"
-        region = _re_region_key(row[10] if len(row) > 10 else "")
+        region = _re_region_key(row[region_col] if len(row) > region_col else "")
         years_seen.add(fy)
         a = agg.setdefault(name, {"all": {}, "y": {}, "m": {}, "r": {}})
         bags = [(a["all"], ""), (a["m"], b), (a["r"], region), (a["y"], fy)]
