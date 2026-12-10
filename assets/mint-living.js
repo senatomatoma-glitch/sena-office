@@ -435,7 +435,7 @@
     this.img.style.transform = this.facing > 0 ? 'scaleX(-1)' : 'scaleX(1)';
 
     if (this.iconEl.textContent) {
-      var fs = Math.round(H * 0.26);
+      var fs = Math.round(H * 0.21);
       if (this._fs !== fs) { this.iconEl.style.fontSize = fs + 'px'; this._fs = fs; }
     }
 
