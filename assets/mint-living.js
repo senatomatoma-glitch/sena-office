@@ -462,8 +462,30 @@
       var vb = view.bottom - 8;
       by = Math.min(Math.max(by, vt), Math.max(vt, vb));
     }
+    this._bx = bx;
+    this._by = by;
     this.bwrap.style.transform = 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,0)';
   };
+
+  /* 말풍선끼리 겹치면 위로 쌓는다 */
+  function resolveBubbles() {
+    var list = [], i, j;
+    for (i = 0; i < actors.length; i++) {
+      if (actors[i].bubbleT > 0 && actors[i]._bw) list.push(actors[i]);
+    }
+    for (i = 0; i < list.length; i++) {
+      var A = list[i];
+      for (j = 0; j < i; j++) {
+        var B = list[j];
+        if (Math.abs(A._bx - B._bx) < (A._bw + B._bw) / 2 + 6) {
+          var limit = B._by - B._bh - 7;
+          if (A._by > limit) A._by = limit;
+        }
+      }
+      A._by = Math.max(A._by, view.top + A._bh + 8);
+      A.bwrap.style.transform = 'translate3d(' + A._bx.toFixed(1) + 'px,' + A._by.toFixed(1) + 'px,0)';
+    }
+  }
 
   /* ── 장면 ─────────────────────────────────────────────── */
   function freeActors() {
@@ -785,6 +807,7 @@
     director();
     for (var i = 0; i < actors.length; i++) actors[i].update(dt);
     for (var j = 0; j < actors.length; j++) actors[j].render();
+    resolveBubbles();
   }
 
   function setPaused(p) {
