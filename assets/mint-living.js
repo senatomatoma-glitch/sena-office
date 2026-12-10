@@ -675,15 +675,28 @@
 
   /* ── 레이아웃 · 루프 ───────────────────────────────────── */
   function layout() {
-    size.w = app.clientWidth;
-    size.h = app.clientHeight;
-    var ar = size.w / size.h;
-    var cover = Math.max(size.w / IMG_W, size.h / IMG_H);
-    var contain = Math.min(size.w / IMG_W, size.h / IMG_H);
-    var sc = ar >= 1.14 ? cover : contain;
-    stage.style.width = Math.round(IMG_W * sc) + 'px';
-    stage.style.height = Math.round(IMG_H * sc) + 'px';
+    var vw = app.clientWidth;
+    var vh = app.clientHeight;
+    var ar = vw / vh;
+    var cover = Math.max(vw / IMG_W, vh / IMG_H);
+    var contain = Math.min(vw / IMG_W, vh / IMG_H);
     var isContain = ar < 1.14;
+    var sc = isContain ? contain : cover;
+    var sw = Math.round(IMG_W * sc);
+    var sh = Math.round(IMG_H * sc);
+
+    stage.style.width = sw + 'px';
+    stage.style.height = sh + 'px';
+
+    // 넓은 화면에서는 위(창·하늘)만 잘라내고 바닥은 최대한 살린다
+    var over = sh - vh;
+    var topCut = isContain ? 0 : Math.max(0, Math.min(over, sh * 0.34));
+    stage.style.top = (isContain ? Math.round(vh / 2 - sh / 2) : -Math.round(topCut)) + 'px';
+
+    // 캐릭터 좌표계 = 스테이지
+    size.w = sw;
+    size.h = sh;
+
     backdrop.classList.toggle('on', isContain);
     stage.classList.toggle('card', isContain);
   }
