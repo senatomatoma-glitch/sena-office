@@ -276,6 +276,22 @@
     background: #F7F2E9;
   }
   .map-wrap img { width: 100%; display: block; border-radius: var(--r-xl); }
+  /* ── 사무실 배경 영상 루프(크리스마스 시즌) ──
+     영상은 office-christmas 원본(4:3)을 가운데 16:9로 잘라 만든 것이라, 영상 모드에서는
+     칸 비율을 16:9로 두고 정지 이미지도 같은 크롭(object-fit:cover)으로 겹쳐 둔다.
+     영상이 없거나 실패하면 그 아래 정지 이미지가 그대로 보인다. */
+  html[data-map-video="1"] .map-wrap { aspect-ratio: 16 / 9; }
+  html[data-map-video="1"] .office-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 50%;
+  }
+  .office-loop {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 50%;
+    border-radius: var(--r-xl); pointer-events: none;
+    opacity: 0; transition: opacity .8s ease;
+  }
+  .office-loop.on { opacity: 1; }
   /* 캐릭터 머리 위에 [상태 말풍선 → 이름 핀]을 묶어 놓는 스택 */
   #live-walkers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   #live-walkers .walker { pointer-events: none; }
@@ -295,6 +311,14 @@
   .ch-akane   { left: 25.5%; top: 50.7%; }
   .ch-aimi    { left: 80.8%; top: 50.8%; }
   .ch-mochi   { left: 36.7%; top: 76.2%; }
+  /* 영상(16:9 크롭) 모드의 세로 좌표 — 4:3 원본의 y를 영상 구도로 환산한 값: y' = 1.3333·y − 16.67
+     (ffmpeg 프레임과 office-christmas.png를 SIFT로 맞춰 잰 배율 1.1312 · 위쪽 오프셋 135.7px 기준. 가로는 같다) */
+  html[data-map-video="1"] .ch-mihyang { top: 14.0%; }
+  html[data-map-video="1"] .ch-sena    { top: 10.0%; }
+  html[data-map-video="1"] .ch-miyu    { top: 15.2%; }
+  html[data-map-video="1"] .ch-akane   { top: 50.95%; }
+  html[data-map-video="1"] .ch-aimi    { top: 51.1%; }
+  html[data-map-video="1"] .ch-mochi   { top: 84.9%; }
   @media (max-width: 470px) {
     .pin { font-size: 9px; padding: 3px 7px; }
     .head-bubble { font-size: 8.5px; }
@@ -1787,6 +1811,7 @@
     </div>
     <div class="map-wrap">
       <img id="office-img" class="office-img" alt="MINT Office 한 층 오픈 오피스">
+      <video id="office-loop" class="office-loop" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
       <script>
       (function () {
         var m = 'day', h = new Date().getHours();
@@ -1800,8 +1825,26 @@
           ? { day: 'office-christmas-blur.png?v=2', sunset: 'office-christmas-blur-sunset.png?v=2', night: 'office-christmas-blur-night.png?v=2' }
           : { day: 'office-blur.png?v=20', sunset: 'office-blur-sunset.png?v=3', night: 'office-blur-night.png?v=3' };
         document.documentElement.setAttribute('data-xmas', XM ? '1' : '0');
+        // 배경 영상 루프를 쓸지 미리 정한다(첫 페인트 전에 정해야 칸 비율이 안 흔들린다)
+        var qs = new URLSearchParams(location.search);
+        var calm = false;
+        try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+        var conn = navigator.connection || {};
+        var thin = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+        var loop = {
+          off: qs.get('static') === '1' || qs.get('video') === '0',
+          force: qs.get('video') === '1',
+          calm: calm,
+          thin: thin
+        };
+        window.__LOOP = loop;
+        var loopOn = !loop.off && !loop.calm && !loop.thin && (XM || loop.force);
+        document.documentElement.setAttribute('data-map-video', loopOn ? '1' : '0');
         var img = document.getElementById('office-img');
-        if (img) { img.setAttribute('data-src', F[m]); img.src = F[m]; }
+        // 영상 모드에서는 정지 이미지를 가벼운 블러본으로 먼저 깔고(영상이 그 위로 올라온다),
+        // 영상이 실패하면 아래 스크립트가 선명한 정지 이미지로 바꿔 준다.
+        var first = loopOn ? B[m] : F[m];
+        if (img) { img.setAttribute('data-src', first); img.src = first; }
         document.documentElement.style.setProperty('--lock-bg', 'url("' + B[m] + '")');
         document.documentElement.setAttribute('data-tod', m);
       })();
@@ -2143,6 +2186,11 @@ function showTab(name, btn) {
   document.getElementById('tab-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
   if (typeof wxSyncAnim === 'function') wxSyncAnim();
+  // 사무실 탭이 아닐 때는 배경 영상을 멈춰 둔다(폰 배터리·발열)
+  if (typeof loopPause === 'function') {
+    if (name === 'map') { if (typeof loopPlay === 'function') loopPlay(); }
+    else loopPause();
+  }
   // 탭을 바꾸면 그 탭 처음부터 보여준다(긴 목록 탭에서 중간에 준이는 일 방지)
   try { window.scrollTo(0, 0); } catch (e) {}
 }
@@ -4258,6 +4306,8 @@ function applyWeatherTint() {
     if (curTod === 'night') { b *= 1.06; s *= 1.04; }
     else if (curTod === 'sunset') { b *= 1.02; s *= 1.05; }
     img.style.filter = (Math.abs(b - 1) < 0.005 && Math.abs(s - 1) < 0.005) ? '' : `brightness(${b.toFixed(3)}) saturate(${s.toFixed(3)})`;
+    const loopVideo = document.getElementById('office-loop');
+    if (loopVideo) loopVideo.style.filter = img.style.filter;   // 날씨 틴트를 영상에도 같이
   }
   wxSyncAnim();
 }
@@ -5378,7 +5428,9 @@ function applyTod(mode) {
   const m = TOD_MODES[mode] ? mode : 'day';
   curTod = m;
   const cfg = todCfg(m);
-  const src = cfg.file + '?v=' + cfg.v;
+  const videoOn = document.documentElement.getAttribute('data-map-video') === '1';
+  // 영상 모드에서는 정지 이미지를 블러본(가벼움)으로만 깔아 둔다 — 영상이 실패하면 아래에서 선명본으로 교체된다
+  const src = videoOn ? cfg.blur : (cfg.file + '?v=' + cfg.v);
   const img = document.getElementById('office-img');
   if (img && img.getAttribute('data-src') !== src) {
     img.setAttribute('data-src', src);
@@ -5387,6 +5439,7 @@ function applyTod(mode) {
     img.onerror = () => img.classList.remove('loading');
     img.src = src;
   }
+  if (typeof setLoopTod === 'function') setLoopTod(m);
   buildLightFx(m);
   document.documentElement.style.setProperty('--lock-bg', `url("${cfg.blur}")`);
   document.documentElement.setAttribute('data-tod', m);
@@ -5397,7 +5450,94 @@ function setTod(mode) {
   else { todOverride = TOD_MODES[mode] ? mode : null; applyTod(todOverride || todForNow()); }
   preloadOtherTod();
 }
+/* ===== 사무실 배경 5초 영상 루프 =====
+   원본(office-christmas)을 image-to-video로 만든 5초 클립. 끝과 앞을 0.7초 크로스페이드해
+   이음매를 없애고(4.32초), 낮·노을·야경 세 가지 색보정본을 따로 둔다. 한 번에 하나만 받는다. */
+const LOOP_SRC = {
+  day:    'assets/office-loop-day.mp4?v=1',
+  sunset: 'assets/office-loop-sunset.mp4?v=1',
+  night:  'assets/office-loop-night.mp4?v=1',
+};
+function loopEl() { return document.getElementById('office-loop'); }
+function loopAllowedNow() {
+  if (document.hidden) return false;
+  const sec = document.getElementById('tab-map');
+  if (sec && !sec.classList.contains('active')) return false;
+  return true;
+}
+function loopPlay() {
+  const v = loopEl();
+  if (!v || !v.getAttribute('src') || !loopAllowedNow()) return;
+  try { const p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+}
+function loopPause() {
+  const v = loopEl();
+  if (v && !v.paused) { try { v.pause(); } catch (e) {} }
+}
+function setLoopTod(mode) {
+  const v = loopEl();
+  if (!v) return;
+  if (document.documentElement.getAttribute('data-map-video') !== '1') return;
+  const src = LOOP_SRC[mode] || LOOP_SRC.day;
+  if (v.getAttribute('data-src') !== src) {
+    v.setAttribute('data-src', src);
+    v.setAttribute('src', src);
+    v.classList.remove('on');
+    try { v.load(); } catch (e) {}
+  }
+  loopPlay();
+}
+/* 영상을 못 쓰는 상황(시즌 종료·?static·모션 최소화·데이터 절약)으로 바뀌면 바로 정지 이미지로 돌린다 */
+function applyLoopMode() {
+  const L = window.__LOOP || {};
+  const want = !L.off && !L.calm && !L.thin && (XMAS.active || L.force);
+  const root = document.documentElement;
+  const was = root.getAttribute('data-map-video') === '1';
+  if (want === was) return;
+  root.setAttribute('data-map-video', want ? '1' : '0');
+  const v = loopEl();
+  if (want) {
+    setLoopTod(curTod);
+  } else if (v) {
+    loopPause();
+    v.classList.remove('on');
+    v.removeAttribute('src');
+  }
+  const cfg = todCfg(curTod);
+  const img = document.getElementById('office-img');
+  if (img && cfg) {
+    const src = want ? cfg.blur : (cfg.file + '?v=' + cfg.v);
+    img.setAttribute('data-src', src);
+    img.src = src;
+  }
+}
+/* 영상이 실패하면 선명한 정지 이미지로 내려앉는다(라이브 화면이 비지 않게) */
+function loopFallback() {
+  const cfg = todCfg(curTod);
+  const img = document.getElementById('office-img');
+  if (!img || !cfg) return;
+  const src = cfg.file + '?v=' + cfg.v;
+  if (img.getAttribute('data-src') === src) return;
+  img.setAttribute('data-src', src);
+  img.src = src;
+}
+(function initLoop() {
+  const v = loopEl();
+  if (!v) return;
+  v.addEventListener('playing', function () { v.classList.add('on'); });
+  v.addEventListener('canplay', function () { v.classList.add('on'); loopPlay(); });
+  v.addEventListener('error', function () { v.classList.remove('on'); loopFallback(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) loopPause(); else loopPlay(); });
+  setTimeout(function () {
+    const el = loopEl();
+    if (el && el.getAttribute('src') && el.readyState < 2) loopFallback();
+  }, 15000);
+  if (document.documentElement.getAttribute('data-map-video') === '1') {
+    setLoopTod(document.documentElement.getAttribute('data-tod') || curTod);
+  }
+})();
 function preloadOtherTod() {
+  if (document.documentElement.getAttribute('data-map-video') === '1') return; // 영상 모드에서는 2.7MB 정지본을 미리 받아 두지 않는다
   Object.keys(TOD_MODES).forEach(k => {
     if (k === curTod) return;
     const c = todCfg(k);
@@ -5670,6 +5810,7 @@ function buildXmasSnow() {
 function setChristmasUI() {
   const on = !!XMAS.active;
   document.documentElement.setAttribute('data-xmas', on ? '1' : '0');
+  if (typeof applyLoopMode === 'function') applyLoopMode();
   const badge = document.getElementById('xmas-badge');
   if (badge) badge.hidden = !on;
   const ob = document.getElementById('xmas-office-bgm');
