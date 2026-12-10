@@ -27,7 +27,7 @@
     R4: [74, 80], R5: [82, 80],
     C1: [58, 83], C2: [50, 84.5], C3: [42, 84.5], C4: [34, 84],
     SB: [52, 69],
-    WA: [31, 37]
+    WA: [31, 41]
   };
   var EDGES = [
     ['A0', 'A1'], ['A1', 'A2'], ['A2', 'A3'], ['A3', 'A4'], ['A4', 'A5'],
@@ -52,7 +52,7 @@
   var SPOTS = {
     sofa_side: { x: 52, y: 69, node: 'SB' },
     sofa_seat: { x: 44.5, y: 73.2, node: 'SB' },
-    window: { x: 31, y: 37.5, node: 'WA' }
+    window: { x: 31, y: 41, node: 'WA' }
   };
 
   /* ── 멤버 ─────────────────────────────────────────────── */
@@ -138,8 +138,9 @@
   var app, stage, bgEl, shadows, charsEl, backdrop, loader, toggleBtn;
   var size = { w: 0, h: 0 };
   var t = 0, paused = false, ready = false;
+  var view = { top: 0, bottom: 0 };
   var actors = [];
-  var nextSceneAt = 0, cycleStart = 0, recent = [];
+  var nextSceneAt = 0, cycleStart = 0, recent = [], lastSofa = -99;
   var reduce = false;
 
   function depthScale(y) {
@@ -267,6 +268,8 @@
     if (!text) return;
     this.bubbleEl.textContent = text;
     this.bubbleEl.classList.add('on');
+    this._bw = this.bubbleEl.offsetWidth;
+    this._bh = this.bubbleEl.offsetHeight;
     this.bubbleT = dur || 2.6;
   };
 
@@ -431,13 +434,21 @@
     }
 
     // 그림자
-    var shW = H * 0.52, shH = H * 0.17;
+    var shW = H * 0.62, shH = H * 0.19;
     this.shEl.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + (py + H * 0.01).toFixed(1) +
       'px,0) translate(-50%,-50%) scale(' + (shW / 100).toFixed(3) + ',' + (shH / 100).toFixed(3) + ')';
     this.shEl.style.opacity = this.sit > 0.15 ? '0' : (this.walking ? '0.85' : '1');
 
     // 말풍선
-    this.bwrap.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + (py - H + 3).toFixed(1) + 'px,0)';
+    var bx = px, by = py - H - H * 0.03;
+    if (this._bw) {
+      var half = this._bw / 2 + 6;
+      bx = Math.min(Math.max(bx, half), size.w - half);
+      var vt = view.top + 8 + this._bh;
+      var vb = view.bottom - 8;
+      by = Math.min(Math.max(by, vt), Math.max(vt, vb));
+    }
+    this.bwrap.style.transform = 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,0)';
   };
 
   /* ── 장면 ─────────────────────────────────────────────── */
@@ -644,6 +655,16 @@
   }
 
   function tryScene() {
+    var forced = null;
+    if (t - lastSofa > 40) {
+      for (var q = 0; q < SCENES.length; q++) if (SCENES[q].id === 'sofa') forced = SCENES[q];
+    }
+    if (forced && forced.run()) {
+      recent.push(forced.id);
+      if (recent.length > 2) recent.shift();
+      lastSofa = t;
+      return true;
+    }
     var order = [], pool = SCENES.slice();
     while (pool.length) {
       var s = weightedScene();
@@ -655,6 +676,7 @@
       if (order[i].run()) {
         recent.push(order[i].id);
         if (recent.length > 2) recent.shift();
+        if (order[i].id === 'sofa') lastSofa = t;
         return true;
       }
     }
@@ -704,6 +726,9 @@
     // 캐릭터 좌표계 = 스테이지
     size.w = sw;
     size.h = sh;
+
+    view.top = Math.max(0, -top);
+    view.bottom = Math.min(sh, view.top + vh);
 
     var full = sw >= vw - 1 && sh >= vh - 1;
     backdrop.classList.toggle('on', !full);

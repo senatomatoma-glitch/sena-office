@@ -132,8 +132,8 @@ html, body {
 
 .ent .icon {
   position: absolute;
-  left: 50%;
-  bottom: 100%;
+  left: 94%;
+  bottom: 88%;
   font-size: 1em;
   line-height: 1;
   opacity: 0;
@@ -160,7 +160,7 @@ html, body {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(74, 58, 34, .32) 0%, rgba(74, 58, 34, .16) 58%, rgba(74, 58, 34, 0) 100%);
+  background: radial-gradient(closest-side, rgba(72, 55, 30, .42) 0%, rgba(72, 55, 30, .22) 55%, rgba(72, 55, 30, 0) 100%);
   transform-origin: 50% 50%;
   will-change: transform;
 }
