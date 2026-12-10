@@ -6,6 +6,14 @@
 
   var IMG_W = 1448, IMG_H = 1086, SPRITE_H = 280;
 
+  /* 배경은 여기만 바꾸면 갈아끼울 수 있다 (낮/저녁/밤).
+     ※ 배경을 바꾸면 sprites/living/sofa-front.png(소파 앞면 크롭)도 그 이미지에서
+       다시 잘라야 한다. 좌표는 CSS #fg (33.15% / 68.23% / 18.23% / 7.37%)와 짝. */
+  var SCENE = {
+    bg: 'office-empty.png',
+    sofaFront: 'sprites/living/sofa-front.png'
+  };
+
   var CFG = {
     baseH: 0.27,          // depth 계수 1일 때 캐릭터 키 / 스테이지 높이
     dY0: 45, dK: 0.0105, dBase: 0.62, dMin: 0.44, dMax: 1.34,
@@ -794,7 +802,9 @@
     shadows = document.getElementById('shadows');
     charsEl = document.getElementById('chars');
     backdrop = document.getElementById('backdrop');
-    backdrop.style.backgroundImage = 'url("office-empty.png")';
+    bgEl.src = SCENE.bg;
+    document.getElementById('fg').src = SCENE.sofaFront;
+    backdrop.style.backgroundImage = 'url("' + SCENE.bg + '")';
     loader = document.getElementById('loader');
     toggleBtn = document.getElementById('toggle');
     labelEl = document.getElementById('label');
@@ -810,7 +820,7 @@
       document.getElementById('bubbles').appendChild(a.bwrap);
     }
 
-    var urls = ['office-empty.png', 'sprites/mihyang.png', 'sprites/miyu.png',
+    var urls = [SCENE.bg, SCENE.sofaFront, 'sprites/mihyang.png', 'sprites/miyu.png',
       'sprites/akane.png', 'sprites/aimi.png', 'sprites/sena.png'];
     var left = urls.length, failed = false;
     function done() {
