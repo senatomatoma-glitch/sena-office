@@ -475,7 +475,7 @@
   }
 
   function mountCmp() {
-    if (S.mounted || !el('oss-ab-extra')) return;
+    if (el('oss-room-compare') || !el('oss-ab-extra')) return;
     S.mounted = true;
     el('oss-ab-extra').innerHTML =
       '<div class="mx-chart-card oss-cmp-card">' +
@@ -487,7 +487,7 @@
           '</span>' +
         '</div>' +
         '<div id="oss-room-compare" class="mx-chart" style="height:206px;"></div>' +
-        '<div class="mx-note">막대를 누르면 호실·달별 매출과 숙박 박수가 나와요 · 목표 ¥200,000 · 최소 ¥100,000</div>' +
+        '<div class="mx-note">막대를 누르면 호실·달별 매출과 숙박 박수가 나와요 · 목표는 호실당 ¥200,000</div>' +
       '</div>';
     var seg = el('oss-cmp-seg');
     if (seg) {
@@ -506,7 +506,7 @@
     if (!node || !window.echarts) return;
     var model = cmpModel();
     if (!model.rooms.length) return;
-    if (!S.chart) {
+    if (!S.chart || (S.chart.getDom && S.chart.getDom() !== node)) {
       S.chart = window.echarts.getInstanceByDom(node) || window.echarts.init(node, null, { renderer: 'canvas' });
     }
     var palette = ['#0F9B7F', '#5FC6A8', '#C89A4B'];
@@ -525,12 +525,6 @@
         })
       };
     });
-    if (!occ) {
-      series.push(
-        { name: '목표', type: 'line', data: model.rooms.map(function () { return 200000; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .65 } },
-        { name: '최소 10만', type: 'line', data: model.rooms.map(function () { return 100000; }), symbol: 'none', silent: true, color: '#E08A1E', lineStyle: { type: 'dotted', color: '#E08A1E', width: 1.4, opacity: .9 } }
-      );
-    }
     var axisLbl = { fontSize: 8.4, fontWeight: 800, color: '#607E74' };
     var opt = {
       animationDuration: 700,
@@ -544,11 +538,10 @@
         backgroundColor: 'rgba(18,59,51,.94)', borderWidth: 0, padding: [6, 9],
         textStyle: { color: '#F4FBF8', fontSize: 10, fontWeight: 700 },
         formatter: function (ps) {
-          var bars = (ps || []).filter(function (p) { return p.seriesType === 'bar'; });
-          if (!bars.length) return '';
-          var rid = bars[0].axisValue;
+          if (!ps || !ps.length) return '';
+          var rid = ps[0].axisValue;
           var head = '<b>' + esc(rid) + '호</b>';
-          var lines = bars.map(function (p) {
+          var lines = ps.map(function (p) {
             var m = model.months[p.seriesIndex] || {};
             var r = ((m.rooms || []).filter(function (x) { return String(x.room) === rid; })[0]) || {};
             var nights = Number(r.nights) || 0, days = Number(r.available) || 0;
@@ -840,6 +833,12 @@
     }
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    window.addEventListener('oss:stay-rendered', function () {
+      if (stayVisible() && cmpModel().rooms.length) {
+        mountCmp();
+        if (window.echarts) renderCmp();
+      }
+    });
     try {
       var mo = new MutationObserver(function () { syncSnow(); });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xmas'] });

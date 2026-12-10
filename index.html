@@ -1959,7 +1959,6 @@
       </div>
     </div>
     <div id="goal-board"></div>
-    <div id="oss-ab-extra"></div>
   </div>
   <div id="tab-homecare" class="section">
     <div class="banner">
@@ -4554,6 +4553,7 @@ function renderMembers() {
         ${goalBarRow('숙소·운영 티켓 처리율', `${opsDone.length}/${opsAll.length + opsDone.length}건`, opsPct, '#F59E0B')}
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
+      <div id="oss-ab-extra" style="margin-top:12px;"></div>
       <div class="gh-head" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}
@@ -5715,6 +5715,6 @@ function setChristmasUI() {
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
 <script src="assets/mint-ux.js?v=82"></script>
-<script src="assets/mint-oss.js?v=8"></script>
+<script src="assets/mint-oss.js?v=9"></script>
 </body>
 </html>
