@@ -2219,6 +2219,13 @@ async function unlock(autoPw) {
     tryXmasAutoplay();
     applyMochiBoost();
     renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    try {
+      const _a0 = document.querySelector('.section.active');
+      if (_a0) {
+        _a0.classList.remove('anim-in'); void _a0.offsetWidth; _a0.classList.add('anim-in');
+        setTimeout(() => { try { _a0.classList.remove('anim-in'); } catch (e) {} }, 1400);
+      }
+    } catch (e) {}
   } catch (e) {
     localStorage.removeItem('sena_office_pin');
     document.getElementById('err-msg').innerText = '비밀번호가 맞지 않아!';
