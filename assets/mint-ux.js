@@ -769,6 +769,10 @@
       series: [{
         type: 'bar', barMaxWidth: kind === 'year' ? 26 : (kind === 'region' ? 20 : 13),
         barCategoryGap: '38%',
+        cursor: 'pointer',
+        animationEasing: 'backOut',
+        animationDelay: function (idx) { return idx * 45; },
+        emphasis: { itemStyle: { shadowBlur: 14, shadowColor: 'rgba(15,155,127,.38)' } },
         data: buckets.map(function (b, i) {
           var last = kind === 'month' ? i === n - 1 : (kind === 'year' ? i === n - 1 : false);
           return {
@@ -928,6 +932,10 @@
       },
       series: [{
         type: 'bar', barMaxWidth: many ? 16 : 30, barCategoryGap: many ? '26%' : '40%',
+        cursor: 'pointer',
+        animationEasing: 'backOut',
+        animationDelay: function (idx) { return idx * 42; },
+        emphasis: { itemStyle: { shadowBlur: 16, shadowColor: 'rgba(15,155,127,.45)' } },
         data: bs.map(function (b) {
           var cur = !!b.current;
           return {
@@ -1060,6 +1068,8 @@
               return { value: s.revenue || 0, cases: s.cases || 0 };
             }),
             itemStyle: { color: smColor(i), borderRadius: [4, 4, 0, 0] },
+            cursor: 'pointer',
+            emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(15,155,127,.38)' } },
             // 숫자는 가장 최근 달(당월)만 막대 위에 적고, 나머지는 터치 툴팁으로 본다.
             label: last ? {
               show: true, position: 'top', distance: 3, fontSize: 8, fontWeight: 900, color: '#0A6F5B',
