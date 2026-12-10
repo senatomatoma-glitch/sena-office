@@ -319,6 +319,11 @@
   html[data-map-video="1"] .ch-akane   { top: 50.95%; }
   html[data-map-video="1"] .ch-aimi    { top: 51.1%; }
   html[data-map-video="1"] .ch-mochi   { top: 84.9%; }
+  /* 영상 구도에서는 뒷줄(미향·세나·미유) 머리가 그림 맨 위에 붙어 리액션 말풍선이 카드 밖으로 새어 나간다.
+     영상 모드에서는 이름 핀만 남기고 그 줄의 말풍선은 숨긴다(핀은 그대로 눌러서 연다). */
+  html[data-map-video="1"] .ch-mihyang .rx,
+  html[data-map-video="1"] .ch-sena .rx,
+  html[data-map-video="1"] .ch-miyu .rx { display: none; }
   @media (max-width: 470px) {
     .pin { font-size: 9px; padding: 3px 7px; }
     .head-bubble { font-size: 8.5px; }
