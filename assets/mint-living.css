@@ -157,6 +157,8 @@ html, body {
   position: absolute;
   left: 0;
   top: 0;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(74, 58, 34, .32) 0%, rgba(74, 58, 34, .16) 58%, rgba(74, 58, 34, 0) 100%);
   transform-origin: 50% 50%;
