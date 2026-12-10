@@ -122,6 +122,7 @@
   #secret-lock .pin-input { margin-bottom: 10px; }
 
   #app { display: none; }
+  #app.unlocked { display: block; }
 
   /* ───────────── 헤더 ───────────── */
   header {
@@ -1758,6 +1759,44 @@
   .hc-ym-sub { display: block; font-style: normal; font-size: 9px; font-weight: 700; color: #7C948B; margin-top: 1px; white-space: nowrap; }
   .hc-ym-sub b.up { color: #16936B; font-weight: 800; }
   .hc-ym-sub b.down { color: #D4473A; font-weight: 800; }
+
+  /* ───────────── 데스크톱 레이아웃 (900px 이상) ─────────────
+     폰에서는 지금 그대로. 넓은 화면에서는 왼쪽에 탭 사이드바를 세우고
+     본문이 남는 폭을 전부 쓴다. */
+  @media (min-width: 900px) {
+    body { max-width: 1440px; padding: 0 28px 56px; }
+    #app.unlocked {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 26px;
+      align-items: start;
+    }
+    header { grid-column: 1 / -1; padding: 16px 2px 12px; }
+    nav {
+      grid-column: 1; grid-row: 2;
+      position: sticky; top: 14px;
+      display: flex; flex-direction: column; gap: 4px;
+      margin: 0; padding: 10px 9px; border-radius: 18px;
+      max-height: calc(100vh - 28px); overflow-y: auto;
+    }
+    nav::before { display: none; }
+    .tab-btn {
+      justify-content: flex-start; gap: 9px;
+      padding: 11px 13px; font-size: 12.5px; border-radius: 11px;
+      letter-spacing: -.3px;
+    }
+    .tab-btn.active { box-shadow: 0 10px 20px -14px rgba(10,122,101,1), inset 0 1px 0 rgba(255,255,255,.25); }
+    .section {
+      grid-column: 2; grid-row: 2;
+      padding: 0; min-width: 0;
+    }
+    .section.active { animation: none; }
+    .subhead { margin: 10px 2px 12px; }
+    .lock-box { max-width: 420px; }
+    /* 넓은 화면에서 두 칸으로 나눠도 되는 카드 묶음 */
+    .cv-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
 <link rel="stylesheet" href="assets/mint-ux.css?v=43">
@@ -2128,7 +2167,7 @@ async function unlock(autoPw) {
     DATA = await tryDecrypt(pw);
     if (document.getElementById('remember-chk').checked) localStorage.setItem('sena_office_pin', pw);
     document.getElementById('lock-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
+    document.getElementById('app').classList.add('unlocked');
     const LAST_CHECKED = "2026-12-11 08:36 JST";
     try { window._lastChecked = LAST_CHECKED; } catch (e) {}
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
@@ -2151,7 +2190,7 @@ async function unlock(autoPw) {
 function lockNow() {
   localStorage.removeItem('sena_office_pin');
   document.getElementById('pin-input').value = '';
-  document.getElementById('app').style.display = 'none';
+  document.getElementById('app').classList.remove('unlocked');
   document.getElementById('lock-screen').style.display = 'flex';
 }
 
