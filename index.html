@@ -1797,6 +1797,44 @@
     /* 넓은 화면에서 두 칸으로 나눠도 되는 카드 묶음 */
     #app .cv-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   }
+
+  /* ───────────── 생동감: 탭을 열 때 카드·표가 차례로 떠오른다 ───────────── */
+  @keyframes riseIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .section.anim-in > * { animation: riseIn .42s cubic-bezier(.2,.7,.3,1) both; }
+  .section.anim-in > *:nth-child(2) { animation-delay: .035s; }
+  .section.anim-in > *:nth-child(3) { animation-delay: .07s; }
+  .section.anim-in > *:nth-child(4) { animation-delay: .105s; }
+  .section.anim-in > *:nth-child(5) { animation-delay: .14s; }
+  .section.anim-in > *:nth-child(6) { animation-delay: .175s; }
+  .section.anim-in > *:nth-child(7) { animation-delay: .21s; }
+  .section.anim-in > *:nth-child(8) { animation-delay: .245s; }
+  .section.anim-in > *:nth-child(n+9) { animation-delay: .28s; }
+  .section.anim-in .cv-card,
+  .section.anim-in .dept-card,
+  .section.anim-in .cl-row,
+  .section.anim-in .q-card,
+  .section.anim-in .bf-tbl tbody tr { animation: rowIn .34s cubic-bezier(.2,.7,.3,1) both; }
+  .section.anim-in .cv-list > *:nth-child(2),
+  .section.anim-in .dept-card:nth-child(2),
+  .section.anim-in .cl-row:nth-child(2),
+  .section.anim-in .bf-tbl tbody tr:nth-child(2) { animation-delay: .05s; }
+  .section.anim-in .cv-list > *:nth-child(3),
+  .section.anim-in .dept-card:nth-child(3),
+  .section.anim-in .cl-row:nth-child(3),
+  .section.anim-in .bf-tbl tbody tr:nth-child(3) { animation-delay: .1s; }
+  .section.anim-in .cv-list > *:nth-child(4),
+  .section.anim-in .dept-card:nth-child(4),
+  .section.anim-in .cl-row:nth-child(4),
+  .section.anim-in .bf-tbl tbody tr:nth-child(4) { animation-delay: .15s; }
+  .section.anim-in .cv-list > *:nth-child(n+5),
+  .section.anim-in .dept-card:nth-child(n+5),
+  .section.anim-in .cl-row:nth-child(n+5),
+  .section.anim-in .bf-tbl tbody tr:nth-child(n+5) { animation-delay: .2s; }
+  @media (prefers-reduced-motion: reduce) {
+    .section.anim-in > *, .section.anim-in .cv-card, .section.anim-in .dept-card,
+    .section.anim-in .cl-row, .section.anim-in .q-card, .section.anim-in .bf-tbl tbody tr { animation: none; }
+  }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
 <link rel="stylesheet" href="assets/mint-ux.css?v=43">
@@ -2227,7 +2265,14 @@ function showTab(name, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   const leaf = document.getElementById('secret-leaf');
   if (leaf) leaf.classList.remove('active');
-  document.getElementById('tab-' + name).classList.add('active');
+  const _sec = document.getElementById('tab-' + name);
+  _sec.classList.add('active');
+  // 탭을 열 때마다 내용이 아래에서 살짝 떠오르며 나타난다(생동감).
+  _sec.classList.remove('anim-in');
+  void _sec.offsetWidth;
+  _sec.classList.add('anim-in');
+  clearTimeout(_sec._animT);
+  _sec._animT = setTimeout(() => { try { _sec.classList.remove('anim-in'); } catch (e) {} }, 1200);
   if (btn) btn.classList.add('active');
   if (typeof wxSyncAnim === 'function') wxSyncAnim();
   // 사무실 탭이 아닐 때는 배경 영상을 멈춰 둔다(폰 배터리·발열)

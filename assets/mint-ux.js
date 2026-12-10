@@ -196,10 +196,42 @@
   MX.mdBlock = mdBlock;
 
   /* ───────── ECharts 차트 ───────── */
-  function loadEcharts() { return loadScript(CDN.echarts); }
+  /* 모든 ECharts 차트에 공통 생동감: 등장 애니메이션(막대가 차례로), 호버 시 살짝 떠오름.
+     echarts.init 을 감싸서 이 파일·index.html 어디서 만든 차트든 똑같이 적용된다. */
+  function installChartMotion() {
+    if (!window.echarts || window.echarts.__mxMotion) return;
+    window.echarts.__mxMotion = true;
+    var origInit = window.echarts.init;
+    window.echarts.init = function () {
+      var inst = origInit.apply(this, arguments);
+      if (!inst || inst.__mxPatched) return inst;
+      inst.__mxPatched = true;
+      var origSet = inst.setOption;
+      inst.setOption = function (opt, notMerge) {
+        opt = opt || {};
+        if (opt.animation === undefined) opt.animation = true;
+        if (opt.animationDuration === undefined) opt.animationDuration = 700;
+        if (opt.animationEasing === undefined) opt.animationEasing = 'cubicOut';
+        var arr = opt.series ? (Array.isArray(opt.series) ? opt.series : [opt.series]) : [];
+        arr.forEach(function (sr) {
+          if (!sr || !sr.type) return;
+          if (sr.type === 'pie' || sr.type === 'map' || sr.type === 'gauge') return;
+          if (sr.animationDuration === undefined) sr.animationDuration = 700;
+          if (sr.animationEasing === undefined) sr.animationEasing = 'backOut';
+          if (sr.animationDelay === undefined) sr.animationDelay = function (idx) { return Math.min(idx * 32, 420); };
+          if (sr.cursor === undefined) sr.cursor = 'pointer';
+          if (sr.emphasis === undefined) sr.emphasis = { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(15,155,127,.35)' } };
+        });
+        return origSet.call(inst, opt, notMerge);
+      };
+      return inst;
+    };
+  }
+  function loadEcharts() { return loadScript(CDN.echarts).then(function () { installChartMotion(); }); }
   function chartEl(id) { return document.getElementById(id); }
   function chart(id) {
     if (!window.echarts) return null;
+    installChartMotion();
     var node = chartEl(id);
     if (!node) return null;
     var inst = window.echarts.getInstanceByDom(node);
