@@ -1695,6 +1695,14 @@ def _re_staff_conversion(rows: list, today) -> dict:
     24/11 이전(95건)은 누적·월별·지역별·연도별 **모든 집계**에서 뺀다 — 상단 누적과
     연도별 합이 같은 1,896건이 되도록 통일(세나님 지시 2026-12-08 01:13).
     """
+    # 진행도 열도 시트가 바뀌면 밀린다 — 머리글로 찾고, 없을 때만 기존 위치(8, 구 11)를 쓴다.
+    hdr = rows[11] if len(rows) > 11 else []
+    def _cov(prefix, default):
+        for i, h in enumerate(hdr):
+            if str(h).replace("\n", "").replace(" ", "").startswith(prefix):
+                return i
+        return default
+
     cur = today.replace(day=1)
     tmon = cur.year * 12 + (cur.month - 1)
     months = []
@@ -1708,7 +1716,7 @@ def _re_staff_conversion(rows: list, today) -> dict:
         b = str(row[1] if len(row) > 1 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", b):
             continue
-        out = _re_outcome(row[11] if len(row) > 11 else "")
+        out = _re_outcome(row[_cov("진행도進捗状況", 8)] if len(row) > _cov("진행도進捗状況", 8) else "")
         if not out:
             continue
         name = _re_staff_name(row[4] if len(row) > 4 else "")
@@ -1898,23 +1906,43 @@ def build_real_estate(token: str, rows: list = None) -> dict:
     if not rows or len(rows) < 13:
         return {}
 
-    uncollected = _parse_num(rows[1][27]) if len(rows) > 1 and len(rows[1]) > 27 else 0.0
+    # 미수금은 열 위치가 밀려도 찾을 수 있게 머리글("未収入金")로 열을 찾는다.
+    uncollected = 0.0
+    if len(rows) > 1:
+        for i, h in enumerate(rows[0]):
+            if "未収" in str(h):
+                uncollected = _parse_num(rows[1][i]) if i < len(rows[1]) else 0.0
+                break
+
+    # 열 위치는 시트가 바뀌면 밀린다(2026-12-10 매출 열이 두 칸 밀려 12월이 0건으로 보였다).
+    # 머리글로 열을 찾고, 못 찾을 때만 기존 고정 위치를 쓴다.
+    hdr = rows[11] if len(rows) > 11 else []
+    def col_of(prefix, default):
+        for i, h in enumerate(hdr):
+            if str(h).replace("\n", "").replace(" ", "").startswith(prefix):
+                return i
+        return default
+    C_MONTH = col_of("모시코미들어간달", 3)
+    C_STAGE = col_of("진행도進捗状況", 11)
+    C_STAFF = col_of("담당자", 4)
+    C_REV1 = col_of("매출売上(1)", 28)
+    C_REV2 = col_of("매출売上(2)", 37)
 
     by_month = {}
     all_cases = {}  # 매출이 비어 있어도 이번 달 신청 건수는 세기 위해 따로 센다
     stages = {}  # month -> {code: count}
     for row in rows[12:]:
-        m = str(row[3] if len(row) > 3 else "").strip()
+        m = str(row[C_MONTH] if len(row) > C_MONTH else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", m):
             continue
         all_cases[m] = all_cases.get(m, 0) + 1
-        code = _re_stage_code(row[11] if len(row) > 11 else "")
+        code = _re_stage_code(row[C_STAGE] if len(row) > C_STAGE else "")
         if code:
             c = stages.setdefault(m, {})
             c[code] = c.get(code, 0) + 1
-        staff = str(row[4] if len(row) > 4 else "").strip() or "미지정"
-        rev1 = _parse_num(row[30] if len(row) > 30 else 0)
-        rev2 = _parse_num(row[39] if len(row) > 39 else 0)
+        staff = str(row[C_STAFF] if len(row) > C_STAFF else "").strip() or "미지정"
+        rev1 = _parse_num(row[C_REV1] if len(row) > C_REV1 else 0)
+        rev2 = _parse_num(row[C_REV2] if len(row) > C_REV2 else 0)
         rev = rev1 if rev1 > 0 else rev2
         if rev <= 0:  # 매출이 잡히지 않은 행은 매출 지표에서 뺀다
             continue
