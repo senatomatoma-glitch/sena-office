@@ -135,7 +135,7 @@
   ];
 
   /* ── 상태 ─────────────────────────────────────────────── */
-  var app, stage, bgEl, shadows, charsEl, backdrop, loader, toggleBtn;
+  var app, stage, bgEl, shadows, charsEl, backdrop, loader, toggleBtn, labelEl, captionEl;
   var size = { w: 0, h: 0 };
   var t = 0, paused = false, ready = false;
   var view = { top: 0, bottom: 0 };
@@ -739,6 +739,20 @@
     var full = sw >= vw - 1 && sh >= vh - 1;
     backdrop.classList.toggle('on', !full);
     stage.classList.toggle('card', isContain);
+
+    // 화면을 다 채우지 못할 때는 라벨·캡션을 카드에 붙인다
+    if (full) {
+      labelEl.style.top = '';
+      toggleBtn.style.top = '';
+      captionEl.style.top = '';
+      captionEl.style.bottom = '';
+    } else {
+      var ty = Math.max(10, top + 10);
+      labelEl.style.top = ty + 'px';
+      toggleBtn.style.top = ty + 'px';
+      captionEl.style.top = Math.min(vh - 26, top + sh + 10) + 'px';
+      captionEl.style.bottom = 'auto';
+    }
   }
 
   var last = 0;
@@ -773,6 +787,8 @@
     backdrop.style.backgroundImage = 'url("office-empty.png")';
     loader = document.getElementById('loader');
     toggleBtn = document.getElementById('toggle');
+    labelEl = document.getElementById('label');
+    captionEl = document.getElementById('caption');
 
     layout();
 
