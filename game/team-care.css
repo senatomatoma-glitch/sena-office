@@ -73,7 +73,7 @@
 .tc-sena-txt div{font-size:12px; font-weight:800; color:#6B4B2A; letter-spacing:-.2px; margin-top:1px}
 .tc-sena-txt div em{font-style:normal; color:var(--tc-pink-deep)}
 
-/* 멤버 4인 (미향·미유·아카네·아이미) — 폰은 2×2, 넓은 화면은 4열 */
+/* 멤버 4인 (미카·미유·아카네·아이미) — 폰은 2×2, 넓은 화면은 4열 */
 .tc-row{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px}
 @media (min-width:460px){ .tc-row{grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px} }
 .tc-card{

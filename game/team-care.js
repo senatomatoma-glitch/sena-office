@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
    MINT Office · 팀 육성 (Team Care)
-   미향·미유·아카네·아이미를 세나 대표가 직접 지시하고 키우는 육성 시뮬레이션.
+   미카·미유·아카네·아이미를 세나 대표가 직접 지시하고 키우는 육성 시뮬레이션.
    - 능력치 6종 · Lv/단계 성장 · 일과표(오프라인 정산) · 이벤트 · 젤리 캐치
    - 결과는 오피스 스트레스 표시에 반영 (localStorage 저장)
    ───────────────────────────────────────────────────────────── */
@@ -11,8 +11,8 @@
   /* ───────── 기본 상수 ───────── */
   const KEY = 'mint_teamcare_v1';
   const TZ = 'Asia/Tokyo';
-  const NAMES = ['미향', '미유', '아카네', '아이미'];
-  const ART_KEY = { '미향': 'mihyang', '미유': 'miyu', '아카네': 'akane', '아이미': 'aimi' };
+  const NAMES = ['미카', '미유', '아카네', '아이미'];
+  const ART_KEY = { '미카': 'mihyang', '미유': 'miyu', '아카네': 'akane', '아이미': 'aimi' };
   const ART_VER = '6'; // 초상화 교체 시 올리면 브라우저 캐시를 비운다
   const STAT_KEYS = ['vit', 'focus', 'work', 'comm', 'crea', 'know'];
   const STAT_SHORT = { vit: '체력', focus: '집중', work: '업무', comm: '대화', crea: '창의', know: '지식' };
@@ -20,7 +20,7 @@
   const STAT_ICON = { vit: '❤️', focus: '🎯', work: '💻', comm: '🗣️', crea: '🎨', know: '📚' };
 
   const META = {
-    미향: {
+    미카: {
       emoji: '💙', dept: '총괄책임부장 겸 비서', color: '#6E9BE8', soft: '#EEF4FD',
       base: { vit: 44, focus: 48, work: 46, comm: 38, crea: 26, know: 36 },
       likes: ['work', 'read'], dislikes: ['play'],
@@ -56,7 +56,7 @@
   const SLOT_TIMES = [10, 15, 21];
 
   const LINES = {
-    미향: {
+    미카: {
       study: [
         ['…공부라면 조금만 시간 주세요. 제가 잘할 수 있을까요?', '책상 앞에 앉으니 마음이 차분해져요.'],
         ['집중해서 끝냈습니다. 대표님, 확인해 보실래요?', '기초가 튼튼해야 오래 갑니다. 좋은 선택이에요.'],
@@ -119,7 +119,7 @@
         ['이 책 다 읽었어요! 다음 책 추천해 주세요.', '글 쓰는 속도가 두 배가 됐어요. 독서의 힘이네요.'],
       ],
       talk: [
-        ['말하는 건 자신 있어요! …근데 잘 듣는 건 어렵네요.', '오늘은 미향 언니 이야기를 많이 들었어요.'],
+        ['말하는 건 자신 있어요! …근데 잘 듣는 건 어렵네요.', '오늘은 미카 언니 이야기를 많이 들었어요.'],
         ['듣는 연습을 하니까 글이 더 따뜻해져요.', '대화가 콘텐츠가 되네요. 일석이조!'],
         ['대표님, 요즘 제가 말 잘하죠? 인터뷰도 자신 있어요.', '이제 취재도 혼자 갈 수 있을 것 같아요.'],
       ],
@@ -227,7 +227,7 @@
       id: 'walk', title: '함께 산책', big: '🌷', place: '오사카 성 공원', rarity: '흔함',
       bg: 'linear-gradient(160deg,#FFE9C9,#FFD9E3 55%,#E7F3F9)',
       intro: {
-        미향: '바람이 좋네요. 잠깐 걷고 오면 머리가 맑아질 것 같습니다.',
+        미카: '바람이 좋네요. 잠깐 걷고 오면 머리가 맑아질 것 같습니다.',
         미유: '대표님! 저기 꽃 봐요. 사진 찍어도 돼요?',
         아카네: '난바 강변 쪽으로 걸어볼까요. 숙소 동선 점검도 겸해서요.',
         아이미: '걷기는 사고 정리에 효과적입니다. 15분만 걸어볼까요.',
@@ -241,7 +241,7 @@
       id: 'snack', title: '간식 타임', big: '🍰', place: '오피스 라운지', rarity: '흔함',
       bg: 'linear-gradient(160deg,#FFF0D6,#FFDDE4 60%,#FFF8EE)',
       intro: {
-        미향: '업무 중인데… 간식이요? 잠깐이면 괜찮습니다.',
+        미카: '업무 중인데… 간식이요? 잠깐이면 괜찮습니다.',
         미유: '마카롱이에요?! 대표님 최고!',
         아카네: '게스트 주려고 산 젤리인데… 하나쯤 괜찮죠?',
         아이미: '당 보충은 집중력에 도움이 됩니다. 근거 있는 선택이에요.',
@@ -255,7 +255,7 @@
       id: 'talk', title: '고민 상담', big: '🌙', place: '늦은 오피스', rarity: '희귀',
       bg: 'linear-gradient(160deg,#E8E4FB,#FBE7F0 55%,#EAF4FA)',
       intro: {
-        미향: '대표님, 잠깐… 요즘 제 판단이 맞는지 모르겠습니다.',
+        미카: '대표님, 잠깐… 요즘 제 판단이 맞는지 모르겠습니다.',
         미유: '대표님, 저 요즘 글이 잘 안 써져요. 재능이 없는 걸까요?',
         아카네: '대표님, 요즘 제 응대가 맞는지 모르겠어요. 리뷰 하나가 계속 마음에 걸려서요.',
         아이미: '전략이 맞는지 확신이 서지 않습니다. 같이 봐주시겠어요.',
@@ -269,7 +269,7 @@
       id: 'date', title: '주말 데이트', big: '🎬', place: '우메다', rarity: '희귀',
       bg: 'linear-gradient(160deg,#FFE3EC,#E8E0FB 55%,#FFEFD9)',
       intro: {
-        미향: '…데이트라니. 그런 말 하면 제가 기대하잖아요.',
+        미카: '…데이트라니. 그런 말 하면 제가 기대하잖아요.',
         미유: '데이트! 영화 보고 카페 가는 거죠? 맞죠?',
         아카네: '데이트라니요… 그럼 오사카에서 제일 예쁜 카페 한 군데 알아요.',
         아이미: '일정을 비워 뒀습니다. 반나절이면 충분합니다.',
@@ -284,7 +284,7 @@
       id: 'vacance', title: '바캉스', big: '🏖️', place: '시라하마 해변', rarity: '전설',
       bg: 'linear-gradient(160deg,#CDEFF7,#FFE7D6 55%,#FFDDE7)',
       intro: {
-        미향: '…바다라니. 대표님, 진심이세요?',
+        미카: '…바다라니. 대표님, 진심이세요?',
         미유: '바다! 바다! 지금 바로 가요!',
         아카네: '숙소는 다 비워 뒀어요. 폰은 꺼두고 갈게요!',
         아이미: '휴가 계획서는 이미 작성해 뒀습니다. 승인만 해주세요.',
@@ -298,7 +298,7 @@
       id: 'trip', title: '교토 여행', big: '✈️', place: '교토·아라시야마', rarity: '전설',
       bg: 'linear-gradient(160deg,#E6F0DF,#FFE9D8 55%,#E7E4FA)',
       intro: {
-        미향: '교토요? …제가 가이드 해드릴까요. 잘 압니다.',
+        미카: '교토요? …제가 가이드 해드릴까요. 잘 압니다.',
         미유: '여행! 기차 타고 가는 거예요? 도시락 싸 갈래요!',
         아카네: '교토에 잘하는 숙소가 있어요. 견학 겸 제가 안내할게요.',
         아이미: '이동 시간 포함 6시간. 충분히 다녀올 수 있습니다.',
@@ -317,7 +317,7 @@
     { id: 'lv3', ic: '🌿', nm: '첫 성장기', test: s => NAMES.some(n => s.members[n].lv >= 3) },
     { id: 'lv5', ic: '✨', nm: '에이스 탄생', test: s => NAMES.some(n => s.members[n].lv >= 5) },
     { id: 'lv9', ic: '💎', nm: '전설 등극', test: s => NAMES.some(n => s.members[n].lv >= 9) },
-    { id: 'work50', ic: '💻', nm: '미향 업무력 50', test: s => s.members['미향'].stats.work >= 50 },
+    { id: 'work50', ic: '💻', nm: '미카 업무력 50', test: s => s.members['미카'].stats.work >= 50 },
     { id: 'crea60', ic: '🎨', nm: '미유 창의력 60', test: s => s.members['미유'].stats.crea >= 60 },
     { id: 'comm60', ic: '🗣️', nm: '아이미 대화 60', test: s => s.members['아이미'].stats.comm >= 60 },
     { id: 'know60', ic: '🏠', nm: '아카네 지식 60', test: s => s.members['아카네'].stats.know >= 60 },
@@ -387,7 +387,7 @@
 
   /* ───────── 상태 ───────── */
   let state = null;
-  let ui = { built: false, root: null, sheet: null, body: null, sel: '미향', settingsOpen: false };
+  let ui = { built: false, root: null, sheet: null, body: null, sel: '미카', settingsOpen: false };
 
   function blankLog() { return { a: 0, xp: 0, lv: 0, ev: 0, g: {}, sched: 0 }; }
   function seedMember(name) {
@@ -403,7 +403,7 @@
     const t = ymd();
     const s = {
       v: 1, day: t, lastOpenDay: '', lastSeen: Date.now(), streak: 1, apMax: 6, ap: 6,
-      sel: '미향', members: {}, events: { day: t, count: 0 }, reliefTotal: 0,
+      sel: '미카', members: {}, events: { day: t, count: 0 }, reliefTotal: 0,
       badges: {}, logs: {}, total: { actions: 0, lvups: 0, plays: 0, events: 0, sched: 0, bestScore: 0 },
       pendingReport: [], goalBonus: false,
     };
@@ -440,7 +440,7 @@
     s.pendingReport = s.pendingReport || [];
     s.events = s.events || { day: s.day, count: 0 };
     s.badges = s.badges || {};
-    s.sel = NAMES.indexOf(s.sel) >= 0 ? s.sel : '미향';
+    s.sel = NAMES.indexOf(s.sel) >= 0 ? s.sel : '미카';
     return s;
   }
   function save() {
@@ -1449,7 +1449,7 @@
       save();
     }
     build();
-    state.sel = state.sel || '미향';
+    state.sel = state.sel || '미카';
     ui.root.classList.add('open');
     document.body.style.overflow = 'hidden';
     renderAll();

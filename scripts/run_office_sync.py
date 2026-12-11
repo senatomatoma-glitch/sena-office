@@ -2666,7 +2666,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
     now_str = datetime.now(JST).strftime("%Y-%m-%d %H:%M")
     today_prefix = datetime.now(JST).strftime("%Y-%m-%d")
     mood_stress = {}
-    for m_name in ["미향", "미유", "아카네", "아이미"]:
+    for m_name in ["미카", "미유", "아카네", "아이미"]:
         run_c = sum(1 for t in tickets if t.get("owner") == m_name and t.get("status") == "실행 중")
         ver_c = sum(1 for t in tickets if t.get("verifier") == m_name and t.get("status") == "검증 중")
         over_c = sum(

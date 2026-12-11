@@ -357,7 +357,7 @@
       duckOff();
     }
     try { if (typeof setVoiceBtn === 'function') setVoiceBtn(); } catch (e) {}
-    if (on) { voiceWarm('미향'); playVoice('미향'); }
+    if (on) { voiceWarm('미카'); playVoice('미카'); }
   }
 
   function tryXmasAutoplay() {

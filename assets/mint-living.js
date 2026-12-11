@@ -66,7 +66,7 @@
   /* ── 멤버 ─────────────────────────────────────────────── */
   var MEMBERS = [
     {
-      id: 'mihyang', name: '미향', face: 1,
+      id: 'mihyang', name: '미카', face: 1,
       home: { x: 6.8, y: 49.0, node: 'A1' },
       visit: { x: 14.6, y: 48.8, node: 'A1' },
       lines: {
