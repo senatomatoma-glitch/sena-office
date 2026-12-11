@@ -1102,17 +1102,19 @@
             itemStyle: { color: smColor(i), borderRadius: [4, 4, 0, 0] },
             cursor: 'pointer',
             emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(15,155,127,.38)' } },
-            // 숫자는 가장 최근 달(당월)만 막대 위에 적고, 나머지는 터치 툴팁으로 본다.
-            label: last ? {
-              show: true, position: 'top', distance: 3, fontSize: 8, fontWeight: 900, color: '#0A6F5B',
-              textBorderColor: 'rgba(255,255,255,.9)', textBorderWidth: 2,
-              formatter: function (p) { return shortWon(p.value); }
-            } : { show: false }
+            // 세 달 금액을 모두 막대 위에 적는다. 당월은 진하게, 지난달은 연한 회색.
+            label: {
+              show: true, position: 'top', distance: 2,
+              fontSize: last ? 7.4 : 6.6, fontWeight: 900,
+              color: last ? '#0A6F5B' : '#7B948B',
+              textBorderColor: 'rgba(255,255,255,.95)', textBorderWidth: 2,
+              formatter: function (p) { return p.value ? shortWon(p.value) : ''; }
+            }
           };
         };
         reStaff.setOption({
           animationDuration: 800,
-          grid: { left: 6, right: 10, top: 34, bottom: 6, containLabel: true },
+          grid: { left: 6, right: 10, top: 40, bottom: 6, containLabel: true },
           legend: {
             show: sm.length > 1, top: 0, left: 'center', itemWidth: 9, itemHeight: 8, itemGap: 12,
             textStyle: { fontSize: 9, fontWeight: 800, color: '#607E74' }
