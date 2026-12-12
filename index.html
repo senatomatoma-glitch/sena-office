@@ -1355,6 +1355,47 @@
     .ab-chip .ab-s.dim { font-size: 7.2px; }
   }
 
+  /* ───────────── 숙박사업 · 에어비앤비 인사이트(조회수·예약전환율) ───────────── */
+  .abi-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .abi-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+  .abi-hd b { font-size: 11px; font-weight: 900; color: #A2503C; letter-spacing: -.3px; white-space: nowrap; }
+  .abi-hd span { font-size: 8.5px; font-weight: 800; color: #B49C92; text-align: right; line-height: 1.3; }
+  .abi-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .abi-card { background: #FFFDFB; border: 1px solid #F2E3DA; border-radius: 12px; padding: 7px 8px 8px; min-width: 0; }
+  .abi-card .abi-k { font-size: 8.6px; font-weight: 900; color: #B08A78; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .abi-card .abi-v { margin-top: 1px; font-size: 17px; font-weight: 900; color: #7A3A28; letter-spacing: -.04em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .abi-card .abi-v em { font-style: normal; font-size: 9.5px; font-weight: 900; color: #B4795F; margin-left: 1px; }
+  .abi-card .abi-d { margin-top: 1px; font-size: 9.4px; font-weight: 900; font-variant-numeric: tabular-nums; color: #AC9A91; }
+  .abi-card .abi-s { margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #B0A29B; letter-spacing: -.03em; }
+  .abi-rows { margin-top: 9px; border: 1px solid #F2E3DA; border-radius: 12px; overflow: hidden; background: #FFFDFB; }
+  .abi-row { display: grid; grid-template-columns: 1.05fr 1fr 1.15fr .95fr; align-items: center; gap: 4px; padding: 6px 8px; border-top: 1px solid #F7ECE5; font-variant-numeric: tabular-nums; }
+  .abi-row.hd { background: #FBF1EA; padding: 5px 8px; border-top: 0; }
+  .abi-row.hd span { font-size: 8.2px; font-weight: 900; color: #B08A78; letter-spacing: -.2px; }
+  .abi-row .rm { font-size: 10px; font-weight: 900; color: #7A3A28; }
+  .abi-row b { font-size: 11px; font-weight: 900; color: #7A3A28; }
+  .abi-row i { font-style: normal; font-size: 8.4px; font-weight: 900; margin-left: 3px; }
+  .abi-row i.d { color: #C2503C; }
+  .abi-row i.u { color: #1F7A5B; }
+  .abi-row i.f { color: #B0A29B; }
+  .abi-row .fp { font-size: 10px; font-weight: 900; color: #8A6A5A; }
+  .abi-note { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #AC9A91; line-height: 1.45; }
+  .abi-miss { margin-top: 12px; padding: 9px 10px; border: 1px dashed #E8DAD2; border-radius: 12px; font-size: 9px; font-weight: 800; color: #A08D84; line-height: 1.5; }
+  @media (max-width: 520px) {
+    .abi-card { padding: 6px 6px 7px; border-radius: 10px; }
+    .abi-card .abi-v { font-size: 15px; }
+    .abi-card .abi-v em { font-size: 8.6px; }
+    .abi-row { padding: 6px 6px; gap: 3px; }
+    .abi-row b { font-size: 10px; }
+    .abi-row i { font-size: 7.8px; margin-left: 2px; }
+  }
+  @media (max-width: 389px) {
+    .abi-card .abi-v { font-size: 13.6px; }
+    .abi-row { grid-template-columns: 1fr .95fr 1.1fr .9fr; }
+    .abi-row b { font-size: 9.6px; }
+    .abi-row i { font-size: 7.4px; }
+    .abi-row .rm { font-size: 9.4px; }
+  }
+
   /* ───────────── 사업부 서머리 보드 공통 (탭 이동 버튼) ───────────── */
   .re-head span, .ab-head span, .cl-head span, .hc-off-head span { margin-left: auto; }
   .bd-go {
@@ -4585,6 +4626,70 @@ function renderMembers() {
   const opsDone = (DATA.done_recent || []).filter(t => /숙소|청소|에어비앤비|운영/.test(t.area || ''));
   const opsPct = (opsAll.length + opsDone.length) ? Math.round(opsDone.length * 100 / (opsAll.length + opsDone.length)) : 0;
 
+  // 📈 에어비앤비 인사이트(조회수·예약전환율): `AI 실행창구` → `에어비앤비 인사이트` 탭에서 읽는다.
+  //    값이 없으면 숫자를 지어내지 않고 '확인 불가'로 남긴다.
+  const abiFmt = (v, d) => {
+    const n = Number(v);
+    if (v === null || v === undefined || v === '' || !isFinite(n)) return null;
+    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  const abiDlt = (v, d, unit) => {
+    const n = Number(v);
+    if (v === null || v === undefined || v === '' || !isFinite(n) || n === 0) return '';
+    const body = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return `<i class="${n > 0 ? 'u' : 'd'}">${n > 0 ? '▲' : '▼'} ${body}${unit}</i>`;
+  };
+  const abiVal = (v, d, unit) => (abiFmt(v, d) === null ? '<span class="fp">확인 불가</span>' : `${abiFmt(v, d)}<em>${unit}</em>`);
+  const abiBox = (() => {
+    const abi = DATA.airbnb_insights || {};
+    const rooms = abi.rooms || [];
+    const ov = abi.overall || {};
+    const per = abi.period || {};
+    if (!abi.ok || !rooms.length) {
+      return `<div class="abi-miss">📈 <b>인사이트 — 확인 불가</b><br>에어비앤비 인사이트(조회수·예약전환율)를 아직 못 읽었어요${abi.error ? ' · ' + esc(String(abi.error).slice(0, 60)) : ''}</div>`;
+    }
+    const sub = [per.label, per.updated ? `최종 업데이트 ${per.updated}` : '', abi.captured_at ? `수집 ${abi.captured_at}` : ''].filter(Boolean).join(' · ');
+    const rows = rooms.map(r => {
+      const vw = abiFmt(r.views, 0);
+      const fp = abiFmt(r.first_page_pct, 1);
+      return `<div class="abi-row">
+        <span class="rm">${esc(String(r.room))}호</span>
+        <span><b>${vw === null ? '<span class="fp">확인 불가</span>' : vw}</b>${abiDlt(r.views_delta, 0, '')}</span>
+        <span><b>${abiVal(r.conv_pct, 2, '%')}</b>${abiDlt(r.conv_delta_pp, 2, '%p')}</span>
+        <span class="fp">${fp === null ? '—' : fp + '%'}</span>
+      </div>`;
+    }).join('');
+    const s2 = abiFmt(ov.search_view_pct, 2), v2 = abiFmt(ov.view_book_pct, 2);
+    return `<div class="abi-wrap">
+      <div class="abi-hd"><b>📈 인사이트 · 조회수·예약전환율</b><span>${esc(sub)}</span></div>
+      <div class="abi-top">
+        <div class="abi-card">
+          <div class="abi-k">평균 조회수</div>
+          <div class="abi-v">${abiVal(ov.views, 0, '회')}</div>
+          <div class="abi-d">${abiDlt(ov.views_delta, 0, '') || '변동 없음'}</div>
+          <div class="abi-s">${abiFmt(ov.views_total, 0) ? '기간 합계 ' + abiFmt(ov.views_total, 0) + '회' : '6개 리스팅 평균'}</div>
+        </div>
+        <div class="abi-card">
+          <div class="abi-k">예약전환율</div>
+          <div class="abi-v">${abiVal(ov.conv_pct, 2, '%')}</div>
+          <div class="abi-d">${abiDlt(ov.conv_delta_pp, 2, '%p') || '변동 없음'}</div>
+          <div class="abi-s">${esc(ov.kind || '에어비앤비 표시값')}</div>
+        </div>
+        <div class="abi-card">
+          <div class="abi-k">첫 페이지 노출</div>
+          <div class="abi-v">${abiVal(ov.first_page_pct, 1, '%')}</div>
+          <div class="abi-d">${abiFmt(ov.impressions_avg, 0) ? '평균 노출 ' + abiFmt(ov.impressions_avg, 0) : ''}</div>
+          <div class="abi-s">검색→조회 ${s2 === null ? '—' : s2}% · 조회→예약 ${v2 === null ? '—' : v2}%</div>
+        </div>
+      </div>
+      <div class="abi-rows">
+        <div class="abi-row hd"><span>호실</span><span>조회수</span><span>예약전환율</span><span>첫 페이지</span></div>
+        ${rows}
+      </div>
+      <div class="abi-note">▲▼는 에어비앤비가 표시하는 직전 30일 대비 변동 · 전체 조회수 변동은 6개 합계 기준 · 전환율 변동 단위 %p · 에어비앤비 인사이트는 하루 전까지 집계돼요.</div>
+    </div>`;
+  })();
+
   const gb = document.getElementById('goal-board');
   if (gb) {
     // 호스트 캘린더(당월·익월) 기준 가동률·호실별 매출/숙박 박수를 읽는다.
@@ -4700,6 +4805,7 @@ function renderMembers() {
         <div style="font-size:9.5px;font-weight:700;color:#7E948C;margin-top:2px;">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>
       </div>
       <div id="oss-ab-extra" style="margin-top:12px;"></div>
+      ${abiBox}
       <div class="gh-head" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><strong>🛏️ 이번 달 숙박 목표 달성</strong><span class="gh-sub">기준 ${esc(String(DATA.updated || '').slice(0, 16))}</span></div>
       <div class="gh-gauges">
         <div class="gauge">${donutSvg(pctOf(dDec && dDec.total), '#0F9B7F')}

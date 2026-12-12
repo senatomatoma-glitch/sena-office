@@ -2334,6 +2334,126 @@ def build_airbnb_board(token: str) -> dict:
     return out
 
 
+AIRBNB_INSIGHTS_TAB = "에어비앤비 인사이트"
+
+
+def build_airbnb_insights(token: str) -> dict:
+    """숙박사업 탭의 '인사이트' 카드용: 호실별 조회수·조회수 변동·예약전환율.
+
+    원천은 `AI 실행창구` 의 `에어비앤비 인사이트` 탭이다. 그 탭은 비정기(브라우저로
+    에어비앤비 실적 화면을 읽는 회차)에만 갱신되므로, 값이 없으면 화면은 '확인 불가'로 둔다.
+    """
+    out = {
+        "ok": False,
+        "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
+        "captured_at": "",
+        "period": {},
+        "overall": {},
+        "rooms": [],
+        "history": [],
+        "source": "에어비앤비 인사이트 시트",
+        "error": "",
+    }
+    try:
+        rows = fetch_range(token, f"'{AIRBNB_INSIGHTS_TAB}'!A1:K40")
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        return out
+    if not rows:
+        out["error"] = "탭이 비어 있음"
+        return out
+
+    for r in rows[:4]:
+        line = " ".join(str(c) for c in r if str(c).strip())
+        m = re.search(r"수집\s*(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2})", line)
+        if m:
+            out["captured_at"] = f"{m.group(1)} {m.group(2)}"
+        m2 = re.search(r"기간\s*([^·]+?)\s*·", line)
+        if m2:
+            out["period"]["label"] = m2.group(1).strip()
+        m3 = re.search(r"최종 업데이트\s*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}월\s*[0-9]{1,2}일)", line)
+        if m3:
+            v = m3.group(1).strip()
+            mo = re.match(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", v)
+            out["period"]["updated"] = f"{int(mo.group(2))}월 {int(mo.group(3))}일" if mo else v
+        if not out["captured_at"]:
+            m4 = re.search(r"기간\s*([0-9]{1,2}월[^·]*)", line)
+            if m4:
+                out["period"].setdefault("label", m4.group(1).strip())
+
+    hdr = -1
+    for i, r in enumerate(rows):
+        if r and str(r[0]).strip() == "구분":
+            hdr = i
+            break
+    if hdr < 0:
+        out["error"] = "헤더(구분) 행 없음"
+        return out
+
+    def cell(r, i):
+        return r[i] if len(r) > i else ""
+
+    for r in rows[hdr + 1:]:
+        kind = str(cell(r, 0)).strip()
+        if not kind:
+            break
+        rec = {
+            "kind": kind,
+            "room": str(cell(r, 1)).strip(),
+            "views": _pct_num(cell(r, 2)),
+            "views_delta": _pct_num(cell(r, 3)),
+            "conv_pct": _pct_num(cell(r, 4)),
+            "conv_delta_pp": _pct_num(cell(r, 5)),
+            "first_page_pct": _pct_num(cell(r, 6)),
+            "search_view_pct": _pct_num(cell(r, 7)),
+            "view_book_pct": _pct_num(cell(r, 8)),
+            "vs_prev": str(cell(r, 9)).strip(),
+            "note": str(cell(r, 10)).strip(),
+        }
+        if kind == "전체":
+            out["overall"] = rec
+        else:
+            rec["room"] = rec["room"] or kind.replace("호", "")
+            out["rooms"].append(rec)
+
+    hist_hdr = -1
+    for i, r in enumerate(rows):
+        if r and "스냅샷 이력" in str(cell(r, 0)):
+            hist_hdr = i
+            break
+    if hist_hdr >= 0:
+        for r in rows[hist_hdr + 2:]:
+            when = str(cell(r, 0)).strip()
+            if not when:
+                continue
+            out["history"].append({
+                "when": when,
+                "period": str(cell(r, 1)).strip(),
+                "updated": str(cell(r, 2)).strip(),
+                "views_avg": _pct_num(cell(r, 3)),
+                "conv_pct": _pct_num(cell(r, 4)),
+            })
+
+    out["ok"] = bool(out["overall"].get("views") is not None or out["rooms"])
+    if not out["ok"] and not out["error"]:
+        out["error"] = "전체·호실 행 모두 비어 있음"
+    return out
+
+
+def _pct_num(v):
+    """시트 셀(숫자·문자 혼용) → float. 빈 칸은 None."""
+    s = str(v if v is not None else "").strip()
+    if not s or s in ("—", "-"):
+        return None
+    m = re.search(r"-?\d+(?:\.\d+)?", s.replace(",", ""))
+    if not m:
+        return None
+    try:
+        return float(m.group(0))
+    except ValueError:
+        return None
+
+
 def _nook_calendar(reservations, now, days_back: int = 25, days_ahead: int = 95) -> dict:
     """예약 원장 → 달력용 최소 데이터(호실·체크인·체크아웃·정산액).
 
@@ -2533,7 +2653,7 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     return False
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -2717,6 +2837,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "real_estate": real_estate or {},
         "today_ops": today_ops or {},
         "airbnb_board": airbnb_board or {},
+        "airbnb_insights": airbnb_insights or {},
         "homecare_board": homecare_board or {},
     }
 
@@ -2968,6 +3089,20 @@ def main():
         ensure_ascii=False))
 
     try:
+        airbnb_insights = build_airbnb_insights(token)
+    except Exception as e:
+        print("AIRBNB_INSIGHTS_ERR", type(e).__name__, str(e)[:200])
+        airbnb_insights = {"ok": False, "rooms": [], "overall": {}, "error": f"{type(e).__name__}: {str(e)[:90]}"}
+    print("AIRBNB_INSIGHTS", json.dumps(
+        {"ok": airbnb_insights.get("ok"), "captured": airbnb_insights.get("captured_at"),
+         "period": (airbnb_insights.get("period") or {}).get("label"),
+         "overall": {k: (airbnb_insights.get("overall") or {}).get(k)
+                     for k in ("views", "views_delta", "conv_pct", "conv_delta_pp")},
+         "rooms": [{"r": x.get("room"), "v": x.get("views"), "c": x.get("conv_pct")} for x in (airbnb_insights.get("rooms") or [])],
+         "err": airbnb_insights.get("error")},
+        ensure_ascii=False))
+
+    try:
         today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"))
     except Exception as e:
         print("TODAY_OPS_ERR", type(e).__name__, str(e)[:200])
@@ -3004,11 +3139,11 @@ def main():
          "err": homecare_board.get("error")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board)
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
