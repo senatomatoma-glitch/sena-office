@@ -228,7 +228,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
     all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
     reconcile_items = []
 
-    def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell=""):
+    def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell="", note=""):
         if a_val is None or b_val is None:
             return
         if int(a_val) == int(b_val):
@@ -237,7 +237,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             "month": key, "label": _hc_label(key), "what": what,
             "a_label": a_label, "a": int(a_val), "b_label": b_label, "b": int(b_val),
             "diff": int(a_val) - int(b_val),
-            "a_cell": a_cell, "b_cell": b_cell,
+            "a_cell": a_cell, "b_cell": b_cell, "review_note": note,
         })
 
     months = []
@@ -361,8 +361,17 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             deposit["note"] = "入金予定日 없음"
 
         # 이 달 자체의 照合 (탭끼리 어긋나면 숨기지 않고 남긴다)
+        # Tell reviewers whether the monthly summary matches independent
+        # billing rows. Never infer which accounting basis is authoritative.
+        monthly_matches_bills = (mk.get("total") is not None and sum_total is not None
+                                 and int(mk["total"]) == int(sum_total))
+        review_note = (
+            "月別集計와 請求データ 총액은 일치. 統計照合 売上의 집계 기준 확인 필요."
+            if monthly_matches_bills else
+            "月別集計와 請求データ 합계도 대조 필요."
+        )
         add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"),
-                 tk.get("source_cell", ""), mk.get("total_cell", ""))
+                 tk.get("source_cell", ""), mk.get("total_cell", ""), note=review_note)
         add_diff(key, "総費用額(月別集計 vs 請求データ)", "月別集計", mk.get("total"), "請求データ 합", sum_total)
         add_diff(key, "件数(月別集計 vs 請求データ)", "月別集計 件数", mk.get("count"), "請求データ 행수", len(bl) if bl else None)
         add_diff(key, "給付費請求額", "月別集計", mk.get("benefit"), "請求データ 합", sum_benefit)

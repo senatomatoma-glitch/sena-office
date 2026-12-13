@@ -51,6 +51,19 @@ class HomecareTraceTests(unittest.TestCase):
         self.assertEqual((records["2026/01"]["a_cell"],records["2026/01"]["b_cell"]),
                          ("統計照合!B3","月別集計!E3"))
         self.assertEqual((records["2025/12"]["diff"],records["2026/01"]["diff"]),(-20,20))
+        self.assertIn("請求データ 총액은 일치", records["2025/12"]["review_note"])
+        self.assertIn("統計照合 売上의 집계 기준", records["2026/01"]["review_note"])
+
+    def test_other_billing_disagreement_requires_both_sources_checked(self):
+        data = fake_read()
+        data[1][1][7] = 117
+        out = board(data)
+        records = [x for x in out["reconcile"]["items"]
+                   if x["what"] == "매출(売上 vs 総費用額)"]
+        self.assertEqual(len(records), 2)
+        notes = {x["month"]: x["review_note"] for x in records}
+        self.assertIn("請求データ 합계도 대조 필요", notes["2025/12"])
+        self.assertIn("請求データ 총액은 일치", notes["2026/01"])
 
     def test_matching_summaries_have_no_false_reconcile_items(self):
         data=fake_read()
