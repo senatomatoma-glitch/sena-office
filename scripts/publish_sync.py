@@ -20,6 +20,8 @@ import shlex
 import subprocess
 import tempfile
 import time
+from datetime import datetime
+import statistics
 import urllib.request
 
 
@@ -122,42 +124,102 @@ def _regenerate(repo: Path, command: str):
 
 
 
-def _pages_active(repo_name, token):
+ACTIVE_PAGES_STATES = {"queued", "pending", "waiting", "requested", "in_progress"}
+PAGES_DISCOVERY_GRACE = 45
+
+
+def _pages_runs(repo_name, token):
     req = urllib.request.Request(
-        "https://api.github.com/repos/" + repo_name + "/actions/runs?branch=main&per_page=30",
+        "https://api.github.com/repos/" + repo_name + "/actions/runs?branch=main&per_page=100",
         headers={"Authorization": "Bearer " + token,
                  "Accept": "application/vnd.github+json",
                  "User-Agent": "mint-office-publish"})
     with urllib.request.urlopen(req, timeout=5) as response:
         runs = json.loads(response.read().decode("utf-8"))["workflow_runs"]
-    return any(str(run.get("name", "")).lower() == "pages build and deployment"
-               and run.get("status") in {"queued", "pending", "waiting", "requested", "in_progress"}
-               for run in runs)
+    return [run for run in runs
+            if str(run.get("name", "")).lower() == "pages build and deployment"
+            and run.get("head_branch", "main") == "main"]
 
 
-def wait_for_pages(max_wait=45):
-    """Reduce overlapping auto-Pages deployments before a real data push.
+def _pages_active(repo_name, token):
+    return any(run.get("status") in ACTIVE_PAGES_STATES for run in _pages_runs(repo_name, token))
 
-    The shared publish concurrency group serializes the sync jobs, not the
-    built-in Pages workflow. Wait only when it is actually active. This is
-    bounded and fail-open: publishing business data remains the priority.
+
+def pages_wait_budget(runs):
+    """Adapt the shared publisher gate to actual recent successful durations."""
+    durations = []
+    for run in runs:
+        if run.get("status") != "completed" or run.get("conclusion") != "success":
+            continue
+        try:
+            first = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+            last = datetime.fromisoformat(run["updated_at"].replace("Z", "+00:00"))
+            elapsed = (last - first).total_seconds()
+            if 0 < elapsed <= 900:
+                durations.append(elapsed)
+        except (KeyError, ValueError, TypeError):
+            continue
+        if len(durations) >= 8:
+            break
+    return max(60, min(150, int(statistics.median(durations) * 1.5 + 15))) if durations else 90
+
+
+def pages_block_reason(runs, upstream_sha, upstream_age):
+    if any(r.get("status") in ACTIVE_PAGES_STATES for r in runs):
+        return "active_deployment"
+    # GitHub may not list the next Pages run immediately after a push.
+    # Don't start another generated commit in that discovery race.
+    known = any(r.get("head_sha") == upstream_sha for r in runs)
+    if upstream_sha and not known and upstream_age is not None and 0 <= upstream_age < PAGES_DISCOVERY_GRACE:
+        return "awaiting_deployment_registration"
+    return ""
+
+
+def wait_for_pages(max_wait=None, upstream_sha=None, upstream_age=None):
+    """One bounded pre-push gate shared by Office and Secret publishers.
+
+    Protect active deployments and the initial discovery window. Adaptive
+    waiting is capped so a Pages outage cannot stop source updates forever.
+    External code pushes can still race; Git's fast-forward check is retained.
     """
     token = os.environ.get("SYNC_PAGES_TOKEN", "").strip()
     repo_name = os.environ.get("GITHUB_REPOSITORY", "").strip()
     if not token or not repo_name:
         return
-    deadline = time.monotonic() + max(0, max_wait)
+    started = time.monotonic()
     try:
-        while _pages_active(repo_name, token):
+        if not upstream_sha:
+            # Backward compatible direct callers without a commit identity.
+            deadline = started + (45 if max_wait is None else max(0, max_wait))
+            while _pages_active(repo_name, token):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    print("SYNC_PAGES_WAIT timeout_proceed")
+                    return
+                time.sleep(min(5, remaining))
+            print("SYNC_PAGES_WAIT clear")
+            return
+        runs = _pages_runs(repo_name, token)
+        budget = pages_wait_budget(runs) if max_wait is None else max(0, max_wait)
+        deadline = started + budget
+        print("SYNC_PAGES_GATE budget_seconds=%d" % budget)
+        interval = 3
+        while True:
+            elapsed = time.monotonic() - started
+            age = upstream_age + elapsed if upstream_age is not None else None
+            reason = pages_block_reason(runs, upstream_sha, age)
+            if not reason:
+                print("SYNC_PAGES_WAIT clear")
+                return
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                print("SYNC_PAGES_WAIT timeout_proceed")
+                print("SYNC_PAGES_WAIT timeout_proceed reason=" + reason)
                 return
-            print("SYNC_PAGES_WAIT active_deployment")
-            time.sleep(min(5, remaining))
-        print("SYNC_PAGES_WAIT clear")
+            print("SYNC_PAGES_WAIT " + reason)
+            time.sleep(min(interval, remaining))
+            interval = min(10, interval + 2)
+            runs = _pages_runs(repo_name, token)
     except Exception as exc:
-        # Never expose authenticated request URLs or block a valid sync.
         print("SYNC_PAGES_WAIT unavailable", type(exc).__name__)
 
 
@@ -204,7 +266,15 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
                 "commit-tree", tree, "-p", upstream, "-m", MESSAGES[kind],
             ).stdout.strip()
-        wait_for_pages()
+        # Both workflows use the same concurrency group and the same gate.
+        # Derive age from the actual upstream commit, not generation start.
+        upstream_age = None
+        if os.environ.get("SYNC_PAGES_TOKEN"):
+            try:
+                upstream_age = max(0, time.time() - int(_git(repo, "show", "-s", "--format=%ct", upstream).stdout.strip()))
+            except (TypeError, ValueError, RuntimeError):
+                pass
+        wait_for_pages(upstream_sha=upstream, upstream_age=upstream_age)
         pushed = _git(repo, "push", "origin", f"{commit}:refs/heads/main", check=False)
         if pushed.returncode == 0:
             print(f"SYNC_PUBLISH success commit={commit} attempt={attempt}")

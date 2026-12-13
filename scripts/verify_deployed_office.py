@@ -6,6 +6,8 @@ The browser receives deployed bytes through a local route; all external network
 requests are denied so production credentials cannot leave the test process.
 """
 import argparse
+import hashlib
+import secrets
 import json
 import mimetypes
 import os
@@ -41,7 +43,18 @@ class DeploymentPending(RuntimeError):
         self.age_seconds = age_seconds
 
 
+class AssetPropagationPending(RuntimeError):
+    """Only recognized previous deployment bytes may be deferred."""
+    def __init__(self, path, previous_sha, target_sha, age_seconds):
+        super().__init__("known previous deployment still served")
+        self.path = path
+        self.previous_sha = previous_sha
+        self.target_sha = target_sha
+        self.age_seconds = age_seconds
+
+
 DEPLOY_DELAY_SECONDS = 30 * 60
+ASSET_PROPAGATION_GRACE_SECONDS = 5 * 60
 
 
 def valid_sha(value):
@@ -105,14 +118,17 @@ def oldest_unpublished_age(deployed_sha, required_sha, now=None):
         raise RuntimeError("DEPLOY_LAG_TIMESTAMP_UNAVAILABLE") from None
 
 
-def plan_deployment(required=None, attempts=12):
+def plan_deployment(required=None, attempts=12, prefer_event=False):
     # Capture the minimum acceptable revision at start. In particular, a push
     # event must never certify the previous deployment as its own success.
     head = main_head()
     if required:
         if not valid_sha(required) or not contains_revision(head, required):
             raise RuntimeError("EXPECTED_REVISION_NOT_IN_MAIN")
-    required = head
+    # A Pages completion event is already tied to a deployed revision. It
+    # need not wait for an unrelated, newer main commit. Heartbeats and pushes
+    # still enforce the oldest unpublished revision delay against current main.
+    required = required if prefer_event and required else head
     for attempt in range(attempts):
         run = latest_pages()
         if contains_revision(run["head_sha"], required):
@@ -137,7 +153,8 @@ def plan_deployment(required=None, attempts=12):
 
 
 def request(url, token=None):
-    headers = {"User-Agent": "MINT-deployment-verifier/1", "Cache-Control": "no-cache"}
+    headers = {"User-Agent": "MINT-deployment-verifier/2",
+               "Cache-Control": "no-cache, no-store, max-age=0", "Pragma": "no-cache"}
     if token:
         headers["Authorization"] = "Bearer " + token
         headers["Accept"] = "application/vnd.github+json"
@@ -145,7 +162,7 @@ def request(url, token=None):
         return response.read()
 
 
-def latest_pages():
+def successful_pages():
     token = os.environ.get("GH_TOKEN")
     url = "https://api.github.com/repos/" + REPO + "/actions/runs?branch=main&per_page=100"
     runs = json.loads(request(url, token))["workflow_runs"]
@@ -154,7 +171,11 @@ def latest_pages():
                   and r.get("status") == "completed" and r.get("conclusion") == "success"]
     if not successful:
         raise RuntimeError("NO_SUCCESSFUL_PAGES_RUN")
-    latest = max(successful, key=lambda r: (r.get("updated_at", ""), r["id"]))
+    return sorted(successful, key=lambda r: (r.get("updated_at", ""), r["id"]), reverse=True)
+
+
+def latest_pages():
+    latest = successful_pages()[0]
     if not valid_sha(latest.get("head_sha")):
         raise RuntimeError("INVALID_PAGES_SHA")
     return latest
@@ -180,44 +201,116 @@ def require_current_target(target_sha, target_run):
 
 
 def live_asset(sha, path):
-    return request(BASE + path + "?deploy_verify=" + sha[:12])
+    # Never reuse one fixed query key across independent retries/runners.
+    # The canonical root is additionally checked below, without a cache buster.
+    return request(BASE + path + "?deploy_verify=" + sha[:12] + "-" + secrets.token_hex(8))
 
 
-def verify_assets(target_sha, target_run, attempts=5):
+def canonical_homepage():
+    return request(BASE)
+
+
+def asset_digest(body):
+    return hashlib.sha256(body).hexdigest()
+
+
+def prior_matching_revision(path, actual, target_sha, candidates):
+    """Identify old bytes, rather than assume every mismatch is a CDN cache."""
+    for candidate in candidates:
+        sha = candidate.get("head_sha")
+        if not valid_sha(sha) or sha == target_sha:
+            continue
+        try:
+            load_revision(sha)
+            if git_bytes(sha, path) == actual and contains_revision(target_sha, sha):
+                return sha
+        except (OSError, RuntimeError, subprocess.CalledProcessError, ValueError, KeyError):
+            continue
+    return None
+
+
+def classify_mismatch(path, actual, expected, target_sha, target_run, reason):
+    """Never report verified for stale, unknown or inconsistent bytes.
+
+    A short, evidence-backed propagation grace uses the oldest unpublished
+    commit, not the newest deployment timestamp, so it cannot reset on each
+    new push. Unknown bytes and overdue propagation remain real failures.
+    """
+    require_current_target(target_sha, target_run)
+    print("DEPLOY_ASSET_DIGEST_MISMATCH path=%s actual=%s expected=%s" %
+          (path, asset_digest(actual), asset_digest(expected)))
+    try:
+        candidates = [r for r in successful_pages() if r.get("head_sha") != target_sha][:5]
+        previous = prior_matching_revision(path, actual, target_sha, candidates)
+        if previous:
+            age = oldest_unpublished_age(previous, target_sha)
+            print("DEPLOY_ASSET_PREVIOUS_REVISION path=%s revision=%s lag_seconds=%d" %
+                  (path, previous, age))
+            if age < ASSET_PROPAGATION_GRACE_SECONDS:
+                raise AssetPropagationPending(path, previous, target_sha, age)
+    except (DeploymentSuperseded, AssetPropagationPending):
+        raise
+    except Exception as exc:
+        print("DEPLOY_ASSET_PRIOR_EVIDENCE_UNAVAILABLE", type(exc).__name__)
+    require_current_target(target_sha, target_run)
+    raise RuntimeError(reason)
+
+
+def verify_assets(target_sha, target_run, attempts=4):
     if not valid_sha(target_sha) or not str(target_run).isdigit():
         raise RuntimeError("MISSING_EXACT_DEPLOY_TARGET")
     load_revision(target_sha)
+    expected = {path: git_bytes(target_sha, path) for path in ASSETS}
+    last_mismatch = None
     for attempt in range(attempts):
         run = latest_pages()
         if not same_target(run, target_sha, target_run):
             raise DeploymentSuperseded("target changed before verification")
         matched = {}
+        last_mismatch = None
         for path in ASSETS:
             try:
                 actual = live_asset(target_sha, path)
-                if actual != git_bytes(target_sha, path):
+                if actual != expected[path]:
+                    last_mismatch = (path, actual, expected[path])
                     print("DEPLOY_ASSET_PENDING", path)
                     break
                 matched[path] = actual
             except Exception as exc:
                 print("DEPLOY_ASSET_UNAVAILABLE", path, type(exc).__name__)
                 break
-        require_current_target(target_sha, target_run)
         if len(matched) == len(ASSETS):
-            print("DEPLOY_ASSETS verified run=%s commit=%s count=%s" %
+            try:
+                root = canonical_homepage()
+                if root != expected["index.html"]:
+                    last_mismatch = ("index.html", root, expected["index.html"])
+                    print("DEPLOY_CANONICAL_ROOT_PENDING")
+            except Exception as exc:
+                print("DEPLOY_CANONICAL_ROOT_UNAVAILABLE", type(exc).__name__)
+                matched = {}
+        require_current_target(target_sha, target_run)
+        if len(matched) == len(ASSETS) and last_mismatch is None:
+            print("DEPLOY_ASSETS verified run=%s commit=%s count=%s canonical_root=match" %
                   (run["id"], target_sha, len(matched)))
             return run, matched
         if attempt + 1 < attempts:
-            time.sleep(7)
-    raise RuntimeError("DEPLOY_ASSET_MISMATCH")
+            time.sleep(min(12, 2 ** (attempt + 1)))
+    if last_mismatch is not None:
+        classify_mismatch(*last_mismatch, target_sha, target_run, "DEPLOY_ASSET_MISMATCH")
+    raise RuntimeError("DEPLOY_ASSET_UNAVAILABLE")
 
 
 def verify_final_anchor(target_sha, target_run, assets):
     require_current_target(target_sha, target_run)
     for path in ("index.html", "assets/office-enc.js", "secret_enc.json"):
-        if live_asset(target_sha, path) != assets[path]:
-            require_current_target(target_sha, target_run)
-            raise RuntimeError("FINAL_DEPLOY_ASSET_MISMATCH")
+        actual = live_asset(target_sha, path)
+        if actual != assets[path]:
+            classify_mismatch(path, actual, assets[path], target_sha, target_run,
+                              "FINAL_DEPLOY_ASSET_MISMATCH")
+    root = canonical_homepage()
+    if root != assets["index.html"]:
+        classify_mismatch("index.html", root, assets["index.html"], target_sha, target_run,
+                          "FINAL_CANONICAL_ROOT_MISMATCH")
     require_current_target(target_sha, target_run)
 
 
@@ -336,10 +429,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--assets-only", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.plan:
-            run = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None)
+            # Light planner: one check plus final recheck, without occupying
+            # the expensive browser job while Pages is still publishing.
+            run = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None, attempts=1,
+                                  prefer_event=os.environ.get("TRIGGER_WORKFLOW") == "pages build and deployment")
             write_output("sha", run["head_sha"])
             write_output("run_id", run["id"])
             write_output("ready", "true")
@@ -351,10 +448,21 @@ def main(argv=None):
             planned = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None)
             target_sha, target_run = planned["head_sha"], planned["id"]
         run, assets = verify_assets(target_sha, target_run)
+        if args.preflight:
+            write_output("ready", "true")
+            write_output("verified", "false")
+            print("DEPLOY_PREFLIGHT_READY commit=%s run=%s" % (target_sha, target_run))
+            return 0
         if not args.assets_only:
             pin = os.environ.pop("OFFICE_PIN", "")
             secret_pin = os.environ.pop("SECRET_PIN", "")
-            browser_smoke(run, assets, pin, secret_pin)
+            try:
+                browser_smoke(run, assets, pin, secret_pin)
+            except Exception:
+                # A newer successful deployment during the browser test is
+                # supersession, not a renderer defect of the old target.
+                require_current_target(target_sha, target_run)
+                raise
         verify_final_anchor(target_sha, target_run, assets)
         write_output("verified", "true")
         print("DEPLOY_EXACT_VERIFIED commit=%s run=%s mode=%s" %
@@ -385,7 +493,22 @@ def main(argv=None):
                 handle.write("- No browser test or successful verification marker for the required revision.\n")
                 handle.write("- The next deployment/scheduled/sync check will reassess. The 30-minute delay limit and actual verification errors still fail.\n")
         return 0
+    except AssetPropagationPending as pending:
+        write_output("ready", "false")
+        write_output("verified", "false")
+        write_output("plan_state", "propagation_pending")
+        print("DEPLOY_PROPAGATION_DEFERRED path=%s previous=%s target=%s lag_seconds=%d no_verification_claim" %
+              (pending.path, pending.previous_sha, pending.target_sha, pending.age_seconds))
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write("## Previous deployment bytes still served\n")
+                handle.write("Known prior revision %s for %s; target %s. No verification marker.\n" %
+                             (pending.previous_sha, pending.path, pending.target_sha))
+                handle.write("Five-minute grace is measured from the first missing commit, not reset by later pushes.\n")
+        return 0
     except DeploymentSuperseded:
+        write_output("ready", "false")
         write_output("verified", "false")
         print("DEPLOY_VERIFY_SUPERSEDED no_latest_success_claim")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
