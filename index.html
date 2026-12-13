@@ -5343,7 +5343,11 @@ function renderOfficeClean() {
   const weekTotal = week.reduce((a, d) => a + (d.total || 0), 0);
   const offN = (day0.off || []).length;
   const dShort = String(day0.date || '').slice(5).replace('-', '/');
-  const leader = total > 0 ? (assigned[0] || null) : null;
+  // 리더는 시트 Daily Leader(N열) 가 정본이다. 표시가 없는 날만 방이 가장 많은 담당으로 대신한다.
+  const leaderRoom = (day0.rooms || []).find(r => r && r.leader && r.name) || null;
+  const leader = total > 0
+    ? ((leaderRoom ? (assigned.find(s => s.name === leaderRoom.name) || { name: leaderRoom.name, count: 0 }) : null) || assigned[0] || null)
+    : null;
   const unWarn = unRoom > 0 || total === 0;
   const tmrStaff = (day1 && day1.staff) || [];
   const datStaff = (day2 && day2.staff) || [];
