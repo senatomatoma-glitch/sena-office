@@ -10,9 +10,27 @@ from office_homecare_core import _parse_num
 
 MANAGED_TAB = "FY24관리용시트(24.11~)"
 MANAGED_MIN = (24, 12)   # 24/12부터. 24/11 이전(24년)은 뺀다.
+# ＃(A열, 행 번호)는 채워져 있어도 '날짜만 있는 빈 줄'로 본다.
+MANAGED_BLANK_IGNORE = (0,)
 # _re_region_key 는 한글 라벨을 돌려주고, 화면 시리즈 키는 form_regions.REGION_META 의 영문 키다.
 RE_REGION_TO_META = {"오사카": "osaka", "도쿄": "tokyo", "후쿠오카": "fukuoka",
                      "홋카이도": "hokkaido", "나고야": "nagoya", "기타": "etc"}
+
+
+def _is_date_only_row(row: list, date_col: int = 1) -> bool:
+    """입력일(date_col, B열) 말고 다른 칸이 전부 빈 줄인지.
+
+    2026-12-14 세나님 지시("날짜만 있는 빈 줄은 집계에서 빼줘"): 시트 아래쪽에
+    26/12 날짜만 56줄 채워져 있어 설문 추이가 26/12 111건으로 부풀었다.
+    담당자·지역·진행도가 비어 있어도 고객 이름·메모 등 다른 칸에 값이 하나라도
+    있으면 실제 접수 건이므로 1건으로 센다(진행도만 공란인 건도 그대로 센다).
+    """
+    for i, cell in enumerate(row):
+        if i == date_col or i in MANAGED_BLANK_IGNORE:
+            continue
+        if str(cell if cell is not None else "").strip():
+            return False
+    return True
 
 
 def _fy_key(yy: str, mm: str) -> int:
@@ -27,6 +45,7 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
     quarters = {}
     region_months, region_years = {}, {}
     region_quarters = {}
+    blank_rows = 0   # 날짜만 있는 빈 줄(집계 제외) — 확인용으로 화면 데이터에 남긴다.
     # 지역 열은 머리글로 찾는다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)이고,
     # 예전 고정값 10번째는 메모 열이라 모든 건이 '기타'로 빠졌다.
     hdr = rows[11] if len(rows) > 11 else []
@@ -41,6 +60,9 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
             continue
         yy, mm = b[:2], b[3:5]
         if not yy.isdigit() or (int(yy), int(mm)) < MANAGED_MIN:  # 24/11 이전은 제외
+            continue
+        if _is_date_only_row(row):   # 날짜만 있고 나머지가 전부 빈 줄은 세지 않는다
+            blank_rows += 1
             continue
         fy = _fy_key(yy, mm)
         mk, yk = f"20{yy}-{mm}", f"FY{fy}"
@@ -58,7 +80,7 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
     if not months:
         return {}
 
-    out = {}
+    out = {"excluded_blank": blank_rows}
     buckets = _form_buckets(today_d, "month", [12])  # 기존 월별 창(예: 26/01~26/12) 그대로
     series = {"all": []}
     for key, _, _ in REGION_META:

@@ -798,7 +798,9 @@ def build_form_periods(recs: list, today_d) -> dict:
 # 월별·연도별은 FY24관리용시트의 입력일(B열, 'YY/MM')·지역(K열)로 집계한다.
 # 2026-12-14에 분기별도 같은 시트·같은 줄 기준으로 추가(라벨 FY25Q1, 회계연도 분기).
 # 관리 건(セナ·金城·宮下)이나 진행도(L열)가 비어 있는 줄도 '입력일에 잡힌 1건'이라
-# 빼지 않고 전부 센다. 2024년(24/xx)은 연도별에서 뺀다.
+# 빼지 않고 전부 센다. 단, 입력일 말고 담당자·지역·진행도 등 나머지 칸이 전부 빈 줄은
+# 시트에 남은 빈 줄이라 세지 않는다(2026-12-14 세나님 지시 "날짜만 있는 빈 줄은 집계에서 빼줘").
+# 2024년(24/xx)은 연도별에서 뺀다.
 # 회계연도는 12/1~익년 11/30 — 24/12~25/11 = FY25(2025), 25/12~26/11 = FY26 (세나님 지시 2026-12-07).
 def build_managed_periods(rows: list, today_d) -> dict:
     """Keep existing public entrypoint and source period bucket definitions."""
@@ -869,6 +871,7 @@ def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
         "month_sum": (managed.get("month") or {}).get("sum", 0),
         "quarter_sum": (managed.get("quarter") or {}).get("sum", 0),
         "year_sum": (managed.get("year") or {}).get("sum", 0),
+        "excluded_blank": managed.get("excluded_blank", 0),
     }
 
     total = len(recs)
