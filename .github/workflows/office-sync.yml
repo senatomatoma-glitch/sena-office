@@ -12,6 +12,8 @@ on:
       - 'scripts/office_cleaning_finance.py'
       - 'scripts/office_real_estate_core.py'
       - 'scripts/fetch_weather.py'
+      - 'scripts/sync_blog_calendar.py'
+      - 'config/nook_listings.json'
       - 'scripts/publish_sync.py'
       - 'scripts/form_regions.py'
       - 'assets/sync-status.js'
