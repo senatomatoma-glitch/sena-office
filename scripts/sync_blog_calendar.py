@@ -34,6 +34,9 @@ JST = datetime.timezone(datetime.timedelta(hours=9))
 UA = "Mozilla/5.0 (compatible; nook-availability-sync/1.0)"
 SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 
+# Runtime-only status for the Office orchestrator. Never includes private iCal URLs.
+LAST_RESULT = {"status": "not_started", "verified": False}
+
 
 def scrub(text) -> str:
     """로그·오류 문구에 ics 주소나 토큰이 새지 않게 지운다."""
@@ -301,6 +304,9 @@ def read_last_write(token: str, ics_sheet_id: str, state_tab: str):
 
 
 def main() -> int:
+    LAST_RESULT.clear()
+    LAST_RESULT.update(status="failed", phase="config", verified=False,
+                       mode="unknown", rows_total=0, changed_rows=0)
     with open(os.path.join(BASE, "config/nook_listings.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     sheet_id = (os.environ.get("SHEET_ID") or cfg["sheet_id"]).strip()
@@ -329,6 +335,7 @@ def main() -> int:
         print("FAIL ICS_SHEET_ID is empty")
         return 2
 
+    LAST_RESULT["phase"] = "auth"
     try:
         token = get_token(sa_info, SCOPE)
     except Exception as e:
@@ -343,11 +350,14 @@ def main() -> int:
                 age = (now.astimezone(datetime.timezone.utc).replace(tzinfo=None)
                        - datetime.datetime.fromisoformat(last.replace("Z", ""))).total_seconds() / 60.0
                 if 0 <= age < gate:
+                    LAST_RESULT.update(status="deferred", phase="gate",
+                                       age_minutes=round(age, 1), gate_minutes=gate)
                     print("SKIP last write %.0f min ago (< %d min)" % (age, gate))
                     return 0
         except Exception as e:
             print("gate: state read failed, running anyway: " + scrub(type(e).__name__))
 
+    LAST_RESULT["phase"] = "source"
     try:
         ics_map = load_ics_map(token, ics_sheet_id, ics_tab)
         if not ics_map:
@@ -356,6 +366,7 @@ def main() -> int:
         print("FAIL ics config read: " + scrub(f"{type(e).__name__}: {e}"))
         return 2
 
+    LAST_RESULT["phase"] = "parse"
     try:
         rows, summary = build_rows(cfg, ics_map, today)
     except RuntimeError as e:
@@ -370,11 +381,13 @@ def main() -> int:
         print("  %s free=%d alt=%d" % (slug, v["free"], v["alt"]))
 
     if dry:
+        LAST_RESULT.update(status="dry_run", phase="preview", rows_total=len(rows))
         print("DRY_RUN: sheet not updated (%d rows prepared)" % len(rows))
         return 0
 
     # Compare against the actual sheet so external edits and restored rows are not missed.
     # Failed comparisons fall back to the previous complete write, not to a guessed NO_CHANGE.
+    LAST_RESULT.update(phase="compare", rows_total=len(rows))
     try:
         existing = sheets_get(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)))
         if summary.get("empty_calendars"):
@@ -394,6 +407,8 @@ def main() -> int:
         mode, spans, changed = "full", [(0, len(rows))], len(rows)
         print("SHEET_COMPARE unavailable — full write: " + scrub(type(e).__name__))
 
+    LAST_RESULT.update(phase="write", mode=mode, changed_rows=changed,
+                       span_count=len(spans))
     try:
         if mode == "unchanged":
             print("NO_CHANGES calendar rows=%d" % len(rows))
@@ -424,6 +439,7 @@ def main() -> int:
     # Google Sheets acknowledges requests before downstream users confirm data.
     # Confirm the actual cells after changed writes, without re-reading a NO_CHANGES.
     if mode != "unchanged":
+        LAST_RESULT["phase"] = "readback"
         try:
             verify_calendar_write(token, sheet_id, tab, rows)
             print("CALENDAR_VERIFIED rows=%d changed_rows=%d" % (len(rows), changed))
@@ -433,11 +449,17 @@ def main() -> int:
 
     # Update the gate even when unchanged. Otherwise the next five-minute run
     # repeats every iCal fetch instead of honoring the desired ~30-minute interval.
+    gate_ok = True
     try:
         sheets_put(token, ics_sheet_id, "%s!B1" % state_tab,
                    [[now.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")]])
     except Exception as e:
+        gate_ok = False
         print("warn: state write failed: " + scrub(type(e).__name__))
+    LAST_RESULT.update(status="verified", phase="complete", verified=True,
+                       gate_ok=gate_ok, mode=mode, rows_total=len(rows),
+                       changed_rows=changed, span_count=len(spans),
+                       write_requests=(0 if mode == "unchanged" else 1))
     print("OK " + now.strftime("%Y-%m-%d %H:%M") + " free=" +
           json.dumps({k: v["free"] for k, v in summary["rooms"].items()}, ensure_ascii=False))
     return 0

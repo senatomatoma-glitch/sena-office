@@ -2353,22 +2353,66 @@ def main():
     report_office_check("UPDATED", payload, core_hash)
 
 
-def _run_nook_availability():
-    """블로그 숙소 소개 글의 예약가능일 시트를 에어비앤비 호스트 캘린더 기준으로 다시 쓴다.
-    별도 워크플로 없이 이 5분 크론에 얹어 돌리고, sync_blog_calendar 쪽 GATE_MINUTES(기본 25분)로
-    실제 쓰기는 30분 간격이 되게 한다. 여기서 실패해도 사무실 대시보드 동기화는 막지 않는다.
+def _nook_run_report(rc: int, detail: dict) -> dict:
+    """Safe, structured Nook source health; independent of Office sync success.
+
+    Do not include the private .ics URL, service account, or detailed booking
+    records in console/step-summary outputs.
     """
+    allowed = {"verified", "deferred", "dry_run", "failed", "not_started"}
+    state = str(detail.get("status") or "failed")
+    if state not in allowed:
+        state = "failed"
+    mode = str(detail.get("mode") or "unknown")
+    if mode not in {"unknown", "unchanged", "delta", "full"}:
+        mode = "unknown"
+    def count(key):
+        value = detail.get(key, 0)
+        return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+    result = {
+        "status": state, "rc": rc if isinstance(rc, int) else 3,
+        "mode": mode, "verified": detail.get("verified") is True,
+        "rows_total": count("rows_total"),
+        "changed_rows": count("changed_rows"),
+        "write_requests": count("write_requests"),
+    }
+    print("NOOK_AVAIL_HEALTH " + json.dumps(result, sort_keys=True))
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if summary_path:
+        label = ("✅ Verified" if result["status"] == "verified" and rc == 0
+                 else "⏸ Gate skipped" if result["status"] == "deferred" and rc == 0
+                 else "🧪 Dry run" if result["status"] == "dry_run" and rc == 0
+                 else "⚠️ Refresh failed")
+        try:
+            with open(summary_path, "a", encoding="utf-8") as fp:
+                fp.write("\n### Nook 예약가능일 동기화\n")
+                fp.write("| 결과 | 변경 행 | 전체 행 | 쓰기 요청 | 검증 |\n")
+                fp.write("|---|---:|---:|---:|---|\n")
+                fp.write(f"| {label} (rc={result['rc']}) | {result['changed_rows']} "
+                         f"| {result['rows_total']} | {result['write_requests']} "
+                         f"| {'완료' if result['verified'] else '미확인'} |\n")
+        except OSError:
+            print("NOOK_AVAIL_SUMMARY_WRITE_UNAVAILABLE")
+    if result["rc"] != 0:
+        print("::warning title=Nook availability refresh::"
+              "Nook calendar data was not verified; Office reporting remains independent.")
+    return result
+
+
+def _run_nook_availability():
+    """Refresh Nook only when due; report its health separately from Office."""
     try:
         import sync_blog_calendar as nook
-    except Exception as e:  # 모듈이 없거나 import 실패
-        print("NOOK_AVAIL import_error", type(e).__name__)
-        return
+    except Exception as exc:
+        print("NOOK_AVAIL import_error", type(exc).__name__)
+        return _nook_run_report(3, {"status": "failed"})
     try:
         rc = nook.main()
         print("NOOK_AVAIL rc=%s" % rc)
-    except Exception as e:
-        print("NOOK_AVAIL error", type(e).__name__)
-
+        return _nook_run_report(rc, getattr(nook, "LAST_RESULT", {}))
+    except Exception as exc:
+        print("NOOK_AVAIL error", type(exc).__name__)
+        return _nook_run_report(3, {"status": "failed"})
 
 def _run_weather_sync():
     """오사카 날씨 JSON(data/weather.json)을 이 5분 크론에 얹어 갱신한다.

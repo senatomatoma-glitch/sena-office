@@ -29,3 +29,5 @@ node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.
   Previously published snapshots remain encrypted; no PIN appears in the asset.
 
 - Nook availability rejects malformed iCal events rather than silently publishing false vacancies. Empty exports need a second confirming read and cannot newly open previously blocked future nights without independent source verification.
+
+- Each Nook attempt now has a structured, non-sensitive `NOOK_AVAIL_HEALTH` log and a GitHub Actions step-summary. Scheduled gate skips are explicitly `deferred`, not a fresh verification, while unchanged comparisons and checked writes are `verified`. Nook failures annotate the Actions run without aborting independently healthy Office data publication.
