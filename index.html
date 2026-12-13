@@ -3764,7 +3764,7 @@ function renderTodaySummary() {
   if (air.ok) {
     const vac = air.vacant || [];
     roomV = vac.length
-      ? `<b>${5 - vac.length}/5실</b> · 빈방 <b class="warn">${esc(vac.join(' · '))}</b>`
+      ? `<b>${5 - vac.length}/5실</b> · 빈방 <b class="warn">${vac.length}</b> · ${esc(vac.join(' · '))}`
       : '<b class="ok">만실 🎉</b>';
   } else {
     roomV = '<b class="warn">확인 불가</b>';
