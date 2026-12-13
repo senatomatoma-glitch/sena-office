@@ -12,8 +12,6 @@ on:
       - 'scripts/publish_sync.py'
       - 'scripts/form_regions.py'
       - 'assets/sync-status.js'
-      - 'tests/test_sync_status.cjs'
-      - 'tests/test_*.py'
 concurrency:
   group: sena-office-main-publish
   cancel-in-progress: false
@@ -35,9 +33,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install cryptography
-      - name: Test sync parsing and publishing
+      - name: Test sync parsing and publishing (code changes only)
+        if: github.event_name != 'schedule'
         run: python3 -m unittest discover -s tests -p 'test_*.py'
-      - name: Test sync status display
+      - name: Test sync status display (code changes only)
+        if: github.event_name != 'schedule'
         run: node --test tests/test_sync_status.cjs
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}

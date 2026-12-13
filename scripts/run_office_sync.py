@@ -16,6 +16,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
+from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who
+from office_source_health import summarize_source_health
 
 JST = timezone(timedelta(hours=9))
 SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
@@ -2232,7 +2234,6 @@ def build_real_estate(token: str, rows: list = None) -> dict:
 
 
 AIRBNB_TAB = "에어비앤비 매출"
-NOOK_ROOMS = ["702", "705", "802", "803", "805"]
 
 
 def fetch_airbnb_snapshot(token: str) -> tuple:
@@ -2308,36 +2309,6 @@ def build_airbnb_monthly(token: str, source_rows: list = None,
 HOSTING_GOAL = 1000000
 
 
-def _pct(value) -> float:
-    """'12.90%' → 12.9, '0.00%' → 0.0. 읽을 수 없으면 -1."""
-    m = re.search(r"(-?\d+(?:\.\d+)?)\s*%", str(value or ""))
-    if not m:
-        return -1.0
-    try:
-        return round(float(m.group(1)), 1)
-    except ValueError:
-        return -1.0
-
-
-def _month_key_shift(now: datetime, delta: int) -> str:
-    mm = now.month + delta
-    yy = now.year + (mm - 1) // 12
-    mm = (mm - 1) % 12 + 1
-    return f"{yy}-{mm:02d}"
-
-
-def _room_no(value) -> str:
-    """호실 칸에서 5호실 중 하나를 뽑는다.
-
-    '805(2)'처럼 같은 방의 두 번째 리스팅이 붙어 있어도 805로 합산한다.
-    (판매가능일수는 805호 물리적 방 1개 기준이라 available은 그대로 둔다.)
-    """
-    for m in re.finditer(r"(\d{3})", str(value or "")):
-        if m.group(1) in NOOK_ROOMS:
-            return m.group(1)
-    return ""
-
-
 def _nook_reservations(token: str, source_rows: list = None,
                        source_error: Exception = None) -> list:
     """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
@@ -2378,42 +2349,6 @@ def _nook_reservations(token: str, source_rows: list = None,
                 "canceled": canceled,
             }
     return [v for v in by_key.values() if not v["canceled"]]
-
-
-def _month_room_split(reservations: list, key: str) -> dict:
-    """한 달의 호실별 숙박 박수와 정산월 매출."""
-    y, m = int(key[:4]), int(key[5:7])
-    days = calendar.monthrange(y, m)[1]
-    first = datetime(y, m, 1).date()
-    last = datetime(y, m, days).date()
-    rooms = {r: {"room": r, "nights": 0, "available": days, "vac": 100.0, "revenue": 0} for r in NOOK_ROOMS}
-    booked = {r: set() for r in NOOK_ROOMS}  # 같은 방에 겹친 예약은 하루로 한 번만 센다
-    overlaps = {r: set() for r in NOOK_ROOMS}
-    bookings = 0
-    for x in reservations:
-        if x["ci"].year == y and x["ci"].month == m:
-            bookings += 1
-        s, e = max(x["ci"], first), min(x["co"], last + timedelta(days=1))
-        if e > s:
-            for i in range((e - s).days):
-                night = s + timedelta(days=i)
-                if night in booked[x["room"]]:
-                    overlaps[x["room"]].add(night)
-                booked[x["room"]].add(night)
-        if x["paid"] and x["paid"].year == y and x["paid"].month == m:
-            rooms[x["room"]]["revenue"] += x["amount"]
-    nights_total = 0
-    for r in rooms.values():
-        r["nights"] = len(booked[r["room"]])
-        nights_total += r["nights"]
-        r["vac"] = round(max(0.0, (r["available"] - r["nights"]) * 100 / r["available"]), 1)
-    return {
-        "nights": nights_total,
-        "available": days * len(NOOK_ROOMS),
-        "bookings": bookings,
-        "rooms": [rooms[r] for r in NOOK_ROOMS],
-        "overlaps": [{"room": r, "date": d.isoformat()} for r in NOOK_ROOMS for d in sorted(overlaps[r])],
-    }
 
 
 def read_official_airbnb_earnings(token, now):
@@ -2578,7 +2513,8 @@ def build_airbnb_board(token: str, source_rows: list = None,
     # 길이 2 = [M+1, M+2]. 예약이 아직 없는 달도 0원/0박(available 은 그 달 일수×5실)로 내려간다.
     out["future_months"] = [m for m in out["months"] if m.get("role") in ("익월", "다다음달")]
 
-    out["ok"] = bool(out["months"])
+    out["ok"] = bool(summary) or reservations is not None
+    out["quality"] = {"summary": bool(summary), "ledger": reservations is not None}
     if not out["ok"] and not out["error"]:
         out["error"] = "월 요약·원장 모두 비어 있음"
     # 숙박사업 탭의 예약·청소 달력(FullCalendar)용: 원장 예약을 날짜 범위째 내려준다.
@@ -2782,43 +2718,6 @@ def _pct_num(v):
         return None
 
 
-def _nook_calendar(reservations, now, days_back: int = 25, days_ahead: int = 95) -> dict:
-    """예약 원장 → 달력용 최소 데이터(호실·체크인·체크아웃·정산액).
-
-    오늘 기준 앞 25일 ~ 뒤 95일(다다음달 끝까지)만 담아 payload 를 가볍게 둔다. end 는 체크아웃 날(제외 경계).
-    """
-    today = now.date()
-    lo = today - timedelta(days=days_back)
-    hi = today + timedelta(days=days_ahead)
-    if reservations is None:
-        return {"ok": False, "from": lo.isoformat(), "to": hi.isoformat(), "stays": [], "error": "예약 원장 읽기 실패"}
-    stays = []
-    for x in sorted(reservations, key=lambda z: (z["ci"], z["room"])):
-        if x["co"] <= lo or x["ci"] >= hi:
-            continue
-        stays.append({
-            "room": x["room"],
-            "in": x["ci"].strftime("%Y-%m-%d"),
-            "out": x["co"].strftime("%Y-%m-%d"),
-            "amount": int(x.get("amount") or 0),
-        })
-    return {"ok": True, "from": lo.isoformat(), "to": hi.isoformat(), "stays": stays[:400]}
-
-
-def _num(v) -> int:
-    s = re.sub(r"[^0-9-]", "", str(v or ""))
-    try:
-        return int(s or 0)
-    except ValueError:
-        return 0
-
-
-def _ops_who(text: str) -> str:
-    """원장의 '게스트' 칸을 짧게. 메일 원천 행은 게스트 대신 리스팅명이 들어와 그대로 보인다."""
-    s = re.sub(r"\s+", " ", str(text or "")).strip()
-    return s[:26] + "…" if len(s) > 26 else s
-
-
 def _clean_day_leader(day: dict, staff: list, total: int) -> dict:
     """청소 카드의 '리더'는 시트 N열 `Daily leader` 표시를 정본으로 쓴다.
 
@@ -2908,6 +2807,8 @@ def build_today_ops(token: str, cleaning: dict, today: str,
         rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I600", 600, source_rows, source_error)
     except Exception as e:
         out["airbnb"]["error"] = f"{type(e).__name__}: {str(e)[:90]}"
+        out["airbnb"]["vacant"] = []  # Unknown is not five confirmed empty rooms.
+        out["airbnb"]["tomorrow"]["vacant"] = []
         return out
 
     h_idx = None
@@ -3588,6 +3489,7 @@ def report_office_check(status: str, payload: dict, core_hash: str):
         "payload_sha256": core_hash,
         "tickets": len(payload.get("tickets") or []),
         "completed_total": payload.get("done_total", 0),
+        "source_status": {k: v.get("status") for k, v in (payload.get("source_health") or {}).items()},
     }
     print("OFFICE_CHECK", json.dumps(result, ensure_ascii=False, sort_keys=True))
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
@@ -3751,11 +3653,13 @@ def main():
         ensure_ascii=False))
 
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
+    payload["source_health"] = summarize_source_health(payload)
+    print("SOURCE_HEALTH", json.dumps(payload["source_health"], ensure_ascii=False, sort_keys=True))
     done_notification_aliases = payload.pop("_done_notification_aliases", {})
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "done_total": payload["done_total"], "ceo_briefings": payload["ceo_briefings"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "done_total": payload["done_total"], "ceo_briefings": payload["ceo_briefings"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}, "source_health": payload["source_health"]},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
