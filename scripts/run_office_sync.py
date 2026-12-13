@@ -93,6 +93,25 @@ def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str
         return json.loads(resp.read().decode("utf-8")).get("values", [])
 
 
+def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: str = "") -> list:
+    """같은 파일·표시 형식의 필수 범위를 한 요청으로 읽고 요청 순서대로 돌려준다."""
+    if not a1_ranges:
+        return []
+    params = [("ranges", rng) for rng in a1_ranges]
+    if render:
+        params.append(("valueRenderOption", render))
+    url = (
+        f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values:batchGet?"
+        + urllib.parse.urlencode(params)
+    )
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        value_ranges = json.loads(resp.read().decode("utf-8")).get("valueRanges")
+    if not isinstance(value_ranges, list) or len(value_ranges) != len(a1_ranges):
+        raise RuntimeError("Incomplete Sheets batch response")
+    return [item.get("values", []) for item in value_ranges]
+
+
 def cell_date(value) -> str:
     """UNFORMATTED_VALUE 응답의 날짜를 'YYYY-MM-DD'로 맞춘다(시트 시리얼값·문자열 둘 다)."""
     if isinstance(value, (int, float)):
@@ -2059,14 +2078,32 @@ AIRBNB_TAB = "에어비앤비 매출"
 NOOK_ROOMS = ["702", "705", "802", "803", "805"]
 
 
-def build_airbnb_monthly(token: str) -> list:
+def fetch_airbnb_snapshot(token: str) -> tuple:
+    """한 실행의 숙박 카드가 같은 원본을 쓴다. 실패도 공유하여 재조회하지 않는다."""
+    try:
+        return fetch_range(token, f"'{AIRBNB_TAB}'!A1:I600"), None
+    except Exception as exc:
+        return [], exc
+
+
+def _airbnb_source_rows(token: str, a1_range: str, limit: int,
+                        source_rows: list = None, source_error: Exception = None) -> list:
+    if source_error is not None:
+        raise source_error
+    if source_rows is not None:
+        return source_rows[:limit]
+    return fetch_range(token, a1_range)
+
+
+def build_airbnb_monthly(token: str, source_rows: list = None,
+                         source_error: Exception = None) -> list:
     """`에어비앤비 매출` 탭의 월별 요약을 읽어 대시보드용 3~4줄로 만든다.
 
     반환 형식: [{"month": "12월", "detail": "확정매출 ¥... / 예상매출 ¥... / 예약률 81.9% / 공실률 18.1%"}]
     탭이 없거나 비어 있으면 빈 리스트(기존 `의견 정리` 폴백 유지).
     """
     try:
-        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I40")
+        rows = _airbnb_source_rows(token, f"'{AIRBNB_TAB}'!A1:I40", 40, source_rows, source_error)
     except Exception as e:
         print("AIRBNB_TAB_ERR", str(e)[:150])
         return []
@@ -2139,13 +2176,14 @@ def _room_no(value) -> str:
     return ""
 
 
-def _nook_reservations(token: str) -> list:
+def _nook_reservations(token: str, source_rows: list = None,
+                       source_error: Exception = None) -> list:
     """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
 
     예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 (코드·호실·체크인·체크아웃)로 묶고
     취소 행(상태에 '취소')은 버린다.
     """
-    rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+    rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I600", 600, source_rows, source_error)
     h_idx = None
     for i, r in enumerate(rows):
         if r and str(r[0]).strip() == "예약코드":
@@ -2211,7 +2249,8 @@ def _month_room_split(reservations: list, key: str) -> dict:
     }
 
 
-def build_airbnb_board(token: str) -> dict:
+def build_airbnb_board(token: str, source_rows: list = None,
+                       source_error: Exception = None) -> dict:
     """숙소업 실적 미니 보드용: 전달·당월·익월의 공실률과 매출(확정+예정).
 
     원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭이다. 월 요약 행(월·확정매출·예상매출·
@@ -2231,7 +2270,7 @@ def build_airbnb_board(token: str) -> dict:
         "error": "",
     }
     try:
-        rows = fetch_range(token, f"'{AIRBNB_TAB}'!A1:I60")
+        rows = _airbnb_source_rows(token, f"'{AIRBNB_TAB}'!A1:I60", 60, source_rows, source_error)
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
         return out
@@ -2263,7 +2302,7 @@ def build_airbnb_board(token: str) -> dict:
         }
 
     try:
-        reservations = _nook_reservations(token)
+        reservations = _nook_reservations(token, source_rows, source_error)
     except Exception as e:
         print("AIRBNB_LEDGER_ERR", type(e).__name__, str(e)[:150])
         reservations = None
@@ -2491,7 +2530,8 @@ def _ops_who(text: str) -> str:
     return s[:26] + "…" if len(s) > 26 else s
 
 
-def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
+def build_today_ops(token: str, cleaning: dict, today: str,
+                    source_rows: list = None, source_error: Exception = None) -> dict:
     """오늘 현장 미니 보드: 오늘 체크인/체크아웃·오늘 밤 빈방·오늘 청소 배정.
 
     원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭 원장(예약코드·호실·체크인·체크아웃·상태)
@@ -2556,7 +2596,7 @@ def build_today_ops(token: str, cleaning: dict, today: str) -> dict:
         out["cleaning"]["error"] = str(cleaning.get("error"))[:120]
 
     try:
-        rows = fetch_range(token, f"{AIRBNB_TAB}!A1:I600")
+        rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I600", 600, source_rows, source_error)
     except Exception as e:
         out["airbnb"]["error"] = f"{type(e).__name__}: {str(e)[:90]}"
         return out
@@ -3103,13 +3143,27 @@ RE3H_BASE_MIN = 150        # 증감 기준 = 2시간 30분 이상 지난 스냅�
 def _read_state_file():
     if os.path.exists(STATE_FILE):
         try:
-            return json.load(open(STATE_FILE, encoding="utf-8"))
+            with open(STATE_FILE, encoding="utf-8") as f:
+                return json.load(f)
         except Exception:
             return {}
     return {}
 
 
-def record_re_snapshot(real_estate, now_jst):
+def _write_snapshot_state(state) -> bool:
+    """의미 있는 스냅샷 변경만 저장한다. JSON 서식 차이로 다시 쓰지 않는다."""
+    if state is None or state == _read_state_file():
+        return False
+    try:
+        with open(STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
+        return True
+    except Exception as e:
+        print("RE3H_STATE_ERR", e)
+        return False
+
+
+def record_re_snapshot(real_estate, now_jst, persist=True):
     """당월 담당자별 매출을 .office_sync_state.json 에 남기고, 약 3시간 전 대비 증감을
     real_estate['delta3h'] 에 담는다. 시트를 따로 읽지 않으므로 추가 쿼터가 없다."""
     if not real_estate:
@@ -3123,6 +3177,7 @@ def record_re_snapshot(real_estate, now_jst):
     staff_now = {s["name"]: s["revenue"] for s in cur_staff}
     total_now = sum(staff_now.values())
     now_dt = now_jst
+    pending_state = None
     last = snaps[-1] if snaps else None
     gap = None
     if last:
@@ -3136,11 +3191,9 @@ def record_re_snapshot(real_estate, now_jst):
                       "total": round(total_now), "staff": staff_now})
         snaps = snaps[-400:]
         state[RE3H_KEY] = snaps
-        try:
-            with open(STATE_FILE, "w", encoding="utf-8") as f:
-                json.dump(state, f, ensure_ascii=False)
-        except Exception as e:
-            print("RE3H_STATE_ERR", e)
+        pending_state = state
+        if persist:
+            _write_snapshot_state(pending_state)
 
     # 기준 스냅샷: 2시간 30분 이상 지난 것 중 가장 최근. 없으면 가장 오래된 것.
     base = None
@@ -3155,7 +3208,7 @@ def record_re_snapshot(real_estate, now_jst):
     if base is None and snaps:
         base = snaps[0]
     if not base:
-        return
+        return pending_state
     base_staff = base.get("staff") or {}
     delta = []
     for s in cur_staff:
@@ -3169,6 +3222,33 @@ def record_re_snapshot(real_estate, now_jst):
         "total": int(round(total_now - (base.get("total") or 0))),
         "staff": delta,
     }
+    return pending_state
+
+
+def report_office_check(status: str, payload: dict, core_hash: str):
+    """확인 시각은 실행 기록에 남기고, 동일한 업무 산출물을 다시 쓰지 않는다."""
+    checked_at = datetime.now(JST).isoformat(timespec="seconds")
+    result = {
+        "status": status,
+        "checked_at": checked_at,
+        "payload_sha256": core_hash,
+        "tickets": len(payload.get("tickets") or []),
+        "completed_total": payload.get("done_total", 0),
+    }
+    print("OFFICE_CHECK", json.dumps(result, ensure_ascii=False, sort_keys=True))
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if summary_path:
+        try:
+            with open(summary_path, "a", encoding="utf-8") as f:
+                f.write(
+                    "## Office sync\n\n"
+                    f"- Result: `{status}`\n"
+                    f"- Checked at: {checked_at}\n"
+                    f"- Tickets: {result['tickets']}; completed: {result['completed_total']}\n"
+                    f"- Payload SHA-256: `{core_hash}`\n\n"
+                )
+        except OSError as exc:
+            print("OFFICE_CHECK_SUMMARY_ERR", type(exc).__name__)
 
 
 def main():
@@ -3179,9 +3259,9 @@ def main():
 
     sa_info = json.loads(sa_raw)
     token = get_google_token(sa_info)
-    q_rows = fetch_range(token, "접수 큐!A5:Q500")
-    o_rows = fetch_range(token, "의견 정리!A1:G500")
-    d_rows = fetch_range(token, "완료 보관!A1:R1000")
+    q_rows, o_rows, d_rows = fetch_ranges(token, [
+        "접수 큐!A5:Q500", "의견 정리!A1:G500", "완료 보관!A1:R1000",
+    ])
     try:
         l_rows = fetch_range(token, "💬 라운지!A1:D500")
     except Exception:
@@ -3219,8 +3299,9 @@ def main():
         print("REAL_ESTATE_ERR", e)
         real_estate = {}
 
+    pending_snapshot_state = None
     try:
-        record_re_snapshot(real_estate, now_jst)
+        pending_snapshot_state = record_re_snapshot(real_estate, now_jst, persist=False)
     except Exception as e:
         print("RE3H_ERR", type(e).__name__, str(e)[:160])
 
@@ -3236,11 +3317,12 @@ def main():
              "all": _fp.get(k, {}).get("series", {}).get("all")}
          for k in ("day", "week", "month", "year")}, ensure_ascii=False))
 
-    airbnb_monthly = build_airbnb_monthly(token)
+    airbnb_rows, airbnb_error = fetch_airbnb_snapshot(token)
+    airbnb_monthly = build_airbnb_monthly(token, airbnb_rows, airbnb_error)
     print("AIRBNB_MONTHLY", len(airbnb_monthly))
 
     try:
-        airbnb_board = build_airbnb_board(token)
+        airbnb_board = build_airbnb_board(token, airbnb_rows, airbnb_error)
     except Exception as e:
         print("AIRBNB_BOARD_ERR", type(e).__name__, str(e)[:200])
         airbnb_board = {"ok": False, "months": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
@@ -3269,7 +3351,8 @@ def main():
         ensure_ascii=False))
 
     try:
-        today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"))
+        today_ops = build_today_ops(token, cleaning, now_jst.strftime("%Y-%m-%d"),
+                                    airbnb_rows, airbnb_error)
     except Exception as e:
         print("TODAY_OPS_ERR", type(e).__name__, str(e)[:200])
         today_ops = {}
@@ -3316,25 +3399,22 @@ def main():
         ).encode("utf-8")
     ).hexdigest()
 
-    prev_hash = open(HASH_FILE, encoding="utf-8").read().strip() if os.path.exists(HASH_FILE) else ""
+    prev_hash = ""
+    if os.path.exists(HASH_FILE):
+        with open(HASH_FILE, encoding="utf-8") as f:
+            prev_hash = f.read().strip()
     checked_str = now_jst.strftime("%Y-%m-%d %H:%M JST")
+    snapshot_changed = _write_snapshot_state(pending_snapshot_state)
     if core_hash == prev_hash:
-        html = open(INDEX_HTML, encoding="utf-8").read()
-        new_html, n = re.subn(
-            r'const LAST_CHECKED = "[^"]*";',
-            f'const LAST_CHECKED = "{checked_str}";',
-            html,
-            count=1,
-        )
-        if n == 1 and new_html != html:
-            with open(INDEX_HTML, "w", encoding="utf-8") as f:
-                f.write(new_html)
-        print("NO_CHANGES")
+        status = "STATE_UPDATED" if snapshot_changed else "NO_CHANGES"
+        print(status)
+        report_office_check(status, payload, core_hash)
         return
 
     check_and_notify(payload, done_notification_aliases, pin)
     enc = encrypt_payload(payload, pin)
-    html = open(INDEX_HTML, encoding="utf-8").read()
+    with open(INDEX_HTML, encoding="utf-8") as f:
+        html = f.read()
     new_html, n = re.subn(
         r"const ENC = \{.*?\};",
         f"const ENC = {json.dumps(enc)};",
@@ -3356,6 +3436,7 @@ def main():
     with open(HASH_FILE, "w", encoding="utf-8") as f:
         f.write(core_hash)
     print(f"UPDATED tickets={len(payload['tickets'])} done={len(payload['done_recent'])}")
+    report_office_check("UPDATED", payload, core_hash)
 
 
 def _run_nook_availability():

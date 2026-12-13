@@ -11,8 +11,9 @@ on:
       - 'scripts/fetch_weather.py'
       - 'scripts/publish_sync.py'
       - 'scripts/form_regions.py'
-      - 'tests/test_archive_parser.py'
-      - 'tests/test_publish_sync.py'
+      - 'assets/sync-status.js'
+      - 'tests/test_sync_status.cjs'
+      - 'tests/test_*.py'
 concurrency:
   group: sena-office-main-publish
   cancel-in-progress: false
@@ -36,6 +37,8 @@ jobs:
       - run: pip install cryptography
       - name: Test sync parsing and publishing
         run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Test sync status display
+        run: node --test tests/test_sync_status.cjs
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}

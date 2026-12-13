@@ -9,9 +9,9 @@
 
 사용: python3 work/secret_fetch.py [--quick] [--max-age MIN] [--no-images] [--workers 18] [--out work/secret_live.json]
 """
-import os, re, sys, json, time, ssl, subprocess, datetime, hashlib, threading, tempfile
+import os, re, sys, json, time, ssl, subprocess, datetime, hashlib, threading, tempfile, copy
 import urllib.request, urllib.error
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 
 _HOST_SEM = {}
 _ESTAMA_BLOCK = {'fails': 0}   # 연속 혜잡 페이지 → 이번 실행에서는 에스타마 주간 뷰 중단
@@ -58,6 +58,8 @@ WDAY = ['월', '화', '수', '목', '금', '토', '일']
 JST_TZ = datetime.timezone(datetime.timedelta(hours=9))
 PHOTO_DIR = os.path.join(BASE, 'downloads/secret-photos')
 LOGO_DIR = os.path.join(BASE, 'downloads/secret-logos')
+LIVE_CACHE_SCHEMA = 1
+FULL_REFRESH_SECONDS = 6 * 60 * 60
 
 CUP_ORDER = {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'G': 7, 'H': 8, 'I': 9, 'J': 10, 'K': 11}
 ESTAMA_AREAS = {'2704': '難波', '2703': '日本橋', '2702': '心斎橋'}
@@ -65,6 +67,44 @@ PERIODS = {'daily': '', 'weekly': 'weekly/', 'monthly': 'monthly/'}
 
 
 # ---------------------------------------------------------------- http
+def _request_headers():
+    return {'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9,ko;q=0.8',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
+
+
+class RunResponseCache:
+    """One collection's identical public GETs share one retry/fallback sequence.
+
+    Parser tasks are not deduplicated: each receives its own response dictionary.
+    The cookie/CSRF weekly POST collector has different request semantics and is
+    deliberately not routed through this cache. Construct a new instance per run.
+    """
+    def __init__(self, fetcher=None):
+        self.fetcher = fetcher or http_get
+        self._lock = threading.Lock()
+        self._requests = {}
+        self.reused = 0
+
+    def __call__(self, url, timeout=20):
+        host = re.sub(r'^https?://', '', url).split('/')[0]
+        key = ('GET', url, timeout, tuple(sorted(_request_headers().items())),
+               host in BLOCKED_HOSTS, JINA)
+        with self._lock:
+            future = self._requests.get(key)
+            owner = future is None
+            if owner:
+                future = Future()
+                self._requests[key] = future
+            else:
+                self.reused += 1
+        if owner:
+            try:
+                future.set_result(self.fetcher(url, timeout=timeout))
+            except BaseException as ex:
+                future.set_exception(ex)
+        return copy.deepcopy(future.result())
+
+
 def _curl(url, timeout=25):
     t0 = time.time()
     try:
@@ -102,9 +142,7 @@ def http_get(url, timeout=20):
             for m in order:
                 if m == 'urllib':
                     try:
-                        req = urllib.request.Request(url, headers={
-                            'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9,ko;q=0.8',
-                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'})
+                        req = urllib.request.Request(url, headers=_request_headers())
                         with urllib.request.urlopen(req, timeout=timeout) as r:
                             data = r.read()
                         txt = data.decode('utf-8', errors='replace')
@@ -169,6 +207,12 @@ def norm_name(s):
     s = re.sub(r'^日本橋\s+|^難波\s+|^梅田\s+|^心斎橋\s+', '', s)
     s = s.replace('♡', '').replace(' ', '').replace('\u3000', '')
     return s.strip()
+
+
+def people_order_key(person):
+    """Retain shop/cup/age precedence, with stable names for otherwise equal rows."""
+    return (person['shop'], -(CUP_ORDER.get(person.get('cup') or '', 0)), person.get('age') or 99,
+            norm_name(person.get('name') or ''), person.get('name') or '', person.get('url') or '')
 
 
 def to_min(hhmm):
@@ -2036,6 +2080,149 @@ def registered_shop_keys(cache):
             if sp.get('registered') and sp.get('shop')}
 
 
+def _jst_stamp(now):
+    return now.replace(tzinfo=JST_TZ).isoformat(timespec='seconds')
+
+
+def _cached_time(value):
+    """Persisted cache timestamps must carry a timezone; file mtime is not data age."""
+    if not isinstance(value, str):
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if dt.tzinfo is not None:
+            return dt.astimezone(JST_TZ).replace(tzinfo=None)
+    except ValueError:
+        pass
+    return None
+
+
+def live_source_fingerprint(cache):
+    source = {'cache': cache, 'week_days': WEEK_DAYS, 'schema': LIVE_CACHE_SCHEMA}
+    return hashlib.sha256(json.dumps(source, sort_keys=True, ensure_ascii=False,
+                                     separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+def valid_live_cache(live, fingerprint, now):
+    """Only a current-day, attributed raw collection can seed a quick pass."""
+    if not isinstance(live, dict):
+        return False
+    meta = live.get('meta')
+    shops, people, statuses = live.get('shops'), live.get('people'), live.get('shop_status')
+    if not isinstance(meta, dict) or meta.get('cache_schema') != LIVE_CACHE_SCHEMA:
+        return False
+    if meta.get('source_fingerprint') != fingerprint or meta.get('date_jst') != now.date().isoformat():
+        return False
+    collected = _cached_time(meta.get('last_collected_at'))
+    if collected is None or collected.date() != now.date() or collected > now:
+        return False
+    if not isinstance(shops, dict) or not shops or not all(isinstance(s, dict) for s in shops.values()):
+        return False
+    if not isinstance(people, list) or not people:
+        return False
+    if not isinstance(statuses, dict) or not all(isinstance(s, dict) for s in statuses.values()):
+        return False
+    aliases = live.get('alias_map', {})
+    if not isinstance(aliases, dict) or not all(isinstance(a, dict) for a in aliases.values()):
+        return False
+    for p in people:
+        if (not isinstance(p, dict) or not isinstance(p.get('shop'), str)
+                or p['shop'] not in shops or not isinstance(p.get('name'), str) or not p['name'].strip()
+                or not isinstance(p.get('sources', []), list)
+                or not isinstance(p.get('official', {}), dict)):
+            return False
+    if (not isinstance(meta.get('profile_sources'), dict)
+            or not all(isinstance(v, dict) for v in meta['profile_sources'].values())):
+        return False
+    for key in ('last_full_fetch_at', 'last_full_attempt_at'):
+        if meta.get(key) is not None:
+            stamp = _cached_time(meta[key])
+            if stamp is None or stamp > now:
+                return False
+    return True
+
+
+def _quick_task(task):
+    # These roster pages also carry live shifts/sold-out state; treating their
+    # whole response as a static profile cache would suppress today's updates.
+    return (task['kind'] in ('ms_cast', 'estama_schedule', 'official_schedule', 'ms_rank', 'brand_schedule',
+                             'brand_rank', 'official_rank', 'official_week')
+            or (task['kind'] == 'official' and task.get('adapter') in
+                ('femmefatale', 'zenith', 'kimiiro', 'sumeragi', 'aromadoll')))
+
+
+def _profile_task(task):
+    return (task['kind'] in ('ms_cast', 'estama_shop', 'official_brand', 'brand_list_json',
+                             'estama_alias', 'official') and not _quick_task(task))
+
+
+def profile_task_key(task):
+    return hashlib.sha256(json.dumps(task, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def _profile_fresh(entry, now, full_started=None):
+    if not isinstance(entry, dict) or entry.get('last_attempt_ok') is not True:
+        return False
+    stamp = _cached_time(entry.get('last_success_at'))
+    if stamp is None or not (0 <= (now - stamp).total_seconds() < FULL_REFRESH_SECONDS):
+        return False
+    return full_started is None or stamp >= full_started
+
+
+def plan_collection(tasks, previous, now, want_quick):
+    """Refresh all profiles at least every six hours; retry failed shops separately.
+
+    A shop's roster sources are refreshed together so its previous membership can
+    be rebuilt instead of retaining departed names. Weekly/monthly caches retain
+    their own policies. Persistent schedule/rank failures do not invalidate good
+    profile data or force a complete recrawl on every five-minute invocation.
+    """
+    meta = (previous or {}).get('meta') or {}
+    full_started = _cached_time(meta.get('last_full_attempt_at'))
+    full = (not want_quick or previous is None or full_started is None
+            or not (0 <= (now - full_started).total_seconds() < FULL_REFRESH_SECONDS))
+    if full:
+        return list(tasks), {t['shop'] for t in tasks if t.get('shop')}, True
+    entries = meta.get('profile_sources') or {}
+    refresh_shops = {t['shop'] for t in tasks if _profile_task(t)
+                     and (not _profile_fresh(entries.get(profile_task_key(t)), now, full_started)
+                          or (t['kind'] == 'estama_alias'
+                              and not (previous.get('alias_map') or {}).get(t['shop'])))}
+    return [t for t in tasks if _quick_task(t) or t.get('shop') in refresh_shops], refresh_shops, False
+
+
+def profile_collection_meta(tasks, results, report, previous, now, started, full):
+    """Keep failed profile sources due without resetting successful full-fetch time."""
+    old = (previous or {}).get('meta') or {}
+    old_entries = old.get('profile_sources') or {}
+    entries = {profile_task_key(t): copy.deepcopy(old_entries.get(profile_task_key(t)) or {})
+               for t in tasks if _profile_task(t)}
+    stamp = _jst_stamp(now)
+    for result, rep in zip(results, report):
+        key = result.get('_profile_key')
+        if key not in entries:
+            continue
+        minimum = 5 if result['kind'] in ('official', 'official_brand') else 1
+        ok = (rep['status'] == 200 and rep.get('parsed', 0) >= minimum
+              and result.get('complete', True))
+        entry = entries[key]
+        entry['last_attempt_at'] = stamp
+        entry['last_attempt_ok'] = bool(ok)
+        if ok:
+            entry['last_success_at'] = stamp
+    attempt = _jst_stamp(started) if full else old.get('last_full_attempt_at')
+    full_started = _cached_time(attempt)
+    failed = sum(not _profile_fresh(ent, now, full_started) for ent in entries.values())
+    due = failed > 0 or now.date() != started.date()
+    completed = old.get('last_full_fetch_at')
+    # A successful retry can complete a previously partial full cycle. An ordinary
+    # quick pass must not make the last successful full refresh look newer.
+    if not due and (full or any(r.get('_profile_key') in entries for r in results)):
+        completed = stamp
+    return dict(profile_sources=entries, last_full_fetch_at=completed,
+                last_full_attempt_at=attempt, full_refresh_due=due, full_failed_sources=failed)
+
+
 def build_tasks(cache):
     tasks = []
     # 2026-11-28: 에스타마 월간 가게 랭킹·테라피스트 랭킹 수집은 제거 (세나 지시)
@@ -2127,16 +2314,18 @@ def build_tasks(cache):
     return tasks
 
 
-def fetch_brand_list_json(t):
+def fetch_brand_list_json(t, get=None):
     """브랜드 공식 재적 AJAX 목록(list_json)을 마지막 페이지까지 순차 수집.
     응답 규약: /therapist/list_json/{n} 은 n+1번째 페이지(20명)를 점진 반환하고,
     {page: n+1, is_last: 0|1} 을 함께 준다. 페이지별 카드 HTML을 pages 로 돌려준다."""
     pages = []
     t0 = time.time()
     err = None
+    complete = False
+    get = get or http_get
     for n in range(1, int(t.get('pages_max') or 8) + 1):
         url = t['url'].format(page=n)
-        r = http_get(url)
+        r = get(url)
         if r['status'] != 200:
             err = r.get('error')
             break
@@ -2149,11 +2338,12 @@ def fetch_brand_list_json(t):
         if items:
             pages.append(''.join(items))
         if str(data.get('is_last')) == '1' or not items:
+            complete = True
             break
     txt = json.dumps({'pages': pages}, ensure_ascii=False)
     return dict(url=t['url'], method='json', status=200 if pages else 0, text=txt,
                 bytes=len(txt.encode('utf-8')), seconds=time.time() - t0,
-                error=None if pages else (err or 'empty'))
+                error=None if pages else (err or 'empty'), complete=complete)
 
 
 def _parse_week_day(text, r):
@@ -2327,11 +2517,6 @@ def main():
         if a == '--out':
             out_path = args[i + 1]
     out_abs = os.path.join(BASE, out_path) if not os.path.isabs(out_path) else out_path
-    if max_age is not None and os.path.exists(out_abs):
-        age_min = (time.time() - os.path.getmtime(out_abs)) / 60.0
-        if age_min < max_age:
-            print(f'[secret_fetch] fresh ({age_min:.1f}m < {max_age:.1f}m), skipped')
-            return
     prev_live = None
     if want_quick and os.path.exists(out_abs):
         try:
@@ -2339,7 +2524,6 @@ def main():
                 prev_live = json.load(f)
         except Exception:
             prev_live = None
-    quick = want_quick and prev_live is not None
     cache = load_cache()
     mon = load_monthly_state()
     if mon:
@@ -2353,43 +2537,53 @@ def main():
             print(f"[monthly] - 제외: {', '.join(sorted(before - after))}")
         for n in mon.get('notes') or []:
             print(f"[monthly] note: {n}")
-    tasks = build_tasks(cache)
     now0 = jst_now()
+    fingerprint = live_source_fingerprint(cache)
+    if not valid_live_cache(prev_live, fingerprint, now0):
+        prev_live = None
+    all_tasks = build_tasks(cache)
+    tasks, refresh_shops, full = plan_collection(all_tasks, prev_live, now0, want_quick)
+    if max_age is not None and max_age > 0 and prev_live is not None and not full and not refresh_shops:
+        age_min = (now0 - _cached_time(prev_live['meta']['last_collected_at'])).total_seconds() / 60.0
+        if 0 <= age_min < max_age:
+            print(f'[secret_fetch] fresh ({age_min:.1f}m < {max_age:.1f}m), skipped')
+            return
+    reuse = prev_live is not None and not full
     wc = load_week_cache()
     week_todo, week_cached, week_stale = plan_week_tasks(cache, wc, now0)
-    if quick:
-        tasks = [t for t in tasks if (
-            t['kind'] in ('estama_schedule', 'official_schedule', 'ms_rank', 'brand_schedule', 'brand_rank',
-                          'official_rank', 'official_week')
-            or (t['kind'] == 'official' and t.get('adapter') in ('femmefatale', 'zenith'))
-        )]
     tasks = tasks + week_todo
     estama_wk = sorted([t for t in tasks if t.get('kind') == 'estama_week'],
                        key=lambda t: -(t.get('age') or 0))
     tasks = [t for t in tasks if t.get('kind') != 'estama_week']
     t_start = time.time()
     report = []
-    mode_tag = 'quick' if quick else 'full'
+    mode_tag = 'full' if full else ('partial' if refresh_shops else 'quick')
     print(f'[secret_fetch] {len(tasks)} sources ({mode_tag}), week {WEEK_DAYS}d: '
           f'{len(week_todo)} fetch({len(estama_wk)} estama) / '
           f'{sum(1 for v in week_cached.values() if v)} shops cached, workers={workers}')
 
+    get = RunResponseCache()
+
     def run(t):
         if t.get('kind') == 'brand_list_json':
-            r = fetch_brand_list_json(t)
+            r = fetch_brand_list_json(t, get=get)
         elif t.get('kind') == 'estama_week':
             r = fetch_estama_week(t['sid'])
         else:
-            r = http_get(t['url'])
+            r = get(t['url'])
         r.update({k: v for k, v in t.items() if k != 'url'})
+        if _profile_task(t):
+            r['_profile_key'] = profile_task_key(t)
         return r
 
-    results = []
+    results = [None] * len(tasks)
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(run, t): t for t in tasks}
+        futs = {ex.submit(run, t): i for i, t in enumerate(tasks)}
         for fu in as_completed(futs):
             r = fu.result()
-            results.append(r)
+            # Network completion order must not change overlapping-source
+            # precedence or create a content-only change on identical input.
+            results[futs[fu]] = r
             tag = r.get('shop') or r.get('area')
             print(f"  [{r.get('kind')}] {tag}: {r['method'] or 'FAIL'} {r['seconds']:.1f}s {r['bytes']}b")
     # 에스타마 주간 뷰는 혜잡 페이지가 뜨지 않도록 순차·건수 제한으로
@@ -2412,11 +2606,25 @@ def main():
     # ---- parse
     people = {}       # key -> record
     shops = {s['key']: dict(s) for s in cache['shops']}
-    if quick:
-        shop_status = prev_live.get('shop_status') or {}
+    if reuse:
+        shop_status = {k: copy.deepcopy(v) for k, v in prev_live['shop_status'].items()
+                       if k not in refresh_shops}
+        for st in shop_status.values():
+            for field in ('ms_rank', 'brand_rank', 'official_rank', 'rank_src', 'rank_page'):
+                st.pop(field, None)
         for p in (prev_live.get('people') or []):
-            rec = dict(p)
+            if p['shop'] in refresh_shops:
+                continue
+            rec = copy.deepcopy(p)
             rec['today'] = None
+            # All date-sensitive values are rebuilt from this run's schedule
+            # sources (or their existing weekly cache), never from raw profiles.
+            rec.pop('week', None)
+            rec.pop('next_shift', None)
+            rec.pop('rank_no', None)
+            rec.pop('rank_src', None)
+            if isinstance(rec.get('official'), dict):
+                rec['official'].pop('today', None)
             people[f"{rec['shop']}|{norm_name(rec['name'])}"] = rec
     else:
         estama_shops = {} # area -> ranked list
@@ -2424,7 +2632,8 @@ def main():
         shop_status = {}  # shop_key -> dict(ms_ok, official_ok, note)
     schedules = {}    # shop -> {normname: {open, close, state, soldout}}
     day_schedules = {}  # shop -> {day_no: {normname: {...}}}
-    alias_map = {}     # shop -> {캐치프레이즈: 이름} (에스타마 주간표 이름 복원용)
+    alias_map = ({k: copy.deepcopy(v) for k, v in (prev_live.get('alias_map') or {}).items()
+                  if k not in refresh_shops} if reuse else {})
     week_maps = {}    # shop -> {day_no: {normname: 'HH:MM~HH:MM'}} / {'estama': {normname: [7]}} / {'next': {...}}
     img_downloads = []
 
@@ -2669,8 +2878,8 @@ def main():
                 rec['next_shift'] = ' · '.join(rows[:3])
 
     # ---- official membership + ratio + overrides
-    if not quick:
-        for shop_key, st in shop_status.items():
+    for shop_key, st in shop_status.items():
+        if not reuse or shop_key in refresh_shops:
             portal = st.get('ms_cast') or st.get('estama_cast') or 0
             st['official_ratio'] = round(st.get('official', 0) / portal, 2) if portal else None
             names = {norm_name(p['name']) for p in people.values() if p['shop'] == shop_key and p.get('official')}
@@ -2820,6 +3029,7 @@ def main():
 
     # ---- today status / price / image
     for rec in people.values():
+        rec['sources'] = list(dict.fromkeys(rec.get('sources') or []))
         rec['status'] = status_of(rec, now)
         shop = shops.get(rec['shop']) or {}
         rec['price_total'], rec['price_note'] = calc_price(rec, shop)
@@ -2847,15 +3057,23 @@ def main():
         with ThreadPoolExecutor(max_workers=8) as ex:
             list(ex.map(_dl, todo))
     # ---- output
+    collected = jst_now()
+    profile_meta = profile_collection_meta(all_tasks, results, report, prev_live,
+                                           collected, now0, full)
     live = dict(
         meta=dict(fetched_at=now.isoformat(timespec='seconds'), elapsed_sec=round(elapsed, 2),
+                  cache_schema=LIVE_CACHE_SCHEMA, source_fingerprint=fingerprint,
+                  date_jst=now0.date().isoformat(), last_collected_at=_jst_stamp(collected),
+                  collection_mode=mode_tag, full_refresh_hours=FULL_REFRESH_SECONDS / 3600,
+                  get_requests=len(get._requests), get_reused=get.reused, **profile_meta,
                   sources=len(tasks), workers=workers,
                   week_days=week_labels, week_fetched=len(week_todo), week_cached_shops=len(week_cached)),
         shops=shops,
         shop_status=shop_status,
+        alias_map=alias_map,
         estama_shop_rank={},
         estama_therapist_rank=[],
-        people=sorted(people.values(), key=lambda x: (x['shop'], -(CUP_ORDER.get(x.get('cup') or '', 0)), x.get('age') or 99)),
+        people=sorted(people.values(), key=people_order_key),
         images=dict(downloaded=len([1 for x in img_downloads if x.get('url')]), errors=img_downloads[:20]),
     )
     out_abs = os.path.join(BASE, out_path) if not os.path.isabs(out_path) else out_path
@@ -2869,6 +3087,9 @@ def main():
         json.dump(rep_out, f, ensure_ascii=False, indent=1)
     ok = rep_out['ok']
     save_week_cache(wc)
+    print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
+          f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
+          f"collection={mode_tag} full_refresh_due={str(profile_meta['full_refresh_due']).lower()}")
     print(f"\n[secret_fetch] done in {elapsed:.1f}s — {ok}/{len(report)} sources OK, "
           f"{len(people)} people, browser fallback: {len(rep_out['browser_fallback'])}")
     print(f"[secret_fetch] week {WEEK_DAYS}d: {len(week_stats)}/{len(cache['shops'])} shops, "

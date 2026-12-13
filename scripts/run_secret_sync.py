@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os, sys, json, base64, subprocess, time
+from copy import deepcopy
 from datetime import datetime, timezone, timedelta
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
@@ -10,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "work"))
 import secret_build_cards as sbc
 import secret_fetch as sfc
+import secret_sync_cache as sync_cache
 
 ENC_PATH = os.path.join(ROOT, "secret_enc.json")
 WEEK_CACHE = os.path.join(ROOT, "work", "secret_week_cache.json")
@@ -68,11 +70,15 @@ def push_secret_enc(attempts=3):
 
 def _read_old_payload(pin):
     try:
-        e = json.load(open(ENC_PATH, encoding="utf-8"))
+        with open(ENC_PATH, encoding="utf-8") as handle:
+            e = json.load(handle)
         key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32,
                          salt=base64.b64decode(e["s"]), iterations=100000).derive(pin.encode("utf-8"))
         pt = AESGCM(key).decrypt(base64.b64decode(e["i"]), base64.b64decode(e["c"]), None)
-        return json.loads(pt)
+        payload = json.loads(pt)
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid previous payload")
+        return payload
     except Exception as ex:
         print(f"[week-cache] old payload unreadable ({type(ex).__name__}) — cold start")
         return None
@@ -80,7 +86,7 @@ def _read_old_payload(pin):
 
 def restore_week_cache(old):
     """직전 실행의 secret_enc.json 안 `_wc`(주간 스케줄 캐시)를 복원한다.
-    워크플로가 secret_enc.json 만 커밋하므로, 5분마다 도는 실행 사이에 7일치 캐시를 이어쓰는 유일한 경로.
+    보호된 실행 캐시가 없을 때의 이전 버전 호환 경로다.
     로컬에 이미 더 새 캐시가 있으면 그것을 살리고, 겹치는 항목은 ts 가 새것을 쓴다."""
     wc = (old or {}).get("_wc") or {}
     items = wc.get("items") if isinstance(wc, dict) else None
@@ -88,7 +94,8 @@ def restore_week_cache(old):
         return
     cur = {}
     try:
-        d = json.load(open(WEEK_CACHE, encoding="utf-8"))
+        with open(WEEK_CACHE, encoding="utf-8") as handle:
+            d = json.load(handle)
         if isinstance(d.get("items"), dict):
             cur = d["items"]
     except Exception:
@@ -97,14 +104,16 @@ def restore_week_cache(old):
         if k not in cur or (v or {}).get("ts", 0) > (cur[k] or {}).get("ts", 0):
             cur[k] = v
     os.makedirs(os.path.dirname(WEEK_CACHE), exist_ok=True)
-    json.dump({"v": 2, "items": cur}, open(WEEK_CACHE, "w", encoding="utf-8"), ensure_ascii=False)
+    with open(WEEK_CACHE, "w", encoding="utf-8") as handle:
+        json.dump({"v": 2, "items": cur}, handle, ensure_ascii=False)
     print(f"[week-cache] restored {len(items)} entries from previous secret_enc.json")
 
 
 def read_week_cache():
     try:
         import time as _t
-        d = json.load(open(WEEK_CACHE, encoding="utf-8"))
+        with open(WEEK_CACHE, encoding="utf-8") as handle:
+            d = json.load(handle)
         items = d.get("items") or {}
         if not isinstance(items, dict):
             return None
@@ -131,23 +140,25 @@ def _ts_jst(s):
 
 def restore_monthly_state(old):
     """직전 secret_enc.json payload 의 `_monthly_shops` 를 work/secret_monthly.json 으로 복원.
-    워크플로가 secret_enc.json 만 커밋하므로 주 1회 교체 결과를 실행 사이에 이어쓰는 유일한 경로."""
+    보호된 실행 캐시와 함께 사용하며 더 최신인 상태를 유지한다."""
     ms = (old or {}).get("_monthly_shops")
     if not isinstance(ms, dict) or not isinstance(ms.get("shops"), list) or not ms["shops"]:
         return None
     cur = None
     try:
-        d = json.load(open(MONTHLY_STATE, encoding="utf-8"))
+        with open(MONTHLY_STATE, encoding="utf-8") as handle:
+            d = json.load(handle)
         if isinstance(d, dict) and isinstance(d.get("shops"), list):
             cur = d
     except Exception:
         cur = None
     a, b = _ts_jst((cur or {}).get("updated_at")), _ts_jst(ms.get("updated_at"))
-    if cur and a and b and a > b:
+    if cur and a and (b is None or a > b):
         print(f"[monthly] local state newer ({cur.get('updated_at')}) — kept")
         return cur
     os.makedirs(os.path.dirname(MONTHLY_STATE), exist_ok=True)
-    json.dump(ms, open(MONTHLY_STATE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(MONTHLY_STATE, "w", encoding="utf-8") as handle:
+        json.dump(ms, handle, ensure_ascii=False, indent=1)
     print(f"[monthly] restored {len(ms['shops'])} shops from previous secret_enc.json ({ms.get('updated_at')})")
     return ms
 
@@ -189,6 +200,9 @@ def main():
     cache_path = os.path.join(ROOT, "work", "secret_cache.json")
 
     pin = os.environ["SECRET_PIN"]
+    fingerprint = sync_cache.source_fingerprint(ROOT)
+    cache_status = sync_cache.restore_cache(ROOT, pin, fingerprint)
+    print(f"SECRET_CACHE restore={cache_status}")
     old = _read_old_payload(pin)
     restore_week_cache(old)
     monthly_state = restore_monthly_state(old)
@@ -205,9 +219,14 @@ def main():
     else:
         print(f"[monthly] cached — {why}")
 
-    subprocess.run([sys.executable, fetch_script, "--quick", "--max-age", "5", "--no-images", "--out", live_path], check=True)
-    live = json.load(open(live_path, encoding="utf-8"))
-    cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
+    subprocess.run([sys.executable, fetch_script, "--quick", "--max-age", "0", "--no-images", "--out", live_path], check=True)
+    with open(live_path, encoding="utf-8") as handle:
+        live = json.load(handle)
+    raw_live = deepcopy(live)  # Card building adds display-only fields in place.
+    cache = {}
+    if os.path.exists(cache_path):
+        with open(cache_path, encoding="utf-8") as handle:
+            cache = json.load(handle)
     now = datetime.now(JST).replace(tzinfo=None)
 
     sbc.SHOPS_LIVE = live.get("shops") or {}
@@ -306,22 +325,16 @@ def main():
     }
     if mon_out:
         payload_obj["_monthly_shops"] = mon_out
-    payload = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
-
-    salt = os.urandom(16)
-    iv = os.urandom(12)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=100000).derive(os.environ["SECRET_PIN"].encode("utf-8"))
-    ct = AESGCM(key).encrypt(iv, payload, None)
-
+    # The separate encrypted Actions cache keeps collection clocks and raw data
+    # durable without forcing a public output commit or Pages deployment.
+    sync_cache.save_cache(ROOT, pin, fingerprint, raw_live, wc, monthly_state)
+    print("SECRET_CACHE saved")
     out_path = os.path.join(ROOT, "secret_enc.json")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump({
-            "s": base64.b64encode(salt).decode("ascii"),
-            "i": base64.b64encode(iv).decode("ascii"),
-            "c": base64.b64encode(ct).decode("ascii"),
-        }, f)
-    print(f"Wrote secret_enc.json: 9 cards, {len(all_items)} total people")
-    push_secret_enc()
+    changed = sync_cache.write_output_if_changed(out_path, payload_obj, old, pin)
+    print(f"SECRET_CONTENT {'updated' if changed else 'unchanged'}")
+    print(f"SECRET_CHECKED {datetime.now(JST).isoformat(timespec='seconds')}")
+    if changed:
+        push_secret_enc()
     if mon_out:
         act = [s for s in (live.get("shops") or {}).values() if s.get("active")]
         print(f"[monthly] payload `_monthly_shops` {mon_out.get('updated_at')} — "
