@@ -310,7 +310,7 @@ test('호실 칩: 고른 호실의 기간 비교를 그 호실 행으로 돌려�
   };
   assert.equal(rowsFor(abi, '전체')[0].views_per_day, 174);
   assert.equal(rowsFor(abi, '805(2)')[0].views_per_day, 14);
-  assert.deepEqual(rowsFor(abi, '1105'), []);
+  assert.equal(rowsFor(abi, '1105').length, 0);
   const html = cmpHtml(rowsFor(abi, '805(2)'), '805(2)');
   assert.match(html, /805\(2\)호 기간 비교/);
   assert.ok(html.includes('<b>14.0</b>'), '그 호실 조회수/일');
