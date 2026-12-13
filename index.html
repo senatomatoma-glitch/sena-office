@@ -261,6 +261,25 @@
   .banner h2 { font-size: 16px; font-weight: 900; letter-spacing: -.5px; margin: 10px 0 5px; line-height: 1.35; }
   .banner p { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.55; }
 
+  /* 사무실 맨 위 · 오늘 내 할 일 3줄 */
+  .today-sum {
+    margin: 10px 14px 0; border: 1px solid #E4EFE9; border-radius: var(--r-md);
+    background: var(--card); box-shadow: var(--sh-1); overflow: hidden; scroll-margin-top: 74px;
+  }
+  .today-sum[hidden] { display: none; }
+  .today-sum button {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px;
+    background: transparent; border: 0; border-top: 1px solid #F2F7F4;
+    font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .today-sum button:first-child { border-top: 0; }
+  .today-sum button:active { background: #F3FAF6; }
+  .today-sum .ts-k { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: var(--muted); letter-spacing: -.3px; }
+  .today-sum .ts-v { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; letter-spacing: -.35px; text-align: right; line-height: 1.35; word-break: keep-all; }
+  .today-sum .ts-v b { font-weight: 900; }
+  .today-sum .ts-v .warn { color: var(--red); }
+  .today-sum .ts-v .ok { color: var(--accent-dark); }
+  .today-sum .ts-go { flex: 0 0 auto; font-size: 14px; font-weight: 900; color: #B9C9C2; line-height: 1; }
   /* 사무실 맨 위 · 결정 필요(대표님 판단 대기) */
   .map-approval { margin: 12px 14px 2px; scroll-margin-top: 74px; }
   .map-approval[hidden] { display: none; }
@@ -1951,6 +1970,7 @@
   </nav>
 
   <div id="tab-map" class="section active" style="padding:0;">
+    <div id="today-sum" class="today-sum" aria-label="오늘 내 할 일"></div>
     <div id="map-approval" class="map-approval" hidden></div>
     <div class="wx-card" id="wx-card" hidden aria-live="polite">
       <div class="wx-row1">
@@ -2292,7 +2312,7 @@ async function unlock(autoPw) {
     applyTod(todOverride || todForNow());
     tryXmasAutoplay();
     applyMochiBoost();
-    renderBriefing(); renderMapBubbles(); renderApproval(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    renderBriefing(); renderMapBubbles(); renderApproval(); renderTodaySummary(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
     try {
       const _a0 = document.querySelector('.section.active');
       if (_a0) {
@@ -3721,6 +3741,44 @@ function openAirbnb(idx) {
   document.getElementById('modal-title').innerText = `🏠 숙소업 실적 · ${m.role} ${m.label}`;
   document.getElementById('modal-body').innerHTML = body;
   document.getElementById('modal-bg').classList.add('open');
+}
+function renderTodaySummary() {
+  const box = document.getElementById('today-sum');
+  if (!box || !DATA) return;
+  const o = DATA.today_ops || {};
+  const cl = o.cleaning || {};
+  const air = o.airbnb || {};
+  // ① 오늘 청소 — 총 방 수 + 미배정 방 수
+  let cleanV;
+  if (cl.ok) {
+    const un = (cl.staff || []).find(s => s.name === '미배정');
+    const unN = un ? (un.count || (un.rooms || []).length || 0) : 0;
+    cleanV = (cl.total || 0) > 0
+      ? `<b>${cl.total}방</b>` + (unN ? ` · <b class="warn">미배정 ${unN}방</b>` : ` · <b class="ok">전원 배정</b>`)
+      : '<b class="warn">배정 전</b>';
+  } else {
+    cleanV = '<b class="warn">확인 불가</b>';
+  }
+  // ② 오늘 빈 방 — 5개 호실 기준
+  let roomV;
+  if (air.ok) {
+    const vac = air.vacant || [];
+    roomV = vac.length
+      ? `<b>${5 - vac.length}/5실</b> · 빈방 <b class="warn">${esc(vac.join(' · '))}</b>`
+      : '<b class="ok">만실 🎉</b>';
+  } else {
+    roomV = '<b class="warn">확인 불가</b>';
+  }
+  // ③ 내 승인 대기 — 접수 큐 '결정 필요'
+  const dec = (DATA.tickets || []).filter(t => isNeedApproval(t));
+  const firstTitle = dec.length ? String(dec[0].title || '').replace(/^\[[^\]]+\]\s*/, '').trim() : '';
+  const appV = dec.length
+    ? `<b class="warn">${dec.length}건</b>` + (firstTitle ? ` · ${esc(firstTitle)}` : '')
+    : '<b class="ok">0건</b>';
+  box.innerHTML =
+    `<button type="button" onclick="goTab('clean')" title="오늘 청소 배정 보기"><span class="ts-k">🧹 오늘 청소</span><span class="ts-v">${cleanV}</span><span class="ts-go">›</span></button>`
+    + `<button type="button" onclick="goTab('airbnb')" title="오늘 밤 5개 호실 보기"><span class="ts-k">🛏️ 오늘 빈 방</span><span class="ts-v">${roomV}</span><span class="ts-go">›</span></button>`
+    + `<button type="button" onclick="goTab('queue')" title="접수 큐에서 승인할 건 보기"><span class="ts-k">👑 내 승인 대기</span><span class="ts-v">${appV}</span><span class="ts-go">›</span></button>`;
 }
 function renderTodayOps() {
   const box = document.getElementById('today-ops');

@@ -399,5 +399,155 @@ class OfficeEfficiencyTests(unittest.TestCase):
             self.assertEqual([p.read_bytes() for p in fixture["paths"]], before)
 
 
+class BatchSheetReadTests(unittest.TestCase):
+    """같은 파일·같은 표시형식의 범위를 batchGet 한 번으로 묶는다(시트 읽기 한도·속도)."""
+
+    def setUp(self):
+        self.stack = contextlib.ExitStack()
+        self.addCleanup(self.stack.close)
+        self.output = io.StringIO()
+        self.stack.enter_context(contextlib.redirect_stdout(self.output))
+
+    def read(self, body):
+        return self.stack.enter_context(
+            patch.object(sync.urllib.request, "urlopen",
+                         return_value=io.BytesIO(json.dumps(body).encode())))
+
+    def test_grouped_batch_reads_every_range_in_one_request(self):
+        request = self.read({"valueRanges": [{"values": [["a"]]}, {}, {"values": [["c"]]}]})
+        result = sync.fetch_ranges_grouped(
+            "synthetic-token", ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"],
+            sync.CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
+        self.assertEqual([rows for rows, error in result], [[["a"]], [], [["c"]]])
+        self.assertEqual([error for _, error in result], [None, None, None])
+        request.assert_called_once()
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
+        self.assertEqual(params["ranges"], ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"])
+
+    def test_grouped_batch_splits_errors_when_a_tab_is_gone(self):
+        missing = sync.urllib.error.HTTPError("https://example.invalid", 400, "Synthetic", {}, None)
+        with patch.object(sync, "fetch_ranges", side_effect=missing) as batch, \
+                patch.object(sync, "fetch_range", side_effect=[[["a"]], OSError("missing tab")]) as single:
+            result = sync.fetch_ranges_grouped("synthetic-token", ["shiwa!A1", "gone!A1"], sync.CLEAN_SHEET_ID)
+        self.assertEqual(result[0], ([["a"]], None))
+        self.assertEqual(result[1][0], [])
+        self.assertIsInstance(result[1][1], OSError)
+        self.assertEqual(batch.call_count, 1)
+        self.assertEqual([call.args[1] for call in single.call_args_list], ["shiwa!A1", "gone!A1"])
+
+    def test_grouped_batch_rate_limit_does_not_fan_out(self):
+        limited = sync.urllib.error.HTTPError("https://example.invalid", 429, "Synthetic", {}, None)
+        with patch.object(sync, "fetch_ranges", side_effect=limited), \
+                patch.object(sync, "fetch_range", side_effect=AssertionError("must not fan out")):
+            result = sync.fetch_ranges_grouped("synthetic-token", ["a!A1", "b!A1"])
+        self.assertEqual([rows for rows, _ in result], [[], []])
+        self.assertTrue(all(error is limited for _, error in result))
+
+    def test_single_range_read_retries_a_rate_limit_once(self):
+        limited = sync.urllib.error.HTTPError("https://example.invalid", 429, "Synthetic", {}, None)
+        with patch.object(sync.urllib.request, "urlopen",
+                          side_effect=[limited, io.BytesIO(b'{"values": [["ok"]]}')]) as request, \
+                patch.object(sync.time, "sleep") as sleep:
+            self.assertEqual(sync.fetch_range("synthetic-token", "접수 큐!A5:Q500"), [["ok"]])
+        self.assertEqual(request.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    def test_single_range_read_does_not_retry_permanent_errors(self):
+        denied = sync.urllib.error.HTTPError("https://example.invalid", 403, "Synthetic", {}, None)
+        with patch.object(sync.urllib.request, "urlopen", side_effect=denied) as request, \
+                patch.object(sync.time, "sleep") as sleep:
+            with self.assertRaises(sync.urllib.error.HTTPError):
+                sync.fetch_range("synthetic-token", "접수 큐!A5:Q500")
+        self.assertEqual(request.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_cleaning_reads_dates_and_blocks_in_two_batches(self):
+        dates = {"shiwa": ["2026. 12. 17", "2026. 12. 18"], "safe": ["2026. 12. 17"], "OOKINI": ["2026. 12. 19"]}
+        blocks = {
+            "shiwa": [["", "2026. 12. 17", "702", "mari", "", "¥1,838"],
+                      ["", "2026. 12. 18", "705", "mari", "", "¥1,838"]],
+            "safe": [["", "2026. 12. 17", "208", "safe staff", "", ""]],
+            "OOKINI": [["", "2026. 12. 19", "802", "OOKINI staff", "", ""]],
+        }
+        calls = []
+
+        def batch(_token, ranges, *args, **kwargs):
+            calls.append(list(ranges))
+            out = []
+            for rng in ranges:
+                tab = rng.split("!")[0]
+                out.append([[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab]))
+            return out
+
+        with patch.object(sync, "fetch_ranges", side_effect=batch), \
+                patch.object(sync, "fetch_range", side_effect=AssertionError("individual read")), \
+                patch.object(sync, "_mint_grid", return_value=[]):
+            data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
+
+        self.assertEqual(calls[0], ["shiwa!B98:B", "safe!B2:B", "OOKINI!B2:B"])
+        self.assertEqual(len(calls[1]), 3)
+        days = {d["date"]: d for d in data["days"]}
+        self.assertEqual(sorted(days), ["2026-12-17", "2026-12-18", "2026-12-19"])
+        self.assertEqual({x["date"]: x["total"] for x in data["days"]},
+                         {"2026-12-17": 2, "2026-12-18": 1, "2026-12-19": 1})
+
+    def test_cleaning_pay_reads_pay_sheet_in_one_batch(self):
+        pay_body = {"valueRanges": [
+            {"values": [["", "2026. 12. 10", "702", "mari", "", "", "", "500", "", "", "300"]]},
+            {"values": [["", "2026. 12. 10", "702", "safe staff", "", "", 100, "", "", 200, 50, "", 3000, "", 400, "", 3750]]},
+            {"values": [["", "2026. 12. 11", "802", "OOKINI staff", "", "", 0, "", "", 0, 0, "", 2000, "", 0, "", 2000]]},
+        ]}
+        request = self.read(pay_body)
+        with patch.object(sync, "fetch_range", side_effect=AssertionError("individual read")):
+            out = sync.build_cleaning_pay("synthetic-token")
+        request.assert_called_once()
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
+        self.assertEqual(params["ranges"], ["Shiwa!A27:K1800", "safe!A3:R400", "OOKINI!A3:R400"])
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["transport"], [{"n": "mari", "d": "2026-12-10", "a": 800}])
+        self.assertEqual(out["cost_ok"], {"safe": True, "OOKINI": True})
+        self.assertEqual([(c["c"], c["d"], c["tot"], c["n"]) for c in out["costs"]],
+                         [("safe", "2026-12-10", 3750.0, 1), ("OOKINI", "2026-12-11", 2000.0, 1)])
+
+    def test_cleaning_revenue_reads_three_tabs_in_one_batch(self):
+        shiwa = [""] * 25
+        shiwa[0], shiwa[1], shiwa[2] = "2026. 12. 10", "702", "hanna"
+        shiwa[11], shiwa[20], shiwa[24] = 3000, 500, 3750
+        safe = [""] * 23
+        safe[1], safe[2] = "2026. 12. 10", "208"
+        safe[14], safe[7], safe[10], safe[11] = 2000, 100, 200, 100
+        ookini = [""] * 23
+        ookini[1], ookini[2] = "2026. 12. 10", "802"
+        ookini[19], ookini[7], ookini[10], ookini[11] = 2500, 50, 50, 100
+        request = self.read({"valueRanges": [{"values": [shiwa]}, {"values": [safe]}, {"values": [ookini]}]})
+        with patch.object(sync, "fetch_range", side_effect=AssertionError("individual read")):
+            out = sync.build_cleaning_revenue("synthetic-token")
+        request.assert_called_once()
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
+        self.assertEqual(params["ranges"], ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"])
+        self.assertEqual(params["valueRenderOption"], ["UNFORMATTED_VALUE"])
+        self.assertTrue(out["ok"])
+        day = out["days"][0]
+        self.assertEqual((day["d"], day["sr"], day["sv"], day["s"], day["sl"], day["sn"]),
+                         ("2026-12-10", 3000.0, 500.0, 3750.0, 250.0, 1))
+        self.assertEqual((day["f"], day["fe"], day["fl"], day["fn"]), (2000.0, 300.0, 100.0, 1))
+        self.assertEqual((day["o"], day["oe"], day["ol"], day["on"]), (2500.0, 100.0, 100.0, 1))
+
+    def test_homecare_aggregation_tabs_are_read_in_one_batch(self):
+        calls = []
+
+        def batch(_token, ranges, *args, **kwargs):
+            calls.append((sync.HOMECARE_SHEET_ID, list(ranges)))
+            return [[] for _ in ranges]
+
+        with patch.object(sync, "fetch_ranges", side_effect=batch), \
+                patch.object(sync, "fetch_range", return_value=[]):
+            board = sync.build_homecare_board("synthetic-token")
+        self.assertEqual(calls, [(sync.HOMECARE_SHEET_ID,
+                                  ["統計照合!A1:F400", "請求データ!A1:K1000", "月別集計!A1:L120"])])
+        self.assertEqual({k: v["ok"] for k, v in board["tabs"].items()},
+                         {"統計照合": True, "請求データ": True, "月別集計": True})
+
+
 if __name__ == "__main__":
     unittest.main()

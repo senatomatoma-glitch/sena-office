@@ -208,6 +208,81 @@ class PublishRegressionTests(unittest.TestCase):
         self.assertIsNone(publisher.publish(self.repo, "office"))
         self.assertEqual(self.head(), self.base)
 
+    def test_workflow_change_during_generation_does_not_block_publish(self):
+        # 실제 2026-12-13 05:26 실패 원인: sync-guard.yml 이 생성 중에 올라왔을 뿐인데 막혔다.
+        self.write(self.repo, "index.html", "new office\n")
+        remote_before = self.upstream_change(".github/workflows/office-sync.yml", "name: changed\n")
+        result = publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "new office")
+        self.assertEqual(self.remote_file(".github/workflows/office-sync.yml"), "name: changed")
+
+    # ── 생성 도중 다른 커밋이 올라온 경우: 최신 main으로 다시 생성해 한 번 더 시도 ──
+
+    def seed_regeneration(self, text="regenerated office\n"):
+        # 추적되지 않는 파일이라 reset --hard 뒤에도 남는다(실제 러너의 로컬 캐시와 같은 성격).
+        self.write(self.repo, "seed.html", text)
+        return "cp seed.html index.html"
+
+    def test_stale_output_regenerates_from_newest_main_and_publishes(self):
+        self.write(self.repo, "index.html", "stale generated office\n")
+        remote_before = self.upstream_change("index.html", "newer office from other run\n")
+        command = self.seed_regeneration()
+
+        result = publisher.publish(self.repo, "office", regenerate=command)
+
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "regenerated office")
+        self.assertEqual(self.remote_file("data/weather.json"), '{"temp":10}')
+        self.assertIn("SYNC_PUBLISH_REREGEN", self.output.getvalue())
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), remote_before)
+
+    def test_generator_change_regenerates_and_preserves_other_upstream_files(self):
+        self.write(self.repo, "index.html", "old generator result\n")
+        self.upstream_change("scripts/run_office_sync.py", "# new parser\n")
+        self.upstream_change("README.md", "concurrent notes\n")
+        publisher.publish(self.repo, "office", regenerate=self.seed_regeneration())
+
+        self.assertEqual(self.remote_file("index.html"), "regenerated office")
+        self.assertEqual(self.remote_file("scripts/run_office_sync.py"), "# new parser")
+        self.assertEqual(self.remote_file("README.md"), "concurrent notes")
+
+    def test_regeneration_is_attempted_only_once(self):
+        self.write(self.repo, "index.html", "stale generated office\n")
+        self.upstream_change("index.html", "newer office\n")
+        original = publisher._git
+        pushes = []
+
+        def always_racing(repo, *args, **kwargs):
+            if args[0] == "push" and not pushes:
+                pushes.append(self.upstream_change("index.html", "newest office\n"))
+            return original(repo, *args, **kwargs)
+
+        with patch.object(publisher, "_git", side_effect=always_racing):
+            with self.assertRaisesRegex(RuntimeError, "fresh run required.*index.html"):
+                publisher.publish(self.repo, "office", regenerate=self.seed_regeneration())
+        self.assertEqual(len(pushes), 1)
+        self.assertEqual(self.remote_file("index.html"), "newest office")
+        self.assertEqual(self.output.getvalue().count("SYNC_PUBLISH_REREGEN"), 1)
+
+    def test_regeneration_failure_stops_without_pushing(self):
+        self.write(self.repo, "index.html", "stale generated office\n")
+        remote_before = self.upstream_change("index.html", "newer office\n")
+        with self.assertRaisesRegex(RuntimeError, "Regeneration failed"):
+            publisher.publish(self.repo, "office", regenerate="exit 3")
+        self.assertEqual(self.head(), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "newer office")
+
+    def test_regenerate_option_defaults_to_disabled(self):
+        self.write(self.repo, "index.html", "stale generated office\n")
+        remote_before = self.upstream_change("index.html", "newer office\n")
+        with self.assertRaisesRegex(RuntimeError, "fresh run required.*index.html"):
+            publisher.publish(self.repo, "office", regenerate="")
+        self.assertEqual(self.head(), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "newer office")
+
     def test_missing_tracked_output_is_not_deleted(self):
         (self.repo / "data/weather.json").unlink()
         with self.assertRaisesRegex(RuntimeError, "Generated file is missing"):

@@ -81,6 +81,43 @@ def get_google_token(sa_info: dict) -> str:
         return json.loads(resp.read().decode("utf-8"))["access_token"]
 
 
+def _shared_read_retry_delay(exc: Exception):
+    """Retry only a transient shared read once; honor short Retry-After values."""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code not in (429, 500, 502, 503, 504):
+            return None
+        retry_after = (exc.headers or {}).get("Retry-After", "").strip()
+        if retry_after:
+            if not retry_after.isascii() or not retry_after.isdigit():
+                return None
+            delay = int(retry_after)
+            return delay if delay <= 5 else None
+        return 1
+    reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+    return 1 if isinstance(reason, (TimeoutError, ConnectionError)) else None
+
+
+def _sheets_get(url: str, token: str, timeout: int = 25) -> dict:
+    """Sheets 읽기 한 번. 429·5xx·일시 끊김만 짧은 백오프로 한 번 더 시도한다.
+
+    쿼터(429)가 분당 한도라 잠깐 뒤 풀리는 경우가 많아, 실패를 그대로 올리는 대신
+    한 번만 기다렸다 다시 읽는다. 재시도는 2회까지이고, 그 밖의 오류(권한·없는 범위)는
+    바로 올려 보내 호출부가 지금처럼 탭별 오류를 표시하게 한다.
+    """
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            delay = _shared_read_retry_delay(exc) if attempt == 0 else None
+            if delay is None:
+                raise
+            print("SHEETS_RETRY", type(exc).__name__, getattr(exc, "code", ""))
+            time.sleep(delay)
+    raise RuntimeError("Sheets read retry loop ended unexpectedly")
+
+
 def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str = "") -> list:
     url = (
         f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values/"
@@ -91,9 +128,7 @@ def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str
         # 기본(FORMATTED_VALUE)은 셀 서식대로 "¥1,838"처럼 반올림된 문자열을 주므로
         # ¥1,837.5 같은 실제 단가가 0.5씩 부풀려진다.
         url += "?valueRenderOption=" + urllib.parse.quote(render, safe="")
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        return json.loads(resp.read().decode("utf-8")).get("values", [])
+    return _sheets_get(url, token).get("values", [])
 
 
 def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: str = "") -> list:
@@ -107,12 +142,36 @@ def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: 
         f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values:batchGet?"
         + urllib.parse.urlencode(params)
     )
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        value_ranges = json.loads(resp.read().decode("utf-8")).get("valueRanges")
+    value_ranges = _sheets_get(url, token).get("valueRanges")
     if not isinstance(value_ranges, list) or len(value_ranges) != len(a1_ranges):
         raise RuntimeError("Incomplete Sheets batch response")
     return [item.get("values", []) for item in value_ranges]
+
+
+def fetch_ranges_grouped(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: str = "") -> list:
+    """여러 범위를 batchGet 한 번으로 읽고, 실패하면 범위별로 나눠 오류를 붙인다.
+
+    돌려주는 값은 요청 순서를 지키는 [(rows, error), ...] 다.
+    - 성공: [(rows, None), ...]
+    - 한 탭이 사라지거나 권한이 없어 batch 전체가 400을 내도, 범위별로 다시 읽어
+      어느 탭이 실패했는지 지금과 같은 문구로 남긴다(나머지 탭 값은 그대로 살린다).
+    - 429(쿼터)는 개별 재조회를 더 걸지 않는다. 한도만 더 태우고, 화면은 '확인 불가'로 둔다.
+    """
+    if not a1_ranges:
+        return []
+    try:
+        return [(rows, None) for rows in fetch_ranges(token, a1_ranges, sheet_id=sheet_id, render=render)]
+    except Exception as batch_error:
+        if isinstance(batch_error, urllib.error.HTTPError) and batch_error.code == 429:
+            return [([], batch_error) for _ in a1_ranges]
+        print("SHEETS_BATCH_FALLBACK", type(batch_error).__name__, getattr(batch_error, "code", ""))
+        results = []
+        for rng in a1_ranges:
+            try:
+                results.append((fetch_range(token, rng, sheet_id=sheet_id, render=render), None))
+            except Exception as exc:
+                results.append(([], exc))
+        return results
 
 
 def cell_date(value) -> str:
@@ -232,22 +291,26 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     seen = set()
     unassigned = {}     # (date, 호실) -> 그 행이 있던 탭 (담당 미정 호실)
     assigned_pairs = set()  # (date, 호실) — 담당이 잡힌 호실
-    for cfg in CLEAN_TABS:
+    # 날짜 열(B)은 탭 세 개를 batchGet 한 번으로 읽는다(429·속도). 상세 블록은 날짜 범위를 알아야
+    # 읽을 수 있어 두 번째 묶음 요청으로 보낸다 — 개별 조회 6회가 2회가 된다.
+    date_results = fetch_ranges_grouped(
+        token, [f"{cfg['tab']}!B{cfg['start']}:B" for cfg in CLEAN_TABS], CLEAN_SHEET_ID)
+    blocks = []
+    for cfg, (date_rows, date_err) in zip(CLEAN_TABS, date_results):
         tab = cfg["tab"]
         start = cfg["start"]
-        try:
-            date_rows = fetch_range(token, f"{tab}!B{start}:B", CLEAN_SHEET_ID)
-        except Exception as e:
-            print("CLEAN_DATES_ERR", tab, e)
+        if date_err is not None:
+            print("CLEAN_DATES_ERR", tab, date_err)
             continue
         hits = [start + i for i, r in enumerate(date_rows) if r and norm_date(r[0])]
         if not hits:
             continue
         lo, hi = min(hits), max(hits)
-        try:
-            block = fetch_range(token, f"{tab}!A{lo}:Q{hi}", CLEAN_SHEET_ID)
-        except Exception as e:
-            print("CLEAN_BLOCK_ERR", tab, e)
+        blocks.append((tab, f"{tab}!A{lo}:Q{hi}"))
+    block_results = fetch_ranges_grouped(token, [rng for _, rng in blocks], CLEAN_SHEET_ID)
+    for (tab, _block_range), (block, block_err) in zip(blocks, block_results):
+        if block_err is not None:
+            print("CLEAN_BLOCK_ERR", tab, block_err)
             continue
         for r in block:
             if len(r) < 2:
@@ -383,10 +446,12 @@ def build_cleaning_pay(token: str) -> dict:
         "last_date": "",
         "error": "",
     }
-    try:
-        rows = fetch_range(token, "Shiwa!A27:K1800", PAY_SHEET_ID)
-    except Exception as e:
-        out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+    # 급여 시트 3탭(Shiwa·safe·OOKINI)을 batchGet 한 번으로 읽는다.
+    pay_results = fetch_ranges_grouped(
+        token, ["Shiwa!A27:K1800"] + [rng for _, rng in PAY_COST_TABS], PAY_SHEET_ID)
+    rows, pay_err = pay_results[0] if pay_results else ([], None)
+    if pay_err is not None:
+        out["error"] = f"{type(pay_err).__name__}: {str(pay_err)[:120]}"
         print("PAY_ERR", out["error"])
         rows = []
     agg = {}
@@ -420,13 +485,11 @@ def build_cleaning_pay(token: str) -> dict:
 
     # safe·OOKINI: 급여 시트의 같은 이름 탭. 행마다 급여·교통·세탁·그 외를 나눠 담는다.
     cost_agg = {}   # (client, date) -> 합계 묶음
-    for client, rng in PAY_COST_TABS:
-        try:
-            rows = fetch_range(token, rng, PAY_SHEET_ID)
-        except Exception as e:
+    for (client, rng), (rows, cost_err) in zip(PAY_COST_TABS, pay_results[1:]):
+        if cost_err is not None:
             out["cost_ok"][client] = False
-            out["cost_error"] = (out["cost_error"] + " " if out["cost_error"] else "") + f"{client} {type(e).__name__}"
-            print("PAY_COST_ERR", client, e)
+            out["cost_error"] = (out["cost_error"] + " " if out["cost_error"] else "") + f"{client} {type(cost_err).__name__}"
+            print("PAY_COST_ERR", client, cost_err)
             continue
         out["cost_ok"][client] = True
         n_rows = 0
@@ -509,64 +572,66 @@ def build_cleaning_revenue(token: str) -> dict:
         return e
 
     errs = []
-    try:
-        # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
-        rows = fetch_range(token, "shiwa!B99:Z2112", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
-        for raw in rows:
-            r = list(raw) + [""] * (25 - len(raw))
-            ds = cell_date(r[0])
-            if not ds:
-                continue
-            e = day(ds)
-            m = _parse_num(r[11])   # M 청구비용(=F 단가 + L 추가금)
-            v = _parse_num(r[20])   # V 금액
-            z = _parse_num(r[24])   # Z 최종청구금액
-            e["sr"] += m
-            e["sv"] += v
-            e["s"] += z
-            if z > 0:
-                e["sl"] += max(0.0, z - m - v)
-            # 청구 방 수(sn)는 담당이 적힌 행만 센다. 달력은 미배정 호실도 방 수에 넣지만,
-            # 매출은 실제 청구가 잡힌 줄로 세야 하므로 여기서는 미배정을 빼 둔다.
-            if clean_room(r[1]) and clean_name(r[2]):
-                e["sn"] += 1
-            if clean_name(r[2]) in PAY_EXCLUDE:
-                e["ex"] += z
-    except Exception as exc:
-        errs.append(f"shiwa {type(exc).__name__}")
-        print("REV_SHIWA_ERR", exc)
+    # 세 탭을 batchGet 한 번으로 읽는다(같은 파일·같은 표시형식).
+    rev = fetch_ranges_grouped(
+        token, ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"],
+        CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
+    shiwa_rows, shiwa_err = rev[0]
+    safe_rows, safe_err = rev[1]
+    ookini_rows, ookini_err = rev[2]
 
-    try:
-        rows = fetch_range(token, "safe!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
-        for raw in rows:
-            r = list(raw) + [""] * (23 - len(raw))
-            ds = cell_date(r[1])
-            if not ds:
-                continue
-            e = day(ds)
-            e["f"] += _parse_num(r[14])
-            e["fe"] += _parse_num(r[7]) + _parse_num(r[10])
-            e["fl"] += _parse_num(r[11])
-            e["fn"] += 1
-    except Exception as exc:
-        errs.append(f"safe {type(exc).__name__}")
-        print("REV_SAFE_ERR", exc)
+    if shiwa_err is not None:
+        errs.append(f"shiwa {type(shiwa_err).__name__}")
+        print("REV_SHIWA_ERR", shiwa_err)
+    # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
+    for raw in shiwa_rows:
+        r = list(raw) + [""] * (25 - len(raw))
+        ds = cell_date(r[0])
+        if not ds:
+            continue
+        e = day(ds)
+        m = _parse_num(r[11])   # M 청구비용(=F 단가 + L 추가금)
+        v = _parse_num(r[20])   # V 금액
+        z = _parse_num(r[24])   # Z 최종청구금액
+        e["sr"] += m
+        e["sv"] += v
+        e["s"] += z
+        if z > 0:
+            e["sl"] += max(0.0, z - m - v)
+        # 청구 방 수(sn)는 담당이 적힌 행만 센다. 달력은 미배정 호실도 방 수에 넣지만,
+        # 매출은 실제 청구가 잡힌 줄로 세야 하므로 여기서는 미배정을 빼 둔다.
+        if clean_room(r[1]) and clean_name(r[2]):
+            e["sn"] += 1
+        if clean_name(r[2]) in PAY_EXCLUDE:
+            e["ex"] += z
 
-    try:
-        rows = fetch_range(token, "OOKINI!A3:W400", CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
-        for raw in rows:
-            r = list(raw) + [""] * (23 - len(raw))
-            ds = cell_date(r[1])
-            if not ds:
-                continue
-            e = day(ds)
-            e["o"] += _parse_num(r[19]) or _parse_num(r[14])
-            e["oe"] += _parse_num(r[7]) + _parse_num(r[10])
-            e["ol"] += _parse_num(r[11])
-            e["on"] += 1
-    except Exception as exc:
-        errs.append(f"OOKINI {type(exc).__name__}")
-        print("REV_OOKINI_ERR", exc)
+    if safe_err is not None:
+        errs.append(f"safe {type(safe_err).__name__}")
+        print("REV_SAFE_ERR", safe_err)
+    for raw in safe_rows:
+        r = list(raw) + [""] * (23 - len(raw))
+        ds = cell_date(r[1])
+        if not ds:
+            continue
+        e = day(ds)
+        e["f"] += _parse_num(r[14])
+        e["fe"] += _parse_num(r[7]) + _parse_num(r[10])
+        e["fl"] += _parse_num(r[11])
+        e["fn"] += 1
+
+    if ookini_err is not None:
+        errs.append(f"OOKINI {type(ookini_err).__name__}")
+        print("REV_OOKINI_ERR", ookini_err)
+    for raw in ookini_rows:
+        r = list(raw) + [""] * (23 - len(raw))
+        ds = cell_date(r[1])
+        if not ds:
+            continue
+        e = day(ds)
+        e["o"] += _parse_num(r[19]) or _parse_num(r[14])
+        e["oe"] += _parse_num(r[7]) + _parse_num(r[10])
+        e["ol"] += _parse_num(r[11])
+        e["on"] += 1
 
     if not by:
         out["ok"] = False
@@ -671,9 +736,25 @@ def build_homecare_board(token: str) -> dict:
             return None
 
     # ── 1) 세 집계 탭 읽기 ──
-    toukei_rows = read_tab(HOMECARE_LEFT_TAB, "A1:F400", "UNFORMATTED_VALUE")
-    bill_rows = read_tab(HOMECARE_BILL_TAB, "A1:K1000", "UNFORMATTED_VALUE")
-    month_rows = read_tab(HOMECARE_MONTH_TAB, "A1:L120", "UNFORMATTED_VALUE")
+    # 같은 파일·같은 표시형식이라 batchGet 한 번으로 읽는다. 탭 하나가 사라져도
+    # fetch_ranges_grouped 가 탭별로 다시 읽어 어느 탭이 실패했는지 그대로 남긴다.
+    agg_specs = [(HOMECARE_LEFT_TAB, "A1:F400"), (HOMECARE_BILL_TAB, "A1:K1000"),
+                 (HOMECARE_MONTH_TAB, "A1:L120")]
+    agg_rows = {}
+    for (tab, _rng), (rows, err) in zip(agg_specs, fetch_ranges_grouped(
+            token, [f"{tab}!{rng}" for tab, rng in agg_specs],
+            HOMECARE_SHEET_ID, render="UNFORMATTED_VALUE")):
+        if err is not None:
+            msg = f"{type(err).__name__}: {str(err)[:90]}"
+            out["tabs"][tab] = {"ok": False, "rows": 0, "error": msg}
+            errs.append(f"{tab} {msg}")
+            agg_rows[tab] = None
+        else:
+            out["tabs"][tab] = {"ok": True, "rows": len(rows)}
+            agg_rows[tab] = rows
+    toukei_rows = agg_rows[HOMECARE_LEFT_TAB]
+    bill_rows = agg_rows[HOMECARE_BILL_TAB]
+    month_rows = agg_rows[HOMECARE_MONTH_TAB]
 
     # ── 1-1) 統計照合 → 월별 블록 ──
     toukei = {}
@@ -2104,22 +2185,6 @@ def build_real_estate(token: str, rows: list = None) -> dict:
 
 AIRBNB_TAB = "에어비앤비 매출"
 NOOK_ROOMS = ["702", "705", "802", "803", "805"]
-
-
-def _shared_read_retry_delay(exc: Exception):
-    """Retry only a transient shared read once; honor short Retry-After values."""
-    if isinstance(exc, urllib.error.HTTPError):
-        if exc.code not in (429, 500, 502, 503, 504):
-            return None
-        retry_after = (exc.headers or {}).get("Retry-After", "").strip()
-        if retry_after:
-            if not retry_after.isascii() or not retry_after.isdigit():
-                return None
-            delay = int(retry_after)
-            return delay if delay <= 5 else None
-        return 1
-    reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-    return 1 if isinstance(reason, (TimeoutError, ConnectionError)) else None
 
 
 def fetch_airbnb_snapshot(token: str) -> tuple:
