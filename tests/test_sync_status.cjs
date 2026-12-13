@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { createClient, summarize, statusText, jstTime, TTL } = require('../assets/sync-status.js');
+/* 청소 복사(카톡 양식) 테스트도 워크플로의 이 실행에 같이 들어가게 한다. */
+require('./test_clean_copy.cjs');
 const NOW = Date.parse('2026-12-13T02:00:00Z');
 function run(id, kind, status = 'completed', conclusion = 'success', time = '2026-12-13T01:58:00Z') {
   return { id, path: `.github/workflows/${kind}-sync.yml`, head_branch: 'main', status, conclusion, updated_at: time };
