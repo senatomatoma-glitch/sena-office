@@ -1980,7 +1980,9 @@
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
     </div>
   </header>
-
+  <div id="source-health-panel" role="status" aria-label="사업별 원본 신뢰도"
+       style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 10px;
+              background:#F6FAF7;border-bottom:1px solid #D6E6DE;font-size:11px;"></div>
   <nav>
     <button class="tab-btn active" data-tab="map" onclick="showTab('map', this)">🏢 사무실</button>
     <button class="tab-btn" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
@@ -2319,6 +2321,49 @@ async function tryDecrypt(pw) {
   return JSON.parse(new TextDecoder().decode(dec));
 }
 
+function renderSourceHealth() {
+  const panel = document.getElementById('source-health-panel');
+  if (!panel) return;
+  const h = DATA && DATA.source_health;
+  if (!h) { panel.style.display = 'none'; return; }
+  panel.replaceChildren();
+  const heading = document.createElement('strong');
+  heading.textContent = '원본 확인';
+  heading.style.cssText = 'color:#3B5F53;flex:none;margin-right:3px;font-size:11px;';
+  panel.appendChild(heading);
+  const domains = [
+    ['lodging', '숙박'], ['cleaning', '청소'],
+    ['real_estate', '부동산'], ['homecare', '방문개호'],
+    ['airbnb_insights', '인사이트']
+  ];
+  domains.forEach(function (item) {
+    const d = h[item[0]] || {};
+    const status = String(d.status || 'unavailable');
+    const state = status === 'verified' ? '✓ 확인' :
+      status === 'partial' ? '△ 일부 확인' :
+      status === 'snapshot' ? '◷ 스냅샷' : '？ 확인 불가';
+    let extra = '';
+    if (item[0] === 'homecare' && status === 'partial'
+        && Number(d.mismatches) > 0) {
+      extra = ' · 대조 ' + Math.trunc(Number(d.mismatches)) + '건';
+    }
+    if (item[0] === 'airbnb_insights' && status === 'snapshot'
+        && Number.isFinite(Number(d.age_days)) && Number(d.age_days) >= 0
+        && d.age_days !== null && d.age_days !== '') {
+      extra = ' · ' + Math.trunc(Number(d.age_days)) + '일 전';
+    }
+    const chip = document.createElement('span');
+    chip.textContent = item[1] + ' ' + state + extra;
+    chip.title = item[1] + ' 원본: ' + state + extra;
+    chip.style.cssText = 'flex:none;padding:3px 7px;border-radius:9px;font-weight:650;background:#FFFFFF;border:1px solid #DFE8E2;';
+    chip.style.color = status === 'verified' ? '#226F58'
+      : status === 'partial' ? '#9B6409'
+      : status === 'snapshot' ? '#466DA2' : '#9F3535';
+    panel.appendChild(chip);
+  });
+  panel.style.display = 'flex';
+}
+
 async function unlock(autoPw) {
   const pw = autoPw ?? document.getElementById('pin-input').value.trim();
   if (!pw) return;
@@ -2339,6 +2384,7 @@ async function unlock(autoPw) {
       if (SEC_DATA) window.OfficeSyncStatus?.watch('secret', SEC_DATA.updated);
     } catch (e) {}
     applyTod(todOverride || todForNow());
+    renderSourceHealth();
     tryXmasAutoplay();
     applyMochiBoost();
     renderBriefing(); renderMapBubbles(); renderApproval(); renderTodaySummary(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
