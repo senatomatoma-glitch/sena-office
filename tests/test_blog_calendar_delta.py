@@ -93,5 +93,35 @@ class CalendarReadbackTests(unittest.TestCase):
                 verify_calendar_write("token", "sheet", "시트1", [["", "", ""]])
 
 
+class CalendarRunHealthTests(unittest.TestCase):
+    def test_no_credentials_never_claims_verified(self):
+        from unittest.mock import patch
+        import sync_blog_calendar as cal
+        with patch.dict("os.environ", {"GOOGLE_SA_JSON": ""}, clear=True):
+            rc = cal.main()
+        self.assertEqual(rc, 2)
+        self.assertEqual(cal.LAST_RESULT["status"], "failed")
+        self.assertFalse(cal.LAST_RESULT["verified"])
+
+    def test_gate_skip_is_not_freshly_verified(self):
+        import json
+        import tempfile
+        import datetime
+        from pathlib import Path
+        from unittest.mock import patch
+        import sync_blog_calendar as cal
+        now = datetime.datetime.now(cal.JST)
+        gate = (now.astimezone(datetime.timezone.utc) -
+                datetime.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with patch.dict("os.environ",
+                        {"GOOGLE_SA_JSON": '{"client_email":"test"}', "GATE_MINUTES":"25"}), \
+             patch.object(cal, "get_token", return_value="fake"), \
+             patch.object(cal, "read_last_write", return_value=gate):
+            rc = cal.main()
+        self.assertEqual(rc, 0)
+        self.assertEqual(cal.LAST_RESULT["status"], "deferred")
+        self.assertFalse(cal.LAST_RESULT["verified"])
+        self.assertGreater(cal.LAST_RESULT["age_minutes"], 0)
+
 if __name__ == "__main__":
     unittest.main()
