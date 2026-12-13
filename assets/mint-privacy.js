@@ -132,7 +132,7 @@
     var doc = win.document;
     var on = false;
     var observer = null;
-    var timer = null;
+    var scheduled = false;
     var queue = [];
     var chartInsts = [];
 
@@ -181,17 +181,32 @@
       batch.forEach(processTextNode);
     }
 
+    /* 탭을 열거나 데이터가 다시 그려질 때 가려지기 전 화면이 한 프레임 보이지 않도록
+       마이크로태스크(= 같은 작업이 끝나고 그리기 전)에서 바로 처리한다. */
     function flush() {
-      timer = null;
+      scheduled = false;
       var roots = queue; queue = [];
-      roots.forEach(function (r) { try { scan(r); } catch (e) {} });
+      var app = doc.getElementById('app') || doc.body;
+      if (roots.length > 200) { try { scan(app); } catch (e) {} return; }
+      var list = [];
+      roots.forEach(function (r) {
+        if (!r || !r.isConnected) return;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] === r || list[i].contains(r)) return;
+          if (r.contains(list[i])) { list[i] = r; return; }
+        }
+        list.push(r);
+      });
+      list.forEach(function (r) { try { scan(r); } catch (e) {} });
     }
 
     function enqueue(node) {
       if (!node || !node.isConnected) return;
       queue.push(node);
-      if (timer) return;
-      timer = win.setTimeout(flush, 90);
+      if (scheduled) return;
+      scheduled = true;
+      if (win.queueMicrotask) win.queueMicrotask(flush);
+      else win.setTimeout(flush, 0);
     }
 
     function watch() {
@@ -216,7 +231,7 @@
       if (observer) { try { observer.disconnect(); } catch (e) {} }
       observer = null;
       try { delete doc.__pmObserver; } catch (e) { doc.__pmObserver = null; }
-      if (timer) { win.clearTimeout(timer); timer = null; }
+      scheduled = false;
       queue = [];
     }
 
