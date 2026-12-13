@@ -2439,11 +2439,12 @@ def build_airbnb_insights(token: str) -> dict:
         "overall": {},
         "rooms": [],
         "history": [],
+        "compare": [],
         "source": "에어비앤비 인사이트 시트",
         "error": "",
     }
     try:
-        rows = fetch_range(token, f"'{AIRBNB_INSIGHTS_TAB}'!A1:K40")
+        rows = fetch_range(token, f"'{AIRBNB_INSIGHTS_TAB}'!A1:O80", render="UNFORMATTED_VALUE")
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
         return out
@@ -2514,12 +2515,44 @@ def build_airbnb_insights(token: str) -> dict:
             when = str(cell(r, 0)).strip()
             if not when:
                 continue
+            if "기간 비교" in when:
+                break
             out["history"].append({
                 "when": when,
                 "period": str(cell(r, 1)).strip(),
                 "updated": str(cell(r, 2)).strip(),
                 "views_avg": _pct_num(cell(r, 3)),
                 "conv_pct": _pct_num(cell(r, 4)),
+            })
+
+    # 기간 비교(전일·전주·전월·전분기): 시트에 적힌 값만 읽는다. 없는 줄은 만들지 않는다.
+    out["compare"] = []
+    cmp_hdr = -1
+    for i, r in enumerate(rows):
+        if r and str(cell(r, 0)).startswith("기간 비교"):
+            cmp_hdr = i
+            break
+    if cmp_hdr >= 0:
+        for r in rows[cmp_hdr + 2:]:
+            name = str(cell(r, 0)).strip()
+            if name not in ("전일", "전주", "전월", "전분기"):
+                continue
+            out["compare"].append({
+                "name": name,
+                "period": str(cell(r, 1)).strip(),
+                "days": _pct_num(cell(r, 2)),
+                "views_per_day": _pct_num(cell(r, 3)),
+                "conv_pct": _pct_num(cell(r, 4)),
+                "first_page_pct": _pct_num(cell(r, 5)),
+                "prev_period": str(cell(r, 6)).strip(),
+                "prev_days": _pct_num(cell(r, 7)),
+                "prev_views_per_day": _pct_num(cell(r, 8)),
+                "prev_conv_pct": _pct_num(cell(r, 9)),
+                "prev_first_page_pct": _pct_num(cell(r, 10)),
+                "views_delta_pct": _pct_num(cell(r, 11)),
+                "conv_delta_pp": _pct_num(cell(r, 12)),
+                "fp_delta_pp": _pct_num(cell(r, 13)),
+                "note": str(cell(r, 14)).strip(),
             })
 
     out["ok"] = bool(out["overall"].get("views") is not None or out["rooms"])

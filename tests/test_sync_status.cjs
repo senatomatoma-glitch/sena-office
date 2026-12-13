@@ -214,3 +214,70 @@ test('사무실 요약·기한 지난 건 필터에 보류 제외가 들어 있�
   assert.match(overdueLine, /!ticketIsHold\(x\.t\)/);
   assert.match(INDEX_HTML, /const holdCnt = tickets\.filter\(t => t\.status === '보류' \|\| t\.status === '접수'\)\.length;/);
 });
+
+/* ── 숙박사업 인사이트 기간 비교(전일·전주·전월·전분기) 표 ──
+   시트 `기간 비교` 블록(airbnb_insights.compare)을 그대로 받아 그린다.
+   값이 없으면 지어내지 않고 '—'/'미제공'으로 남긴다. */
+const CMP_CTX = vm.createContext({
+  esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  Number, String, Math, isFinite, console,
+});
+vm.runInContext(grabFn('abiCompareHtml'), CMP_CTX);
+const cmpHtml = list => vm.runInContext(`abiCompareHtml(${JSON.stringify(list)})`, CMP_CTX);
+
+const CMP_ROWS = [
+  { name: '전일', period: '12월 12일', prev_period: '12월 11일', days: 1,
+    views_per_day: 174, conv_pct: 0.56, first_page_pct: null,
+    prev_views_per_day: 218, prev_conv_pct: 0.85, prev_first_page_pct: 64.4,
+    views_delta_pct: -20.2, conv_delta_pp: -0.29, fp_delta_pp: null, note: '' },
+  { name: '전주', period: '12월 7일 ~ 12월 12일', prev_period: '11월 30일 ~ 12월 6일', days: 6,
+    views_per_day: 172, conv_pct: 0.42, first_page_pct: 62.5,
+    prev_views_per_day: 100.6, prev_conv_pct: 0.48, prev_first_page_pct: 61.1,
+    views_delta_pct: 71, conv_delta_pp: -0.06, fp_delta_pp: 1.4, note: '' },
+  { name: '전분기', period: '10월 1일 ~ 12월 12일', prev_period: '7월 1일 ~ 9월 30일', days: 73,
+    views_per_day: 118.8, conv_pct: 0.75, first_page_pct: 62.8,
+    prev_views_per_day: 42.9, prev_conv_pct: 1.36, prev_first_page_pct: 56.4,
+    views_delta_pct: 176.9, conv_delta_pp: -0.61, fp_delta_pp: 6.4, note: '' },
+];
+
+test('기간 비교: 전일·전주·전분기를 조회수/일·전환율·첫 페이지로 그린다', () => {
+  const html = cmpHtml(CMP_ROWS);
+  assert.match(html, /기간 비교/);
+  assert.match(html, /조회수\/일/);
+  for (const name of ['전일', '전주', '전분기']) assert.ok(html.includes(name), name);
+  assert.ok(html.includes('12/12'), '짧은 기간 표기 12/12');
+  assert.ok(html.includes('vs 11/30~12/6'), '비교 기간 표기');
+  assert.ok(html.includes('<b>174.0</b>'), '조회수/일');
+  assert.ok(html.includes('▼ 20.2%'), '조회수 감소');
+  assert.ok(html.includes('▲ 71.0%'), '조회수 증가');
+  assert.ok(html.includes('0.56<em class="pc">%</em>'), '전환율');
+  assert.ok(html.includes('▼ 0.29%p'), '전환율 감소(%p)');
+  assert.ok(html.includes('▲ 6.4%p'), '첫 페이지 증가(%p)');
+  assert.equal((html.match(/abi-cmp-row/g) || []).length, 3);
+});
+
+test('기간 비교: 없는 값은 — 로 두고 0으로 채우지 않는다', () => {
+  const html = cmpHtml(CMP_ROWS);
+  const dayRow = html.slice(html.indexOf('전일'), html.indexOf('전주'));
+  assert.match(dayRow, /<span class="fp">—<\/span>/);
+  assert.ok(!/▼ 0/.test(dayRow.replace('▼ 0.29%p', '')), '없는 첫 페이지 증감을 0으로 그리지 않는다');
+});
+
+test('기간 비교: 비교 데이터가 없으면 스냅샷 누적 중으로 남긴다', () => {
+  for (const empty of [[], null, undefined]) {
+    const html = cmpHtml(empty);
+    assert.match(html, /스냅샷 누적 중/);
+    assert.equal((html.match(/abi-cmp-row/g) || []).length, 1);
+  }
+});
+
+test('기간 비교: 전부 비어 있는 구간은 미제공으로 표기한다', () => {
+  const html = cmpHtml([{ name: '전월', period: '12월 1일 ~ 12월 12일', views_per_day: null, conv_pct: null, first_page_pct: null }]);
+  assert.match(html, /미제공/);
+  assert.equal((html.match(/<span class="fp">—<\/span>/g) || []).length, 3);
+});
+
+test('숙박사업 카드가 기간 비교 블록을 카드 안에 넣는다', () => {
+  assert.match(INDEX_HTML, /const abiCmpBox = abiCompareHtml\(abi\.compare \|\| \[\]\);/);
+  assert.match(INDEX_HTML, /\$\{abiCmpBox\}/);
+});

@@ -1379,6 +1379,20 @@
   .abi-row i.f { color: #B0A29B; }
   .abi-row .fp { font-size: 10px; font-weight: 900; color: #8A6A5A; }
   .abi-note { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #AC9A91; line-height: 1.45; }
+  /* 기간 비교(전일·전주·전월·전분기) */
+  .abi-cmp { margin-top: 9px; border: 1px solid #F2E3DA; border-radius: 12px; overflow: hidden; background: #FFFDFB; }
+  .abi-cmp-hd { display: grid; grid-template-columns: 1.45fr 1fr 1.1fr .85fr; gap: 4px; padding: 5px 8px; background: #FBF1EA; }
+  .abi-cmp-hd span { font-size: 8.2px; font-weight: 900; color: #B08A78; letter-spacing: -.2px; }
+  .abi-cmp-row { display: grid; grid-template-columns: 1.45fr 1fr 1.1fr .85fr; align-items: center; gap: 4px; padding: 6px 8px; border-top: 1px solid #F7ECE5; font-variant-numeric: tabular-nums; }
+  .abi-cmp-row .lb { display: flex; flex-direction: column; line-height: 1.15; font-size: 10px; font-weight: 900; color: #7A3A28; }
+  .abi-cmp-row .lb em { font-style: normal; font-size: 7.6px; font-weight: 800; color: #B49C92; letter-spacing: -.2px; }
+  .abi-cmp-row b { font-size: 11px; font-weight: 900; color: #7A3A28; }
+  .abi-cmp-row b em.pc { font-style: normal; font-size: 8.4px; font-weight: 900; color: #B4795F; margin-left: 1px; }
+  .abi-cmp-row i { display: block; font-style: normal; font-size: 8.2px; font-weight: 900; }
+  .abi-cmp-row i.d { color: #C2503C; }
+  .abi-cmp-row i.u { color: #1F7A5B; }
+  .abi-cmp-row i.f { color: #B0A29B; }
+  .abi-cmp-row .fp { font-size: 10px; font-weight: 900; color: #8A6A5A; }
   .abi-miss { margin-top: 12px; padding: 9px 10px; border: 1px dashed #E8DAD2; border-radius: 12px; font-size: 9px; font-weight: 800; color: #A08D84; line-height: 1.5; }
   @media (max-width: 520px) {
     .abi-card { padding: 6px 6px 7px; border-radius: 10px; }
@@ -1387,6 +1401,9 @@
     .abi-row { padding: 6px 6px; gap: 3px; }
     .abi-row b { font-size: 10px; }
     .abi-row i { font-size: 7.8px; margin-left: 2px; }
+    .abi-cmp-row, .abi-cmp-hd { padding: 6px 6px; gap: 3px; }
+    .abi-cmp-row b { font-size: 10px; }
+    .abi-cmp-row i { font-size: 7.8px; }
   }
   @media (max-width: 389px) {
     .abi-card .abi-v { font-size: 13.6px; }
@@ -1394,6 +1411,11 @@
     .abi-row b { font-size: 9.6px; }
     .abi-row i { font-size: 7.4px; }
     .abi-row .rm { font-size: 9.4px; }
+    .abi-cmp-hd, .abi-cmp-row { grid-template-columns: 1.4fr .95fr 1.05fr .8fr; }
+    .abi-cmp-row .lb { font-size: 9.4px; }
+    .abi-cmp-row .lb em { font-size: 7.2px; }
+    .abi-cmp-row b { font-size: 9.6px; }
+    .abi-cmp-row i { font-size: 7.4px; }
   }
 
   /* ───────────── 사업부 서머리 보드 공통 (탭 이동 버튼) ───────────── */
@@ -4606,6 +4628,47 @@ function goalBarRow(label, value, pct, color) {
     <div class="mini-bar"><span style="width:${p}%;background:${color};"></span></div>
   </div>`;
 }
+/* 📈 숙박사업 인사이트 — 기간 비교(전일·전주·전월·전분기) 표.
+   시트 `기간 비교` 블록(airbnb_insights.compare)을 그대로 받아 그린다.
+   값이 없으면 지어내지 않고 '—'/'미제공'으로 남긴다. */
+function abiCompareHtml(list) {
+  const nf = (v, d) => {
+    const n = Number(v);
+    if (v === null || v === undefined || v === '' || !isFinite(n)) return null;
+    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  const dlt = (v, d, unit) => {
+    const n = Number(v);
+    if (v === null || v === undefined || v === '' || !isFinite(n)) return '';
+    if (n === 0) return '<i class="f">0' + unit + '</i>';
+    const body = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return '<i class="' + (n > 0 ? 'u' : 'd') + '">' + (n > 0 ? '▲' : '▼') + ' ' + body + unit + '</i>';
+  };
+  const short = l => String(l || '')
+    .replace(/(\d{1,2})월\s*(\d{1,2})일/g, '$1/$2')
+    .replace(/\s*~\s*/g, '~')
+    .replace(/\s+/g, '');
+  const cell = (v, d, dltV, unit, suffix) => {
+    const t = nf(v, d);
+    if (t === null) return '<span class="fp">—</span>';
+    return '<b>' + t + (suffix ? '<em class="pc">' + suffix + '</em>' : '') + '</b>' + dlt(dltV, d, unit);
+  };
+  const hd = '<div class="abi-cmp-hd"><span>기간 비교</span><span>조회수/일</span><span>예약전환율</span><span>첫 페이지</span></div>';
+  const rows = (list || []).map(c => {
+    const sub = [short(c.period), c.prev_period ? 'vs ' + short(c.prev_period) : ''].filter(Boolean).join(' ');
+    const noVal = nf(c.views_per_day, 1) === null && nf(c.conv_pct, 2) === null;
+    return '<div class="abi-cmp-row">'
+      + '<span class="lb">' + esc(String(c.name || '')) + '<em>' + esc(noVal ? '미제공' : sub) + '</em></span>'
+      + cell(c.views_per_day, 1, c.views_delta_pct, '%', '')
+      + cell(c.conv_pct, 2, c.conv_delta_pp, '%p', '%')
+      + cell(c.first_page_pct, 1, c.fp_delta_pp, '%p', '%')
+      + '</div>';
+  }).join('');
+  const empty = '<div class="abi-cmp-row"><span class="lb">전일·전주·전월·전분기<em>스냅샷 누적 중</em></span>'
+    + '<span class="fp">—</span><span class="fp">—</span><span class="fp">—</span></div>';
+  return '<div class="abi-cmp">' + hd + (rows || empty) + '</div>';
+}
+
 function renderMembers() {
   const ab = DATA.airbnb_monthly || [];
   const pick = re => ab.find(m => re.test(String(m.month))) || null;
@@ -4667,6 +4730,7 @@ function renderMembers() {
       </div>`;
     }).join('');
     const s2 = abiFmt(ov.search_view_pct, 2), v2 = abiFmt(ov.view_book_pct, 2);
+    const abiCmpBox = abiCompareHtml(abi.compare || []);
     return `<div class="abi-wrap">
       <div class="abi-hd"><b>📈 인사이트 · 조회수·예약전환율</b><span>${esc(sub)}</span></div>
       <div class="abi-top">
@@ -4693,7 +4757,8 @@ function renderMembers() {
         <div class="abi-row hd"><span>호실</span><span>조회수</span><span>예약전환율</span><span>첫 페이지</span></div>
         ${rows}
       </div>
-      <div class="abi-note">▲▼는 에어비앤비가 표시하는 직전 30일 대비 변동 · 전체 조회수 변동은 6개 합계 기준 · 전환율 변동 단위 %p · 에어비앤비 인사이트는 하루 전까지 집계돼요.</div>
+      ${abiCmpBox}
+      <div class="abi-note">▲▼는 에어비앤비가 표시하는 직전 30일 대비 변동 · 전체 조회수 변동은 6개 합계 기준 · 전환율 변동 단위 %p · 기간 비교는 각 기간을 그 전 기간과 비교(조회수는 6실 합계 하루 평균, 1일 단위 첫 페이지 노출률은 에어비앤비 미제공) · 에어비앤비 인사이트는 하루 전까지 집계돼요.</div>
     </div>`;
   })();
 
