@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
-from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches
+from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches, ledger_room, ledger_status, audit_payment_totals
 from office_source_health import summarize_source_health, retain_business_snapshots
 from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 from office_homecare_core import (_parse_num, _hc_key, _hc_shift_key, _hc_num, _hc_label,
@@ -1019,6 +1019,7 @@ def _nook_reservations(token: str, source_rows: list = None,
     rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I", None, source_rows, source_error)
     if audit_out is not None:
         audit_out.update(audit_reservation_ledger(rows, norm_date))
+        audit_out["payment_audit"] = audit_payment_totals(rows, norm_date)
     h_idx = None
     for i, r in enumerate(rows):
         if r and str(r[0]).strip() == "예약코드":
@@ -1035,12 +1036,12 @@ def _nook_reservations(token: str, source_rows: list = None,
         code = str(r[0]).strip()
         if not code.startswith("HM"):
             continue
-        room = _room_no(r[1])
+        room = ledger_room(r[1])
         ci, co = norm_date(r[2]), norm_date(r[3])
         if not (room and ci and co) or co <= ci:
             continue
         status = str(r[8]).strip() if len(r) > 8 else ""
-        canceled = "취소" in status
+        canceled = ledger_status(status) == "cancelled"
         key = (code, room, ci, co)
         cur = by_key.get(key)
         if cur is None or (cur["canceled"] and not canceled):
@@ -1089,6 +1090,9 @@ def apply_official_airbnb_earnings(board, amounts, now):
     for month in board.get("months", []):
         amount = amounts.get(month["key"])
         if amount:
+            sheet_total = month.get("total") if month.get("source") == "시트 월 요약" else None
+            month["official_summary_difference"] = (amount["total"] - sheet_total
+                                                     if type(sheet_total) is int else None)
             month.update(amount)
         elif month["role"] == "당월":
             month.update(confirmed=None, expected=None, total=None, has_rev=False,
@@ -1554,14 +1558,14 @@ def build_today_ops(token: str, cleaning: dict, today: str,
         code = str(r[0]).strip()
         if not code.startswith("HM"):
             continue
-        room = _room_no(r[1])
+        room = ledger_room(r[1])
         ci, co = norm_date(r[2]), norm_date(r[3])
-        if not (room and ci and co):
+        if not (room and ci and co) or co <= ci:
             continue
         status = str(r[8]).strip() if len(r) > 8 else ""
         key = (code, ci, co, room)
         cur = by_key.get(key)
-        canceled = "취소" in status
+        canceled = ledger_status(status) == "cancelled"
         if cur is None or (cur["canceled"] and not canceled):
             by_key[key] = {
                 "code": code, "room": room, "checkin": ci, "checkout": co,
@@ -2455,6 +2459,13 @@ def main():
     except Exception as e:
         print("AIRBNB_BOARD_ERR", type(e).__name__, str(e)[:200])
         airbnb_board = {"ok": False, "months": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
+    payment_audit = (airbnb_board.get("ledger_reconciliation") or {}).get("payment_audit") or {}
+    print("AIRBNB_PAYMENT_RECONCILIATION", json.dumps(
+        {"ok": payment_audit.get("ok"), "complete": payment_audit.get("complete"),
+         "difference_months": payment_audit.get("difference_months"),
+         "months": [{"month": m.get("month"), "result": m.get("result"),
+                     "difference": m.get("difference")} for m in payment_audit.get("months", [])]},
+        ensure_ascii=False))
     print("AIRBNB_BOARD", json.dumps(
         [{"k": m.get("key"), "vac": m.get("vac"), "total": m.get("total"), "src": m.get("source"),
           "ledger": m.get("ledger_nights")} for m in (airbnb_board.get("months") or [])],

@@ -116,6 +116,28 @@ def _ops_who(text: str) -> str:
 
 # Diagnostic evidence is deliberately independent of the legacy card calculation.
 # No guest names, booking codes, or raw note strings are returned to the report.
+LEDGER_ACTIVE = {"확정", "확정됨", "확정됨/메일", "이전 게스트", "현재 호스팅 중",
+                 "오늘 체크아웃 예정", "체크아웃 예정", "체크인 예정", "오늘 체크인 예정",
+                 "게스트 후기 기다리는 중", "완료", "confirmed", "hosting", "checked out"}
+LEDGER_CANCELLED = {"취소", "취소됨", "취소됨/메일", "게스트가 취소함",
+                    "호스트가 취소함", "cancelled", "canceled"}
+
+
+def ledger_status(value):
+    status = str(value or "").strip().lower()
+    if status in LEDGER_CANCELLED:
+        return "cancelled"
+    if status in LEDGER_ACTIVE:
+        return "active"
+    return "unknown"
+
+
+def ledger_room(value):
+    match = re.fullmatch(r"(702|705|802|803|805)(?:\s*[\(（]\s*\d+\s*[\)）])?",
+                         str(value or "").strip())
+    return match.group(1) if match else ""
+
+
 def ledger_header_matches(row):
     expected = {0: {"예약코드"}, 1: {"호실", "객실"}, 2: {"체크인"},
                 3: {"체크아웃"}, 8: {"상태", "상태/원천"}}
@@ -137,11 +159,6 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
     code_keys = defaultdict(set)
     invalid, unknown, zero_nights = [], [], []
     source_count = 0
-    active_words = {"확정", "확정됨", "확정됨/메일", "이전 게스트", "현재 호스팅 중",
-                    "오늘 체크아웃 예정", "체크아웃 예정", "체크인 예정", "오늘 체크인 예정",
-                    "완료", "confirmed", "hosting", "checked out"}
-    cancelled_words = {"취소", "취소됨", "취소됨/메일", "게스트가 취소함",
-                       "호스트가 취소함", "cancelled", "canceled"}
     for offset, row in enumerate(rows[header + 1:], header + 2):
         code = str(at(row, 0) or "").strip()
         if not code:
@@ -152,8 +169,7 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
         raw_room = str(at(row, 1) or "").strip()
         # Exact physical room or explicit listing suffix. Never guess from a
         # substring of another room number/address.
-        room_match = re.fullmatch(r"(702|705|802|803|805)(?:\s*[\(（]\s*\d+\s*[\)）])?", raw_room)
-        room = room_match.group(1) if room_match else ""
+        room = ledger_room(raw_room)
         ci, co = norm_date(at(row, 2)), norm_date(at(row, 3))
         try:
             start, end = date.fromisoformat(ci), date.fromisoformat(co)
@@ -166,9 +182,9 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
             invalid.append({"row": offset, "reason": "unsupported_interval"})
             continue
         status = str(at(row, 8) or "").strip()
-        status_lower = status.lower()
-        canceled = status_lower in cancelled_words
-        known = canceled or status_lower in active_words
+        kind = ledger_status(status)
+        canceled = kind == "cancelled"
+        known = kind != "unknown"
         if not known:
             unknown.append({"row": offset, "reason": "status_unverified"})
         if start == end and not canceled:
@@ -287,3 +303,96 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
             "complete": not (invalid or unknown or mixed_groups or multi_interval or summary_ambiguous or zero_nights),
             "details_truncated": any(len(v) > detail_limit for v in
                                      (invalid, unknown, zero_nights, duplicate_groups, mixed_groups, multi_interval))}
+
+
+def _strict_yen(value):
+    """Unambiguous whole-JPY sheet cells; missing/error is never zero."""
+    if type(value) is int:
+        return value
+    if not isinstance(value, str):
+        return None
+    s = value.strip().replace("¥", "").replace("￥", "").strip()
+    if not re.fullmatch(r"-?(?:\d+|\d{1,3}(?:,\d{3})+)", s):
+        return None
+    return int(s.replace(",", ""))
+
+
+def audit_payment_totals(rows, norm_date):
+    """Compare payout-date ledger amounts to monthly summary, never to stay dates.
+
+    This is a scope diagnostic, not proof of a financial error: adjustments,
+    cancelled payouts and official totals may use different transaction scopes.
+    No reservation codes, names, or raw row contents are returned.
+    """
+    def at(row, i):
+        return row[i] if i < len(row) else None
+
+    header = next((i for i, row in enumerate(rows)
+                   if str(at(row, 0) or "").strip() == "예약코드"), None)
+    if header is None or not ledger_header_matches(rows[header]):
+        return {"ok": False, "reason": "ledger_header_unavailable"}
+    # Validate the money/date column mapping as well as occupancy columns.
+    if str(at(rows[header], 6) or "").strip() != "수령액" or str(at(rows[header], 7) or "").strip() != "지급일":
+        return {"ok": False, "reason": "payment_header_mapping_changed"}
+
+    totals, cancelled, summaries = defaultdict(int), defaultdict(int), defaultdict(list)
+    issues = defaultdict(set)
+    unknown_rows, seen = 0, set()
+    for i, row in enumerate(rows[:header], 1):
+        key = str(at(row, 0) or "").strip()
+        if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key):
+            amounts = [_strict_yen(at(row, j)) for j in (1, 2, 3)]
+            summaries[key].append((i, amounts))
+    for row in rows[header+1:]:
+        if not any(str(v or "").strip() for v in row):
+            continue
+        code, room = str(at(row, 0) or "").strip(), ledger_room(at(row, 1))
+        kind = ledger_status(at(row, 8))
+        amount = _strict_yen(at(row, 6))
+        try:
+            paid = date.fromisoformat(norm_date(at(row, 7)))
+        except (ValueError, TypeError):
+            paid = None
+        if paid is None:
+            unknown_rows += 1
+            continue
+        key = paid.strftime("%Y-%m")
+        if not code.startswith("HM") or not room or amount is None or kind == "unknown":
+            issues[key].add("unverified_payment_row")
+            continue
+        # Without a transaction ID, two identical payments may be duplicate
+        # imports or legitimate split payouts. Flag rather than silently sum.
+        identity = (code, room, norm_date(at(row, 2)), norm_date(at(row, 3)), paid, amount, kind)
+        if identity in seen:
+            issues[key].add("ambiguous_duplicate_payment")
+            continue
+        seen.add(identity)
+        if kind == "cancelled":
+            cancelled[key] += amount
+        else:
+            totals[key] += amount
+
+    months = []
+    for key in sorted(set(summaries) | set(totals) | set(cancelled) | set(issues)):
+        entries = summaries[key]
+        amounts = entries[0][1] if len(entries) == 1 else [None] * 3
+        received, expected, total = amounts
+        if None in amounts or received + expected != total:
+            issues[key].add("summary_unavailable_or_inconsistent")
+        if len(entries) != 1:
+            issues[key].add("summary_missing_or_duplicate")
+        if unknown_rows:
+            issues[key].add("undated_payment_rows")
+        complete = not issues[key]
+        delta = total - totals[key] if complete else None
+        months.append({"month": key, "summary_total": total,
+                       "active_payment_total": totals[key],
+                       "cancelled_payment_total": cancelled[key],
+                       "difference": delta, "complete": complete,
+                       "issues": sorted(issues[key]),
+                       "result": ("scope_difference" if delta else "matches") if complete else "unverified"})
+    return {"ok": True, "complete": all(m["complete"] for m in months) and not unknown_rows,
+            "undated_rows": unknown_rows,
+            "difference_months": sum(m["difference"] not in (None, 0) for m in months),
+            "months": months,
+            "basis": "payment date, non-cancelled reservation rows; not bank deposits or official earnings"}

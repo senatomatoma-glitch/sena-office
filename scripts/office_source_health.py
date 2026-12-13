@@ -15,7 +15,12 @@ def summarize_source_health(payload: dict) -> dict:
     audit_issues = bool(audit and (not audit.get("ok") or not audit.get("complete")
                                   or audit.get("difference_months") or audit.get("capacity_difference_months")
                                   or audit.get("overlap_days") or audit.get("zero_night_count")))
-    if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues:
+    payment_audit = audit.get("payment_audit") or {}
+    official_differences = sum(m.get("official_summary_difference") not in (None, 0)
+                               for m in lodging.get("months") or [])
+    payment_issues = bool(payment_audit and (not payment_audit.get("ok") or not payment_audit.get("complete")
+                                            or payment_audit.get("difference_months")))
+    if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues and not payment_issues and not official_differences:
         airbnb = "verified"
     elif lodging.get("ok") or ops.get("ok"):
         airbnb = "partial"
@@ -69,7 +74,10 @@ def summarize_source_health(payload: dict) -> dict:
                     "occupancy_overlaps": overlaps,
                     "all_month_differences": audit.get("difference_months"),
                     "all_month_overlaps": audit.get("overlap_days"),
-                    "ledger_audit_complete": audit.get("complete")},
+                    "ledger_audit_complete": audit.get("complete"),
+                    "payment_audit_complete": payment_audit.get("complete"),
+                    "payment_scope_difference_months": payment_audit.get("difference_months"),
+                    "official_summary_difference_months": official_differences},
         "cleaning": {"status": clean, "failed_tabs": cleaning.get("failed_tabs") or [],
                      "pay_cost_complete": cost_complete},
         "real_estate": {"status": estate},
