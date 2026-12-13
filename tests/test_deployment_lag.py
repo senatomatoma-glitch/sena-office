@@ -85,10 +85,11 @@ class DeploymentLagTests(unittest.TestCase):
 
     def test_all_followup_steps_require_ready_plan(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/office-deploy-smoke.yml").read_text()
-        sections = workflow.split("      - name: ")
-        start = next(i for i, section in enumerate(sections) if section.startswith("Resolve exact required deployed revision"))
-        for section in sections[start+1:]:
-            self.assertIn("if: steps.plan.outputs.ready == 'true'", section, section.splitlines()[0])
+        self.assertIn("needs: plan\n    if: needs.plan.outputs.ready == 'true'", workflow)
+        for name in ("Install pinned browser test dependency", "Install Chromium", "Verify exact live Pages bytes and isolated browser"):
+            section = workflow.split("      - name: " + name, 1)[1].split("      - name:", 1)[0]
+            self.assertIn("if: steps.preflight.outputs.ready == 'true'", section)
+        self.assertIn("if: steps.verify.outputs.verified == 'true'", workflow)
 
 
 if __name__ == "__main__":
