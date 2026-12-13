@@ -1,0 +1,57 @@
+name: Sync Guard (30m)
+
+# MINT Office 대시보드가 조용히 낡는 것을 막는 감시자.
+# Apps Script가 5분마다 workflow_dispatch를 쏘지 못하면(권한 만료 등) 크론 지연 때문에
+# 1시간 넘게 갱신이 멈춘 채로 남는다. 이 워크플로가 30분마다 실행 시각을 확인해
+# 30분 이상 소식이 없으면 ntfy로 알린다. 저장소를 건드리지 않고 Pickle 티켓도 쓰지 않는다.
+
+on:
+  schedule:
+    - cron: '9,39 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '테스트로 경고를 1회 발송'
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: sena-office-sync-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Restore alert state
+        uses: actions/cache/restore@v4
+        with:
+          path: .sync-guard-state.json
+          key: sync-guard-state-${{ github.run_id }}
+          restore-keys: sync-guard-state-
+
+      - name: Check office sync freshness
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: python3 scripts/check_sync_freshness.py
+
+      - name: Save alert state
+        if: always() && steps.check.outputs.changed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .sync-guard-state.json
+          key: sync-guard-state-${{ github.run_id }}
+
