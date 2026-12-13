@@ -27,3 +27,5 @@ node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.
   semantic payload digest, avoiding stale data due to browser cache.
   Both outputs are committed together by the common publisher.
   Previously published snapshots remain encrypted; no PIN appears in the asset.
+
+- Nook availability rejects malformed iCal events rather than silently publishing false vacancies. Empty exports need a second confirming read and cannot newly open previously blocked future nights without independent source verification.
