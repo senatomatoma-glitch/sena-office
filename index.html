@@ -5139,6 +5139,9 @@ function renderOfficeClean() {
   const day2 = idx >= 0 ? (days[idx + 2] || null) : null;
   const total = day0.total || 0;
   const staff = day0.staff || [];
+  const unStaff = staff.filter(s => s.name === '미배정');
+  const unRoom = unStaff.reduce((a, s) => a + (Number(s.count) || 0), 0);
+  const assigned = staff.filter(s => s.name !== '미배정');
   const srcs = day0.sources || [];
   const bySrc = t => ((srcs.find(s => String(s.tab || '').toUpperCase() === t) || {}).rooms || 0);
   const ook = bySrc('OOKINI');
@@ -5148,14 +5151,16 @@ function renderOfficeClean() {
   const weekTotal = week.reduce((a, d) => a + (d.total || 0), 0);
   const offN = (day0.off || []).length;
   const dShort = String(day0.date || '').slice(5).replace('-', '/');
-  const leader = total > 0 ? (staff[0] || null) : null;
-  const unassigned = total > 0 ? 0 : mintOk;
-  const unWarn = total === 0;
+  const leader = total > 0 ? (assigned[0] || null) : null;
+  const unWarn = unRoom > 0 || total === 0;
   const tmrStaff = (day1 && day1.staff) || [];
   const datStaff = (day2 && day2.staff) || [];
-  const staffTip = staff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 없음';
-  const tmrTip = tmrStaff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 전';
-  const datTip = datStaff.map(s => s.name + ' ' + s.count + '방').join(' · ') || '배정 전';
+  const tmrAssigned = tmrStaff.filter(s => s.name !== '미배정');
+  const datAssigned = datStaff.filter(s => s.name !== '미배정');
+  const tipOf = list => list.map(s => s.name + ' ' + s.count + '방').join(' · ');
+  const staffTip = [tipOf(assigned), unRoom ? '미배정 ' + unRoom + '방' : ''].filter(Boolean).join(' · ') || '배정 없음';
+  const tmrTip = tipOf(tmrStaff) || '배정 전';
+  const datTip = tipOf(datStaff) || '배정 전';
   const datDow = (day2 && day2.dow) ? ` (${day2.dow})` : '';
   const hier = `${dShort} (${day0.dow || ''}) · ${esc(String(c.generated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, ''))}`;
   // 정산월(전월 25일 ~ 당월 24일) 확정·예상 매출 — 계산은 mint-ux.js cleanRevenue(청소사업 탭과 같은 식)
@@ -5183,11 +5188,11 @@ function renderOfficeClean() {
   box.innerHTML = `<div class="cl-head"><b>🧹 청소 사업부</b><span>${hier}</span><button class="bd-go" onclick="goTab('clean')" title="청소사업 탭 열기">→</button></div>
     ${revHtml}
     <div class="cl-grid">
-      <button class="cl-chip" onclick="goTab('clean')" title="${esc(staffTip)}"><span class="cl-k">🧹 오늘 청소</span><span class="cl-v">${total}<em>방</em></span><span class="cl-s">담당 ${staff.length}명${leader ? ' · ' + esc(leader.name) : ''}</span></button>
-      <button class="cl-chip" onclick="goTab('clean')" title="${esc(tmrTip)}"><span class="cl-k">📅 내일</span><span class="cl-v">${day1 ? (day1.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day1 ? '배정 전' : (tmrStaff.length ? esc(tmrStaff[0].name) + (tmrStaff.length > 1 ? ` 외 ${tmrStaff.length - 1}명` : '') : '배정 없음')}</span></button>
-      <button class="cl-chip" onclick="goTab('clean')" title="${esc(datTip)}"><span class="cl-k">📅 모레${esc(datDow)}</span><span class="cl-v">${day2 ? (day2.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day2 ? '배정 전' : (datStaff.length ? esc(datStaff[0].name) + (datStaff.length > 1 ? ` 외 ${datStaff.length - 1}명` : '') : '배정 없음')}</span></button>
+      <button class="cl-chip" onclick="goTab('clean')" title="${esc(staffTip)}"><span class="cl-k">🧹 오늘 청소</span><span class="cl-v">${total}<em>방</em></span><span class="cl-s">담당 ${assigned.length}명${leader ? ' · ' + esc(leader.name) : ''}${unRoom ? ` · 미배정 ${unRoom}방` : ''}</span></button>
+      <button class="cl-chip" onclick="goTab('clean')" title="${esc(tmrTip)}"><span class="cl-k">📅 내일</span><span class="cl-v">${day1 ? (day1.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day1 ? '배정 전' : (tmrAssigned.length ? esc(tmrAssigned[0].name) + (tmrAssigned.length > 1 ? ` 외 ${tmrAssigned.length - 1}명` : '') : (tmrStaff.length ? `미배정 ${day1.total || 0}방` : '배정 없음'))}</span></button>
+      <button class="cl-chip" onclick="goTab('clean')" title="${esc(datTip)}"><span class="cl-k">📅 모레${esc(datDow)}</span><span class="cl-v">${day2 ? (day2.total || 0) : 0}<em>방</em></span><span class="cl-s">${!day2 ? '배정 전' : (datAssigned.length ? esc(datAssigned[0].name) + (datAssigned.length > 1 ? ` 외 ${datAssigned.length - 1}명` : '') : (datStaff.length ? `미배정 ${day2.total || 0}방` : '배정 없음'))}</span></button>
     </div>
-    <div class="cl-foot">7일 합계 ${weekTotal}방 · OOKINI ${ook}방${safe ? ` · safe ${safe}방` : ''} · 휴무 ${offN}명${unWarn ? ` · <b style="color:#DC2626">⚠️ 미배정 ${unassigned}${mintOk ? '명' : '건'}</b>` : ''}</div>`;
+    <div class="cl-foot">7일 합계 ${weekTotal}방 · OOKINI ${ook}방${safe ? ` · safe ${safe}방` : ''} · 휴무 ${offN}명${unWarn ? ` · <b style="color:#DC2626">⚠️ 미배정 ${unRoom || mintOk}${unRoom ? '방' : '명'}</b>` : ''}</div>`;
 }
 
 function renderCleaning() {
@@ -5220,19 +5225,19 @@ function renderCleaning() {
   const today = days[todayIdx] || days[0];
   const tmr = days[todayIdx + 1] || null;
   const staffTotals = {};
-  days.forEach(d => (d.staff || []).forEach(st => { staffTotals[st.name] = (staffTotals[st.name] || 0) + (st.count || 0); }));
+  days.forEach(d => (d.staff || []).forEach(st => { if (st.name === '미배정') return; staffTotals[st.name] = (staffTotals[st.name] || 0) + (st.count || 0); }));
   const staffRank = Object.entries(staffTotals).sort((a, b) => b[1] - a[1]);
   if (sumEl) {
     sumEl.innerHTML = `<div class="clean-sum">
-        <div class="cs-tile"><b>${today ? today.total || 0 : 0}<em>방</em></b><span>오늘 · 담당 ${today ? (today.staff || []).length : 0}명</span></div>
-        <div class="cs-tile"><b>${tmr ? tmr.total || 0 : 0}<em>방</em></b><span>내일 · 담당 ${tmr ? (tmr.staff || []).length : 0}명</span></div>
+        <div class="cs-tile"><b>${today ? today.total || 0 : 0}<em>방</em></b><span>오늘 · 담당 ${today ? (today.staff || []).filter(s => s.name !== '미배정').length : 0}명${today && (today.staff || []).some(s => s.name === '미배정') ? ' · 미배정' : ''}</span></div>
+        <div class="cs-tile"><b>${tmr ? tmr.total || 0 : 0}<em>방</em></b><span>내일 · 담당 ${tmr ? (tmr.staff || []).filter(s => s.name !== '미배정').length : 0}명${tmr && (tmr.staff || []).some(s => s.name === '미배정') ? ' · 미배정' : ''}</span></div>
         <div class="cs-tile"><b>${weekTotal}<em>방</em></b><span>7일 합계</span></div>
       </div>
       <div class="clean-staff">${staffRank.slice(0, 8).map(([n, v]) => `<span class="cs-chip">${esc(n)} <b>${v}방</b></span>`).join('')}${staffRank.length > 8 ? `<span class="cs-chip">외 ${staffRank.length - 8}명</span>` : ''}</div>`;
   }
   el.innerHTML = days.map(d => {
     const rows = (d.staff || []).map(st => `<div class="cl-row">
-        <div class="cl-who">${esc(st.name)}${st.warn ? ' <span style="color:#DC2626;">⚠️</span>' : ''}${st.status ? `<small>${esc(st.status)}</small>` : ''}</div>
+        <div class="cl-who">${st.name === '미배정' ? '<span style="color:#B45309;">🕓 미배정</span>' : esc(st.name)}${st.warn ? ' <span style="color:#DC2626;">⚠️</span>' : ''}${st.status ? `<small>${esc(st.status)}</small>` : ''}</div>
         <div class="cl-cnt">${st.count}방</div>
         <div class="cl-rooms">${(st.rooms || []).map(r => `<span class="rm-tag">${esc(r)}</span>`).join('') || '<span class="t-meta">호실 미기재</span>'}</div>
       </div>`).join('');

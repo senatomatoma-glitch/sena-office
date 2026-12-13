@@ -207,6 +207,47 @@ class OfficeEfficiencyTests(unittest.TestCase):
         self.assertEqual(params["valueRenderOption"], ["UNFORMATTED_VALUE"])
         self.assertEqual(req.get_header("Authorization"), "Bearer synthetic-token")
 
+    def test_unassigned_rooms_count_in_calendar_but_not_in_pay(self):
+        """담당(D열)이 빈 호실은 '미배정'으로 방 수에 들어가고 급여·리더에서는 빠진다."""
+        dates = {
+            "shiwa": ["2026. 12. 17", "2026. 12. 17", "2026. 12. 17", "2026. 12. 18"],
+            "safe": ["2026. 12. 17"],
+            "OOKINI": [],
+        }
+        blocks = {
+            "shiwa": [
+                ["", "2026. 12. 17", "208", "", "", "¥1,838"],
+                ["", "2026. 12. 17", "705", "", "", "¥1,838"],
+                ["", "2026. 12. 17", "805", "", "", "¥1,838"],
+                ["", "2026. 12. 18", "1201(Two room)", "", "", "¥3,675"],
+            ],
+            "safe": [["", "2026. 12. 17", "208", "mari", "", ""]],
+            "OOKINI": [],
+        }
+
+        def read(_token, rng, *args, **kwargs):
+            tab = rng.split("!")[0]
+            return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
+
+        with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "_mint_grid", return_value=[]):
+            data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
+
+        days = {d["date"]: d for d in data["days"]}
+        # 같은 호실(208)이 safe 탭에서 담당과 함께 잡혔으므로 두 번 세지 않는다.
+        self.assertEqual(days["2026-12-17"]["total"], 3)
+        self.assertEqual(
+            [(s["name"], s["count"]) for s in days["2026-12-17"]["staff"]],
+            [("mari", 1), (sync.UNASSIGNED, 2)],
+        )
+        self.assertEqual(days["2026-12-18"]["total"], 1)
+        un = days["2026-12-18"]["staff"][-1]
+        self.assertEqual(un["name"], sync.UNASSIGNED)
+        self.assertEqual(un["rooms"], ["1201(Two room)"])
+        self.assertEqual((un["units"], un["charged"], un["status"], un["warn"]), (0, 0, "", False))
+        self.assertEqual(data["leader"], [])
+        self.assertEqual([(x["tab"], x["rooms"]) for x in days["2026-12-17"]["sources"]], [("safe", 1), ("shiwa", 2)])
+
     def test_incomplete_required_batch_is_rejected(self):
         with patch.object(sync.urllib.request, "urlopen", return_value=io.BytesIO(b'{"valueRanges": [{}]}')):
             with self.assertRaisesRegex(RuntimeError, "Incomplete Sheets batch response"):

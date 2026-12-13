@@ -2163,6 +2163,8 @@
      이 표는 월말 성과급 정산용이라 EVELYN(주급)·mari(비용 ¥0)는 뺀다.
      EVELYN 주급은 위 매출·비용 요약의 shiwa 비용에 따로 넣는다(evelynPay). */
   var PAY_EXCLUDE = { 'EVELYN': 1, 'mari': 1 };
+  /* 담당(D열)이 비어 있는 호실을 묶은 이름 — 방 수에는 들어가지만 급여·리더 계산에는 넣지 않는다. */
+  var UNASSIGNED_NAME = '미배정';
   function payRate(units) {
     if (units >= 120) return 800;
     if (units >= 90) return 750;
@@ -2183,7 +2185,7 @@
       if (ds < period.startIso || ds >= period.endIso) return;
       (day.staff || []).forEach(function (s) {
         var nm = String((s && s.name) || '').trim();
-        if (!nm || PAY_EXCLUDE[nm]) return;
+        if (!nm || PAY_EXCLUDE[nm] || nm === UNASSIGNED_NAME) return;
         var e = get(nm);
         e.units += Number(s.units) || 0;
         e.rooms += Number(s.count) || 0;
@@ -2625,7 +2627,7 @@
       '</div>' +
       ((day.staff || []).map(function (st) {
         return '<div class="cl-row">' +
-          '<div class="cl-who">' + esc(st.name) + (st.warn ? ' ⚠️' : '') + (st.status ? '<div style="font-size:9px;color:#8AA096;font-weight:800;">' + esc(st.status) + '</div>' : '') + '</div>' +
+          '<div class="cl-who">' + (st.name === UNASSIGNED_NAME ? '<span style="color:#B45309;">🕓 미배정</span>' : esc(st.name)) + (st.warn ? ' ⚠️' : '') + (st.status ? '<div style="font-size:9px;color:#8AA096;font-weight:800;">' + esc(st.status) + '</div>' : '') + '</div>' +
           '<div class="cl-cnt">' + (st.count || 0) + '방</div>' +
           '<div class="cl-rooms">' + ((st.rooms || []).map(function (r) { return '<span class="rm-tag">' + esc(r) + '</span>'; }).join('') || '<span class="t-meta">호실 미기재</span>') + '</div>' +
         '</div>';

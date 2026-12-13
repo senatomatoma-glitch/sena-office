@@ -39,6 +39,8 @@ CLEAN_TABS = [
     {"tab": "OOKINI", "start": 2},
 ]
 KOR_DOW = ["월", "화", "수", "목", "금", "토", "일"]
+# 담당(D열)이 비어 있는 호실을 달력 방 수에 넣을 때 쓰는 이름. 급여·휴무 계산에는 넣지 않는다.
+UNASSIGNED = "미배정"
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX_HTML = os.path.join(REPO_DIR, "index.html")
 HASH_FILE = os.path.join(REPO_DIR, ".office_sync_hash")
@@ -216,6 +218,7 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     """시트에 적힌 모든 날짜의 청소 배정(호실·담당)을 제한 없이 읽는다. 시트는 읽기만 한다.
 
     - shiwa·safe·OOKINI: 날짜 열(B)을 시트 끝까지 훑어 호실·담당 상세가 있는 날짜를 모두 모은다.
+      담당(D열)이 비어 있어도 호실이 있으면 '미배정'으로 방 수에 넣는다(급여·휴무 매칭에서는 제외).
     - MINT('Schedule for MINT Clearning'): 날짜별 스태프 상태(휴무·OK 등)를 읽는다.
       호실·담당 상세가 아직 없는 날짜는 MINT 일정표의 OK 인원(mint_ok)만 담는다.
     화면의 '오늘부터 7일 표'와 달력은 이 days 를 각자 걸러 쓴다(달력=방 수 > 0인 모든 날짜).
@@ -227,6 +230,8 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     leader_rows = {}  # (date, 담당자) -> 데일리 리더 수당 합
     dates = set()
     seen = set()
+    unassigned = {}     # (date, 호실) -> 그 행이 있던 탭 (담당 미정 호실)
+    assigned_pairs = set()  # (date, 호실) — 담당이 잡힌 호실
     for cfg in CLEAN_TABS:
         tab = cfg["tab"]
         start = cfg["start"]
@@ -256,6 +261,10 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             room = clean_room(r[2])
             staff = clean_name(r[3])
             if not staff:
+                # 담당(D열)이 아직 비어 있는 호실도 달력 방 수에는 넣는다('미배정').
+                # 급여·리더 수당·휴무/OK 매칭에는 넣지 않으려고 여기서는 목록만 모아 둔다.
+                if room:
+                    unassigned.setdefault((nd, room), tab)
                 continue
             # shiwa: F열 = 청소 단가(safe·OOKINI 중복 행은 0), P열 = 데일리 리더 수당.
             price = _parse_num(r[5]) if (tab == "shiwa" and len(r) > 5) else 0.0
@@ -270,6 +279,7 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             if key in seen:
                 continue
             seen.add(key)
+            assigned_pairs.add((nd, room))
             src.setdefault(nd, {})
             src[nd][tab] = src[nd].get(tab, 0) + 1
             day_staff = detail.setdefault(nd, [])
@@ -285,6 +295,22 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
                 # EVELYN 주급 계산용: F>0 행을 한 방씩(호실 수 그대로, Two room도 1방) 센다.
                 entry["charged"] = entry.get("charged", 0) + 1
 
+    # 담당이 비어 있던 호실은 '미배정' 한 줄로 묶어 방 수에 더한다.
+    # 같은 날 같은 호실이 다른 탭에서 담당과 함께 잡혔으면 두 번 세지 않는다.
+    # units·charged·리더 수당은 0으로 두어 급여 계산에 끼지 않게 한다.
+    for (nd, room), tab in sorted(unassigned.items()):
+        if (nd, room) in assigned_pairs:
+            continue
+        src.setdefault(nd, {})
+        src[nd][tab] = src[nd].get(tab, 0) + 1
+        day_staff = detail.setdefault(nd, [])
+        entry = next((s for s in day_staff if s["name"] == UNASSIGNED), None)
+        if entry is None:
+            entry = {"name": UNASSIGNED, "count": 0, "rooms": [], "units": 0, "charged": 0, "status": "", "warn": False}
+            day_staff.append(entry)
+        entry["rooms"].append(room)
+        entry["count"] = len(entry["rooms"])
+
     sched = _mint_schedule(_mint_grid(token))
     dates.update(sched["dates"])
 
@@ -292,7 +318,8 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     for d in sorted(dates):
         dt = datetime.strptime(d, "%Y-%m-%d")
         offset = (dt - base_dt).days
-        staff = sorted(detail.get(d, []), key=lambda x: (-x["count"], x["name"]))
+        # '미배정'은 담당이 아니므로 늘 맨 뒤에 둔다(맨 앞 담당 = 리더 표시가 미배정을 가리키지 않게).
+        staff = sorted(detail.get(d, []), key=lambda x: (x["name"] == UNASSIGNED, -x["count"], x["name"]))
         total = sum(s["count"] for s in staff)
         entries = sched["roster"].get(d) or []
         status_of = {e["name"]: e["status"] for e in entries}
@@ -499,8 +526,8 @@ def build_cleaning_revenue(token: str) -> dict:
             e["s"] += z
             if z > 0:
                 e["sl"] += max(0.0, z - m - v)
-            # 호실만 있고 담당이 빈 행은 safe·OOKINI 일감이 shiwa 탭에 남은 자리표시(단가 0)라
-            # 청구 방 수에서 뺀다 — 달력의 방 수와 같은 기준.
+            # 청구 방 수(sn)는 담당이 적힌 행만 센다. 달력은 미배정 호실도 방 수에 넣지만,
+            # 매출은 실제 청구가 잡힌 줄로 세야 하므로 여기서는 미배정을 빼 둔다.
             if clean_room(r[1]) and clean_name(r[2]):
                 e["sn"] += 1
             if clean_name(r[2]) in PAY_EXCLUDE:
