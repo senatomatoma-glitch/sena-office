@@ -54,6 +54,71 @@ def _hc_num(value):
     return int(round(number)) if math.isfinite(number) else None
 
 
+HOMECARE_CATEGORIES = ("障害者総合支援", "地域生活支援事業")
+
+
+def parse_stat_categories(row, row_number):
+    """Accept the observed C/D + E/F layout, or legacy inline amounts."""
+    result = {}
+    duplicate = []
+    for idx in range(2, min(len(row), 6)):
+        cell = str(row[idx] or "").strip()
+        m = re.fullmatch(r"(障害者総合支援|地域生活支援事業)(?:\s*[：:]?\s*([+-]?[\d,]+))?", cell)
+        if not m:
+            continue
+        name, inline = m.groups()
+        amount_idx = idx if inline is not None else idx + 1
+        amount = _hc_num(inline if inline is not None else (row[amount_idx] if amount_idx < len(row) else None))
+        if name in result:
+            duplicate.append(name)
+            continue
+        result[name] = {"amount": amount, "label_cell": f"統計照合!{chr(65+idx)}{row_number}",
+                        "amount_cell": f"統計照合!{chr(65+amount_idx)}{row_number}" if amount_idx < 6 else ""}
+    return result, duplicate
+
+
+def category_reconciliation(stats, bills, stats_total, bill_total):
+    """Compare the same month and category; a missing amount is not zero."""
+    if not stats or not bills:
+        return {"status": "unavailable", "items": [], "complete": False}
+    by_cat = {}
+    for bill in bills:
+        by_cat.setdefault(bill["jigyo"] or "미기재", []).append(bill)
+    items = []
+    for name in sorted(set(stats) | set(by_cat)):
+        source = stats.get(name) or {}
+        rows = by_cat.get(name, [])
+        amount = sum(b["total"] for b in rows) if rows and all(b["total"] is not None for b in rows) else None
+        manual = source.get("amount")
+        items.append({"category": name, "statistics": manual, "billing": amount,
+                      "difference": manual - amount if manual is not None and amount is not None else None,
+                      "statistics_cell": source.get("amount_cell", ""),
+                      "billing_rows": [b["source_row"] for b in rows]})
+    complete = (all(x["difference"] is not None for x in items)
+                and stats_total is not None and bill_total is not None
+                and sum(x["statistics"] for x in items) == stats_total
+                and sum(x["billing"] for x in items) == bill_total)
+    different = [x for x in items if x["difference"] not in (None, 0)]
+    return {"status": ("reconciled_by_category" if complete and different
+                       else "matches" if complete else "incomplete"),
+            "items": items, "complete": complete,
+            "difference_categories": [x["category"] for x in different]}
+
+
+def formula_matches_monthly(value, row, column):
+    """Recognize the exact SUMIF/COUNTIF formula semantics in the current source."""
+    if not isinstance(value, str) or not value.startswith("="):
+        return "literal_or_missing"
+    f = re.sub(r"\s+", "", value).upper()
+    if column == "D":
+        expected = f"=COUNTIF('請求データ'!$B:$B,$B{row})"
+    else:
+        source_col = {"E": "H", "F": "I", "G": "J"}[column]
+        expected = f"=SUMIF('請求データ'!$B:$B,$B{row},'請求データ'!${source_col}:${source_col})"
+    # Absolute row reference is equivalent for the formula's own cell.
+    return "verified" if f.replace(f"$B${row}", f"$B{row}") == expected.upper() else "different_formula"
+
+
 def _hc_label(key: str) -> str:
     return f"{key} 利用月" if key else "利用月 확인 불가"
 
@@ -132,23 +197,28 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-1) 統計照合 → 월별 블록 ──
     toukei = {}
+    duplicate_stats_months = []
     for source_row, raw in enumerate(toukei_rows or [], start=1):
-        r = list(raw) + [""] * (5 - len(raw))
+        r = list(raw) + [""] * max(0, 6 - len(raw))
         a = str(r[0] or "").strip()
         m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\s*売上", a)
         if m:
             key = _hc_key(a[:7] if re.match(r"^\d{4}/\d{1,2}", a) else f"{m.group(1)}/{m.group(2)}")
+            if key in toukei:
+                duplicate_stats_months.append({"month": key, "row": source_row})
             blk = toukei.get(key) or {"key": key, "sales": None, "jigyo": {}, "users": [], "goukei": None, "warnings": []}
             blk["sales"] = _hc_num(r[1])
             blk["source_cell"] = f"{HOMECARE_LEFT_TAB}!B{source_row}"
-            for cell in (r[2], r[3]):
-                s = str(cell or "").strip()
-                mm = re.match(r"^(障害者総合支援|地域生活支援事業)\s*([\d,]+)?", s)
-                if mm:
-                    # 금액이 비어 있으면 None(0 아님) — 그 달 그 사업구분 매출이 확인 불가라는 뜻.
-                    blk["jigyo"][mm.group(1)] = (_hc_num(mm.group(2)) if mm.group(2) else None)
-                elif s:
-                    blk["warnings"].append(s)
+            categories, duplicates = parse_stat_categories(r, source_row)
+            blk["category_evidence"] = categories
+            blk["category_duplicates"] = duplicates
+            blk["jigyo"] = {name: value["amount"] for name, value in categories.items()}
+            if duplicates:
+                blk["warnings"].append("統計照合 사업구분 중복 표기")
+            used_cells = {value[k] for value in categories.values() for k in ("label_cell", "amount_cell")}
+            for idx in range(2, 6):
+                if f"統計照合!{chr(65+idx)}{source_row}" not in used_cells and isinstance(r[idx], str) and r[idx].strip():
+                    blk["warnings"].append(r[idx].strip())
             toukei[key] = blk
             continue
         if not a or not toukei:
@@ -172,6 +242,8 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-2) 請求データ → 청구 행 ──
     bills = []
+    invalid_bill_rows = []
+    billing_arithmetic_rows = []
     for source_row, raw in enumerate(bill_rows or [], start=1):
         r = list(raw) + [""] * (11 - len(raw))
         if str(r[0] or "").strip() == "申請日":
@@ -179,7 +251,12 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
         key = _hc_key(r[1])
         user = re.sub(r"\s+", " ", str(r[6] or "")).strip()
         if not key or not user:
+            if any(str(r[i] or "").strip() for i in (1, 6, 7, 8, 9)):
+                invalid_bill_rows.append(source_row)
             continue
+        amounts = [_hc_num(r[i]) for i in (7, 8, 9)]
+        if all(x is not None for x in amounts) and amounts[0] != amounts[1] + amounts[2]:
+            billing_arithmetic_rows.append(source_row)
         bills.append({
             "apply": norm_date(r[0]) or "",
             "source_row": source_row,
@@ -197,6 +274,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-3) 月別集計 → 월별 정산 행 ──
     monthly = {}
+    duplicate_monthly_rows = []
     for source_row, raw in enumerate(month_rows or [], start=1):
         r = list(raw) + [""] * (12 - len(raw))
         if str(r[0] or "").strip() == "申請日":
@@ -204,9 +282,12 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
         key = _hc_key(r[1])
         if not key:
             continue
+        if key in monthly:
+            duplicate_monthly_rows.append({"month": key, "row": source_row})
         monthly[key] = {
             "key": key,
             "total_cell": f"{HOMECARE_MONTH_TAB}!E{source_row}",
+            "source_row": source_row,
             "apply": norm_date(r[0]) or "",
             "pay_due": norm_date(r[2]) or "",
             "count": _hc_num(r[3]),
@@ -233,6 +314,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
     reconcile_items = []
+    incomplete_months = []
 
     def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell="", note="", evidence=None):
         if a_val is None or b_val is None:
@@ -258,6 +340,16 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
         sum_total = complete_sum("total")
         sum_benefit = complete_sum("benefit")
         sum_copay = complete_sum("copay")
+        if tk or bl or mk.get("total") is not None:
+            missing = []
+            if tk.get("sales") is None:
+                missing.append("statistics_sales")
+            if sum_total is None or sum_benefit is None or sum_copay is None:
+                missing.append("billing_amount")
+            if any(mk.get(k) is None for k in ("total", "benefit", "copay", "count")):
+                missing.append("monthly_amount")
+            if missing:
+                incomplete_months.append({"month": key, "missing": missing})
 
         sales = tk.get("sales")
         sales_source = "統計照合"
@@ -392,13 +484,31 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             review_note += " · 청구 총액 미확인(누락 또는 미조회)"
         else:
             review_note += f" · 청구 총액 ¥{sum_total:,}"
+        category_audit = category_reconciliation(tk.get("category_evidence") or {}, bl,
+                                                 tk.get("sales"), sum_total)
+        if tk.get("category_duplicates"):
+            category_audit["complete"] = False
+            category_audit["status"] = "duplicate_category"
+        if category_audit["complete"] and category_audit["difference_categories"]:
+            review_note += " · 사업구분 차이: " + ", ".join(
+                f"{x['category']} {x['difference']:+,}엔"
+                for x in category_audit["items"] if x["difference"])
         add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"),
                  tk.get("source_cell", ""), mk.get("total_cell", ""), note=review_note,
                  evidence={"billing_range": billing_range, "billing_rows": billing_rows,
                            "billing_count": len(bl), "billing_total": sum_total,
+                           "category_reconciliation": category_audit,
+                           "monthly_source_row": mk.get("source_row"),
                            "billing_comparison": ("unknown" if sum_total is None or mk.get("total") is None
                                                   else "matches_monthly" if monthly_matches_bills
                                                   else "differs_from_monthly")})
+        if (category_audit["complete"] and category_audit["difference_categories"]
+                and tk.get("sales") == mk.get("total")):
+            # Offsetting category differences are real even when the total agrees.
+            for item in category_audit["items"]:
+                add_diff(key, "사업구분별 상계 차이", "統計照合 " + item["category"], item["statistics"],
+                         "請求データ", item["billing"], item["statistics_cell"],
+                         note="월 합계가 같아도 사업구분별 금액이 다름", evidence={"category_reconciliation": category_audit})
         add_diff(key, "総費用額(月別集計 vs 請求データ)", "月別集計", mk.get("total"), "請求データ 합", sum_total)
         add_diff(key, "件数(月別集計 vs 請求データ)", "月別集計 件数", mk.get("count"), "請求データ 행수", len(bl) if bl else None)
         add_diff(key, "給付費請求額", "月別集計", mk.get("benefit"), "請求データ 합", sum_benefit)
@@ -619,8 +729,46 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
     }
 
     # 글로벌 照合 결과
+    # Verify the actual monthly formula cells for mismatched sales only.
+    formula_items = [item for item in reconcile_items if item.get("monthly_source_row")]
+    if formula_items:
+        first = min(item["monthly_source_row"] for item in formula_items)
+        last = max(item["monthly_source_row"] for item in formula_items)
+        try:
+            formula_rows = fetch_range(token, f"{HOMECARE_MONTH_TAB}!D{first}:G{last}",
+                                       sheet_id=sheet_id, render="FORMULA")
+            value_rows = fetch_range(token, f"{HOMECARE_MONTH_TAB}!D{first}:G{last}",
+                                     sheet_id=sheet_id, render="UNFORMATTED_VALUE")
+        except Exception:
+            formula_rows, value_rows = [], []
+        for item in formula_items:
+            row_number = item["monthly_source_row"]
+            idx = row_number - first
+            formula_row = formula_rows[idx] if idx < len(formula_rows) else []
+            states = {col: formula_matches_monthly(formula_row[i], row_number, col)
+                      if i < len(formula_row) else "unavailable" for i, col in enumerate("DEFG")}
+            item["monthly_formula_checks"] = states
+            old_values = month_rows[row_number - 1][3:7] if month_rows and row_number <= len(month_rows) else []
+            checked_values = value_rows[idx] if idx < len(value_rows) else []
+            value_match = (len(old_values) == len(checked_values) == 4
+                           and all(_hc_num(x) is not None for x in old_values)
+                           and [_hc_num(x) for x in old_values] == [_hc_num(x) for x in checked_values])
+            item["monthly_formula_value_recheck"] = value_match
+            if all(v == "verified" for v in states.values()) and value_match:
+                item["review_note"] += " · 월별집계 COUNTIF/SUMIF 및 금액 재조회 일치"
+            else:
+                item["review_note"] += " · 월별집계 수식 또는 재조회 금액 일부 미확인"
+    aggregate_quality = {
+        "duplicate_statistics_months": duplicate_stats_months,
+        "duplicate_monthly_rows": duplicate_monthly_rows,
+        "invalid_bill_rows": invalid_bill_rows,
+        "billing_arithmetic_rows": billing_arithmetic_rows,
+        "incomplete_months": incomplete_months,
+    }
+    aggregate_quality["complete"] = not any(aggregate_quality.values())
     out["reconcile"] = {
-        "ok": not reconcile_items,
+        "ok": not reconcile_items and aggregate_quality["complete"],
+        "aggregate_quality": aggregate_quality,
         "count": len(reconcile_items),
         "items": reconcile_items,
         "note": "같은 달인데 탭끼리 숫자가 다르면 0으로 덮지 않고 여기에 남깁니다.",

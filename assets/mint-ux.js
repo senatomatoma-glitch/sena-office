@@ -1399,19 +1399,19 @@
     var differences = ((hc.reconcile || {}).items || []);
     if (differences.length) {
       var sourceLink = function (value) {
-        var m = String(value || '').match(/^(統計照合|月別集計)!([A-L])(\d{1,4})$/);
+        var m = String(value || '').match(/^(統計照合|月別集計|請求データ)!([A-L])(\d{1,5})(?::([A-L])(\d{1,5}))?$/);
         if (!m) return '';
-        var gid = (m[1] === '統計照合') ? '465273040' : '1588845899';
+        var gid = (m[1] === '統計照合') ? '465273040' : m[1] === '請求データ' ? '211983886' : '1588845899';
         var href = 'https://docs.google.com/spreadsheets/d/1kGX_ZK9QYhZk90ThHKWKoGnAeHiegWCBf6FU_PnTp7k/edit#gid='
-          + gid + '&range=' + m[2] + m[3];
+          + gid + '&range=' + m[2] + m[3] + (m[4] ? ':' + m[4] + m[5] : '');
         return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">'
-          + esc(m[1] + ' ' + m[2] + m[3]) + '</a>';
+          + esc(m[1] + ' ' + m[2] + m[3] + (m[4] ? ':' + m[4] + m[5] : '')) + '</a>';
       };
       html += '<section class="hc-empty" style="text-align:left;margin-top:10px;border:1px solid #DAB56B;">'
         + '<b>⚠️ 원본 대조 차이 ' + differences.length + '건</b>'
         + '<div style="font-size:12px;margin-top:5px;">원본 숫자는 수정하지 않았습니다. 아래의 출처를 확인해 주세요.</div>';
       differences.forEach(function (it) {
-        var refs = [sourceLink(it.a_cell), sourceLink(it.b_cell)].filter(Boolean);
+        var refs = [sourceLink(it.a_cell), sourceLink(it.b_cell), sourceLink(it.billing_range)].filter(Boolean);
         html += '<div style="padding:7px 0;border-top:1px solid #E8DDD1;margin-top:6px;">'
           + '<b>' + esc(it.month || '') + ' · ' + esc(it.what || '') + '</b>'
           + '<div style="font-size:12px;">' + esc(it.a_label || '') + ': ' + esc(yfmt(it.a))

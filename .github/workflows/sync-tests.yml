@@ -14,16 +14,28 @@ on:
       - 'config/**'
       - 'assets/sync-status.js'
       - 'assets/mint-ux.js'
-      - '.github/workflows/office-sync.yml'
-      - '.github/workflows/secret-sync.yml'
-      - '.github/workflows/sync-guard.yml'
-      - '.github/workflows/nook-ical-smoke.yml'
-      - '.github/workflows/sync-tests.yml'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Validate all workflow syntax and expression contexts
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          python3 scripts/validate_workflows.py --actionlint "$RUNNER_TEMP/actionlint"
   tests:
+    needs: workflow-lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

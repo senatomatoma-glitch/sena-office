@@ -1,7 +1,7 @@
 name: Office deployed browser smoke
 on:
   workflow_run:
-    workflows: ["pages build and deployment"]
+    workflows: ["pages build and deployment", "Office Sheet Sync", "Secret Sync (5m)"]
     types: [completed]
   schedule:
     - cron: '23,53 * * * *'
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   smoke:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -31,11 +31,62 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install playwright
-      - run: python3 -m playwright install chromium --with-deps
-      - name: Verify live Pages bytes and isolated real-browser rendering
+      - name: Resolve exact required deployed revision
+        id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUIRED_EVENT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python3 scripts/verify_deployed_office.py --plan
+      - name: Restore exact successful browser verification marker
+        id: marker
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .office-browser-verified
+          key: office-browser-v2-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ steps.plan.outputs.sha }}-${{ steps.plan.outputs.run_id }}
+      - name: Check marker identity
+        id: marker-check
+        env:
+          TARGET: ${{ steps.plan.outputs.sha }}:${{ steps.plan.outputs.run_id }}
+          EXACT_HIT: ${{ steps.marker.outputs.cache-hit }}
+        run: |
+          if [ "$EXACT_HIT" = true ] && [ -f .office-browser-verified ] && [ "$(cat .office-browser-verified)" = "$TARGET" ]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recheck live bytes for already verified exact revision
+        if: steps.marker-check.outputs.valid == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DEPLOY_SHA: ${{ steps.plan.outputs.sha }}
+          EXPECTED_DEPLOY_RUN: ${{ steps.plan.outputs.run_id }}
+        run: python3 scripts/verify_deployed_office.py --assets-only
+      - name: Install pinned browser test dependency
+        if: steps.marker-check.outputs.valid != 'true'
+        run: pip install playwright==1.51.0
+      - name: Install Chromium
+        if: steps.marker-check.outputs.valid != 'true'
+        run: python3 -m playwright install chromium --with-deps
+      - name: Verify exact live Pages bytes and isolated browser
+        id: verify
+        if: steps.marker-check.outputs.valid != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DEPLOY_SHA: ${{ steps.plan.outputs.sha }}
+          EXPECTED_DEPLOY_RUN: ${{ steps.plan.outputs.run_id }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
           SECRET_PIN: ${{ secrets.SECRET_PIN }}
         run: python3 scripts/verify_deployed_office.py
+      - name: Record only completed exact browser checks
+        if: steps.verify.outputs.verified == 'true'
+        env:
+          TARGET: ${{ steps.plan.outputs.sha }}:${{ steps.plan.outputs.run_id }}
+        run: printf '%s' "$TARGET" > .office-browser-verified
+      - name: Save exact successful browser marker
+        if: steps.verify.outputs.verified == 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .office-browser-verified
+          key: office-browser-v2-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ steps.plan.outputs.sha }}-${{ steps.plan.outputs.run_id }}

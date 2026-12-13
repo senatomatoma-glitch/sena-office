@@ -1983,6 +1983,10 @@
   <div id="source-health-panel" role="status" aria-label="사업별 원본 신뢰도"
        style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 10px;
               background:#F6FAF7;border-bottom:1px solid #D6E6DE;font-size:11px;"></div>
+  <details id="precision-audit-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
+    <summary style="cursor:pointer;font-weight:650;">원본 정밀 대조 · 이전 데이터 보존</summary>
+    <div id="precision-audit-body" style="padding-top:5px;white-space:normal;"></div>
+  </details>
   <details id="system-health-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
     <summary style="cursor:pointer;font-weight:650;">시스템 상태 · 실행/배포</summary>
     <div id="system-health-body" role="status" style="padding-top:5px;white-space:normal;">확인 중</div>
@@ -2325,6 +2329,56 @@ async function tryDecrypt(pw) {
   return JSON.parse(new TextDecoder().decode(dec));
 }
 
+function renderPrecisionAudit() {
+  const panel = document.getElementById('precision-audit-panel');
+  const body = document.getElementById('precision-audit-body');
+  if (!panel || !body || !DATA) return;
+  body.replaceChildren();
+  const line = (text) => {
+    const div = document.createElement('div');
+    div.textContent = text;
+    div.style.padding = '3px 0';
+    body.appendChild(div);
+    return div;
+  };
+  const audit = (DATA.airbnb_board || {}).ledger_reconciliation;
+  if (audit && audit.ok) {
+    line('숙박 원장 ' + audit.source_rows + '행 · 유효 예약 그룹 ' + audit.active_groups
+      + ' · 취소 그룹 ' + audit.cancelled_groups + ' · 중복 점유 날짜 ' + audit.overlap_days);
+    (audit.months || []).filter(m => m.difference || m.overlap_days || m.capacity_difference
+      || m.result === 'ambiguous_summary').forEach(m => {
+      line(m.month + ' · 요약 ' + (m.summary_nights ?? '미확인') + '박 / 실제 호실·날짜 기준 '
+        + m.physical_nights + '박 / 예약별 합계 ' + m.reservation_nights + '박'
+        + (m.summary_rows.length ? ' · 요약 행 ' + m.summary_rows.join(', ') : ''));
+      (m.overlaps || []).forEach(slot => {
+        const item = line('  ' + slot.date + ' · ' + slot.room + '호 · 서로 다른 예약 ' + slot.distinct_reservations
+          + '건 · 원장 ');
+        slot.source_rows.forEach((row, i) => {
+          if (!Number.isInteger(row) || row < 1) return;
+          if (i) item.appendChild(document.createTextNode(', '));
+          const a = document.createElement('a');
+          a.textContent = String(row) + '행';
+          a.href = 'https://docs.google.com/spreadsheets/d/1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE/edit#gid=1795448923&range=A' + row + ':I' + row;
+          a.target = '_blank'; a.rel = 'noopener noreferrer'; item.appendChild(a);
+        });
+      });
+      if (m.details_truncated) line('  표시 한도 초과 · 원장 추가 확인');
+    });
+    if (!audit.complete) line('원장 상태 또는 구조 미확인 · 자동 취소/수정 없음');
+    line('원장 중복 점유는 실제 중복 예약 확정이 아닙니다. Airbnb 공식 상태 확인 필요.');
+  } else {
+    line('숙박 원장 정밀 대조: 확인 불가');
+  }
+  const history = DATA.historical_sources || {};
+  const labels = {airbnb_board:'숙박',cleaning:'청소 일정',cleaning_pay:'청소 급여',
+    cleaning_revenue:'청소 매출',real_estate:'부동산',homecare_board:'방문개호',airbnb_insights:'숙박 인사이트'};
+  Object.entries(history).forEach(([field, value]) => {
+    line((labels[field] || field) + ' 이전 조회값: ' + String(value.as_of || '미확인')
+      + ' · 보존 ' + value.retention_days + '일 · 현재 카드에는 미반영');
+  });
+  panel.hidden = false;
+}
+
 function renderSourceHealth() {
   const panel = document.getElementById('source-health-panel');
   if (!panel) return;
@@ -2396,6 +2450,7 @@ async function unlock(autoPw) {
     } catch (e) {}
     applyTod(todOverride || todForNow());
     renderSourceHealth();
+    renderPrecisionAudit();
     tryXmasAutoplay();
     applyMochiBoost();
     renderBriefing(); renderMapBubbles(); renderApproval(); renderTodaySummary(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
@@ -6339,7 +6394,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=86"></script>
+<script src="assets/mint-ux.js?v=87"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=9"></script>
 </body>
