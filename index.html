@@ -2785,7 +2785,7 @@ function renderBriefing() {
   const tickets = D.tickets || [];
   const doneList = D.done_recent || [];
   const todayDone = doneList.filter(d => String(d.done_time || '').startsWith(todayStr) || String(d.archived_at || '').startsWith(todayStr));
-  const doneTotal = D.done_total || doneList.length;
+  const doneTotal = D.done_total ?? doneList.length;
 
   const indexed = tickets.map((t, i) => ({ t: t, i: i }));
   const decItems = indexed.filter(x => x.t.status === '결정 필요');
@@ -4001,18 +4001,18 @@ function renderQueue() {
     const tot = all.length || 1;
     const bar = kinds.map(([k, c]) => stCount[k] ? `<div style="width:${stCount[k] * 100 / tot}%;background:${c};" title="${k} ${stCount[k]}"></div>` : '').join('');
     // 완료 비중은 '완료' 상태 비중과 같은 값이므로 상단 문구 대신 아래 막대로 한 번만 보여준다
-    const doneAll = all.filter(t => /완료/.test(t.status)).length;
+    const doneAll = stCount["완료"];
     const donePct = all.length ? Math.round(doneAll * 100 / all.length) : 0;
     const runAll = all.filter(t => t.status === '실행 중').length;
     const verAll = all.filter(t => t.status === '검증 중').length;
-    const doneTotalAll = DATA.done_total || (DATA.done_recent || []).length;
+    const doneTotalAll = DATA.done_total ?? (DATA.done_recent || []).length;
     sumEl.innerHTML = `<div class="q-sum">
       <div class="qs-top"><b>📋 접수 큐 총 ${all.length}건</b><span>상시 ${all.filter(t => t.type === '상시').length} · 단발 ${all.filter(t => t.type === '단발').length}</span></div>
       <div class="qs-bar">${bar}</div>
       <div class="qs-prog">
         <div class="qs-prog-r"><span>✅ 티켓 완료 비중</span><b>${doneAll}/${all.length}건 · ${donePct}%</b></div>
         <div class="mini-bar"><span style="width:${donePct}%;background:#14A98B;"></span></div>
-        <div class="qs-prog-n"><span>현재 진행</span><b>실행 ${runAll} · 검증 ${verAll} · 누적완료 ${doneTotalAll}건</b></div>
+        <div class="qs-prog-n"><span>현재 진행</span><b>실행 ${runAll} · 검증 ${verAll} · 누적완료 ${doneTotalAll}건${Number.isInteger(DATA.archive_decision_total) ? ` · 보관 결정 필요 ${DATA.archive_decision_total}건` : ""}</b></div>
       </div>
     </div>`;
   }
@@ -4020,7 +4020,7 @@ function renderQueue() {
   // 상태 카드(7) · 멤버 카드(4) — 숫자 표시와 필터를 겸한다
   const strip = document.getElementById('queue-stat-strip');
   if (strip) {
-    const doneTotalAll = DATA.done_total || (DATA.done_recent || []).length;
+    const doneTotalAll = DATA.done_total ?? (DATA.done_recent || []).length;
     strip.innerHTML = statusDefs.map(([k, lbl, ico]) => {
       const sub = k === '완료' ? `<div class="stat-sub">누적 ${doneTotalAll}</div>` : '';
       return `<div class="stat-box${k === '전체' ? ' wide' : ''}${curQStatus === k ? ' active' : ''}" onclick="setQStatus('${k}')"><div class="stat-num">${stCount[k]}</div><div class="stat-lbl">${ico} ${lbl}</div>${sub}</div>`;

@@ -2980,7 +2980,7 @@ def _done_record_fingerprint(record) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def build_completed_archive(rows: list) -> tuple:
+def build_completed_archive(rows: list, *, counts: dict = None) -> tuple:
     """Read the archive header, including older queue-shaped rows mixed into it.
 
     The current archive omits the queue's deadline column (N/P/Q), but older
@@ -2993,6 +2993,7 @@ def build_completed_archive(rows: list) -> tuple:
         return [], {}
     names = {
         "title": {"제목요청요약", "제목", "title"},
+        "status": {"상태", "status"},
         "ticket": {"티켓번호", "ticket"},
         "archived_at": {"보관일", "보관시각", "보관일시", "archived_at"},
         "done_time": {"최종완료시각", "done_time"},
@@ -3005,11 +3006,11 @@ def build_completed_archive(rows: list) -> tuple:
         found = {field: next((i for i, cell in enumerate(row)
                               if _archive_header(cell) in aliases), None)
                  for field, aliases in names.items()}
-        if all(found[k] is not None for k in ("title", "ticket", "archived_at")):
+        if all(found[k] is not None for k in ("title", "ticket", "archived_at", "status")):
             columns, header_row = found, idx
             break
     if columns is None:
-        raise ValueError("Completed archive header must identify title, ticket and archive date")
+        raise ValueError("Completed archive header must identify title, status, ticket and archive date")
 
     records, aliases = [], {}
     legacy_rows = non_ticket_cells = mixed_rows = missing_archive_dates = invalid_archive_dates = date_titles = 0
@@ -3049,6 +3050,12 @@ def build_completed_archive(rows: list) -> tuple:
         title = _archive_text(row, selected["title"])
         if not title or (_archive_header(title) in names["title"]
                          and _archive_header(_archive_text(row, selected["ticket"])) in names["ticket"]):
+            continue
+        status = _archive_header(_archive_text(row, selected["status"]))
+        if status == "결정필요" and counts is not None:
+            counts["decision_needed"] = counts.get("decision_needed", 0) + 1
+        # Location in the archive is not evidence of completion.
+        if status != "완료":
             continue
         raw_ticket = _archive_text(row, selected["ticket"])
         ticket = _archive_ticket(raw_ticket)
@@ -3149,10 +3156,11 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
             "conclusion": r[6] if len(r) > 6 else "",
         })
 
-    done_recent, done_notification_aliases = build_completed_archive(d_rows)
+    archive_counts = {}
+    done_recent, done_notification_aliases = build_completed_archive(d_rows, counts=archive_counts)
     # Also include tickets currently in queue with status == '완료'
     for t in tickets:
-        if "완료" in (t.get("status") or ""):
+        if _archive_header(t.get("status") or "") == "완료":
             done_recent.append({
                 "ticket": t.get("ticket", ""),
                 "area": t.get("area", ""),
@@ -3267,6 +3275,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "opinions": list(reversed(opinions[-12:])),
         "done_recent": list(reversed(done_recent[-15:])),
         "done_total": len(done_recent),
+        "archive_decision_total": archive_counts.get("decision_needed", 0),
         "_done_notification_aliases": done_notification_aliases,
         "ceo_briefings": list(reversed(ceo_briefings[-14:])),
         "lounge": lounge[-40:],

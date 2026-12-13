@@ -56,6 +56,25 @@ def mixed_row(title="Synthetic mixed-layout task", stamp="2026-12-13 20:25"):
 
 
 class ArchiveParserTests(unittest.TestCase):
+    def test_payload_counts_only_explicit_completed_status(self):
+        archive_done = mixed_row("Completed archive")
+        archive_decision = row(title="Archived decision")
+        archive_decision[5] = "결정 필요"
+        archive_unconfirmed = row(title="Archived but not done")
+        archive_unconfirmed[5] = ""
+        queue_header = HEADER[:13] + ["마감", "제목·요청 요약", "비고", "티켓 번호"]
+        queue_done = row(ticket="T-102", title="Completed in queue", legacy=True)
+        queue_unfinished = row(ticket="T-103", title="Not yet completed", legacy=True)
+        queue_unfinished[5] = "완료 예정"
+        payload = sync.build_payload(
+            [queue_header, queue_done, queue_unfinished], [],
+            [HEADER, archive_done, archive_decision, archive_unconfirmed],
+        )
+        self.assertEqual(payload["done_total"], 2)
+        self.assertEqual(payload["archive_decision_total"], 1)
+        self.assertEqual({r["title"] for r in payload["done_recent"]},
+                         {"Completed archive", "Completed in queue"})
+
     def test_mixed_ticketless_q_archive_date_keeps_title_and_date(self):
         rows = [mixed_row(f"Synthetic task {i}") for i in range(4)]
         output = io.StringIO()
@@ -155,8 +174,8 @@ class ArchiveParserTests(unittest.TestCase):
         self.assertEqual([r["done_time"] for r in records], ["2026-12-12", "2026-12-12"])
 
     def test_actual_header_allows_reordered_columns_and_notice_rows(self):
-        header = ["실행 담당", "티켓 번호", "보관일", "제목·요청 요약", "영역", "최종 완료 시각"]
-        records, _ = parse([["Archive notes"], header, ["tester", "T-105", "2026-12-12", "Reordered task", "test", ""]])
+        header = ["실행 담당", "티켓 번호", "보관일", "제목·요청 요약", "영역", "최종 완료 시각", "상태"]
+        records, _ = parse([["Archive notes"], header, ["tester", "T-105", "2026-12-12", "Reordered task", "test", "", "완료"]])
         self.assertEqual(records[0]["ticket"], "T-105")
         self.assertEqual(records[0]["title"], "Reordered task")
         self.assertEqual(records[0]["done_time"], "2026-12-12")
