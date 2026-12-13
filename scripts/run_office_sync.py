@@ -1,4 +1,5 @@
 import base64
+import copy
 import calendar
 import hashlib
 import json
@@ -18,7 +19,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
 from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who
-from office_source_health import summarize_source_health
+from office_source_health import summarize_source_health, retain_business_snapshots
 from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 from office_homecare_core import (_parse_num, _hc_key, _hc_shift_key, _hc_num, _hc_label,
                                   HOMECARE_LEFT_TAB, HOMECARE_BILL_TAB,
@@ -114,6 +115,9 @@ def _shared_read_retry_delay(exc: Exception):
     return 1 if isinstance(reason, (TimeoutError, ConnectionError, ssl.SSLError)) else None
 
 
+SHEETS_METRICS = {"requests": 0, "retries": 0, "failures": 0}
+
+
 def _sheets_get(url: str, token: str, timeout: int = 25) -> dict:
     """Sheets 읽기 한 번. 429·5xx·일시 끊김만 짧은 백오프로 한 번 더 시도한다.
 
@@ -123,13 +127,16 @@ def _sheets_get(url: str, token: str, timeout: int = 25) -> dict:
     """
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     for attempt in range(2):
+        SHEETS_METRICS["requests"] += 1
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as exc:
             delay = _shared_read_retry_delay(exc) if attempt == 0 else None
             if delay is None:
+                SHEETS_METRICS["failures"] += 1
                 raise
+            SHEETS_METRICS["retries"] += 1
             print("SHEETS_RETRY", type(exc).__name__, getattr(exc, "code", ""))
             time.sleep(delay)
     raise RuntimeError("Sheets read retry loop ended unexpectedly")
@@ -145,7 +152,8 @@ def fetch_range(token: str, a1_range: str, sheet_id: str = SHEET_ID, render: str
         # 기본(FORMATTED_VALUE)은 셀 서식대로 "¥1,838"처럼 반올림된 문자열을 주므로
         # ¥1,837.5 같은 실제 단가가 0.5씩 부풀려진다.
         url += "?valueRenderOption=" + urllib.parse.quote(render, safe="")
-    return _sheets_get(url, token).get("values", [])
+    values = _sheets_get(url, token).get("values", [])
+    return checked_rows(values)
 
 
 def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: str = "") -> list:
@@ -162,7 +170,16 @@ def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: 
     value_ranges = _sheets_get(url, token).get("valueRanges")
     if not isinstance(value_ranges, list) or len(value_ranges) != len(a1_ranges):
         raise RuntimeError("Incomplete Sheets batch response")
-    return [item.get("values", []) for item in value_ranges]
+    return [checked_rows(item.get("values", [])) for item in value_ranges]
+
+
+def checked_rows(rows):
+    """Open-ended bounded-column reads cannot silently truncate at a fixed row.
+    Reject unreasonable responses explicitly rather than publish partial data.
+    """
+    if not isinstance(rows, list) or len(rows) > 50000:
+        raise RuntimeError("SHEETS_RANGE_TOO_LARGE_OR_INVALID")
+    return rows
 
 
 def fetch_ranges_grouped(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: str = "") -> list:
@@ -332,12 +349,14 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     # 읽을 수 있어 두 번째 묶음 요청으로 보낸다 — 개별 조회 6회가 2회가 된다.
     date_results = fetch_ranges_grouped(
         token, [f"{cfg['tab']}!B{cfg['start']}:B" for cfg in CLEAN_TABS], CLEAN_SHEET_ID)
+    failed_tabs = set()
     blocks = []
     for cfg, (date_rows, date_err) in zip(CLEAN_TABS, date_results):
         tab = cfg["tab"]
         start = cfg["start"]
         if date_err is not None:
-            print("CLEAN_DATES_ERR", tab, date_err)
+            failed_tabs.add(tab)
+            print("CLEAN_DATES_ERR", tab, type(date_err).__name__)
             continue
         hits = [start + i for i, r in enumerate(date_rows) if r and norm_date(r[0])]
         if not hits:
@@ -347,7 +366,8 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     block_results = fetch_ranges_grouped(token, [rng for _, rng in blocks], CLEAN_SHEET_ID)
     for (tab, _block_range), (block, block_err) in zip(blocks, block_results):
         if block_err is not None:
-            print("CLEAN_BLOCK_ERR", tab, block_err)
+            failed_tabs.add(tab)
+            print("CLEAN_BLOCK_ERR", tab, type(block_err).__name__)
             continue
         for r in block:
             if len(r) < 2:
@@ -487,6 +507,8 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     return {
         "generated": datetime.now(JST).strftime("%Y-%m-%d %H:%M JST"),
         "today": today,
+        "source_complete": not failed_tabs,
+        "failed_tabs": sorted(failed_tabs),
         "range": {
             "first": days[0]["date"] if days else "",
             "last": days[-1]["date"] if days else "",
@@ -832,7 +854,7 @@ def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
     """
     rows = []
     last_err = None
-    for rng in (f"'{FORM_TAB}'!B1:L6000", f"{FORM_TAB}!B1:L6000"):
+    for rng in (f"'{FORM_TAB}'!B1:L", f"{FORM_TAB}!B1:L"):
         try:
             rows = fetch_range(token, rng, sheet_id=REAL_ESTATE_SHEET_ID)
             break
@@ -870,7 +892,7 @@ def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
 
     if managed_rows is None:
         try:
-            managed_rows = fetch_range(token, f"{MANAGED_TAB}!A1:L4000", sheet_id=REAL_ESTATE_SHEET_ID)
+            managed_rows = fetch_range(token, f"{MANAGED_TAB}!A1:L", sheet_id=REAL_ESTATE_SHEET_ID)
         except Exception as e:
             print("FORM_MANAGED_ERR", type(e).__name__, str(e)[:160])
             managed_rows = []
@@ -907,7 +929,7 @@ def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
 def build_real_estate(token: str, rows: list = None) -> dict:
     """Read once, then calculate pure property-management KPIs."""
     if rows is None:
-        rows = fetch_range(token, f"{MANAGED_TAB}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
+        rows = fetch_range(token, f"{MANAGED_TAB}!A1:AO", sheet_id=REAL_ESTATE_SHEET_ID)
     return office_real_estate_core.build_real_estate_rows(rows, datetime.now(JST).date())
 
 
@@ -918,7 +940,7 @@ def fetch_airbnb_snapshot(token: str) -> tuple:
     """Share one snapshot, with one bounded retry for transient source failures."""
     for attempt in range(2):
         try:
-            return fetch_range(token, f"'{AIRBNB_TAB}'!A1:I600"), None
+            return fetch_range(token, f"'{AIRBNB_TAB}'!A1:I"), None
         except Exception as exc:
             delay = _shared_read_retry_delay(exc) if attempt == 0 else None
             if delay is None:
@@ -932,7 +954,7 @@ def _airbnb_source_rows(token: str, a1_range: str, limit: int,
     if source_error is not None:
         raise source_error
     if source_rows is not None:
-        return source_rows[:limit]
+        return source_rows[:limit] if limit is not None else source_rows
     return fetch_range(token, a1_range)
 
 
@@ -994,7 +1016,7 @@ def _nook_reservations(token: str, source_rows: list = None,
     예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 (코드·호실·체크인·체크아웃)로 묶고
     취소 행(상태에 '취소')은 버린다.
     """
-    rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I600", 600, source_rows, source_error)
+    rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I", None, source_rows, source_error)
     h_idx = None
     for i, r in enumerate(rows):
         if r and str(r[0]).strip() == "예약코드":
@@ -1482,7 +1504,7 @@ def build_today_ops(token: str, cleaning: dict, today: str,
         out["cleaning"]["error"] = str(cleaning.get("error"))[:120]
 
     try:
-        rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I600", 600, source_rows, source_error)
+        rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I", None, source_rows, source_error)
     except Exception as e:
         out["airbnb"]["error"] = f"{type(e).__name__}: {str(e)[:90]}"
         out["airbnb"]["vacant"] = []  # Unknown is not five confirmed empty rooms.
@@ -1938,11 +1960,17 @@ def send_ntfy(topic: str, title: str, message: str, tags: str = "clipboard", pri
         "Content-Type": "text/plain; charset=utf-8",
     }
     req = urllib.request.Request(url, data=message.encode("utf-8"), headers=headers, method="POST")
+    marker = os.environ.get("SYNC_NOTIFY_ATTEMPT_MARKER", "").strip()
+    if marker:
+        with open(marker, "w", encoding="utf-8") as handle:
+            handle.write("attempted\n")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             print("NTFY_SENT", resp.status)
+            return 200 <= resp.status < 300
     except Exception as e:
-        print("NTFY_ERR", e)
+        print("NTFY_ERR", type(e).__name__)
+        return False
 
 
 def _migrated_done_identities(aliases: dict, prev: dict, pin: str) -> set:
@@ -2014,12 +2042,26 @@ def check_and_notify(payload: dict, done_notification_aliases: dict = None, prev
         except Exception:
             prev = {}
 
+    def notification_key(value):
+        return hashlib.sha256(str(value).encode("utf-8")).hexdigest()
+
+    seen_done = set(prev.get("done_seen_sha256") or [])
+    seen_done.update(notification_key(k) for k in prev.get("done", []))
+    delivered = True
+    migrated_done = set()
     if prev:
         prev_done = set(prev.get("done", []))
         prev_dec = set(prev.get("dec", []))
         migrated_done = _migrated_done_identities(done_notification_aliases or {}, prev, previous_pin)
-        new_done = [d for d in (payload.get("done_recent") or []) if (d.get("ticket") or d.get("title") or "").strip() in (cur_done - prev_done - migrated_done)]
-        new_dec = [t for t in (payload.get("tickets") or []) if t.get("status") == "결정 필요" and (t.get("ticket") or t.get("title") or "").strip() in (cur_dec - prev_dec)]
+        def identity(row):
+            return (row.get("ticket") or row.get("title") or "").strip()
+
+        new_done = list({identity(d): d for d in (payload.get("done_recent") or [])
+                         if identity(d) in (cur_done - prev_done - migrated_done)
+                         and notification_key(identity(d)) not in seen_done}.values())
+        new_dec = list({identity(t): t for t in (payload.get("tickets") or [])
+                        if t.get("status") == "결정 필요"
+                        and identity(t) in (cur_dec - prev_dec)}.values())
 
         lines = []
         if new_done:
@@ -2039,11 +2081,21 @@ def check_and_notify(payload: dict, done_notification_aliases: dict = None, prev
                 title_hdr = f"👑 대표승인 {len(new_dec)}건 도착!"
             elif new_done and not new_dec:
                 title_hdr = f"✅ 접수 큐 완료 {len(new_done)}건!"
-            send_ntfy(topic, title_hdr, "\n".join(lines), tags="crown" if new_dec else "white_check_mark")
+            delivered = bool(send_ntfy(topic, title_hdr, "\n".join(lines),
+                                       tags="crown" if new_dec else "white_check_mark"))
 
     next_state = dict(prev)
-    next_state.update(done=sorted(cur_done), dec=sorted(cur_dec), done_identity_version=2,
-                      archive_layout_version=3, re3h=(prev.get("re3h") or []))
+    # Seen completed IDs persist beyond the 15-row display window. Keep only
+    # digests in the additional history; delivery failure must not acknowledge.
+    if delivered:
+        seen_done.update(notification_key(k) for k in cur_done)
+    else:
+        seen_done.update(notification_key(k) for k in migrated_done)
+    next_state.update(done=sorted(cur_done) if delivered else prev.get("done", []),
+                      dec=sorted(cur_dec) if delivered else prev.get("dec", []),
+                      done_seen_sha256=sorted(seen_done), notification_pending=not delivered,
+                      done_identity_version=2, archive_layout_version=3,
+                      re3h=(prev.get("re3h") or []))
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(next_state, f, ensure_ascii=False)
 
@@ -2306,8 +2358,8 @@ def main():
     # the last published snapshot rather than silently replacing lounge
     # content with an empty list.
     q_rows, o_rows, d_rows, l_rows = fetch_ranges(token, [
-        "접수 큐!A5:Q500", "의견 정리!A1:G500", "완료 보관!A1:R1000",
-        "💬 라운지!A1:D500",
+        "접수 큐!A5:Q", "의견 정리!A1:G", "완료 보관!A1:R",
+        "💬 라운지!A1:D",
     ])
 
     now_jst = datetime.now(JST)
@@ -2331,13 +2383,13 @@ def main():
 
     # FY24관리용시트는 매출 카드와 설문 추이(월별·연도별)가 같이 쓰므로 한 번만 읽는다.
     try:
-        re_rows = fetch_range(token, f"{MANAGED_TAB}!A1:AO4000", sheet_id=REAL_ESTATE_SHEET_ID)
+        re_rows = fetch_range(token, f"{MANAGED_TAB}!A1:AO", sheet_id=REAL_ESTATE_SHEET_ID)
     except Exception as e:
         print("RE_ROWS_ERR", type(e).__name__, str(e)[:160])
         re_rows = None
 
     try:
-        real_estate = build_real_estate(token, re_rows)
+        real_estate = build_real_estate(token, re_rows) if re_rows is not None else {}
     except Exception as e:
         print("REAL_ESTATE_ERR", e)
         real_estate = {}
@@ -2349,7 +2401,8 @@ def main():
         print("RE3H_ERR", type(e).__name__, str(e)[:160])
 
     try:
-        real_estate["form"] = build_form_inquiries(token, re_rows)
+        # No second read of the failed managed sheet in the same run.
+        real_estate["form"] = build_form_inquiries(token, re_rows if re_rows is not None else [])
     except Exception as e:
         print("FORM_ERR", e)
         real_estate.setdefault("form", {})
@@ -2441,6 +2494,16 @@ def main():
 
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
     payload["source_health"] = summarize_source_health(payload)
+    previous = {}
+    try:
+        previous = decrypt_office_payload(extract_published_envelope(ENC_JS_FILE, INDEX_HTML), pin)
+        with open(HASH_FILE, encoding="utf-8") as handle:
+            if office_core_hash(previous) != handle.read().strip():
+                previous = {}
+    except Exception:
+        # No unverified, plaintext or wrong-key snapshot is ever used.
+        previous = {}
+    retain_business_snapshots(payload, previous)
     print("SOURCE_HEALTH", json.dumps(payload["source_health"], ensure_ascii=False, sort_keys=True))
     validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload)
     done_notification_aliases = payload.pop("_done_notification_aliases", {})
@@ -2454,6 +2517,9 @@ def main():
     snapshot_changed = _write_snapshot_state(pending_snapshot_state)
     if core_hash == prev_hash and published_payload_matches(pin, core_hash):
         print("OFFICE_READBACK verified")
+        if _read_state_file().get("notification_pending"):
+            check_and_notify(payload, done_notification_aliases, pin)
+            snapshot_changed = True
         status = "STATE_UPDATED" if snapshot_changed else "NO_CHANGES"
         print(status)
         report_office_check(status, payload, core_hash)
@@ -2569,9 +2635,13 @@ def _run_weather_sync():
 
 
 if __name__ == "__main__":
+    started = time.monotonic()
     try:
         main()
     finally:
         _run_weather_sync()
         _run_nook_availability()
+        print("OFFICE_METRICS", json.dumps({
+            **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),
+        }, sort_keys=True))
 

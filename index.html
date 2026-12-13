@@ -1983,6 +1983,10 @@
   <div id="source-health-panel" role="status" aria-label="사업별 원본 신뢰도"
        style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 10px;
               background:#F6FAF7;border-bottom:1px solid #D6E6DE;font-size:11px;"></div>
+  <details id="system-health-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
+    <summary style="cursor:pointer;font-weight:650;">시스템 상태 · 실행/배포</summary>
+    <div id="system-health-body" role="status" style="padding-top:5px;white-space:normal;">확인 중</div>
+  </details>
   <nav>
     <button class="tab-btn active" data-tab="map" onclick="showTab('map', this)">🏢 사무실</button>
     <button class="tab-btn" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
@@ -2283,7 +2287,7 @@
   </footer>
 </div>
 <script src="game/team-care.js?v=10"></script>
-<script src="assets/sync-status.js?v=1"></script>
+<script src="assets/sync-status.js?v=2"></script>
 <script src="assets/mint-privacy.js?v=1"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
@@ -2341,8 +2345,15 @@ function renderSourceHealth() {
     const status = String(d.status || 'unavailable');
     const state = status === 'verified' ? '✓ 확인' :
       status === 'partial' ? '△ 일부 확인' :
+      status === 'stale' ? '⏳ 이전 정상값' :
       status === 'snapshot' ? '◷ 스냅샷' : '？ 확인 불가';
     let extra = '';
+    if (status === 'stale') {
+      extra = ' · 기준 ' + String(d.last_good_as_of || '미확인') + ' (현재 조회 실패)';
+    }
+    if (item[0] === 'lodging' && status === 'partial' && Number(d.night_differences) > 0) {
+      extra = ' · 숙박박수 대조 ' + Math.trunc(Number(d.night_differences)) + '개월';
+    }
     if (item[0] === 'homecare' && status === 'partial'
         && Number(d.mismatches) > 0) {
       extra = ' · 대조 ' + Math.trunc(Number(d.mismatches)) + '건';
@@ -2357,7 +2368,7 @@ function renderSourceHealth() {
     chip.title = item[1] + ' 원본: ' + state + extra;
     chip.style.cssText = 'flex:none;padding:3px 7px;border-radius:9px;font-weight:650;background:#FFFFFF;border:1px solid #DFE8E2;';
     chip.style.color = status === 'verified' ? '#226F58'
-      : status === 'partial' ? '#9B6409'
+      : status === 'partial' || status === 'stale' ? '#9B6409'
       : status === 'snapshot' ? '#466DA2' : '#9F3535';
     panel.appendChild(chip);
   });

@@ -34,7 +34,10 @@
   function summarize(runs, kind, now) {
     const path = '.github/workflows/' + FILES[kind];
     const valid = runs.filter(function (run) {
-      return run && run.head_branch === 'main' && String(run.path || '').split('@')[0] === path
+      const matches = kind === 'pages'
+        ? String(run && run.name || '').toLowerCase() === 'pages build and deployment'
+        : String(run && run.path || '').split('@')[0] === path;
+      return run && run.head_branch === 'main' && matches
         && Number.isSafeInteger(run.id) && run.id > 0;
     }).map(function (run) {
       return { run: run, times: runTimes(run, now) };
@@ -68,7 +71,8 @@
       pending = Promise.resolve().then(fetcher).then(function (body) {
         if (!body || !Array.isArray(body.workflow_runs)) throw new Error('Missing workflow runs');
         saved = { office: summarize(body.workflow_runs, 'office', clock()),
-          secret: summarize(body.workflow_runs, 'secret', clock()), unavailable: false };
+          secret: summarize(body.workflow_runs, 'secret', clock()),
+          pages: summarize(body.workflow_runs, 'pages', clock()), unavailable: false };
       }).catch(function () {
         saved = Object.assign({}, saved || {}, { unavailable: true });
       }).then(function () {
@@ -136,6 +140,17 @@
           + '\n마지막 동기화 성공: ' + (state && state.successAt ? jstTime(state.successAt, now) + ' JST' : '미확인')
           + '\n동기화 성공은 실행 결과이며, 개별 원본의 검증 상태와 구분됩니다.';
       });
+      const panel = win.document.getElementById('system-health-panel');
+      const body = win.document.getElementById('system-health-body');
+      if (panel && body && active.has('office')) {
+        panel.hidden = false;
+        body.textContent = [
+          ['Office', 'office'], ['Secret', 'secret'], ['Pages', 'pages']
+        ].map(function (item) {
+          return item[0] + ': ' + statusText(data, item[1], now);
+        }).join('  ·  ');
+        body.title = '실행 기록 기준 · 개별 원본 및 실제 화면 검증과 구분';
+      }
     }
 
     async function refresh() {
@@ -153,6 +168,10 @@
       stop: function (kind) {
         if (kind) active.delete(kind); else active.clear();
         if (!active.size && timer) { win.clearInterval(timer); timer = null; }
+        if (!active.has('office')) {
+          const panel = win.document.getElementById('system-health-panel');
+          if (panel) panel.hidden = true;
+        }
       },
     };
   }

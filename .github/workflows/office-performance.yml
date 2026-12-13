@@ -1,0 +1,31 @@
+name: Office performance daily
+on:
+  schedule:
+    - cron: '31 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/office_performance.py'
+      - '.github/workflows/office-performance.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Aggregate 7-day run timing and outcomes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/office_performance.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: office-performance
+          path: office-performance.json
+          retention-days: 30

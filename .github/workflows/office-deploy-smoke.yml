@@ -1,0 +1,41 @@
+name: Office deployed browser smoke
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/verify_deployed_office.py'
+      - '.github/workflows/office-deploy-smoke.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: office-deploy-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright
+      - run: python3 -m playwright install chromium --with-deps
+      - name: Verify live Pages bytes and isolated real-browser rendering
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
+          SECRET_PIN: ${{ secrets.SECRET_PIN }}
+        run: python3 scripts/verify_deployed_office.py

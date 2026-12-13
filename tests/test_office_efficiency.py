@@ -48,7 +48,7 @@ def airbnb_rows():
     rows[0] = ["갱신 2026-12-13 09:59"]
     for i, key in enumerate(("2026-11", "2026-12", "2027-01", "2027-02"), 1):
         rows[i] = [key, "100", "20", "120", "3 / 155", "1.9%", "98.1%", "2"]
-    # Distinct sentinels guard the original 40/60-row summary boundaries.
+    # Distinct sentinels guard the 40/60-row summary boundaries; the ledger is open-ended.
     rows[39] = ["2026-12", "140", "0", "140", "4 / 155", "2.6%", "97.4%", "2"]
     rows[40] = ["2026-12", "410", "0", "410", "4 / 155", "2.6%", "97.4%", "2"]
     rows[59] = ["2026-12", "590", "0", "590", "5 / 155", "3.2%", "96.8%", "2"]
@@ -95,8 +95,8 @@ class OfficeEfficiencyTests(unittest.TestCase):
         source = airbnb_rows()
 
         def read_range(_token, rng):
-            end = int(re.search(r"I(\d+)$", rng).group(1))
-            return copy.deepcopy(source[:end])
+            match = re.search(r"I(\d+)$", rng)
+            return copy.deepcopy(source[:int(match.group(1))] if match else source)
 
         with patch.object(sync, "fetch_range", side_effect=read_range) as fetch:
             original = cards()
@@ -105,18 +105,18 @@ class OfficeEfficiencyTests(unittest.TestCase):
             rows, error = sync.fetch_airbnb_snapshot("synthetic-token")
             shared = cards(rows, error)
             self.assertEqual(fetch.call_count, 1)
-            self.assertTrue(fetch.call_args.args[1].endswith("!A1:I600"))
+            self.assertTrue(fetch.call_args.args[1].endswith("!A1:I"))
 
         self.assertEqual(payload_for(shared), payload_for(original))
         monthly, board, ops = shared
         self.assertIn("¥140", next(x["detail"] for x in monthly if x["month"] == "12월"))
         self.assertEqual(next(x["total"] for x in board["months"] if x["key"] == "2026-12"), 590)
         checkins = {x["code"]: x for x in ops["airbnb"]["checkin_rows"]}
-        self.assertEqual(set(checkins), {"HM001", "HM002", "HM005"})
+        self.assertEqual(set(checkins), {"HM001", "HM002", "HM005", "HM_OUTSIDE"})
         self.assertEqual(checkins["HM001"]["who"], "Synthetic guest")
         self.assertEqual(checkins["HM002"]["room"], "805")
         self.assertEqual(ops["airbnb"]["tomorrow"]["checkin_rooms"], ["802"])
-        self.assertEqual(len(sync._nook_reservations("synthetic-token", source)), 3)
+        self.assertEqual(len(sync._nook_reservations("synthetic-token", source)), 4)
         self.assertEqual(cards(source), shared)
 
     def test_source_failure_is_shared_and_existing_fallbacks_remain(self):
@@ -429,13 +429,13 @@ class BatchSheetReadTests(unittest.TestCase):
     def test_grouped_batch_reads_every_range_in_one_request(self):
         request = self.read({"valueRanges": [{"values": [["a"]]}, {}, {"values": [["c"]]}]})
         result = sync.fetch_ranges_grouped(
-            "synthetic-token", ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"],
+            "synthetic-token", ["shiwa!B99:Z", "safe!A3:W", "OOKINI!A3:W"],
             sync.CLEAN_SHEET_ID, render="UNFORMATTED_VALUE")
         self.assertEqual([rows for rows, error in result], [[["a"]], [], [["c"]]])
         self.assertEqual([error for _, error in result], [None, None, None])
         request.assert_called_once()
         params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
-        self.assertEqual(params["ranges"], ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"])
+        self.assertEqual(params["ranges"], ["shiwa!B99:Z", "safe!A3:W", "OOKINI!A3:W"])
 
     def test_grouped_batch_splits_errors_when_a_tab_is_gone(self):
         missing = sync.urllib.error.HTTPError("https://example.invalid", 400, "Synthetic", {}, None)
@@ -608,7 +608,7 @@ class BatchSheetReadTests(unittest.TestCase):
             out = sync.build_cleaning_pay("synthetic-token")
         request.assert_called_once()
         params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
-        self.assertEqual(params["ranges"], ["Shiwa!A27:K1800", "safe!A3:R400", "OOKINI!A3:R400"])
+        self.assertEqual(params["ranges"], ["Shiwa!A27:K", "safe!A3:R", "OOKINI!A3:R"])
         self.assertTrue(out["ok"])
         self.assertEqual(out["transport"], [{"n": "mari", "d": "2026-12-10", "a": 800}])
         self.assertEqual(out["cost_ok"], {"safe": True, "OOKINI": True})
@@ -630,7 +630,7 @@ class BatchSheetReadTests(unittest.TestCase):
             out = sync.build_cleaning_revenue("synthetic-token")
         request.assert_called_once()
         params = urllib.parse.parse_qs(urllib.parse.urlparse(request.call_args.args[0].full_url).query)
-        self.assertEqual(params["ranges"], ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"])
+        self.assertEqual(params["ranges"], ["shiwa!B99:Z", "safe!A3:W", "OOKINI!A3:W"])
         self.assertEqual(params["valueRenderOption"], ["UNFORMATTED_VALUE"])
         self.assertTrue(out["ok"])
         day = out["days"][0]
@@ -650,7 +650,7 @@ class BatchSheetReadTests(unittest.TestCase):
                 patch.object(sync, "fetch_range", return_value=[]):
             board = sync.build_homecare_board("synthetic-token")
         self.assertEqual(calls, [(sync.HOMECARE_SHEET_ID,
-                                  ["統計照合!A1:F400", "請求データ!A1:K1000", "月別集計!A1:L120"])])
+                                  ["統計照合!A1:F", "請求データ!A1:K", "月別集計!A1:L"])])
         self.assertEqual({k: v["ok"] for k, v in board["tabs"].items()},
                          {"統計照合": True, "請求データ": True, "月別集計": True})
 
