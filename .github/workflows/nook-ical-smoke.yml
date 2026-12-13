@@ -1,0 +1,33 @@
+name: Nook iCal live read-only verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/sync_blog_calendar.py'
+      - 'config/nook_listings.json'
+      - '.github/workflows/nook-ical-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install cryptography
+      - name: Validate real iCal exports without changing the Nook sheet
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          DRY_RUN: '1'
+          GATE_MINUTES: '0'
+        run: python3 scripts/sync_blog_calendar.py
+      - name: Record smoke-check outcome
+        if: success()
+        run: |
+          echo '### Nook iCal 실원본 검증' >> "$GITHUB_STEP_SUMMARY"
+          echo '✅ Private iCal feeds parsed and availability rows built.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No Google Sheets values were written (DRY_RUN=1).' >> "$GITHUB_STEP_SUMMARY"
