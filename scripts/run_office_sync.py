@@ -2440,11 +2440,12 @@ def build_airbnb_insights(token: str) -> dict:
         "rooms": [],
         "history": [],
         "compare": [],
+        "room_compare": [],
         "source": "에어비앤비 인사이트 시트",
         "error": "",
     }
     try:
-        rows = fetch_range(token, f"'{AIRBNB_INSIGHTS_TAB}'!A1:O80", render="UNFORMATTED_VALUE")
+        rows = fetch_range(token, f"'{AIRBNB_INSIGHTS_TAB}'!A1:P120", render="UNFORMATTED_VALUE")
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {str(e)[:90]}"
         return out
@@ -2535,6 +2536,8 @@ def build_airbnb_insights(token: str) -> dict:
     if cmp_hdr >= 0:
         for r in rows[cmp_hdr + 2:]:
             name = str(cell(r, 0)).strip()
+            if name.startswith("호실별"):
+                break
             if name not in ("전일", "전주", "전월", "전분기"):
                 continue
             out["compare"].append({
@@ -2554,6 +2557,42 @@ def build_airbnb_insights(token: str) -> dict:
                 "fp_delta_pp": _pct_num(cell(r, 13)),
                 "note": str(cell(r, 14)).strip(),
             })
+
+    # 호실별 기간 비교: 호실 하나당 4행(전일/전주/전월/전분기). 없는 블록은 만들지 않는다.
+    out["room_compare"] = []
+    room_hdr = -1
+    for i, r in enumerate(rows):
+        if r and str(cell(r, 0)).startswith("호실별 기간 비교"):
+            room_hdr = i
+            break
+    if room_hdr >= 0:
+        blocks = {}
+        for r in rows[room_hdr + 2:]:
+            room = str(cell(r, 0)).strip()
+            name = str(cell(r, 1)).strip()
+            if not room:
+                break
+            if name not in ("전일", "전주", "전월", "전분기"):
+                continue
+            blocks.setdefault(room.replace("호", ""), []).append({
+                "name": name,
+                "period": str(cell(r, 2)).strip(),
+                "days": _pct_num(cell(r, 3)),
+                "views_per_day": _pct_num(cell(r, 4)),
+                "conv_pct": _pct_num(cell(r, 5)),
+                "first_page_pct": _pct_num(cell(r, 6)),
+                "prev_period": str(cell(r, 7)).strip(),
+                "prev_days": _pct_num(cell(r, 8)),
+                "prev_views_per_day": _pct_num(cell(r, 9)),
+                "prev_conv_pct": _pct_num(cell(r, 10)),
+                "prev_first_page_pct": _pct_num(cell(r, 11)),
+                "views_delta_pct": _pct_num(cell(r, 12)),
+                "conv_delta_pp": _pct_num(cell(r, 13)),
+                "fp_delta_pp": _pct_num(cell(r, 14)),
+                "note": str(cell(r, 15)).strip(),
+            })
+        for room, rws in blocks.items():
+            out["room_compare"].append({"room": room, "rows": rws})
 
     out["ok"] = bool(out["overall"].get("views") is not None or out["rooms"])
     if not out["ok"] and not out["error"]:

@@ -20,6 +20,22 @@ HEADER = ["구분", "호실", "조회수", "조회수 변동", "예약전환율(
 CMP_HEADER = ["구분", "이번 기간", "일수", "조회수/일", "예약전환율(%)", "첫 페이지 노출률(%)",
               "비교 기간", "일수", "조회수/일", "예약전환율(%)", "첫 페이지 노출률(%)",
               "조회수 증감(%)", "전환율 증감(%p)", "첫 페이지 증감(%p)", "비고"]
+ROOM_HEADER = ["호실", "구분", "이번 기간", "일수", "조회수/일", "예약전환율(%)", "첫 페이지 노출률(%)",
+               "비교 기간", "일수", "조회수/일", "예약전환율(%)", "첫 페이지 노출률(%)",
+               "조회수 증감(%)", "전환율 증감(%p)", "첫 페이지 증감(%p)", "비고"]
+
+
+def room_rows(room="705"):
+    return [
+        [f"{room}호", "전일", "12월 12일", 1, 49, 4.5, "", "12월 11일", 1, 53, 2.1, "",
+         0, 2.4, "", "첫 페이지 미제공"],
+        [f"{room}호", "전주", "12월 7일 ~ 12월 12일", 6, 37.7, 2.77, 45.7, "11월 30일 ~ 12월 6일", 7, 22.4, 2.34, 38.3,
+         68.3, 0.43, 7.4, ""],
+        [f"{room}호", "전월", "12월 1일 ~ 12월 12일", 12, 31.5, 2.41, 41.4, "11월 1일 ~ 11월 30일", 30, 24.3, 3.19, 41.3,
+         29.6, -0.78, 0.1, ""],
+        [f"{room}호", "전분기", "10월 1일 ~ 12월 12일", 73, 22.1, 4.05, 41.6, "7월 1일 ~ 9월 30일", 92, 5.97, 8.24, 39.8,
+         270.2, -4.19, 1.8, ""],
+    ]
 
 
 def sheet_rows(compare_rows, with_compare=True, with_history=True):
@@ -44,6 +60,7 @@ def sheet_rows(compare_rows, with_compare=True, with_history=True):
         ]
     if with_compare:
         rows += [["기간 비교 — 전일·전주·전월·전분기 (…)"], CMP_HEADER] + compare_rows
+        rows += [["호실별 기간 비교 — 호실마다 …"], ROOM_HEADER] + room_rows()
     return rows
 
 
@@ -114,6 +131,27 @@ class AirbnbInsightCompareTest(unittest.TestCase):
         self.assertIsNone(month["prev_conv_pct"])
         self.assertIsNone(month["views_delta_pct"])
         self.assertEqual(month["note"], "미제공")
+
+    def test_room_comparison_block_is_read_per_room(self):
+        out = self.read(sheet_rows(FULL))
+        self.assertEqual([b["room"] for b in out["room_compare"]], ["705"])
+        day, week = out["room_compare"][0]["rows"][0], out["room_compare"][0]["rows"][1]
+        self.assertEqual((day["name"], day["views_per_day"], day["conv_pct"]), ("전일", 49.0, 4.5))
+        self.assertIsNone(day["first_page_pct"], "하루 구간 첫 페이지는 비어 있어야 한다")
+        self.assertEqual((week["first_page_pct"], week["fp_delta_pp"]), (45.7, 7.4))
+        self.assertEqual(week["prev_period"], "11월 30일 ~ 12월 6일")
+
+    def test_room_block_does_not_leak_into_overall_compare_or_history(self):
+        out = self.read(sheet_rows(FULL))
+        self.assertEqual([c["name"] for c in out["compare"]], ["전일", "전주", "전월", "전분기"])
+        self.assertEqual(len(out["history"]), 2)
+
+    def test_missing_room_block_leaves_room_compare_empty(self):
+        rows = sheet_rows(FULL)
+        cut = [i for i, r in enumerate(rows) if r and str(r[0]).startswith("호실별")][0]
+        out = self.read(rows[:cut])
+        self.assertEqual(out["compare"][0]["name"], "전일")
+        self.assertEqual(out["room_compare"], [])
 
     def test_old_sheet_without_compare_still_parses_overall_and_rooms(self):
         rows = sheet_rows([], with_compare=False, with_history=False)

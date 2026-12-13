@@ -1379,6 +1379,13 @@
   .abi-row i.f { color: #B0A29B; }
   .abi-row .fp { font-size: 10px; font-weight: 900; color: #8A6A5A; }
   .abi-note { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #AC9A91; line-height: 1.45; }
+  /* 호실 선택 칩 (전체 · 702 · 705 …) */
+  .abi-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+  .abi-chip { font-family: inherit; font-size: 9px; font-weight: 900; padding: 2px 8px; line-height: 15px;
+    color: #9C6A55; background: #FFFDFB; border: 1px solid #F2E3DA; border-radius: 999px; cursor: pointer; letter-spacing: -.2px; }
+  .abi-chip.on { color: #fff; background: #B4795F; border-color: #B4795F; }
+  .abi-chip:active { transform: scale(.95); }
+  .abi-row.sel { background: #FDF3EC; }
   /* 기간 비교(전일·전주·전월·전분기) */
   .abi-cmp { margin-top: 9px; border: 1px solid #F2E3DA; border-radius: 12px; overflow: hidden; background: #FFFDFB; }
   .abi-cmp-hd { display: grid; grid-template-columns: 1.45fr 1fr 1.1fr .85fr; gap: 4px; padding: 5px 8px; background: #FBF1EA; }
@@ -4630,9 +4637,36 @@ function goalBarRow(label, value, pct, color) {
   </div>`;
 }
 /* 📈 숙박사업 인사이트 — 기간 비교(전일·전주·전월·전분기) 표.
-   시트 `기간 비교` 블록(airbnb_insights.compare)을 그대로 받아 그린다.
-   값이 없으면 지어내지 않고 '—'/'미제공'으로 남긴다. */
-function abiCompareHtml(list) {
+   `전체`는 시트 `기간 비교` 블록(airbnb_insights.compare), 호실은 `호실별 기간 비교` 블록
+   (airbnb_insights.room_compare)을 그린다. 값이 없으면 지어내지 않고 '—'/'미제공'으로 남긴다. */
+let abiRoom = '전체';
+function abiRoomIds(abi) {
+  const ids = ((abi && abi.rooms) || []).map(r => String(r.room || '')).filter(Boolean);
+  ((abi && abi.room_compare) || []).forEach(b => { const id = String(b.room || ''); if (id && ids.indexOf(id) < 0) ids.push(id); });
+  return ids;
+}
+function abiRowsFor(abi, room) {
+  if (!room || room === '전체') return (abi && abi.compare) || [];
+  const b = ((abi && abi.room_compare) || []).find(x => String(x.room) === String(room));
+  return (b && b.rows) || [];
+}
+function abiChipsHtml(abi, room) {
+  const ids = abiRoomIds(abi);
+  if (!ids.length) return '';
+  return '<div class="abi-chips">' + ['전체'].concat(ids).map(id => {
+    const lbl = id === '전체' ? '전체' : id + '호';
+    return `<button type="button" class="abi-chip${id === room ? ' on' : ''}" data-room="${esc(id)}" onclick="setAbiRoom('${esc(id)}')">${esc(lbl)}</button>`;
+  }).join('') + '</div>';
+}
+function setAbiRoom(room) {
+  abiRoom = room || '전체';
+  const abi = (DATA && DATA.airbnb_insights) || {};
+  const box = document.getElementById('abi-cmp-box');
+  if (box) box.innerHTML = abiCompareHtml(abiRowsFor(abi, abiRoom), abiRoom);
+  document.querySelectorAll('.abi-chip').forEach(b => b.classList.toggle('on', b.getAttribute('data-room') === abiRoom));
+  document.querySelectorAll('#abi-rows .abi-row[data-room]').forEach(r => r.classList.toggle('sel', r.getAttribute('data-room') === abiRoom));
+}
+function abiCompareHtml(list, room) {
   const nf = (v, d) => {
     const n = Number(v);
     if (v === null || v === undefined || v === '' || !isFinite(n)) return null;
@@ -4654,7 +4688,7 @@ function abiCompareHtml(list) {
     if (t === null) return '<span class="cv"><span class="fp">—</span></span>';
     return '<span class="cv"><b>' + t + (suffix ? '<em class="pc">' + suffix + '</em>' : '') + '</b>' + dlt(dltV, d, unit) + '</span>';
   };
-  const hd = '<div class="abi-cmp-hd"><span>기간 비교</span><span>조회수/일</span><span>예약전환율</span><span>첫 페이지</span></div>';
+  const hd = '<div class="abi-cmp-hd"><span>' + (room && room !== '전체' ? esc(room) + '호 기간 비교' : '기간 비교') + '</span><span>조회수/일</span><span>예약전환율</span><span>첫 페이지</span></div>';
   const rows = (list || []).map(c => {
     const sub = [short(c.period), c.prev_period ? 'vs ' + short(c.prev_period) : ''].filter(Boolean).join(' ');
     const noVal = nf(c.views_per_day, 1) === null && nf(c.conv_pct, 2) === null;
@@ -4665,8 +4699,11 @@ function abiCompareHtml(list) {
       + cell(c.first_page_pct, 1, c.fp_delta_pp, '%p', '%')
       + '</div>';
   }).join('');
-  const empty = '<div class="abi-cmp-row"><span class="lb">전일·전주·전월·전분기<em>스냅샷 누적 중</em></span>'
-    + '<span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span></div>';
+  const empty = room && room !== '전체'
+    ? '<div class="abi-cmp-row"><span class="lb">' + esc(room) + '호<em>호실별 비교 데이터 없음</em></span>'
+      + '<span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span></div>'
+    : '<div class="abi-cmp-row"><span class="lb">전일·전주·전월·전분기<em>스냅샷 누적 중</em></span>'
+      + '<span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span></div>';
   return '<div class="abi-cmp">' + hd + (rows || empty) + '</div>';
 }
 
@@ -4723,7 +4760,7 @@ function renderMembers() {
     const rows = rooms.map(r => {
       const vw = abiFmt(r.views, 0);
       const fp = abiFmt(r.first_page_pct, 1);
-      return `<div class="abi-row">
+      return `<div class="abi-row${String(r.room) === abiRoom ? ' sel' : ''}" data-room="${esc(String(r.room))}">
         <span class="rm">${esc(String(r.room))}호</span>
         <span><b>${vw === null ? '<span class="fp">확인 불가</span>' : vw}</b>${abiDlt(r.views_delta, 0, '')}</span>
         <span><b>${abiVal(r.conv_pct, 2, '%')}</b>${abiDlt(r.conv_delta_pp, 2, '%p')}</span>
@@ -4731,7 +4768,9 @@ function renderMembers() {
       </div>`;
     }).join('');
     const s2 = abiFmt(ov.search_view_pct, 2), v2 = abiFmt(ov.view_book_pct, 2);
-    const abiCmpBox = abiCompareHtml(abi.compare || []);
+    const abiChips = abiChipsHtml(abi, abiRoom);
+    const abiRows = abiRowsFor(abi, abiRoom);
+    const abiCmpBox = abiCompareHtml(abiRows, abiRoom);
     return `<div class="abi-wrap">
       <div class="abi-hd"><b>📈 인사이트 · 조회수·예약전환율</b><span>${esc(sub)}</span></div>
       <div class="abi-top">
@@ -4754,12 +4793,13 @@ function renderMembers() {
           <div class="abi-s">검색→조회 ${s2 === null ? '—' : s2}% · 조회→예약 ${v2 === null ? '—' : v2}%</div>
         </div>
       </div>
-      <div class="abi-rows">
+      <div class="abi-rows" id="abi-rows">
         <div class="abi-row hd"><span>호실</span><span>조회수</span><span>예약전환율</span><span>첫 페이지</span></div>
         ${rows}
       </div>
-      ${abiCmpBox}
-      <div class="abi-note">▲▼는 에어비앤비가 표시하는 직전 30일 대비 변동 · 전체 조회수 변동은 6개 합계 기준 · 전환율 변동 단위 %p · 기간 비교는 각 기간을 그 전 기간과 비교(조회수는 6실 합계 하루 평균, 1일 단위 첫 페이지 노출률은 에어비앤비 미제공) · 에어비앤비 인사이트는 하루 전까지 집계돼요.</div>
+      ${abiChips}
+      <div id="abi-cmp-box">${abiCmpBox}</div>
+      <div class="abi-note">▲▼는 에어비앤비가 표시하는 직전 30일 대비 변동 · 전체 조회수 변동은 6개 합계 기준 · 전환율 변동 단위 %p · 기간 비교는 각 기간을 그 전 기간과 비교(조회수는 6실 합계 하루 평균, 1일 단위 첫 페이지 노출률은 에어비앤비 미제공) · 호실 칩을 누르면 그 호실의 같은 비교로 바뀌고 위 30일 표에서도 그 호실이 표시돼요 · 에어비앤비 인사이트는 하루 전까지 집계돼요.</div>
     </div>`;
   })();
 

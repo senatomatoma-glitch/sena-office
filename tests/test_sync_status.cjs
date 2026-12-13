@@ -223,7 +223,12 @@ const CMP_CTX = vm.createContext({
   Number, String, Math, isFinite, console,
 });
 vm.runInContext(grabFn('abiCompareHtml'), CMP_CTX);
-const cmpHtml = list => vm.runInContext(`abiCompareHtml(${JSON.stringify(list)})`, CMP_CTX);
+vm.runInContext(grabFn('abiRoomIds'), CMP_CTX);
+vm.runInContext(grabFn('abiChipsHtml'), CMP_CTX);
+vm.runInContext(grabFn('abiRowsFor'), CMP_CTX);
+const cmpHtml = (list, room) => vm.runInContext(`abiCompareHtml(${JSON.stringify(list)}, ${JSON.stringify(room)})`, CMP_CTX);
+const chipsHtml = (abi, room) => vm.runInContext(`abiChipsHtml(${JSON.stringify(abi)}, ${JSON.stringify(room)})`, CMP_CTX);
+const rowsFor = (abi, room) => vm.runInContext(`abiRowsFor(${JSON.stringify(abi)}, ${JSON.stringify(room)})`, CMP_CTX);
 
 const CMP_ROWS = [
   { name: '전일', period: '12월 12일', prev_period: '12월 11일', days: 1,
@@ -278,6 +283,36 @@ test('기간 비교: 전부 비어 있는 구간은 미제공으로 표기한다
 });
 
 test('숙박사업 카드가 기간 비교 블록을 카드 안에 넣는다', () => {
-  assert.match(INDEX_HTML, /const abiCmpBox = abiCompareHtml\(abi\.compare \|\| \[\]\);/);
-  assert.match(INDEX_HTML, /\$\{abiCmpBox\}/);
+  assert.match(INDEX_HTML, /const abiCmpBox = abiCompareHtml\(abiRows, abiRoom\);/);
+  assert.match(INDEX_HTML, /<div id="abi-cmp-box">\$\{abiCmpBox\}<\/div>/);
+  assert.match(INDEX_HTML, /\$\{abiChips\}/);
+});
+
+test('호실 칩: 전체 + 실제 호실만 만들고 선택한 칩에 on 을 단다', () => {
+  const abi = {
+    rooms: [{ room: '702' }, { room: '705' }, { room: '802' }, { room: '803' }, { room: '805' }, { room: '805(2)' }],
+    room_compare: [],
+  };
+  const html = chipsHtml(abi, '705');
+  assert.match(html, /abi-chip on" data-room="705"/);
+  for (const id of ['전체', '702', '705', '802', '803', '805', '805(2)']) assert.ok(html.includes(`>${id}호<`) || html.includes(`>${id}<`), id);
+  assert.equal((html.match(/data-room=/g) || []).length, 7);
+  assert.equal(chipsHtml({}, '전체'), '');
+});
+
+test('호실 칩: 고른 호실의 기간 비교를 그 호실 행으로 돌려준다', () => {
+  const abi = {
+    compare: [{ name: '전일', period: '12월 12일', views_per_day: 174, conv_pct: 0.56 }],
+    room_compare: [
+      { room: '702', rows: [{ name: '전일', period: '12월 12일', views_per_day: 1, conv_pct: 0, first_page_pct: null }] },
+      { room: '805(2)', rows: [{ name: '전일', period: '12월 12일', views_per_day: 14, conv_pct: 11 }] },
+    ],
+  };
+  assert.equal(rowsFor(abi, '전체')[0].views_per_day, 174);
+  assert.equal(rowsFor(abi, '805(2)')[0].views_per_day, 14);
+  assert.deepEqual(rowsFor(abi, '1105'), []);
+  const html = cmpHtml(rowsFor(abi, '805(2)'), '805(2)');
+  assert.match(html, /805\(2\)호 기간 비교/);
+  assert.ok(html.includes('<b>14.0</b>'), '그 호실 조회수/일');
+  assert.match(cmpHtml([], '702'), /702호<em>호실별 비교 데이터 없음/);
 });
