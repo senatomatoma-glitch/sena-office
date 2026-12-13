@@ -206,6 +206,34 @@ def _set_cache_saved(saved):
         print("SECRET_CACHE output_status=unavailable")
 
 
+def missing_published_profiles(previous, live):
+    """Count lost published identities only where a profile source was incomplete.
+
+    Card selection may legitimately change, so compare the previous public union
+    with all raw people collected this run, before display filters are applied.
+    """
+    if not isinstance(previous, dict) or not isinstance(previous.get("items"), list):
+        return 0, 0
+    incomplete = (live.get("meta") or {}).get("incomplete_profile_shops")
+    if not isinstance(incomplete, list) or not incomplete:
+        return 0, 0
+    shops = {shop for shop in incomplete if isinstance(shop, str)}
+
+    def identity(person):
+        if not isinstance(person, dict) or person.get("is_shop"):
+            return None
+        shop, name = person.get("shop"), person.get("name")
+        if not isinstance(shop, str) or not isinstance(name, str):
+            return None
+        name = sfc.norm_name(name)
+        return (shop, name) if shop and name else None
+
+    present = {key for person in (live.get("people") or []) if (key := identity(person))}
+    missing = {key for person in previous["items"]
+               if (key := identity(person)) and key[0] in shops and key not in present}
+    return len(missing), len({shop for shop, name in missing})
+
+
 def main():
     fetch_script = os.path.join(ROOT, "work", "secret_fetch.py")
     live_path = os.path.join(ROOT, "work", "secret_live.json")
@@ -256,6 +284,10 @@ def main():
     with open(live_path, encoding="utf-8") as handle:
         live = json.load(handle)
     raw_live = deepcopy(live)  # Card building adds display-only fields in place.
+    missing_count, affected_shops = missing_published_profiles(old, raw_live)
+    if missing_count:
+        print(f"SECRET_QUALITY blocked missing_profiles={missing_count} affected_shops={affected_shops}")
+        raise SystemExit(1)
     cache = {}
     if os.path.exists(cache_path):
         with open(cache_path, encoding="utf-8") as handle:

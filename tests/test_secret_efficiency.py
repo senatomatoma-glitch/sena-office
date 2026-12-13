@@ -53,6 +53,10 @@ def payload_at(updated="earlier"):
     }
 
 
+def synthetic_norm_name(value):
+    return "".join(value.replace("\u3000", " ").split())
+
+
 def wrapper_functions(root, **dependencies):
     """Load the real wrapper functions without importing its private data modules."""
     source = ast.parse((ROOT / "scripts/run_secret_sync.py").read_text(encoding="utf-8"))
@@ -67,7 +71,7 @@ def wrapper_functions(root, **dependencies):
         "WEEK_CACHE": str(root / "work/secret_week_cache.json"),
         "MONTHLY_STATE": str(root / "work/secret_monthly.json"),
         "MONTHLY_TTL": timedelta(hours=168), "MONTHLY_REFRESH_HOUR": 4,
-        "sfc": SimpleNamespace(MONTHLY_STATE_V=2),
+        "sfc": SimpleNamespace(MONTHLY_STATE_V=2, norm_name=synthetic_norm_name),
     }
     namespace.update(dependencies)
     exec(compile(ast.Module(body=functions, type_ignores=[]), "run_secret_sync.py", "exec"), namespace)
@@ -342,6 +346,41 @@ class StableCardTests(unittest.TestCase):
         self.assertTrue(all(person["name"] == "Zeta" for person in outputs[0]["reps2"]))
 
 
+class ProfileQualityTests(unittest.TestCase):
+    def setUp(self):
+        self.guard = wrapper_functions(ROOT)["missing_published_profiles"]
+
+    def test_missing_identity_is_counted_only_in_incomplete_profile_shop(self):
+        previous = {"items": [
+            {"shop": "affected", "name": "Missing Person"},
+            {"shop": "affected", "name": "MissingPerson"},
+            {"shop": "affected", "name": "Present Person"},
+            {"shop": "healthy", "name": "Confirmed Departure"},
+            {"shop": "affected", "name": "Shop Card", "is_shop": True},
+        ]}
+        live = {"meta": {"incomplete_profile_shops": ["affected", "affected"]},
+                "people": [{"shop": "affected", "name": "Present\u3000Person"}]}
+        self.assertEqual(self.guard(previous, live), (1, 1))
+
+    def test_confirmed_deletion_and_raw_presence_pass_without_card_selection_comparison(self):
+        previous = {"items": [{"shop": "healthy", "name": "Synthetic Person"}]}
+        # Another shop's failure cannot block a deletion from a complete source.
+        live = {"meta": {"incomplete_profile_shops": ["other shop"]}, "people": []}
+        self.assertEqual(self.guard(previous, live), (0, 0))
+        # Card reselection may omit a person who still exists in the raw roster.
+        live = {"meta": {"incomplete_profile_shops": ["healthy"]},
+                "people": [{"shop": "healthy", "name": "SyntheticPerson"}], "cards": []}
+        self.assertEqual(self.guard(previous, live), (0, 0))
+
+    def test_missing_previous_payload_or_optional_metadata_keeps_cold_start_behavior(self):
+        live = {"meta": {"incomplete_profile_shops": ["affected"]}, "people": []}
+        for previous in (None, [], {}, {"items": None}, {"items": "invalid"}):
+            with self.subTest(previous_type=type(previous).__name__):
+                self.assertEqual(self.guard(previous, live), (0, 0))
+        previous = {"items": [{"shop": "affected", "name": "Synthetic"}]}
+        self.assertEqual(self.guard(previous, {"meta": {}, "people": []}), (0, 0))
+
+
 class WrapperFlowTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="secret-wrapper-test-")
@@ -377,7 +416,8 @@ class WrapperFlowTests(unittest.TestCase):
 
         self.wrapper = wrapper_functions(
             self.root, subprocess=SimpleNamespace(run=fake_fetch),
-            sfc=SimpleNamespace(load_monthly_state=lambda: None, refresh_monthly_top5=lambda state: state),
+            sfc=SimpleNamespace(load_monthly_state=lambda: None, refresh_monthly_top5=lambda state: state,
+                                norm_name=synthetic_norm_name),
             sbc=SimpleNamespace(build=fake_build, display_order=lambda *args: 0),
         )
 
@@ -498,6 +538,36 @@ class WrapperFlowTests(unittest.TestCase):
             self.assertFalse(self.public.exists())
             self.assertFalse(self.protected.exists())
             self.assertFalse(self.cache_saved())
+
+    def test_incomplete_profile_loss_preserves_ciphertext_and_fails_before_publication(self):
+        previous = payload_at()
+        previous["items"] = [{"shop": "synthetic", "name": "Private Missing Identity"}]
+        cache.write_output_if_changed(self.public, previous, None, PIN)
+        before = self.public.read_bytes()
+        self.protected.write_bytes(b"synthetic previous cache must remain untouched")
+        protected_before = self.protected.read_bytes()
+        fetch = self.wrapper["subprocess"].run
+
+        def incomplete_fetch(arguments, check):
+            fetch(arguments, check)
+            path = Path(arguments[arguments.index("--out") + 1])
+            live = json.loads(path.read_text())
+            live["meta"]["incomplete_profile_shops"] = ["synthetic"]
+            path.write_text(json.dumps(live))
+
+        with patch.object(self.wrapper["subprocess"], "run", side_effect=incomplete_fetch), \
+             patch.object(cache, "write_output_if_changed", side_effect=AssertionError("Public write reached")) as publish:
+            with self.assertRaises(SystemExit) as failure:
+                self.run_main()
+        self.assertEqual(failure.exception.code, 1)
+        publish.assert_not_called()
+        self.assertEqual(self.public.read_bytes(), before)
+        self.assertEqual(self.protected.read_bytes(), protected_before)
+        self.assertFalse(self.cache_saved())
+        self.assertIn("SECRET_QUALITY blocked missing_profiles=1 affected_shops=1", self.logs.getvalue())
+        self.assertNotIn("Private Missing Identity", self.logs.getvalue())
+        self.assertNotIn("SECRET_CONTENT", self.logs.getvalue())
+        self.assert_private_values_not_logged()
 
 
 if __name__ == "__main__":

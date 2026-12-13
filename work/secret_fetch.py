@@ -2188,6 +2188,20 @@ def _profile_response_ok(result, report):
             and result.get('complete', True))
 
 
+def incomplete_profile_shops(results, report):
+    """Publication coverage marker, independent of the static-profile retry plan.
+
+    Always-live roster pages can also lose people, so they are included even
+    without a _profile_key. Alias failures count because missing name mappings
+    can hide existing people. The publisher separately checks actual raw people;
+    rank/schedule failures or card selection alone are not roster-loss evidence.
+    """
+    kinds = {'official', 'official_brand', 'brand_list_json', 'estama_shop', 'ms_cast', 'estama_alias'}
+    return sorted({result['shop'] for result, parsed in zip(results, report)
+                   if result.get('kind') in kinds and isinstance(result.get('shop'), str)
+                   and result['shop'] and not _profile_response_ok(result, parsed)})
+
+
 def plan_collection(tasks, previous, now, want_quick):
     """Refresh all profiles at least every six hours; retry failed shops separately.
 
@@ -3227,6 +3241,7 @@ def main():
                                            collected, now0, full)
     profile_meta['profile_discovery'] = discovery_meta(live_unmatched, all_tasks, refresh_shops,
                                                       prev_live, profile_meta, collected)
+    profile_incomplete = incomplete_profile_shops(results, report)
     live = dict(
         meta=dict(fetched_at=now.isoformat(timespec='seconds'), elapsed_sec=round(elapsed, 2),
                   cache_schema=LIVE_CACHE_SCHEMA, source_fingerprint=fingerprint,
@@ -3234,6 +3249,7 @@ def main():
                   collection_mode=mode_tag, full_refresh_hours=FULL_REFRESH_SECONDS / 3600,
                   discovery_refreshed_shops=len(discovered_shops),
                   profile_fallback_people=profile_fallback_people,
+                  incomplete_profile_shops=profile_incomplete,
                   get_requests=len(get._requests), get_reused=get.reused, **profile_meta,
                   sources=len(tasks), workers=workers,
                   week_days=week_labels, week_fetched=len(week_todo), week_cached_shops=len(week_cached)),
@@ -3260,6 +3276,7 @@ def main():
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
           f"discovery_refreshed_shops={len(discovered_shops)} "
           f"profile_fallback_people={profile_fallback_people} "
+          f"incomplete_profile_shops={len(profile_incomplete)} "
           f"collection={mode_tag} full_refresh_due={str(profile_meta['full_refresh_due']).lower()}")
     print(f"\n[secret_fetch] done in {elapsed:.1f}s — {ok}/{len(report)} sources OK, "
           f"{len(people)} people, browser fallback: {len(rep_out['browser_fallback'])}")

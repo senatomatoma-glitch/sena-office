@@ -125,6 +125,32 @@ class ResponseReuseTests(NoNetworkTest):
         self.assertEqual(transport.call_count, 2)
 
 
+class PublicationCoverageTests(NoNetworkTest):
+    def test_every_roster_kind_including_always_live_and_alias_marks_failed_shop(self):
+        for kind in ('official', 'official_brand', 'brand_list_json', 'estama_shop', 'ms_cast', 'estama_alias'):
+            with self.subTest(kind=kind):
+                result = dict(kind=kind, shop='a', adapter='femmefatale')
+                self.assertEqual(fetch.incomplete_profile_shops([result], [dict(status=0)]), ['a'])
+                self.assertEqual(fetch.incomplete_profile_shops([result], [dict(status=200, parsed=5)]), [])
+                if kind in ('official', 'ms_cast'):
+                    self.assertTrue(fetch._quick_task(result))
+                    self.assertFalse(fetch._profile_task(result))
+
+    def test_short_or_partial_roster_is_marked_with_sorted_unique_shop_keys(self):
+        results = [dict(kind='official', shop='z'),
+                   dict(kind='brand_list_json', shop='a', complete=False),
+                   dict(kind='estama_alias', shop='z'), dict(kind='estama_shop', shop='good')]
+        report = [dict(status=200, parsed=2), dict(status=200, parsed=20),
+                  dict(status=200, parsed=0), dict(status=200, parsed=1)]
+        self.assertEqual(fetch.incomplete_profile_shops(results, report), ['a', 'z'])
+
+    def test_rank_and_schedule_failures_do_not_mark_profile_coverage(self):
+        kinds = ('ms_rank', 'official_rank', 'brand_rank', 'official_schedule',
+                 'estama_schedule', 'brand_schedule', 'official_week', 'week_day', 'estama_week')
+        results = [dict(kind=kind, shop='a') for kind in kinds]
+        self.assertEqual(fetch.incomplete_profile_shops(results, [dict(status=0) for _ in kinds]), [])
+
+
 class FreshnessTests(NoNetworkTest):
     def test_discovery_aliases_normalized_names_and_placeholders_do_not_trigger(self):
         people = {'a|KnownName': dict(shop='a', name='Known Name')}
@@ -365,6 +391,7 @@ class MainCollectionTests(NoNetworkTest):
             second = self.collect()
         self.assertNotIn('official_rank', second['shop_status']['a'])
         self.assertFalse(second['meta']['full_refresh_due'])
+        self.assertEqual(second['meta']['incomplete_profile_shops'], [])
 
     def test_source_merge_is_stable_when_network_completion_order_reverses(self):
         self.tasks.insert(1, dict(TASKS[0], sid='2', url='https://example.test/other-profile'))
@@ -486,6 +513,7 @@ class MainCollectionTests(NoNetworkTest):
         self.assertNotIn('today', kept['official'])
         self.assertNotIn('official_rank', second['shop_status'].get('a', {}))
         self.assertEqual(second['meta']['profile_fallback_people'], 1)
+        self.assertEqual(second['meta']['incomplete_profile_shops'], ['a'])
         self.assertTrue(second['meta']['full_refresh_due'])
         self.assertEqual(second['meta']['last_full_fetch_at'], first['meta']['last_full_fetch_at'])
         self.assertNotIn('a', second['meta']['profile_discovery'])
@@ -527,6 +555,7 @@ class MainCollectionTests(NoNetworkTest):
         self.assertEqual(repaired['people'][0]['today']['open'], '12:00')
         self.assertEqual(repaired['meta']['profile_fallback_people'], 0)
         self.assertFalse(repaired['meta']['full_refresh_due'])
+        self.assertEqual(repaired['meta']['incomplete_profile_shops'], [])
 
     def test_incomplete_refresh_retains_same_day_alias_for_fresh_schedules_until_success(self):
         alias = dict(kind='estama_alias', shop='a', sid='1', url='https://example.test/aliases')
