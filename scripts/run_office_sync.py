@@ -2984,8 +2984,9 @@ def build_completed_archive(rows: list) -> tuple:
     """Read the archive header, including older queue-shaped rows mixed into it.
 
     The current archive omits the queue's deadline column (N/P/Q), but older
-    rows retain it (O/Q/R). A ticket or an exact date in the known neighboring
-    columns identifies those rows; arbitrary title/memo text is not an ID.
+    rows retain it (O/Q/R). Some ticketless queue-shaped rows have the archive
+    date in Q rather than R. Use corroborating deadline, title and evidence-link
+    cells to recognize that hybrid; arbitrary title/memo text is not an ID.
     Notification aliases remain internal and are removed before encryption.
     """
     if not rows or not any(any(str(c or "").strip() for c in r) for r in rows):
@@ -3011,19 +3012,28 @@ def build_completed_archive(rows: list) -> tuple:
         raise ValueError("Completed archive header must identify title, ticket and archive date")
 
     records, aliases = [], {}
-    legacy_rows = non_ticket_cells = 0
+    legacy_rows = non_ticket_cells = mixed_rows = missing_archive_dates = invalid_archive_dates = date_titles = 0
     known_layout = tuple(columns[k] for k in ("title", "ticket", "archived_at")) in (
         (13, 15, 16), (14, 16, 17),
     )
     for row in rows[header_row + 1:]:
         selected = columns.copy()
+        mixed = False
         if known_layout:
             compact_id, legacy_id = _archive_ticket(_archive_text(row, 15)), _archive_ticket(_archive_text(row, 16))
-            n, o, q, r = (_archive_text(row, i) for i in (13, 14, 16, 17))
+            n, o, p, q, r = (_archive_text(row, i) for i in (13, 14, 15, 16, 17))
             if compact_id and not legacy_id:
                 selected.update(title=13, ticket=15, archived_at=16)
             elif legacy_id and not compact_id:
                 selected.update(title=14, ticket=16, archived_at=17)
+            elif (_archive_stamp(n) and re.search(r"[ T]\d{1,2}:\d{2}", n)
+                  and o and not _archive_stamp(o) and not _archive_ticket(o)
+                  and not re.search(r"https?://", o, re.I)
+                  and re.search(r"https?://", p, re.I)
+                  and _archive_stamp(q) and not r):
+                # Deadline N, title O, evidence P, archive date Q, no ID.
+                selected.update(title=14, ticket=None, archived_at=16)
+                mixed = True
             elif _archive_stamp(q) and not legacy_id:
                 # An archive date in Q also identifies current ticketless rows.
                 selected.update(title=13, ticket=15, archived_at=16)
@@ -3054,6 +3064,21 @@ def build_completed_archive(rows: list) -> tuple:
         records.append(record)
         legacy_rows += int(known_layout and selected["title"] == 14)
         non_ticket_cells += int(bool(raw_ticket and not ticket))
+        mixed_rows += int(mixed)
+        missing_archive_dates += int(not archived_at)
+        invalid_archive_dates += int(bool(archived_at) and not _archive_stamp(archived_at))
+        date_titles += int(_archive_stamp(title))
+
+        # v2 chose the compact layout for these hybrid rows. Migrate only
+        # when the prior published record and notification state both match.
+        if mixed:
+            prior_v2 = dict(record, title=n, archived_at=q,
+                            done_time=_archive_text(row, selected.get("done_time")) or q)
+            aliases.setdefault(_done_identity(record), []).append({
+                "record": _done_record_fingerprint(prior_v2),
+                "key": hashlib.sha256(_done_identity(prior_v2).encode("utf-8")).hexdigest(),
+                "mixed_archive": True,
+            })
 
         # Reconstruct exactly what the previous parser would have published.
         # Hashes, rather than source memos, are used for the one-time migration.
@@ -3073,7 +3098,9 @@ def build_completed_archive(rows: list) -> tuple:
                     "record": _done_record_fingerprint(old),
                     "key": hashlib.sha256(old_key.encode("utf-8")).hexdigest(),
                 })
-    print(f"ARCHIVE_PARSE records={len(records)} legacy={legacy_rows} non_ticket_cells={non_ticket_cells}")
+    print(f"ARCHIVE_PARSE records={len(records)} legacy={legacy_rows} non_ticket_cells={non_ticket_cells}"
+          f" mixed={mixed_rows} missing_archive_dates={missing_archive_dates}"
+          f" invalid_archive_dates={invalid_archive_dates} date_titles={date_titles}")
     return records, aliases
 
 
@@ -3282,7 +3309,16 @@ def _migrated_done_identities(aliases: dict, prev: dict, pin: str) -> set:
     date as an alias for every current row would hide genuinely new work, so
     migration requires both the old state key and the full published record.
     """
-    if not aliases or not prev or prev.get("done_identity_version") == 2:
+    if not aliases or not prev:
+        return set()
+    # Keep v1 migration separate from the new hybrid-layout correction.
+    # Ambiguous old fingerprints must not suppress genuinely new work.
+    aliases = {key: [a for a in candidates
+                     if (prev.get("archive_layout_version") != 3 if a.get("mixed_archive")
+                         else prev.get("done_identity_version") != 2)]
+               for key, candidates in aliases.items()}
+    aliases = {key: candidates for key, candidates in aliases.items() if candidates}
+    if not aliases:
         return set()
     try:
         if not pin:
@@ -3368,7 +3404,7 @@ def check_and_notify(payload: dict, done_notification_aliases: dict = None, prev
 
     next_state = dict(prev)
     next_state.update(done=sorted(cur_done), dec=sorted(cur_dec), done_identity_version=2,
-                      re3h=(prev.get("re3h") or []))
+                      archive_layout_version=3, re3h=(prev.get("re3h") or []))
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(next_state, f, ensure_ascii=False)
 

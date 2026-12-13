@@ -47,7 +47,48 @@ def parse(rows):
         return sync.build_completed_archive(rows)
 
 
+def mixed_row(title="Synthetic mixed-layout task", stamp="2026-12-13 20:25"):
+    values = row(ticket="", title=title,
+                 memo="Evidence: https://example.invalid/synthetic", stamp=stamp,
+                 legacy=True, deadline="2026-12-12 23:59")
+    values[16], values[17] = "2026-12-13", ""
+    return values
+
+
 class ArchiveParserTests(unittest.TestCase):
+    def test_mixed_ticketless_q_archive_date_keeps_title_and_date(self):
+        rows = [mixed_row(f"Synthetic task {i}") for i in range(4)]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            records, _ = sync.build_completed_archive([HEADER] + rows)
+        self.assertEqual([r["title"] for r in records], [f"Synthetic task {i}" for i in range(4)])
+        self.assertTrue(all(r["ticket"] == "" and r["archived_at"] == "2026-12-13"
+                            and r["done_time"] == "2026-12-13 20:25" for r in records))
+        self.assertIn("mixed=4", output.getvalue())
+        self.assertIn("non_ticket_cells=0", output.getvalue())
+        self.assertIn("date_titles=0", output.getvalue())
+
+    def test_explicit_ticket_wins_and_missing_archive_date_is_not_invented(self):
+        legacy = row(ticket="T-058", title="Synthetic with missing archive date", legacy=True)
+        legacy[17] = ""
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            records, _ = sync.build_completed_archive([HEADER, legacy])
+        self.assertEqual(records[0]["ticket"], "T-058")
+        self.assertEqual(records[0]["archived_at"], "")
+        self.assertEqual(records[0]["done_time"], "2026-12-12 10:00")
+        self.assertIn("missing_archive_dates=1", output.getvalue())
+
+    def test_current_date_title_or_decorated_ticket_is_not_guessed_as_hybrid(self):
+        dated = row(title="2026-12-12 23:59", ticket="", memo="Actual memo")
+        decorated = row(title="Synthetic topic", ticket="T-073 (owner)",
+                        memo="https://example.invalid/memo")
+        compact_id = row(title="2026-12-12 23:59", ticket="T-101", memo="Actual memo")
+        records, _ = parse([HEADER, dated, decorated, compact_id])
+        self.assertEqual([r["title"] for r in records],
+                         ["2026-12-12 23:59", "Synthetic topic", "2026-12-12 23:59"])
+        self.assertEqual([r["ticket"] for r in records], ["", "", "T-101"])
+
     def test_current_columns_and_blank_memo_are_preserved(self):
         records, _ = parse([HEADER, row(memo="")])
         self.assertEqual(records, [{
@@ -169,6 +210,31 @@ class NotificationMigrationTests(unittest.TestCase):
             sync.check_and_notify(payload, aliases, self.pin)
         self.logs = output.getvalue()
         return notify, json.loads(self.state.read_text(encoding="utf-8"))
+
+    def test_v2_mixed_layout_migrates_only_unique_exact_prior_record(self):
+        existing = mixed_row("Synthetic corrected title")
+        prior = dict(ticket="", area="test", owner="tester", title="2026-12-12 23:59",
+                     done_time="2026-12-13 20:25", archived_at="2026-12-13")
+        self.snapshot([prior])
+        notify, state = self.run_notifications([existing], {
+            "done": [prior["title"]], "dec": [], "done_identity_version": 2,
+        })
+        notify.assert_not_called()
+        self.assertEqual(state["done"], ["Synthetic corrected title"])
+        self.assertEqual(state["archive_layout_version"], 3)
+
+    def test_v2_ambiguous_mixed_layout_does_not_hide_new_work(self):
+        first, second = mixed_row("Synthetic corrected one"), mixed_row("Synthetic corrected two")
+        prior = dict(ticket="", area="test", owner="tester", title="2026-12-12 23:59",
+                     done_time="2026-12-13 20:25", archived_at="2026-12-13")
+        self.snapshot([prior])
+        notify, state = self.run_notifications([first, second], {
+            "done": [prior["title"]], "dec": [], "done_identity_version": 2,
+        })
+        notify.assert_called_once()
+        self.assertIn("Synthetic corrected one", notify.call_args.args[2])
+        self.assertIn("Synthetic corrected two", notify.call_args.args[2])
+        self.assertEqual(state["archive_layout_version"], 3)
 
     def test_only_exact_published_record_is_migrated_on_shared_date(self):
         existing = row(ticket="T-201", memo="Existing evidence")
