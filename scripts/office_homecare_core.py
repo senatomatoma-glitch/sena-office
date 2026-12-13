@@ -127,7 +127,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-1) 統計照合 → 월별 블록 ──
     toukei = {}
-    for raw in (toukei_rows or []):
+    for source_row, raw in enumerate(toukei_rows or [], start=1):
         r = list(raw) + [""] * (5 - len(raw))
         a = str(r[0] or "").strip()
         m = re.match(r"^(\d{4})\D{1,2}(\d{1,2})\s*売上", a)
@@ -135,6 +135,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             key = _hc_key(a[:7] if re.match(r"^\d{4}/\d{1,2}", a) else f"{m.group(1)}/{m.group(2)}")
             blk = toukei.get(key) or {"key": key, "sales": None, "jigyo": {}, "users": [], "goukei": None, "warnings": []}
             blk["sales"] = _hc_num(r[1])
+            blk["source_cell"] = f"{HOMECARE_LEFT_TAB}!B{source_row}"
             for cell in (r[2], r[3]):
                 s = str(cell or "").strip()
                 mm = re.match(r"^(障害者総合支援|地域生活支援事業)\s*([\d,]+)?", s)
@@ -190,7 +191,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-3) 月別集計 → 월별 정산 행 ──
     monthly = {}
-    for raw in (month_rows or []):
+    for source_row, raw in enumerate(month_rows or [], start=1):
         r = list(raw) + [""] * (12 - len(raw))
         if str(r[0] or "").strip() == "申請日":
             continue
@@ -199,6 +200,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             continue
         monthly[key] = {
             "key": key,
+            "total_cell": f"{HOMECARE_MONTH_TAB}!E{source_row}",
             "apply": norm_date(r[0]) or "",
             "pay_due": norm_date(r[2]) or "",
             "count": _hc_num(r[3]),
@@ -226,7 +228,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
     all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
     reconcile_items = []
 
-    def add_diff(key, what, a_label, a_val, b_label, b_val):
+    def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell=""):
         if a_val is None or b_val is None:
             return
         if int(a_val) == int(b_val):
@@ -235,6 +237,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             "month": key, "label": _hc_label(key), "what": what,
             "a_label": a_label, "a": int(a_val), "b_label": b_label, "b": int(b_val),
             "diff": int(a_val) - int(b_val),
+            "a_cell": a_cell, "b_cell": b_cell,
         })
 
     months = []
@@ -358,7 +361,8 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             deposit["note"] = "入金予定日 없음"
 
         # 이 달 자체의 照合 (탭끼리 어긋나면 숨기지 않고 남긴다)
-        add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"))
+        add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"),
+                 tk.get("source_cell", ""), mk.get("total_cell", ""))
         add_diff(key, "総費用額(月別集計 vs 請求データ)", "月別集計", mk.get("total"), "請求データ 합", sum_total)
         add_diff(key, "件数(月別集計 vs 請求データ)", "月別集計 件数", mk.get("count"), "請求データ 행수", len(bl) if bl else None)
         add_diff(key, "給付費請求額", "月別集計", mk.get("benefit"), "請求データ 합", sum_benefit)
