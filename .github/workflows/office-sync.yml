@@ -27,6 +27,7 @@ concurrency:
   queue: max
 permissions:
   contents: write
+  actions: read
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -54,5 +55,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 scripts/run_office_sync.py
       - name: Publish Office data and weather together
+        env:
+          SYNC_PAGES_TOKEN: ${{ github.token }}
         run: python3 scripts/publish_sync.py office
 

@@ -31,11 +31,15 @@ CLEANING = {"days": [
     {"date": "2026-12-14", "total": 1, "staff": [{"name": "Synthetic staff", "count": 1}]},
 ]}
 CORE_ROWS = [
-    [["상태", "티켓"]],
+    [["접수 시각", "영역", "구분", "지시 담당", "실행 담당", "상태",
+      "실행 시작", "실행 완료", "검증 담당", "검증 시작", "최종 완료 담당",
+      "최종 완료 시각", "우선순위", "마감 기한", "제목·요청 요약",
+      "원본·결과 링크 & 비고", "티켓 번호"]],
     [["날짜", "주제", "담당", "의견1", "의견2", "의견3", "결론"]],
     [["날짜", "영역", "구분", "지시 담당", "실행 담당", "상태",
       "시작", "완료", "검증", "검증 시작", "최종 담당", "최종 완료",
       "우선순위", "제목·요청 요약", "원본·결과 링크 & 비고", "티켓 번호", "보관일"]],
+    [["시각", "이름", "구분", "내용"]],
 ]
 
 
@@ -290,7 +294,7 @@ class OfficeEfficiencyTests(unittest.TestCase):
             for name in ("build_cleaning_pay", "build_cleaning_revenue", "build_form_inquiries", "build_airbnb_insights", "build_homecare_board"):
                 stack.enter_context(patch.object(sync, name, side_effect=lambda *_a: {}))
             notify = stack.enter_context(patch.object(sync, "check_and_notify"))
-            encrypt = stack.enter_context(patch.object(sync, "encrypt_payload", return_value={"s": "synthetic", "i": "synthetic", "c": "synthetic"}))
+            encrypt = stack.enter_context(patch.object(sync, "encrypt_payload", wraps=sync.encrypt_payload))
             yield {
                 "paths": (index, hash_file, state_file), "enc_asset": enc_asset, "summary": summary,
                 "fetch": fetch_mock, "batch": batch_mock, "notify": notify, "encrypt": encrypt,
