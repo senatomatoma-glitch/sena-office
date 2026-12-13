@@ -1560,7 +1560,7 @@ def build_today_ops(token: str, cleaning: dict, today: str,
             continue
         room = ledger_room(r[1])
         ci, co = norm_date(r[2]), norm_date(r[3])
-        if not (room and ci and co) or co <= ci:
+        if not (room and ci and co) or co < ci:
             continue
         status = str(r[8]).strip() if len(r) > 8 else ""
         key = (code, ci, co, room)
