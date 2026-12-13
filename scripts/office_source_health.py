@@ -74,7 +74,8 @@ def summarize_source_health(payload: dict) -> dict:
                      "pay_cost_complete": cost_complete},
         "real_estate": {"status": estate},
         "homecare": {"status": homecare, "failed_tabs": failed_tabs,
-                     "mismatches": (care.get("reconcile") or {}).get("count") or 0},
+                     "mismatches": (care.get("reconcile") or {}).get("count") or 0,
+                     "aggregate_complete": ((care.get("reconcile") or {}).get("aggregate_quality") or {}).get("complete")},
         "airbnb_insights": {"status": snapshot, "captured_at": captured_at,
                            "age_days": age_days},
     }

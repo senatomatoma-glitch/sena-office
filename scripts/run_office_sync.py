@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
-from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger
+from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches
 from office_source_health import summarize_source_health, retain_business_snapshots
 from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 from office_homecare_core import (_parse_num, _hc_key, _hc_shift_key, _hc_num, _hc_label,
@@ -1026,6 +1026,8 @@ def _nook_reservations(token: str, source_rows: list = None,
             break
     if h_idx is None:
         raise RuntimeError("원장 헤더(예약코드) 없음")
+    if not ledger_header_matches(rows[h_idx]) or (audit_out is not None and not audit_out.get("ok")):
+        raise RuntimeError("원장 헤더 또는 정밀 조회 범위 확인 불가")
     by_key = {}
     for r in rows[h_idx + 1:]:
         if not r or len(r) < 4:
@@ -1219,6 +1221,17 @@ def build_airbnb_board(token: str, source_rows: list = None,
     out["ok"] = bool(summary) or reservations is not None
     out["quality"] = {"summary": bool(summary), "ledger": reservations is not None}
     out["ledger_reconciliation"] = ledger_audit or {"ok": False, "reason": "ledger_unavailable"}
+    if ledger_audit.get("ok"):
+        audit_months = {m["month"]: m for m in ledger_audit["months"]}
+        projections = []
+        for month in out["months"]:
+            independent = audit_months.get(month["key"])
+            if independent is not None and month.get("ledger_nights") != independent["physical_nights"]:
+                projections.append(month["key"])
+                month.update(nights=None, occ=-1, vac=-1, occupancy_source="원장 독립 대조 불일치")
+        ledger_audit["projection_mismatch_months"] = projections
+        if projections:
+            ledger_audit["complete"] = False
     if not out["ok"] and not out["error"]:
         out["error"] = "월 요약·원장 모두 비어 있음"
     # 숙박사업 탭의 예약·청소 달력(FullCalendar)용: 원장 예약을 날짜 범위째 내려준다.
@@ -1522,6 +1535,12 @@ def build_today_ops(token: str, cleaning: dict, today: str,
             break
     if h_idx is None:
         out["airbnb"]["error"] = "원장 헤더(예약코드) 없음"
+        out["airbnb"]["vacant"] = []
+        out["airbnb"]["tomorrow"]["vacant"] = []
+        return out
+
+    if not ledger_header_matches(rows[h_idx]):
+        out["airbnb"]["error"] = "원장 헤더 열 매핑 변경"
         out["airbnb"]["vacant"] = []
         out["airbnb"]["tomorrow"]["vacant"] = []
         return out

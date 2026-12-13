@@ -1,0 +1,7 @@
+# Precision audit and recovery (2026-12-14)
+
+- Reservation audit: independent room/date sets, reservation identity and raw rows, source row links, all-month summary comparison. A ledger overlap is not proof of a platform double booking; ambiguous cancellations and changed dates are not resolved automatically.
+- Homecare: category totals and source cells, independent billing sums, month-specific formula and value recheck. A discrepancy remains visible; source accounting values are never rewritten.
+- Retention: authenticated previous snapshot, same-day stale fallback and separate cross-day encrypted history (7 days for occupancy/schedules, 14 for insights, 30 for finance/care/property). Historical values are not injected into current cards; original status is retained. Expiry affects the live archive, not prior Git history.
+- Deployed verification: capture required main revision, wait for a containing successful Pages deployment, pin exact SHA/run, compare live bytes, verify isolated Chromium at two viewports and recheck the target. Superseded checks cannot certify a new version. Only exact successful browser markers are reused.
+- CI: pinned actionlint checks all workflows and is required before regression tests. The two repository-specific top-level queue extensions are validated explicitly before commenting only those lines in temporary lint copies. No workflow source is rewritten by lint.

@@ -116,6 +116,12 @@ def _ops_who(text: str) -> str:
 
 # Diagnostic evidence is deliberately independent of the legacy card calculation.
 # No guest names, booking codes, or raw note strings are returned to the report.
+def ledger_header_matches(row):
+    expected = {0: {"예약코드"}, 1: {"호실", "객실"}, 2: {"체크인"},
+                3: {"체크아웃"}, 8: {"상태", "상태/원천"}}
+    return all(i < len(row) and str(row[i]).strip() in names for i, names in expected.items())
+
+
 def audit_reservation_ledger(rows, norm_date, detail_limit=100):
     def at(row, index):
         return row[index] if index < len(row) else ""
@@ -124,9 +130,7 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
                    if str(at(row, 0)).strip() == "예약코드"), None)
     if header is None:
         return {"ok": False, "reason": "ledger_header_missing"}
-    expected = {1: {"호실", "객실"}, 2: {"체크인"}, 3: {"체크아웃"},
-                8: {"상태", "상태/원천"}}
-    if any(str(at(rows[header], i)).strip() not in names for i, names in expected.items()):
+    if not ledger_header_matches(rows[header]):
         return {"ok": False, "reason": "ledger_header_mapping_changed", "header_row": header + 1}
 
     groups = defaultdict(list)

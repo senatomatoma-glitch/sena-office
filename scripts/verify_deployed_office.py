@@ -163,7 +163,8 @@ def verify_final_anchor(target_sha, target_run, assets):
     require_current_target(target_sha, target_run)
     for path in ("index.html", "assets/office-enc.js", "secret_enc.json"):
         if live_asset(target_sha, path) != assets[path]:
-            raise DeploymentSuperseded("live assets changed during browser verification")
+            require_current_target(target_sha, target_run)
+            raise RuntimeError("FINAL_DEPLOY_ASSET_MISMATCH")
     require_current_target(target_sha, target_run)
 
 
