@@ -128,8 +128,10 @@ class CarePrecision(unittest.TestCase):
         result=care.category_reconciliation(stats,bills,100,130)
         self.assertTrue(result["complete"])
         self.assertEqual(result["difference_categories"],["障害者総合支援"])
-        self.assertEqual(result["items"][0]["difference"],-30)
-        self.assertEqual(result["items"][0]["billing_rows"],[20])
+        by_category = {item["category"]: item for item in result["items"]}
+        self.assertEqual(by_category["障害者総合支援"]["difference"], -30)
+        self.assertEqual(by_category["障害者総合支援"]["billing_rows"], [20])
+        self.assertEqual(by_category["地域生活支援事業"]["difference"], 0)
 
     def test_category_missing_amount_is_not_zero(self):
         stats,_=care.parse_stat_categories(["2025/12 売上",100,"障害者総合支援",None],1)
