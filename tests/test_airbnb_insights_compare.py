@@ -81,6 +81,14 @@ class AirbnbInsightCompareTest(unittest.TestCase):
         self.assertEqual(quarter["views_delta_pct"], 176.9)
         self.assertEqual(quarter["conv_delta_pp"], -0.61)
 
+    def test_period_label_survives_the_explanation_sentence(self):
+        rows = sheet_rows(FULL)
+        rows[2] = ["비교 기준 = 에어비앤비가 표시하는 직전 30일 대비. 아래 `기간 비교`는 전일·전주·전월·전분기를 비교한 값."]
+        out = self.read(rows)
+        self.assertEqual(out["period"]["label"], "11월 12일 ~ 12월 12일")
+        self.assertEqual(out["period"]["updated"], "12월 12일")
+        self.assertEqual(out["captured_at"], "2026-12-13 13:21")
+
     def test_history_does_not_swallow_the_comparison_block(self):
         out = self.read(sheet_rows(FULL))
         self.assertEqual(len(out["history"]), 2)

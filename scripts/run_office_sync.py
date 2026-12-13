@@ -2457,7 +2457,7 @@ def build_airbnb_insights(token: str) -> dict:
         m = re.search(r"수집\s*(\d{4}-\d{2}-\d{2})[ T]+(\d{1,2}:\d{2})", line)
         if m:
             out["captured_at"] = f"{m.group(1)} {m.group(2)}"
-        m2 = re.search(r"기간\s*([^·]+?)\s*·", line)
+        m2 = re.search(r"기간\s*(\d{1,2}월\s*\d{1,2}일(?:\s*~\s*\d{1,2}월\s*\d{1,2}일)?)\s*·", line)
         if m2:
             out["period"]["label"] = m2.group(1).strip()
         m3 = re.search(r"최종 업데이트\s*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}월\s*[0-9]{1,2}일)", line)
