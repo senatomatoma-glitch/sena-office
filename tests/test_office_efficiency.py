@@ -233,7 +233,11 @@ class OfficeEfficiencyTests(unittest.TestCase):
             tab = rng.split("!")[0]
             return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
 
+        # Explicit batch fixture: these tests must not try the real API and
+        # depend on a transport error triggering the individual-read fallback.
         with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "fetch_ranges",
+                             side_effect=lambda token, ranges, **kw: [read(token, rng, **kw) for rng in ranges]), \
                 patch.object(sync, "_mint_grid", return_value=[]):
             data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
 
@@ -495,7 +499,11 @@ class BatchSheetReadTests(unittest.TestCase):
             tab = rng.split("!")[0]
             return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
 
+        # Explicit batch fixture: these tests must not try the real API and
+        # depend on a transport error triggering the individual-read fallback.
         with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "fetch_ranges",
+                             side_effect=lambda token, ranges, **kw: [read(token, rng, **kw) for rng in ranges]), \
                 patch.object(sync, "_mint_grid", return_value=[]):
             data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
 
@@ -529,7 +537,11 @@ class BatchSheetReadTests(unittest.TestCase):
             tab = rng.split("!")[0]
             return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
 
+        # Explicit batch fixture: these tests must not try the real API and
+        # depend on a transport error triggering the individual-read fallback.
         with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "fetch_ranges",
+                             side_effect=lambda token, ranges, **kw: [read(token, rng, **kw) for rng in ranges]), \
                 patch.object(sync, "_mint_grid", return_value=[]):
             data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
 
