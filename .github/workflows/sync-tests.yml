@@ -24,3 +24,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: JavaScript UI regression tests
         run: node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs
+      - name: Check Homecare UI JavaScript syntax
+        run: node --check assets/mint-ux.js
