@@ -32,7 +32,7 @@ def summarize_source_health(payload: dict) -> dict:
     care = payload.get("homecare_board") or {}
     tabs = care.get("tabs") or {}
     failed_tabs = sorted(k for k, item in tabs.items() if not item.get("ok"))
-    if care.get("ok") and not failed_tabs and not (care.get("reconcile") or {}).get("count"):
+    if care.get("ok") and not failed_tabs and (care.get("reconcile") or {}).get("ok") is True:
         homecare = "verified"
     elif care.get("ok"):
         homecare = "partial"
