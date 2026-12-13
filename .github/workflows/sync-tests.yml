@@ -35,6 +35,22 @@ jobs:
       - name: Python regression tests
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: JavaScript UI regression tests
-        run: node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs tests/test_source_health_ui.cjs
+        run: node --test tests/*.cjs
       - name: Check Homecare UI JavaScript syntax
         run: node --check assets/mint-ux.js
+      - name: Fingerprint validated main code
+        if: github.ref == 'refs/heads/main'
+        id: ci-key
+        run: python3 scripts/sync_ci_fingerprint.py
+      - name: Record successful main marker
+        if: github.ref == 'refs/heads/main'
+        env:
+          FINGERPRINT: ${{ steps.ci-key.outputs.fingerprint }}
+        run: printf '%s' "$FINGERPRINT" > .sync-ci-pass
+      - name: Share verified code marker with sync jobs
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .sync-ci-pass
+          key: sync-ci-v1-${{ runner.os }}-${{ steps.ci-key.outputs.fingerprint }}

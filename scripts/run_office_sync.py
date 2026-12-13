@@ -1960,6 +1960,10 @@ def send_ntfy(topic: str, title: str, message: str, tags: str = "clipboard", pri
         "Content-Type": "text/plain; charset=utf-8",
     }
     req = urllib.request.Request(url, data=message.encode("utf-8"), headers=headers, method="POST")
+    marker = os.environ.get("SYNC_NOTIFY_ATTEMPT_MARKER", "").strip()
+    if marker:
+        with open(marker, "w", encoding="utf-8") as handle:
+            handle.write("attempted\n")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             print("NTFY_SENT", resp.status)

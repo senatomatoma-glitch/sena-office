@@ -1983,6 +1983,10 @@
   <div id="source-health-panel" role="status" aria-label="사업별 원본 신뢰도"
        style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 10px;
               background:#F6FAF7;border-bottom:1px solid #D6E6DE;font-size:11px;"></div>
+  <details id="system-health-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
+    <summary style="cursor:pointer;font-weight:650;">시스템 상태 · 실행/배포</summary>
+    <div id="system-health-body" role="status" style="padding-top:5px;white-space:normal;">확인 중</div>
+  </details>
   <nav>
     <button class="tab-btn active" data-tab="map" onclick="showTab('map', this)">🏢 사무실</button>
     <button class="tab-btn" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
@@ -2283,7 +2287,7 @@
   </footer>
 </div>
 <script src="game/team-care.js?v=10"></script>
-<script src="assets/sync-status.js?v=1"></script>
+<script src="assets/sync-status.js?v=2"></script>
 <script src="assets/mint-privacy.js?v=1"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">

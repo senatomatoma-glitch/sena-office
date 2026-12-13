@@ -18,6 +18,7 @@ on:
       - 'scripts/sync_blog_calendar.py'
       - 'config/nook_listings.json'
       - 'scripts/publish_sync.py'
+      - 'scripts/sync_ci_fingerprint.py'
       - 'scripts/form_regions.py'
       - 'assets/sync-status.js'
       - 'assets/mint-ux.js'
@@ -34,6 +35,7 @@ jobs:
     timeout-minutes: 15
     env:
       SYNC_PUBLISH_MODE: workflow
+      SYNC_NOTIFY_ATTEMPT_MARKER: ${{ runner.temp }}/office-notification-attempted
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,13 +44,49 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install cryptography
-      - name: Test sync parsing and publishing (code changes only)
-        if: github.event_name != 'schedule'
+      - run: pip install cryptography pillow
+      - name: Fingerprint verified code and test environment
+        id: ci-key
+        run: python3 scripts/sync_ci_fingerprint.py
+      - name: Restore exact successful test marker
+        id: ci-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .sync-ci-pass
+          key: sync-ci-v1-${{ runner.os }}-${{ steps.ci-key.outputs.fingerprint }}
+      - name: Validate restored test marker
+        id: ci-marker
+        env:
+          FINGERPRINT: ${{ steps.ci-key.outputs.fingerprint }}
+          EXACT_HIT: ${{ steps.ci-cache.outputs.cache-hit }}
+        run: |
+          if [ "$EXACT_HIT" = true ] && [ -f .sync-ci-pass ] && [ "$(cat .sync-ci-pass)" = "$FINGERPRINT" ]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+            echo "SYNC_CI verified_cache_hit"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Python regression tests (new code fingerprint)
+        if: steps.ci-marker.outputs.valid != 'true'
         run: python3 -m unittest discover -s tests -p 'test_*.py'
-      - name: Test sync status display (code changes only)
-        if: github.event_name != 'schedule'
-        run: node --test tests/test_sync_status.cjs tests/test_source_health_ui.cjs
+      - name: JavaScript regression tests (new code fingerprint)
+        if: steps.ci-marker.outputs.valid != 'true'
+        run: |
+          node --test tests/*.cjs
+          node --check assets/mint-ux.js
+      - name: Record successful exact test marker
+        if: steps.ci-marker.outputs.valid != 'true'
+        env:
+          FINGERPRINT: ${{ steps.ci-key.outputs.fingerprint }}
+        run: printf '%s' "$FINGERPRINT" > .sync-ci-pass
+      - name: Save exact successful test marker
+        if: steps.ci-marker.outputs.valid != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .sync-ci-pass
+          key: sync-ci-v1-${{ runner.os }}-${{ steps.ci-key.outputs.fingerprint }}
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
@@ -57,5 +95,8 @@ jobs:
       - name: Publish Office data and weather together
         env:
           SYNC_PAGES_TOKEN: ${{ github.token }}
-        run: python3 scripts/publish_sync.py office
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 scripts/publish_sync.py office --regenerate 'python3 scripts/run_office_sync.py'
 

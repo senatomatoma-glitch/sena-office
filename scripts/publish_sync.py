@@ -224,6 +224,10 @@ def publish(repo: Path, kind: str, attempts: int = 3, regenerate: str = "", rege
         try:
             return _publish_generation(repo, kind, attempts)
         except StaleGeneration as stale:
+            marker = os.environ.get("SYNC_NOTIFY_ATTEMPT_MARKER", "").strip()
+            if marker and Path(marker).is_file():
+                print("SYNC_RECOVERY blocked_notification_replay")
+                raise RuntimeError(str(stale)) from None
             if generation >= regeneration_attempts or not regenerate:
                 raise RuntimeError(str(stale)) from None
             print(
