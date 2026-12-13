@@ -62,7 +62,7 @@ class HomecareTraceTests(unittest.TestCase):
                    if x["what"] == "매출(売上 vs 総費用額)"]
         self.assertEqual(len(records), 2)
         notes = {x["month"]: x["review_note"] for x in records}
-        self.assertIn("청구 원장도 함께 대조", notes["2025/12"])
+        self.assertIn("請求データ 합계도 대조 필요", notes["2025/12"])
         self.assertIn("請求データ 총액은 일치", notes["2026/01"])
 
     def test_matching_summaries_have_no_false_reconcile_items(self):
