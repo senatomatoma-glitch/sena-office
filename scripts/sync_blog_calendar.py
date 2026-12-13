@@ -137,6 +137,15 @@ def plan_sheet_update(wanted: list, current: list, full_threshold=150, span_thre
     return "delta", spans, len(differing)
 
 
+def verify_calendar_write(token: str, sheet_id: str, tab: str, wanted: list):
+    """Read back changed rows before the collection gate advances."""
+    actual = sheets_get(token, sheet_id, "%s!A1:C%d" % (tab, len(wanted)))
+    mode, _, remaining = plan_sheet_update(wanted, actual)
+    if mode != "unchanged":
+        raise RuntimeError("Calendar readback differs in %d rows" % remaining)
+    return True
+
+
 def fetch_ics(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=45) as resp:
@@ -411,6 +420,16 @@ def main() -> int:
     except Exception as e:
         print("FAIL sheet update: " + scrub(f"{type(e).__name__}: {e}"))
         return 3
+
+    # Google Sheets acknowledges requests before downstream users confirm data.
+    # Confirm the actual cells after changed writes, without re-reading a NO_CHANGES.
+    if mode != "unchanged":
+        try:
+            verify_calendar_write(token, sheet_id, tab, rows)
+            print("CALENDAR_VERIFIED rows=%d changed_rows=%d" % (len(rows), changed))
+        except Exception as e:
+            print("FAIL calendar readback: " + scrub(type(e).__name__))
+            return 3
 
     # Update the gate even when unchanged. Otherwise the next five-minute run
     # repeats every iCal fetch instead of honoring the desired ~30-minute interval.

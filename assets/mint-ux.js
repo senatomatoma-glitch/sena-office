@@ -1388,6 +1388,35 @@
       html += '<div class="hc-empty" style="margin-top:8px;">⚠️ 일부 탭 읽기 실패 — 화면 숫자 일부가 확인 불가일 수 있어요.<br><span>' + esc(hc.error) + '</span></div>';
     }
 
+    /* Show actual source cells without exposing client-level ledger contents.
+       Reconciliation is a different concept from a successful sync run. */
+    var differences = ((hc.reconcile || {}).items || []);
+    if (differences.length) {
+      var sourceLink = function (value) {
+        var m = String(value || '').match(/^(統計照合|月別集計)!([A-L])(\d{1,4})$/);
+        if (!m) return '';
+        var gid = (m[1] === '統計照合') ? '465273040' : '1588845899';
+        var href = 'https://docs.google.com/spreadsheets/d/1kGX_ZK9QYhZk90ThHKWKoGnAeHiegWCBf6FU_PnTp7k/edit#gid='
+          + gid + '&range=' + m[2] + m[3];
+        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">'
+          + esc(m[1] + ' ' + m[2] + m[3]) + '</a>';
+      };
+      html += '<section class="hc-empty" style="text-align:left;margin-top:10px;border:1px solid #DAB56B;">'
+        + '<b>⚠️ 원본 대조 차이 ' + differences.length + '건</b>'
+        + '<div style="font-size:12px;margin-top:5px;">원본 숫자는 수정하지 않았습니다. 아래의 출처를 확인해 주세요.</div>';
+      differences.forEach(function (it) {
+        var refs = [sourceLink(it.a_cell), sourceLink(it.b_cell)].filter(Boolean);
+        html += '<div style="padding:7px 0;border-top:1px solid #E8DDD1;margin-top:6px;">'
+          + '<b>' + esc(it.month || '') + ' · ' + esc(it.what || '') + '</b>'
+          + '<div style="font-size:12px;">' + esc(it.a_label || '') + ': ' + esc(yfmt(it.a))
+          + ' / ' + esc(it.b_label || '') + ': ' + esc(yfmt(it.b))
+          + ' / 차이 ' + esc(yfmt(Math.abs(Number(it.diff) || 0))) + '</div>'
+          + (refs.length ? '<div style="font-size:11px;margin-top:3px;">원본 셀: ' + refs.join(' ↔ ') + '</div>' : '')
+          + '</div>';
+      });
+      html += '</section>';
+    }
+
     /* ② 利用月별 신청·실입금 추이 (ECharts) — 선택 기간 연동, 달마다 봉 2개(신청·실입금) */
     var chartSpan0 = chartAsc0.length
       ? (String(chartAsc0[0].key || '').replace('/', '.').slice(2) + ' ~ ' + String(chartAsc0[chartAsc0.length - 1].key || '').replace('/', '.').slice(2) + ' · ' + chartAsc0.length + '개월')
