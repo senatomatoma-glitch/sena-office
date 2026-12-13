@@ -26,12 +26,16 @@ test('failed and in-progress runs never become successful checks', () => {
   assert.equal(statusText({office: running}, 'office', NOW), '동기화 진행 중');
 });
 
-test('Pages, other branches and future timestamps cannot claim Office freshness', () => {
+test('Pages and other branches are ignored; a future latest run cannot hide behind an older success', () => {
   const candidates = [run(10, 'office'), run(20, 'secret'), run(30, 'office')];
   candidates[2].head_branch = 'feature';
-  candidates.push(run(40, 'office', 'completed', 'success', '2026-12-14T01:58:00Z'));
   candidates.push({...run(50, 'office'), path: '.github/workflows/pages.yml'});
   assert.equal(summarize(candidates, 'office', NOW).runId, 10);
+  candidates.push(run(40, 'office', 'completed', 'success', '2026-12-14T01:58:00Z'));
+  const state = summarize(candidates, 'office', NOW);
+  assert.equal(state.runId, 40);
+  assert.equal(state.successId, 10);
+  assert.equal(statusText({office: state}, 'office', NOW), '동기화 확인 불가');
 });
 
 test('API failure is visible and retries are throttled', async () => {
@@ -49,6 +53,101 @@ test('missing records and old success are distinguished from current success', (
   const old = summarize([run(10, 'office', 'completed', 'success', '2026-12-13T01:00:00Z')], 'office', NOW);
   assert.equal(statusText({office: old}, 'office', NOW), '동기화 지연 10:00');
   assert.equal(jstTime('2026-12-12T01:00:00Z', NOW), '12/12 10:00');
+});
+
+test('queued and pending runs use creation time even when updated_at advances', () => {
+  for (const status of ['queued', 'pending', 'waiting', 'requested']) {
+    for (const [created, expected] of [
+      ['2026-12-13T01:31:00Z', '동기화 대기 중'],
+      ['2026-12-13T01:30:00Z', '동기화 대기 지연'],
+      ['2026-12-13T01:00:00Z', '동기화 대기 지연'],
+    ]) {
+      const latest = {...run(12, 'office', status, null), created_at: created};
+      const state = summarize([latest, run(11, 'office')], 'office', NOW);
+      assert.equal(statusText({office: state}, 'office', NOW), expected, status + ' ' + created);
+    }
+  }
+});
+
+test('running duration starts at run_started_at and does not reset on recent updates', () => {
+  for (const [started, expected] of [
+    ['2026-12-13T01:40:00Z', '동기화 진행 중'],
+    ['2026-12-13T01:30:00Z', '동기화 실행 지연'],
+    ['2026-12-13T01:00:00Z', '동기화 실행 지연'],
+  ]) {
+    const latest = {...run(12, 'office', 'in_progress', null),
+      created_at: '2026-12-13T00:00:00Z', run_started_at: started};
+    const state = summarize([latest, run(11, 'office')], 'office', NOW);
+    assert.equal(statusText({office: state}, 'office', NOW), expected, started);
+  }
+});
+
+test('active runs fall back through valid creation and update clocks only', () => {
+  const cases = [
+    ['in_progress', {created_at: '2026-12-13T01:00:00Z'}, '동기화 실행 지연'],
+    ['in_progress', {created_at: '2026-12-13T01:00:00Z', run_started_at: '2026-12-14T01:00:00Z'}, '동기화 실행 지연'],
+    ['in_progress', {updated_at: '2026-12-13T01:00:00Z'}, '동기화 실행 지연'],
+    ['queued', {updated_at: '2026-12-13T01:00:00Z'}, '동기화 대기 지연'],
+    ['queued', {created_at: 'invalid', updated_at: '2026-12-13T01:00:00Z'}, '동기화 대기 지연'],
+    ['queued', {created_at: '2026-12-13T10:00:00+09:00'}, '동기화 대기 지연'],
+    ['queued', {updated_at: null, run_started_at: '2026-12-13T01:00:00Z'}, '동기화 확인 불가'],
+  ];
+  for (const [status, clocks, expected] of cases) {
+    const state = summarize([{...run(12, 'office', status, null), ...clocks}], 'office', NOW);
+    assert.equal(statusText({office: state}, 'office', NOW), expected, JSON.stringify(clocks));
+  }
+});
+
+test('missing malformed timezone-free and future clocks never imply a healthy active run', () => {
+  for (const status of ['queued', 'pending', 'in_progress']) {
+    for (const value of [null, '', 'invalid', '2026-12-13T01:00:00', '2026-12-14T01:00:00Z']) {
+      const latest = {...run(12, 'office', status, null, value), created_at: value, run_started_at: value};
+      const state = summarize([latest, run(11, 'office')], 'office', NOW);
+      assert.equal(state.runId, 12);
+      assert.equal(state.successId, 11);
+      assert.equal(statusText({office: state}, 'office', NOW), '동기화 확인 불가');
+    }
+  }
+});
+
+test('impossible chronological order cannot establish a start or completion time', () => {
+  const latest = {...run(12, 'office', 'in_progress', null),
+    created_at: '2026-12-13T01:40:00Z', run_started_at: '2026-12-13T01:00:00Z'};
+  let state = summarize([latest], 'office', NOW);
+  assert.equal(state.startedAt, null);
+  assert.equal(statusText({office: state}, 'office', NOW), '동기화 진행 중');
+  state = summarize([{...latest, status: 'completed', conclusion: 'success',
+    run_started_at: '2026-12-13T01:45:00Z', updated_at: '2026-12-13T01:30:00Z'}, run(11, 'office')], 'office', NOW);
+  assert.equal(state.updatedAt, null);
+  assert.equal(statusText({office: state}, 'office', NOW), '동기화 확인 불가');
+});
+
+test('invalid latest clocks preserve failure cancellation and unknown state instead of older success', () => {
+  for (const [status, conclusion, expected] of [
+    ['completed', 'failure', '최근 동기화 실패'],
+    ['completed', 'cancelled', '최근 동기화 취소'],
+    ['completed', 'success', '동기화 확인 불가'],
+    ['completed', null, '동기화 확인 불가'],
+    ['unexpected', null, '동기화 확인 불가'],
+    [null, null, '동기화 확인 불가'],
+  ]) {
+    const state = summarize([run(12, 'office', status, conclusion, null), run(11, 'office')], 'office', NOW);
+    assert.equal(state.runId, 12);
+    assert.equal(statusText({office: state}, 'office', NOW), expected);
+    assert.equal(statusText({office: state, unavailable: true}, 'office', NOW), '동기화 확인 불가');
+  }
+  const success = summarize([run(12, 'office')], 'office', NOW);
+  assert.equal(statusText({office: success}, 'office', NOW), '동기화 10:58');
+});
+
+test('cached active runs cross the delay threshold without another API request', async () => {
+  let calls = 0, now = NOW;
+  const queued = {...run(12, 'office', 'queued', null), created_at: '2026-12-13T01:32:00Z'};
+  const read = createClient(async () => { calls++; return {workflow_runs: [queued]}; }, () => now);
+  assert.equal(statusText(await read(), 'office', now), '동기화 대기 중');
+  now += 3 * 60 * 1000;
+  assert.equal(statusText(await read(), 'office', now), '동기화 대기 지연');
+  assert.equal(calls, 1);
 });
 
 /* ── 접수 큐 마감 표시: `보류`는 기한이 지나도 '지연'으로 세지 않는다 (2026-12-13 세나 승인) ──

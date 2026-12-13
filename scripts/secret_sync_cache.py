@@ -18,9 +18,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 
-CACHE_SCHEMA = 1
+CACHE_SCHEMA = 2
 CACHE_PATH = "work/secret_sync_cache.enc.json"
-CACHE_AAD = b"mint-office-secret-runner-cache-v1"
+CACHE_AAD = b"mint-office-secret-runner-cache-v2"
 CACHE_MAX_AGE = timedelta(days=7)
 CLOCK_SKEW = timedelta(minutes=5)
 SOURCE_FILES = (
@@ -87,6 +87,44 @@ def decrypt_document(envelope, pin, aad=None):
     return json.loads(raw.decode("utf-8"))
 
 
+def validated_cache_key(value):
+    """Accept only a separately provisioned 32-byte key encoded as 64 hex chars.
+
+    Callers may check for None but must never print the returned bytes. The UI
+    PIN is deliberately not a fallback for this cross-run raw-data cache.
+    """
+    if (not isinstance(value, str) or len(value) != 64
+            or any(character not in "0123456789abcdefABCDEF" for character in value)):
+        return None
+    return bytes.fromhex(value)
+
+
+def _disabled_key_status(value):
+    return "disabled_missing_key" if value in (None, "") else "disabled_invalid_key"
+
+
+def encrypt_cache_document(document, cache_key):
+    key = validated_cache_key(cache_key)
+    if key is None:
+        raise ValueError("Invalid dedicated cache key")
+    iv = os.urandom(12)
+    raw = json.dumps(document, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    encrypted = AESGCM(key).encrypt(iv, raw, CACHE_AAD)
+    return {"v": CACHE_SCHEMA, "i": base64.b64encode(iv).decode("ascii"),
+            "c": base64.b64encode(encrypted).decode("ascii")}
+
+
+def decrypt_cache_document(envelope, cache_key):
+    key = validated_cache_key(cache_key)
+    if key is None or not isinstance(envelope, dict) or envelope.get("v") != CACHE_SCHEMA:
+        raise ValueError("Invalid dedicated cache document")
+    iv = base64.b64decode(envelope["i"], validate=True)
+    encrypted = base64.b64decode(envelope["c"], validate=True)
+    if len(iv) != 12:
+        raise ValueError("Invalid cache IV")
+    return json.loads(AESGCM(key).decrypt(iv, encrypted, CACHE_AAD).decode("utf-8"))
+
+
 def _write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -135,15 +173,20 @@ def _validate_monthly(monthly):
         raise ValueError("Invalid monthly cache")
 
 
-def restore_cache(root, pin, fingerprint, now=None):
-    """Restore authenticated state; invalid caches leave no new plaintext files."""
-    root, now = Path(root), _now(now)
-    path = root / CACHE_PATH
-    if not path.is_file():
-        return "missing"
+def restore_cache(root, cache_key, fingerprint, now=None):
+    """Best-effort v2 restoration; validation failures write no plaintext."""
+    if validated_cache_key(cache_key) is None:
+        return _disabled_key_status(cache_key)
     try:
+        root, now = Path(root), _now(now)
+        path = root / CACHE_PATH
+        if not path.is_file():
+            return "missing"
         envelope = json.loads(path.read_text(encoding="utf-8"))
-        document = decrypt_document(envelope, pin, CACHE_AAD)
+        # The previous PIN-encrypted cache has no v2 envelope and is never read.
+        if not isinstance(envelope, dict) or envelope.get("v") != CACHE_SCHEMA:
+            return "schema_mismatch"
+        document = decrypt_cache_document(envelope, cache_key)
         if not isinstance(document, dict) or document.get("schema") != CACHE_SCHEMA:
             return "schema_mismatch"
         if document.get("source_fingerprint") != fingerprint:
@@ -161,31 +204,42 @@ def restore_cache(root, pin, fingerprint, now=None):
         # No decrypted payloads, keys, URLs, or exception bodies in logs.
         return "invalid"
 
-    live_path = root / "work/secret_live.json"
-    _write_json(live_path, live)
-    # Restoration time must never make old collected data appear fresh.
-    os.utime(live_path, (collected.timestamp(), collected.timestamp()))
-    _write_json(root / "work/secret_week_cache.json", week)
-    if monthly is not None:
-        _write_json(root / "work/secret_monthly.json", monthly)
+    try:
+        live_path = root / "work/secret_live.json"
+        _write_json(live_path, live)
+        # Restoration time must never make old collected data appear fresh.
+        os.utime(live_path, (collected.timestamp(), collected.timestamp()))
+        _write_json(root / "work/secret_week_cache.json", week)
+        if monthly is not None:
+            _write_json(root / "work/secret_monthly.json", monthly)
+    except Exception:
+        # The wrapper permits a quick pass only after complete restoration.
+        return "restore_failed"
     return "restored"
 
 
-def save_cache(root, pin, fingerprint, live, week_cache, monthly_state, now=None):
-    """Persist cache state even when display content is unchanged."""
-    now = _now(now)
-    _validate_live(live, now, now)
-    _validate_week(week_cache, now)
-    _validate_monthly(monthly_state)
-    document = {
-        "schema": CACHE_SCHEMA,
-        "source_fingerprint": fingerprint,
-        "saved_at": now.isoformat(timespec="seconds"),
-        "live": live,
-        "week_cache": week_cache,
-        "monthly_state": monthly_state,
-    }
-    _write_json(Path(root) / CACHE_PATH, encrypt_document(document, pin, CACHE_AAD))
+def save_cache(root, cache_key, fingerprint, live, week_cache, monthly_state, now=None):
+    """Persist optional runner state without making publication depend on it."""
+    if validated_cache_key(cache_key) is None:
+        return _disabled_key_status(cache_key)
+    try:
+        now = _now(now)
+        _validate_live(live, now, now)
+        _validate_week(week_cache, now)
+        _validate_monthly(monthly_state)
+        document = {
+            "schema": CACHE_SCHEMA,
+            "source_fingerprint": fingerprint,
+            "saved_at": now.isoformat(timespec="seconds"),
+            "live": live,
+            "week_cache": week_cache,
+            "monthly_state": monthly_state,
+        }
+        _write_json(Path(root) / CACHE_PATH, encrypt_cache_document(document, cache_key))
+    except Exception:
+        # No exception body: it may contain a local path or decrypted content.
+        return "save_failed"
+    return "saved"
 
 
 def semantic_payload(payload):

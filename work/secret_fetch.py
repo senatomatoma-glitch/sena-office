@@ -60,6 +60,7 @@ PHOTO_DIR = os.path.join(BASE, 'downloads/secret-photos')
 LOGO_DIR = os.path.join(BASE, 'downloads/secret-logos')
 LIVE_CACHE_SCHEMA = 1
 FULL_REFRESH_SECONDS = 6 * 60 * 60
+DISCOVERY_RECHECK_SECONDS = 15 * 60
 
 CUP_ORDER = {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'G': 7, 'H': 8, 'I': 9, 'J': 10, 'K': 11}
 ESTAMA_AREAS = {'2704': '難波', '2703': '日本橋', '2702': '心斎橋'}
@@ -2169,6 +2170,24 @@ def _profile_fresh(entry, now, full_started=None):
     return full_started is None or stamp >= full_started
 
 
+def profile_base_record(person):
+    """Reuse known profile fields without reusing a previous live state."""
+    record = copy.deepcopy(person)
+    record['today'] = None
+    for field in ('week', 'next_shift', 'rank_no', 'rank_src', 'status',
+                  'ms_rank', 'brand_rank', 'official_rank'):
+        record.pop(field, None)
+    if isinstance(record.get('official'), dict):
+        record['official'].pop('today', None)
+    return record
+
+
+def _profile_response_ok(result, report):
+    minimum = 5 if result['kind'] in ('official', 'official_brand') else 1
+    return (report['status'] == 200 and report.get('parsed', 0) >= minimum
+            and result.get('complete', True))
+
+
 def plan_collection(tasks, previous, now, want_quick):
     """Refresh all profiles at least every six hours; retry failed shops separately.
 
@@ -2202,9 +2221,7 @@ def profile_collection_meta(tasks, results, report, previous, now, started, full
         key = result.get('_profile_key')
         if key not in entries:
             continue
-        minimum = 5 if result['kind'] in ('official', 'official_brand') else 1
-        ok = (rep['status'] == 200 and rep.get('parsed', 0) >= minimum
-              and result.get('complete', True))
+        ok = _profile_response_ok(result, rep)
         entry = entries[key]
         entry['last_attempt_at'] = stamp
         entry['last_attempt_ok'] = bool(ok)
@@ -2217,10 +2234,97 @@ def profile_collection_meta(tasks, results, report, previous, now, started, full
     completed = old.get('last_full_fetch_at')
     # A successful retry can complete a previously partial full cycle. An ordinary
     # quick pass must not make the last successful full refresh look newer.
-    if not due and (full or any(r.get('_profile_key') in entries for r in results)):
+    if not due and (full or (old.get('full_refresh_due')
+                            and any(r.get('_profile_key') in entries for r in results))):
         completed = stamp
     return dict(profile_sources=entries, last_full_fetch_at=completed,
                 last_full_attempt_at=attempt, full_refresh_due=due, full_failed_sources=failed)
+
+
+def unmatched_live_names(people, schedules, day_schedules, week_maps, shop_status, aliases):
+    """Names parsed from successful live sources, after the same alias normalization.
+
+    Cached/stale weekly fallback is deliberately not an input: an old schedule
+    must not repeatedly force new roster downloads. Schedule-only names never
+    become invented profile records; they only request a bounded roster check.
+    """
+    alias_lookup = {shop: {norm_name(k): norm_name(v) for k, v in mapping.items()
+                          if isinstance(k, str) and isinstance(v, str)}
+                    for shop, mapping in aliases.items()}
+
+    def normalized(shop, name):
+        if not isinstance(name, str):
+            return ''
+        name = norm_name(name)
+        name = alias_lookup.get(shop, {}).get(name, name)
+        return '' if name in ('', '-', '--', '未定', '調整中', '確認中', 'お問い合わせ', '미정', 'TBA') else name
+
+    known, observed = {}, {}
+    for person in people.values():
+        shop = person['shop']
+        name = normalized(shop, person.get('name'))
+        if name:
+            known.setdefault(shop, set()).add(name)
+
+    def add(shop, names):
+        slot = observed.setdefault(shop, set())
+        slot.update(name for name in (normalized(shop, n) for n in names) if name)
+
+    for shop, rows in schedules.items():
+        add(shop, rows)
+    for shop, days in day_schedules.items():
+        for rows in days.values():
+            add(shop, rows)
+    for shop, slots in week_maps.items():
+        for rows in slots.values():
+            if isinstance(rows, dict):
+                add(shop, rows)
+    for shop, status in shop_status.items():
+        for field in ('ms_rank', 'brand_rank', 'official_rank'):
+            add(shop, (r.get('name') for r in status.get(field, []) if isinstance(r, dict)))
+    return {shop: names - known.get(shop, set()) for shop, names in observed.items()
+            if names - known.get(shop, set())}
+
+
+def _discovery_signature(names):
+    return hashlib.sha256(json.dumps(sorted(names), ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+def discovery_targets(unmatched, tasks, refreshed_shops, previous, now):
+    """At most one extra roster pass per shop, with short repeated-no-match suppression."""
+    eligible = {t['shop'] for t in tasks if _profile_task(t)} - set(refreshed_shops)
+    saved = ((previous or {}).get('meta') or {}).get('profile_discovery') or {}
+    saved = saved if isinstance(saved, dict) else {}
+    targets = set()
+    for shop in eligible & unmatched.keys():
+        entry = saved.get(shop) or {}
+        checked = _cached_time(entry.get('checked_at')) if isinstance(entry, dict) else None
+        if (checked is not None and checked.date() == now.date()
+                and 0 <= (now - checked).total_seconds() < DISCOVERY_RECHECK_SECONDS
+                and entry.get('signature') == _discovery_signature(unmatched[shop])):
+            continue
+        targets.add(shop)
+    return targets
+
+
+def discovery_meta(unmatched, tasks, refreshed_shops, previous, profile_meta, now):
+    """Only successful profile checks acknowledge unresolved names; failures keep debt."""
+    saved = ((previous or {}).get('meta') or {}).get('profile_discovery') or {}
+    saved = saved if isinstance(saved, dict) else {}
+    entries, required = {}, {}
+    for task in tasks:
+        if _profile_task(task):
+            required.setdefault(task['shop'], []).append(profile_task_key(task))
+    for shop, names in unmatched.items():
+        keys = required.get(shop) or []
+        if not keys:
+            continue
+        if shop in refreshed_shops:
+            if all(profile_meta['profile_sources'].get(key, {}).get('last_attempt_ok') is True for key in keys):
+                entries[shop] = dict(signature=_discovery_signature(names), checked_at=_jst_stamp(now))
+        elif isinstance(saved.get(shop), dict):
+            entries[shop] = copy.deepcopy(saved[shop])
+    return entries
 
 
 def build_tasks(cache):
@@ -2555,6 +2659,10 @@ def main():
     estama_wk = sorted([t for t in tasks if t.get('kind') == 'estama_week'],
                        key=lambda t: -(t.get('age') or 0))
     tasks = [t for t in tasks if t.get('kind') != 'estama_week']
+    # Include initially omitted roster tasks in the order map so an adaptive
+    # refresh can be replayed in the same precedence as a normal full collection.
+    source_order = {id(t): i for i, t in enumerate(
+        all_tasks + [t for t in week_todo if t.get('kind') != 'estama_week'] + estama_wk)}
     t_start = time.time()
     report = []
     mode_tag = 'full' if full else ('partial' if refresh_shops else 'quick')
@@ -2572,6 +2680,7 @@ def main():
         else:
             r = get(t['url'])
         r.update({k: v for k, v in t.items() if k != 'url'})
+        r['_source_order'] = source_order[id(t)]
         if _profile_task(t):
             r['_profile_key'] = profile_task_key(t)
         return r
@@ -2605,6 +2714,8 @@ def main():
 
     # ---- parse
     people = {}       # key -> record
+    known_profiles = {}
+    known_aliases = copy.deepcopy(prev_live.get('alias_map') or {}) if reuse else {}
     shops = {s['key']: dict(s) for s in cache['shops']}
     if reuse:
         shop_status = {k: copy.deepcopy(v) for k, v in prev_live['shop_status'].items()
@@ -2614,17 +2725,11 @@ def main():
                 st.pop(field, None)
         for p in (prev_live.get('people') or []):
             if p['shop'] in refresh_shops:
+                known_profiles[f"{p['shop']}|{norm_name(p['name'])}"] = profile_base_record(p)
                 continue
-            rec = copy.deepcopy(p)
-            rec['today'] = None
             # All date-sensitive values are rebuilt from this run's schedule
             # sources (or their existing weekly cache), never from raw profiles.
-            rec.pop('week', None)
-            rec.pop('next_shift', None)
-            rec.pop('rank_no', None)
-            rec.pop('rank_src', None)
-            if isinstance(rec.get('official'), dict):
-                rec['official'].pop('today', None)
+            rec = profile_base_record(p)
             people[f"{rec['shop']}|{norm_name(rec['name'])}"] = rec
     else:
         estama_shops = {} # area -> ranked list
@@ -2640,106 +2745,86 @@ def main():
     def week_slot(shop):
         return week_maps.setdefault(shop, {})
 
-    for r in results:
-        rep = dict(url=r['url'], kind=r.get('kind'), shop=r.get('shop'), area=r.get('area'),
-                   period=r.get('period'), method=r['method'], status=r['status'],
-                   bytes=r['bytes'], seconds=round(r['seconds'], 2), error=r.get('error'))
-        report.append(rep)
-        if r['status'] != 200:
-            continue
-        txt = r['text']
-        k = r.get('kind')
-        if k == 'estama_shop':
-            ps = parse_estama_cast(txt, r['shop'], r['sid'])
-            if not ps and 'VIEW DETAIL' in txt:
-                ps = parse_estama_cast_md(txt)      # r.jina.ai 마크다운 대체 경로(에스타마 900 혼잡 시)
-            st = shop_status.setdefault(r['shop'], {})
-            st['estama_cast'] = len(ps)
-            st['has_review'] = ('shop-nav-box__review' in txt) or bool(re.search(r'口コミ[^<]{0,20}\d+\s*件', txt))
-            for pid, p in ps.items():
-                key = f"{r['shop']}|{norm_name(p['name'])}"
-                rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
-                rec.update({kk: vv for kk, vv in p.items() if vv is not None})
-                rec['sources'].append('estama')
-                rec['pid'] = pid
-                rec['img_url'] = p.get('img')
-            rep['parsed'] = len(ps)
-        elif k == 'estama_schedule':
-            sched = parse_estama_schedule_today(txt)
-            schedules.setdefault(r['shop'], {}).update(
-                {nm: dict(open=s['open'], close=s['close'], state='出勤', soldout=False) for nm, s in sched.items()})
-            rep['parsed'] = len(sched)
-        elif k == 'ms_cast':
-            ps = parse_ms_cast(txt, r['ms'])
-            st = shop_status.setdefault(r['shop'], {})
-            st['ms_cast'] = len(ps)
-            for pid, p in ps.items():
-                key = f"{r['shop']}|{norm_name(p['name'])}"
-                rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
-                rec.update({kk: vv for kk, vv in p.items() if vv is not None})
-                rec['sources'].append('mensesthe')
-                rec['pid'] = pid
-                rec['img_url'] = p.get('img')
-            rep['parsed'] = len(ps)
-        elif k == 'ms_rank':
-            rk = parse_ms_ranking(txt, r['ms'])
-            st = shop_status.setdefault(r['shop'], {})
-            st['ms_rank'] = rk[:10]
-            rep['parsed'] = len(rk)
-        elif k == 'brand_rank':
-            rk = parse_brand_ranking(txt)
-            st = shop_status.setdefault(r['shop'], {})
-            st['brand_rank'] = rk[:10]
-            rep['parsed'] = len(rk)
-        elif k == 'official_rank':
-            rk = parse_rank_page(txt, r.get('rank_kind'))
-            st = shop_status.setdefault(r['shop'], {})
-            if len(rk) >= 1:
-                st['official_rank'] = rk[:10]
-                st['rank_src'] = 'official'
-                st['rank_page'] = r['url']
-            rep['parsed'] = len(rk)
-        elif k == 'brand_schedule':
-            sched = parse_brand_schedule(txt)
-            schedules.setdefault(r['shop'], {}).update(sched)
-            rep['parsed'] = len(sched)
-        elif k == 'brand_schedule_day':
-            sched = parse_brand_schedule(txt)
-            day_schedules.setdefault(r['shop'], {})[r['day']] = sched
-            rep['parsed'] = len(sched)
-        elif k == 'official_brand':
-            host = re.sub(r'^https?://', '', r['url']).split('/')[0]
-            ops = parse_brand_therapist(txt, host)
-            st = shop_status.setdefault(r['shop'], {})
-            st['official'] = len(ops)
-            st['official_adapter'] = 'brand'
-            st['official_authoritative'] = True
-            if len(ops) < 5:
-                st['official_note'] = 'too few names (kept portal)'
-                rep['parsed'] = len(ops)
+    def parse_results(batch):
+        parsed_report = []
+        for r in batch:
+            rep = dict(url=r['url'], kind=r.get('kind'), shop=r.get('shop'), area=r.get('area'),
+                       period=r.get('period'), method=r['method'], status=r['status'],
+                       bytes=r['bytes'], seconds=round(r['seconds'], 2), error=r.get('error'))
+            parsed_report.append(rep)
+            if r['status'] != 200:
                 continue
-            for nm, p in ops.items():
-                key = f"{r['shop']}|{nm}"
-                rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
-                rec.setdefault('official', {})
-                rec['official'].update({kk: vv for kk, vv in p.items() if vv is not None})
-                rec['sources'].append('brand')
-                rec['official_authoritative'] = True
-                if rec.get('order') is None and p.get('order') is not None:
-                    rec['order'] = p['order']
-                if not rec.get('name'):
-                    rec['name'] = p['name']
-            rep['parsed'] = len(ops)
-        elif k == 'brand_list_json':
-            host = re.sub(r'^https?://', '', r['url']).split('/')[0]
-            try:
-                pages = (json.loads(txt) or {}).get('pages') or []
-            except Exception:
-                pages = []
-            st = shop_status.setdefault(r['shop'], {})
-            total = 0
-            for pi, page_html in enumerate(pages):
-                ops = parse_brand_therapist(page_html, host)
+            txt = r['text']
+            k = r.get('kind')
+            if k == 'estama_shop':
+                ps = parse_estama_cast(txt, r['shop'], r['sid'])
+                if not ps and 'VIEW DETAIL' in txt:
+                    ps = parse_estama_cast_md(txt)      # r.jina.ai 마크다운 대체 경로(에스타마 900 혼잡 시)
+                st = shop_status.setdefault(r['shop'], {})
+                st['estama_cast'] = len(ps)
+                st['has_review'] = ('shop-nav-box__review' in txt) or bool(re.search(r'口コミ[^<]{0,20}\d+\s*件', txt))
+                for pid, p in ps.items():
+                    key = f"{r['shop']}|{norm_name(p['name'])}"
+                    rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
+                    rec.update({kk: vv for kk, vv in p.items() if vv is not None})
+                    rec['sources'].append('estama')
+                    rec['pid'] = pid
+                    rec['img_url'] = p.get('img')
+                rep['parsed'] = len(ps)
+            elif k == 'estama_schedule':
+                sched = parse_estama_schedule_today(txt)
+                schedules.setdefault(r['shop'], {}).update(
+                    {nm: dict(open=s['open'], close=s['close'], state='出勤', soldout=False) for nm, s in sched.items()})
+                rep['parsed'] = len(sched)
+            elif k == 'ms_cast':
+                ps = parse_ms_cast(txt, r['ms'])
+                st = shop_status.setdefault(r['shop'], {})
+                st['ms_cast'] = len(ps)
+                for pid, p in ps.items():
+                    key = f"{r['shop']}|{norm_name(p['name'])}"
+                    rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
+                    rec.update({kk: vv for kk, vv in p.items() if vv is not None})
+                    rec['sources'].append('mensesthe')
+                    rec['pid'] = pid
+                    rec['img_url'] = p.get('img')
+                rep['parsed'] = len(ps)
+            elif k == 'ms_rank':
+                rk = parse_ms_ranking(txt, r['ms'])
+                st = shop_status.setdefault(r['shop'], {})
+                st['ms_rank'] = rk[:10]
+                rep['parsed'] = len(rk)
+            elif k == 'brand_rank':
+                rk = parse_brand_ranking(txt)
+                st = shop_status.setdefault(r['shop'], {})
+                st['brand_rank'] = rk[:10]
+                rep['parsed'] = len(rk)
+            elif k == 'official_rank':
+                rk = parse_rank_page(txt, r.get('rank_kind'))
+                st = shop_status.setdefault(r['shop'], {})
+                if len(rk) >= 1:
+                    st['official_rank'] = rk[:10]
+                    st['rank_src'] = 'official'
+                    st['rank_page'] = r['url']
+                rep['parsed'] = len(rk)
+            elif k == 'brand_schedule':
+                sched = parse_brand_schedule(txt)
+                schedules.setdefault(r['shop'], {}).update(sched)
+                rep['parsed'] = len(sched)
+            elif k == 'brand_schedule_day':
+                sched = parse_brand_schedule(txt)
+                day_schedules.setdefault(r['shop'], {})[r['day']] = sched
+                rep['parsed'] = len(sched)
+            elif k == 'official_brand':
+                host = re.sub(r'^https?://', '', r['url']).split('/')[0]
+                ops = parse_brand_therapist(txt, host)
+                st = shop_status.setdefault(r['shop'], {})
+                st['official'] = len(ops)
+                st['official_adapter'] = 'brand'
+                st['official_authoritative'] = True
+                if len(ops) < 5:
+                    st['official_note'] = 'too few names (kept portal)'
+                    rep['parsed'] = len(ops)
+                    continue
                 for nm, p in ops.items():
                     key = f"{r['shop']}|{nm}"
                     rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
@@ -2748,100 +2833,180 @@ def main():
                     rec['sources'].append('brand')
                     rec['official_authoritative'] = True
                     if rec.get('order') is None and p.get('order') is not None:
-                        rec['order'] = 1000 * (pi + 1) + p['order']
+                        rec['order'] = p['order']
                     if not rec.get('name'):
                         rec['name'] = p['name']
-                total += len(ops)
-            st['official'] = (st.get('official') or 0) + total
-            st['official_list_json'] = total
-            rep['parsed'] = total
-        elif k == 'official':
-            fn = OFFICIAL_PARSERS[r['adapter']]
-            if r['adapter'] in NEW_ADAPTERS:
-                host = re.sub(r'^https?://', '', r['url']).split('/')[0]
-                ops = fn(txt, host)
-            else:
-                ops = fn(txt)
-            st = shop_status.setdefault(r['shop'], {})
-            st['official'] = max(st.get('official', 0), len(ops))
-            st['official_adapter'] = r['adapter']
-            if len(ops) < 5:
-                st['official_note'] = 'too few names (kept portal)'
                 rep['parsed'] = len(ops)
-                continue
-            for nm, p in ops.items():
-                key = f"{r['shop']}|{nm}"
-                rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
-                rec.setdefault('official', {})
-                rec['official'].update({kk: vv for kk, vv in p.items() if vv is not None})
-                rec['sources'].append(r['adapter'])
-                if not rec.get('name'):
-                    rec['name'] = p['name']
-            rep['parsed'] = len(ops)
-            if r['adapter'] in ('femmefatale', 'zenith'):
-                nx = parse_next_shift(txt, now0)
-                if nx:
-                    week_slot(r['shop'])['next'] = nx
-                    rep['week_next'] = len(nx)
-        elif k == 'official_schedule':
-            fn = {'genkaya': parse_genkaya_schedule, 'hihouden': parse_hihouden_schedule,
-                  'superhappy': parse_superhappy_schedule, 'orenoie': parse_orenoie_schedule,
-                  'gal': parse_gal_schedule, 'gcms': parse_gcms_schedule, 'suke': parse_suke_schedule,
-                  'belle': parse_belle_schedule, 'sazae': _parse_sazae_schedule_map,
-                  'phpcms': parse_phpcms_schedule, 'yolu': parse_yolu_schedule,
-                  }.get(r['adapter'])
-            if r['adapter'] == 'spa2':
+            elif k == 'brand_list_json':
                 host = re.sub(r'^https?://', '', r['url']).split('/')[0]
-                sched = parse_spa2_schedule(txt, host)
-            elif fn is None:
-                continue
-            else:
-                sched = fn(txt)
-            schedules.setdefault(r['shop'], {}).update(
-                {nm: dict(open=s['open'], close=s['close'], state=s.get('state', '出勤'),
-                          soldout='完売' in (s.get('state') or '')) for nm, s in sched.items()})
-            rep['parsed'] = len(sched)
-        elif k == 'official_week':
-            # 공식 1페이지에 오늘~+6일이 다 있는 가게(천사의 손바닥·무후후) — 오늘 출근표 + 주간표를 함께 채운다
-            days_map = WEEK_ALL_PARSERS[r['adapter']](txt)
-            pm_days = {}
-            for di, dm in (days_map or {}).items():
-                pm = {nm: f"{o}~{c}" for nm, (o, c, _st) in dm.items() if o and c}
-                if pm:
-                    pm_days[str(di)] = pm
-                if di == 0 and dm:
-                    schedules.setdefault(r['shop'], {}).update(
-                        {nm: dict(open=o, close=c, state=st, soldout=('完売' in (st or '')))
-                         for nm, (o, c, st) in dm.items()})
-            for di2, pm2 in pm_days.items():
-                if int(di2) < WEEK_DAYS:
-                    week_slot(r['shop']).setdefault(int(di2), {}).update(pm2)
-            if r.get('ck') and pm_days:
-                wc['items'][r['ck']] = dict(ts=time.time(), d=pm_days)
-                _cache_days = week_cached.setdefault(r['shop'], {}).setdefault('days', {})
+                try:
+                    pages = (json.loads(txt) or {}).get('pages') or []
+                except Exception:
+                    pages = []
+                st = shop_status.setdefault(r['shop'], {})
+                total = 0
+                for pi, page_html in enumerate(pages):
+                    ops = parse_brand_therapist(page_html, host)
+                    for nm, p in ops.items():
+                        key = f"{r['shop']}|{nm}"
+                        rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
+                        rec.setdefault('official', {})
+                        rec['official'].update({kk: vv for kk, vv in p.items() if vv is not None})
+                        rec['sources'].append('brand')
+                        rec['official_authoritative'] = True
+                        if rec.get('order') is None and p.get('order') is not None:
+                            rec['order'] = 1000 * (pi + 1) + p['order']
+                        if not rec.get('name'):
+                            rec['name'] = p['name']
+                    total += len(ops)
+                st['official'] = (st.get('official') or 0) + total
+                st['official_list_json'] = total
+                rep['parsed'] = total
+            elif k == 'official':
+                fn = OFFICIAL_PARSERS[r['adapter']]
+                if r['adapter'] in NEW_ADAPTERS:
+                    host = re.sub(r'^https?://', '', r['url']).split('/')[0]
+                    ops = fn(txt, host)
+                else:
+                    ops = fn(txt)
+                st = shop_status.setdefault(r['shop'], {})
+                st['official'] = max(st.get('official', 0), len(ops))
+                st['official_adapter'] = r['adapter']
+                if len(ops) < 5:
+                    st['official_note'] = 'too few names (kept portal)'
+                    rep['parsed'] = len(ops)
+                    continue
+                for nm, p in ops.items():
+                    key = f"{r['shop']}|{nm}"
+                    rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
+                    rec.setdefault('official', {})
+                    rec['official'].update({kk: vv for kk, vv in p.items() if vv is not None})
+                    rec['sources'].append(r['adapter'])
+                    if not rec.get('name'):
+                        rec['name'] = p['name']
+                rep['parsed'] = len(ops)
+                if r['adapter'] in ('femmefatale', 'zenith'):
+                    nx = parse_next_shift(txt, now0)
+                    if nx:
+                        week_slot(r['shop'])['next'] = nx
+                        rep['week_next'] = len(nx)
+            elif k == 'official_schedule':
+                fn = {'genkaya': parse_genkaya_schedule, 'hihouden': parse_hihouden_schedule,
+                      'superhappy': parse_superhappy_schedule, 'orenoie': parse_orenoie_schedule,
+                      'gal': parse_gal_schedule, 'gcms': parse_gcms_schedule, 'suke': parse_suke_schedule,
+                      'belle': parse_belle_schedule, 'sazae': _parse_sazae_schedule_map,
+                      'phpcms': parse_phpcms_schedule, 'yolu': parse_yolu_schedule,
+                      }.get(r['adapter'])
+                if r['adapter'] == 'spa2':
+                    host = re.sub(r'^https?://', '', r['url']).split('/')[0]
+                    sched = parse_spa2_schedule(txt, host)
+                elif fn is None:
+                    continue
+                else:
+                    sched = fn(txt)
+                schedules.setdefault(r['shop'], {}).update(
+                    {nm: dict(open=s['open'], close=s['close'], state=s.get('state', '出勤'),
+                              soldout='完売' in (s.get('state') or '')) for nm, s in sched.items()})
+                rep['parsed'] = len(sched)
+            elif k == 'official_week':
+                # 공식 1페이지에 오늘~+6일이 다 있는 가게(천사의 손바닥·무후후) — 오늘 출근표 + 주간표를 함께 채운다
+                days_map = WEEK_ALL_PARSERS[r['adapter']](txt)
+                pm_days = {}
+                for di, dm in (days_map or {}).items():
+                    pm = {nm: f"{o}~{c}" for nm, (o, c, _st) in dm.items() if o and c}
+                    if pm:
+                        pm_days[str(di)] = pm
+                    if di == 0 and dm:
+                        schedules.setdefault(r['shop'], {}).update(
+                            {nm: dict(open=o, close=c, state=st, soldout=('完売' in (st or '')))
+                             for nm, (o, c, st) in dm.items()})
                 for di2, pm2 in pm_days.items():
-                    _cache_days[int(di2)] = pm2
-            rep['parsed'] = len(days_map.get(0) or {}) if days_map else 0
-        elif k == 'estama_alias':
-            am = parse_estama_cast_alias(txt)
-            alias_map.setdefault(r['shop'], {}).update(am)
-            rep['parsed'] = len(am)
-        elif k == 'estama_week':
-            wk = parse_estama_week(txt, now0)
-            week_slot(r['shop'])['estama'] = wk
-            if r.get('ck') and wk:
-                wc['items'][r['ck']] = dict(ts=time.time(), w=wk)
-                week_cached.setdefault(r['shop'], {})['estama'] = wk
-            rep['parsed'] = len(wk)
-        elif k == 'week_day':
-            sched = _parse_week_day(txt, r)
-            if sched:
-                pm = {nm: f"{s['open']}~{s['close']}" for nm, s in sched.items() if s.get('open') and s.get('close')}
-                week_slot(r['shop']).setdefault(r['day'], {}).update(pm)
-                if r.get('ck') and pm:
-                    wc['items'][r['ck']] = dict(ts=time.time(), d=pm)
-                    week_cached.setdefault(r['shop'], {}).setdefault('days', {})[r['day']] = pm
-            rep['parsed'] = len(sched or {})
+                    if int(di2) < WEEK_DAYS:
+                        week_slot(r['shop']).setdefault(int(di2), {}).update(pm2)
+                if r.get('ck') and pm_days:
+                    wc['items'][r['ck']] = dict(ts=time.time(), d=pm_days)
+                    _cache_days = week_cached.setdefault(r['shop'], {}).setdefault('days', {})
+                    for di2, pm2 in pm_days.items():
+                        _cache_days[int(di2)] = pm2
+                rep['parsed'] = len(days_map.get(0) or {}) if days_map else 0
+            elif k == 'estama_alias':
+                am = parse_estama_cast_alias(txt)
+                alias_map.setdefault(r['shop'], {}).update(am)
+                rep['parsed'] = len(am)
+            elif k == 'estama_week':
+                wk = parse_estama_week(txt, now0)
+                week_slot(r['shop'])['estama'] = wk
+                if r.get('ck') and wk:
+                    wc['items'][r['ck']] = dict(ts=time.time(), w=wk)
+                    week_cached.setdefault(r['shop'], {})['estama'] = wk
+                rep['parsed'] = len(wk)
+            elif k == 'week_day':
+                sched = _parse_week_day(txt, r)
+                if sched:
+                    pm = {nm: f"{s['open']}~{s['close']}" for nm, s in sched.items() if s.get('open') and s.get('close')}
+                    week_slot(r['shop']).setdefault(r['day'], {}).update(pm)
+                    if r.get('ck') and pm:
+                        wc['items'][r['ck']] = dict(ts=time.time(), d=pm)
+                        week_cached.setdefault(r['shop'], {}).setdefault('days', {})[r['day']] = pm
+                rep['parsed'] = len(sched or {})
+
+        return parsed_report
+
+    report = parse_results(results)
+
+    live_unmatched = unmatched_live_names(people, schedules, day_schedules, week_maps, shop_status, alias_map)
+    discovered_shops = discovery_targets(live_unmatched, all_tasks, refresh_shops, prev_live, now0)
+    profile_fallback_people = 0
+    if discovered_shops:
+        known_profiles.update({key: profile_base_record(person) for key, person in people.items()
+                               if person['shop'] in discovered_shops})
+        # Only one bounded extra pass. All original live responses remain in
+        # memory; only the omitted static tasks are fetched for these shops.
+        extra_tasks = [t for t in all_tasks if t.get('shop') in discovered_shops and not _quick_task(t)]
+        extra_results = [None] * len(extra_tasks)
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(run, t): i for i, t in enumerate(extra_tasks)}
+            for fu in as_completed(futs):
+                extra_results[futs[fu]] = fu.result()
+        reports_by_order = {r['_source_order']: rep for r, rep in zip(results, report)}
+        results.extend(extra_results)
+        results.sort(key=lambda r: r['_source_order'])
+        tasks.extend(extra_tasks)
+        refresh_shops.update(discovered_shops)
+        mode_tag = 'partial'
+        # Rebuild just the affected shops, including the already-fetched live
+        # schedule/rank evidence. New profiles then receive today's shifts below.
+        for key in [k for k, p in people.items() if p['shop'] in discovered_shops]:
+            people.pop(key)
+        for mapping in (shop_status, schedules, day_schedules, week_maps, alias_map):
+            for shop in discovered_shops:
+                mapping.pop(shop, None)
+        replay = [r for r in results if r.get('shop') in discovered_shops]
+        reports_by_order.update({r['_source_order']: rep for r, rep in zip(replay, parse_results(replay))})
+        report = [reports_by_order[r['_source_order']] for r in results]
+    outcomes = {r['_profile_key']: _profile_response_ok(r, rep)
+                for r, rep in zip(results, report) if r.get('_profile_key')}
+    incomplete_shops = {t['shop'] for t in all_tasks if _profile_task(t)
+                        and t['shop'] in refresh_shops
+                        and not outcomes.get(profile_task_key(t), False)}
+    # A speculative refresh, including subsequent debt retries, must not erase
+    # otherwise usable cached profiles when a roster source fails/is partial.
+    # Restore missing basic records only; today's live schedule is applied below
+    # and the failed source remains due in profile_collection_meta. A successful
+    # roster refresh deliberately leaves departed members out.
+    for key, person in known_profiles.items():
+        if person['shop'] in incomplete_shops and key not in people:
+            people[key] = person
+            profile_fallback_people += 1
+    # Aliases are static profile information too. A failed alias refresh must
+    # not disconnect a fresh catchphrase schedule from a known person. Current
+    # successful mappings override cached keys; complete refreshes retain no old
+    # aliases, and the source outcome remains failed until it actually succeeds.
+    for shop in incomplete_shops:
+        if shop in known_aliases:
+            alias_map[shop] = {**known_aliases[shop], **alias_map.get(shop, {})}
+    live_unmatched = unmatched_live_names(people, schedules, day_schedules, week_maps, shop_status, alias_map)
+    elapsed = time.time() - t_start
 
     # ---- apply schedules (all parsed, race-free)
     # 에스타마 출근표가 캐치프레이즈만 쓰는 가게(俺の家 등) → '【이름】캐치프레이즈' 대조표로 이름을 되살린다
@@ -3060,11 +3225,15 @@ def main():
     collected = jst_now()
     profile_meta = profile_collection_meta(all_tasks, results, report, prev_live,
                                            collected, now0, full)
+    profile_meta['profile_discovery'] = discovery_meta(live_unmatched, all_tasks, refresh_shops,
+                                                      prev_live, profile_meta, collected)
     live = dict(
         meta=dict(fetched_at=now.isoformat(timespec='seconds'), elapsed_sec=round(elapsed, 2),
                   cache_schema=LIVE_CACHE_SCHEMA, source_fingerprint=fingerprint,
                   date_jst=now0.date().isoformat(), last_collected_at=_jst_stamp(collected),
                   collection_mode=mode_tag, full_refresh_hours=FULL_REFRESH_SECONDS / 3600,
+                  discovery_refreshed_shops=len(discovered_shops),
+                  profile_fallback_people=profile_fallback_people,
                   get_requests=len(get._requests), get_reused=get.reused, **profile_meta,
                   sources=len(tasks), workers=workers,
                   week_days=week_labels, week_fetched=len(week_todo), week_cached_shops=len(week_cached)),
@@ -3089,6 +3258,8 @@ def main():
     save_week_cache(wc)
     print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
+          f"discovery_refreshed_shops={len(discovered_shops)} "
+          f"profile_fallback_people={profile_fallback_people} "
           f"collection={mode_tag} full_refresh_due={str(profile_meta['full_refresh_due']).lower()}")
     print(f"\n[secret_fetch] done in {elapsed:.1f}s — {ok}/{len(report)} sources OK, "
           f"{len(people)} people, browser fallback: {len(rep_out['browser_fallback'])}")

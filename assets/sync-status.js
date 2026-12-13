@@ -8,26 +8,52 @@
   'use strict';
   const TTL = 5 * 60 * 1000;
   const DELAY = 30 * 60 * 1000;
+  const CLOCK_SKEW = 60 * 1000;
   const REPO = 'senatomatoma-glitch/sena-office';
   const FILES = { office: 'office-sync.yml', secret: 'secret-sync.yml' };
   const URL = 'https://api.github.com/repos/' + REPO + '/actions/runs?branch=main&per_page=20';
+
+  function validTimestamp(value, now) {
+    if (typeof value !== 'string' || !Number.isFinite(now)
+        || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+    const stamp = Date.parse(value);
+    return Number.isFinite(stamp) && stamp <= now + CLOCK_SKEW ? value : null;
+  }
+
+  function runTimes(run, now) {
+    const createdAt = validTimestamp(run.created_at, now);
+    let startedAt = validTimestamp(run.run_started_at, now);
+    let updatedAt = validTimestamp(run.updated_at, now);
+    // An impossible start/update cannot establish freshness. Allow small clock skew.
+    if (createdAt && startedAt && Date.parse(startedAt) < Date.parse(createdAt) - CLOCK_SKEW) startedAt = null;
+    if ((createdAt && updatedAt && Date.parse(updatedAt) < Date.parse(createdAt) - CLOCK_SKEW)
+        || (startedAt && updatedAt && Date.parse(updatedAt) < Date.parse(startedAt) - CLOCK_SKEW)) updatedAt = null;
+    return { createdAt: createdAt, startedAt: startedAt, updatedAt: updatedAt };
+  }
 
   function summarize(runs, kind, now) {
     const path = '.github/workflows/' + FILES[kind];
     const valid = runs.filter(function (run) {
       return run && run.head_branch === 'main' && String(run.path || '').split('@')[0] === path
-        && Number.isSafeInteger(run.id) && run.id > 0
-        && Number.isFinite(Date.parse(run.updated_at))
-        && Date.parse(run.updated_at) <= now + 60000;
-    }).sort(function (a, b) { return b.id - a.id; });
+        && Number.isSafeInteger(run.id) && run.id > 0;
+    }).map(function (run) {
+      return { run: run, times: runTimes(run, now) };
+    }).sort(function (a, b) { return b.run.id - a.run.id; });
     const last = valid[0];
-    const success = valid.find(function (run) { return run.status === 'completed' && run.conclusion === 'success'; });
+    const success = valid.find(function (entry) {
+      return entry.run.status === 'completed' && entry.run.conclusion === 'success' && entry.times.updatedAt;
+    });
     return {
-      runId: last ? last.id : null,
-      status: last ? last.status : null,
-      conclusion: last ? last.conclusion : null,
-      successAt: success ? success.updated_at : null,
-      successId: success ? success.id : null,
+      // Keep the newest run even when its clocks are invalid; an older success
+      // must not hide its failed, pending, or unverified state.
+      runId: last ? last.run.id : null,
+      status: last ? last.run.status : null,
+      conclusion: last ? last.run.conclusion : null,
+      createdAt: last ? last.times.createdAt : null,
+      startedAt: last ? last.times.startedAt : null,
+      updatedAt: last ? last.times.updatedAt : null,
+      successAt: success ? success.times.updatedAt : null,
+      successId: success ? success.run.id : null,
     };
   }
 
@@ -65,9 +91,20 @@
   function statusText(data, kind, now) {
     const s = data && data[kind];
     if (!data || data.unavailable || !s || !s.runId) return '동기화 확인 불가';
-    if (s.status !== 'completed') return '동기화 진행 중';
+    const waiting = ['queued', 'pending', 'waiting', 'requested'].includes(s.status);
+    if (waiting || s.status === 'in_progress') {
+      // updated_at can advance while a run stays stuck. Use creation/start first;
+      // an update is only a lower-bound fallback when those clocks are absent.
+      const clocks = waiting ? [s.createdAt, s.updatedAt] : [s.startedAt, s.createdAt, s.updatedAt];
+      const since = clocks.map(function (value) { return validTimestamp(value, now); }).find(Boolean);
+      if (!since) return '동기화 확인 불가';
+      const delayed = now - Date.parse(since) >= DELAY;
+      return waiting ? (delayed ? '동기화 대기 지연' : '동기화 대기 중')
+        : (delayed ? '동기화 실행 지연' : '동기화 진행 중');
+    }
+    if (s.status !== 'completed' || !s.conclusion) return '동기화 확인 불가';
     if (s.conclusion !== 'success') return s.conclusion === 'cancelled' ? '최근 동기화 취소' : '최근 동기화 실패';
-    if (!s.successAt) return '동기화 확인 불가';
+    if (s.successId !== s.runId || !validTimestamp(s.successAt, now)) return '동기화 확인 불가';
     return (now - Date.parse(s.successAt) > DELAY ? '동기화 지연 ' : '동기화 ') + jstTime(s.successAt, now);
   }
 

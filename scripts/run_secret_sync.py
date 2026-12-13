@@ -194,18 +194,46 @@ def refresh_monthly(pin_state):
     return state
 
 
+def _set_cache_saved(saved):
+    """Cache bookkeeping must never prevent the core collection/publication."""
+    output = os.environ.get("GITHUB_OUTPUT")
+    if not output:
+        return
+    try:
+        with open(output, "a", encoding="utf-8") as handle:
+            handle.write("cache_saved=" + ("true" if saved else "false") + "\n")
+    except Exception:
+        print("SECRET_CACHE output_status=unavailable")
+
+
 def main():
     fetch_script = os.path.join(ROOT, "work", "secret_fetch.py")
     live_path = os.path.join(ROOT, "work", "secret_live.json")
     cache_path = os.path.join(ROOT, "work", "secret_cache.json")
 
+    _set_cache_saved(False)
     pin = os.environ["SECRET_PIN"]
-    fingerprint = sync_cache.source_fingerprint(ROOT)
-    cache_status = sync_cache.restore_cache(ROOT, pin, fingerprint)
+    cache_key = os.environ.get("SECRET_CACHE_KEY")
+    fingerprint = None
+    if sync_cache.validated_cache_key(cache_key) is None:
+        cache_status = "disabled_missing_key" if not cache_key else "disabled_invalid_key"
+    else:
+        try:
+            fingerprint = sync_cache.source_fingerprint(ROOT)
+            cache_status = sync_cache.restore_cache(ROOT, cache_key, fingerprint)
+        except Exception:
+            cache_status = "unavailable"
     print(f"SECRET_CACHE restore={cache_status}")
     old = _read_old_payload(pin)
-    restore_week_cache(old)
-    monthly_state = restore_monthly_state(old)
+    try:
+        restore_week_cache(old)
+    except Exception:
+        print("SECRET_CACHE legacy_week=unavailable")
+    try:
+        monthly_state = restore_monthly_state(old)
+    except Exception:
+        print("SECRET_CACHE legacy_monthly=unavailable")
+        monthly_state = None
     if monthly_state is None:
         try:
             monthly_state = sfc.load_monthly_state()   # payload 못 읽어도 남아있는 로컬 상태는 살린다
@@ -219,7 +247,12 @@ def main():
     else:
         print(f"[monthly] cached — {why}")
 
-    subprocess.run([sys.executable, fetch_script, "--quick", "--max-age", "0", "--no-images", "--out", live_path], check=True)
+    fetch_args = [sys.executable, fetch_script, "--max-age", "0", "--no-images", "--out", live_path]
+    # Never reuse a leftover local raw file after missing/invalid keys or an
+    # incomplete restore. Legacy UI weekly/monthly fallback remains available.
+    if cache_status == "restored":
+        fetch_args.append("--quick")
+    subprocess.run(fetch_args, check=True)
     with open(live_path, encoding="utf-8") as handle:
         live = json.load(handle)
     raw_live = deepcopy(live)  # Card building adds display-only fields in place.
@@ -325,16 +358,23 @@ def main():
     }
     if mon_out:
         payload_obj["_monthly_shops"] = mon_out
-    # The separate encrypted Actions cache keeps collection clocks and raw data
-    # durable without forcing a public output commit or Pages deployment.
-    sync_cache.save_cache(ROOT, pin, fingerprint, raw_live, wc, monthly_state)
-    print("SECRET_CACHE saved")
     out_path = os.path.join(ROOT, "secret_enc.json")
     changed = sync_cache.write_output_if_changed(out_path, payload_obj, old, pin)
     print(f"SECRET_CONTENT {'updated' if changed else 'unchanged'}")
     print(f"SECRET_CHECKED {datetime.now(JST).isoformat(timespec='seconds')}")
     if changed:
         push_secret_enc()
+    # Core output errors above remain fatal. Optional protected cache failures
+    # below only disable this run's cache upload, including on unchanged output.
+    save_status = cache_status
+    if fingerprint is not None:
+        try:
+            save_status = sync_cache.save_cache(ROOT, cache_key, fingerprint, raw_live, wc, monthly_state)
+        except Exception:
+            save_status = "save_failed"
+    print(f"SECRET_CACHE save={save_status}")
+    if save_status == "saved":
+        _set_cache_saved(True)
     if mon_out:
         act = [s for s in (live.get("shops") or {}).values() if s.get("active")]
         print(f"[monthly] payload `_monthly_shops` {mon_out.get('updated_at')} — "

@@ -131,6 +131,55 @@ class OfficeEfficiencyTests(unittest.TestCase):
         payload = payload_for((monthly, board, ops), opinions)
         self.assertEqual(payload["airbnb_monthly"], [{"month": "12월", "detail": "Synthetic fallback"}])
 
+    def test_transient_shared_read_recovers_once_for_all_cards(self):
+        source = airbnb_rows()
+        with patch.object(sync, "fetch_range", side_effect=[TimeoutError(), source]) as fetch, \
+                patch.object(sync.time, "sleep") as sleep:
+            rows, error = sync.fetch_airbnb_snapshot("synthetic-token")
+            shared = cards(rows, error)
+        self.assertIsNone(error)
+        self.assertEqual(fetch.call_count, 2)
+        sleep.assert_called_once_with(1)
+        self.assertEqual(shared, cards(source))
+
+    def test_retry_is_bounded_and_final_failure_is_shared(self):
+        error = sync.urllib.error.URLError(TimeoutError())
+        with patch.object(sync, "fetch_range", side_effect=error) as fetch, \
+                patch.object(sync.time, "sleep") as sleep:
+            rows, final_error = sync.fetch_airbnb_snapshot("synthetic-token")
+            monthly, board, ops = cards(rows, final_error)
+        self.assertEqual(fetch.call_count, 2)
+        sleep.assert_called_once_with(1)
+        self.assertIs(final_error, error)
+        self.assertEqual(monthly, [])
+        self.assertFalse(board["ok"])
+        self.assertFalse(ops["airbnb"]["ok"])
+        self.assertTrue(ops["cleaning"]["ok"])
+
+    def test_shared_read_honors_short_retry_after(self):
+        source = airbnb_rows()
+        error = sync.urllib.error.HTTPError("https://example.invalid", 429, "Synthetic", {"Retry-After": "2"}, None)
+        with patch.object(sync, "fetch_range", side_effect=[error, source]) as fetch, \
+                patch.object(sync.time, "sleep") as sleep:
+            rows, final_error = sync.fetch_airbnb_snapshot("synthetic-token")
+        self.assertIsNone(final_error)
+        self.assertEqual(rows, source)
+        self.assertEqual(fetch.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_permanent_errors_or_long_rate_limit_are_not_retried(self):
+        for code, headers in [(403, {}), (404, {}), (429, {"Retry-After": "120"}),
+                              (503, {"Retry-After": "Sun, 13 Dec 2026 12:00:00 GMT"})]:
+            with self.subTest(code=code, headers=headers):
+                error = sync.urllib.error.HTTPError("https://example.invalid", code, "Synthetic", headers, None)
+                with patch.object(sync, "fetch_range", side_effect=error) as fetch, \
+                        patch.object(sync.time, "sleep") as sleep:
+                    rows, final_error = sync.fetch_airbnb_snapshot("synthetic-token")
+                self.assertIs(final_error, error)
+                self.assertEqual(rows, [])
+                fetch.assert_called_once()
+                sleep.assert_not_called()
+
     def test_empty_and_headerless_snapshots_are_not_refetched(self):
         for rows in ([], [["2026-12", "10", "0", "10", "1 / 155", "1%", "99%"]]):
             with self.subTest(rows=bool(rows)), patch.object(sync, "fetch_range", side_effect=AssertionError("Unexpected second fetch")) as fetch:

@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -2078,12 +2079,33 @@ AIRBNB_TAB = "에어비앤비 매출"
 NOOK_ROOMS = ["702", "705", "802", "803", "805"]
 
 
+def _shared_read_retry_delay(exc: Exception):
+    """Retry only a transient shared read once; honor short Retry-After values."""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code not in (429, 500, 502, 503, 504):
+            return None
+        retry_after = (exc.headers or {}).get("Retry-After", "").strip()
+        if retry_after:
+            if not retry_after.isascii() or not retry_after.isdigit():
+                return None
+            delay = int(retry_after)
+            return delay if delay <= 5 else None
+        return 1
+    reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+    return 1 if isinstance(reason, (TimeoutError, ConnectionError)) else None
+
+
 def fetch_airbnb_snapshot(token: str) -> tuple:
-    """한 실행의 숙박 카드가 같은 원본을 쓴다. 실패도 공유하여 재조회하지 않는다."""
-    try:
-        return fetch_range(token, f"'{AIRBNB_TAB}'!A1:I600"), None
-    except Exception as exc:
-        return [], exc
+    """Share one snapshot, with one bounded retry for transient source failures."""
+    for attempt in range(2):
+        try:
+            return fetch_range(token, f"'{AIRBNB_TAB}'!A1:I600"), None
+        except Exception as exc:
+            delay = _shared_read_retry_delay(exc) if attempt == 0 else None
+            if delay is None:
+                return [], exc
+            print("AIRBNB_SOURCE_RETRY transient=1")
+            time.sleep(delay)
 
 
 def _airbnb_source_rows(token: str, a1_range: str, limit: int,
