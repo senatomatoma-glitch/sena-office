@@ -128,7 +128,8 @@
     var doc = win.document;
 
     function data() {
-      try { return (typeof win.DATA !== 'undefined' && win.DATA) ? win.DATA : null; } catch (e) { return null; }
+      /* index.html 은 `let DATA` 로 선언해 window.DATA 가 아니다 → 전역 이름을 그대로 본다. */
+      try { return (typeof DATA !== 'undefined' && DATA) ? DATA : null; } catch (e) { return null; }
     }
     function toast(msg, type) {
       try {
