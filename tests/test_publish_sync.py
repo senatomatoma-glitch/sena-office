@@ -100,6 +100,73 @@ class PublishRegressionTests(unittest.TestCase):
         self.assertEqual(git(self.repo, "diff", "--cached"), before_index)
         self.assertEqual((self.repo / "README.md").read_text(), "unrelated local work\n")
 
+    def test_secret_publish_survives_concurrent_office_parser_edits(self):
+        # Reproduces 2026-12-14 Secret publish failure: a long collection
+        # finished after unrelated Office real-estate and main runner edits.
+        self.write(self.repo, "secret_enc.json", "new secret after collection\n")
+        before_a = self.upstream_change("scripts/run_office_sync.py",
+                                         "# updated Office\n")
+        before_b = self.upstream_change("scripts/office_real_estate_core.py",
+                                         "# property accounting\n")
+        result = publisher.publish(self.repo, "secret")
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), before_b)
+        self.assertEqual(self.remote_file("secret_enc.json"),
+                         "new secret after collection")
+        self.assertEqual(self.remote_file("scripts/run_office_sync.py"),
+                         "# updated Office")
+        self.assertEqual(self.remote_file("scripts/office_real_estate_core.py"),
+                         "# property accounting")
+
+    def test_office_publish_survives_concurrent_secret_parser_edit(self):
+        self.write(self.repo, "index.html", "office after collection\n")
+        before = self.upstream_change("scripts/run_secret_sync.py",
+                                       "# updated Secret logic\n")
+        result = publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), before)
+        self.assertEqual(self.remote_file("index.html"), "office after collection")
+        self.assertEqual(self.remote_file("scripts/run_secret_sync.py"),
+                         "# updated Secret logic")
+
+    def test_secret_publish_rejects_concurrent_secret_generator_change(self):
+        self.write(self.repo, "secret_enc.json", "stale secret\n")
+        before = self.upstream_change("work/secret_build_cards.py",
+                                      "# changed Secret cards\n")
+        with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+            publisher.publish(self.repo, "secret")
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.remote_file("secret_enc.json"), "old secret")
+
+    def test_secret_publish_rejects_concurrent_secret_cache_source_change(self):
+        self.write(self.repo, "secret_enc.json", "stale secret\n")
+        before = self.upstream_change("work/secret_cache.json",
+                                      '{"changed":true}\n')
+        with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+            publisher.publish(self.repo, "secret")
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.remote_file("secret_enc.json"), "old secret")
+
+    def test_office_publish_rejects_concurrent_homecare_logic_change(self):
+        self.write(self.repo, "index.html", "stale office\n")
+        before = self.upstream_change("scripts/office_homecare_core.py",
+                                      "# changed Homecare totals\n")
+        with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+            publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.remote_file("index.html"), "old office")
+
+    def test_shared_publisher_edit_is_stale_for_both_generators(self):
+        for kind, output in (("secret", "secret_enc.json"),
+                             ("office", "index.html")):
+            with self.subTest(kind=kind):
+                self.assertTrue(
+                    publisher._affects_generation(kind, "scripts/publish_sync.py"))
+        self.assertFalse(publisher._affects_generation(
+            "secret", "scripts/office_source_health.py"))
+        self.assertFalse(publisher._affects_generation(
+            "office", "work/secret_fetch.py"))
+
     def test_unrelated_upstream_change_is_preserved(self):
         self.write(self.repo, "data/weather.json", '{"temp":15}\n')
         remote_before = self.upstream_change("secret_enc.json", "new secret\n")

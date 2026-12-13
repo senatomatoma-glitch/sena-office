@@ -4,11 +4,11 @@
 Only the selected outputs are staged, using a temporary index based on the latest
 main. Unrelated upstream changes are preserved, and a workflow-file change made
 during generation is unrelated to the data (it is not a generator input). If an
-output or a real generator input (scripts/, config/, secret work/) changed since
-generation, the run is regenerated from the newest main and tried again (once,
-when a regeneration command is given through --regenerate); if it still changes,
-stop and let the next fresh run regenerate it. A push race on unrelated files may
-be retried; a force push is never used.
+output or a selected generator input changed since generation, the run stops
+unless an explicit regeneration command is supplied. Office and Secret have
+separate dependency lists: unrelated code changes must not reject long Secret
+collections. Push races on unrelated files may be retried. Force push is never
+used.
 """
 from __future__ import annotations
 
@@ -25,6 +25,48 @@ OUTPUTS = {
     "secret": ("secret_enc.json",),
 }
 MESSAGES = {"office": "Auto sync office sheet and weather", "secret": "Update secret_enc.json"}
+
+
+# Explicit generator inputs prevent Office-only fixes from invalidating a long
+# Secret collection and vice versa. The publisher itself is shared and always
+# requires a fresh checkout after a concurrent change.
+OFFICE_INPUTS = frozenset({
+    "scripts/run_office_sync.py",
+    "scripts/office_airbnb_core.py",
+    "scripts/office_cleaning_finance.py",
+    "scripts/office_homecare_core.py",
+    "scripts/office_real_estate_core.py",
+    "scripts/office_source_health.py",
+    "scripts/office_bundle.py",
+    "scripts/form_regions.py",
+    "scripts/fetch_weather.py",
+    "scripts/sync_blog_calendar.py",
+    "config/nook_listings.json",
+})
+
+SECRET_INPUTS = frozenset({
+    "scripts/run_secret_sync.py",
+    "scripts/secret_sync_cache.py",
+    "work/secret_fetch.py",
+    "work/secret_build_cards.py",
+    "work/secret_cache.json",
+    "work/secret_official_urls.json",
+})
+
+
+def _affects_generation(kind: str, path: str) -> bool:
+    """True only for changed outputs or inputs consumed by this generator.
+
+    Keep failsafe handling for new Secret work assets, while not confusing
+    changes to the independent Office Python modules with Secret sources.
+    """
+    if path in OUTPUTS[kind] or path == "scripts/publish_sync.py":
+        return True
+    if kind == "office":
+        return path in OFFICE_INPUTS
+    if kind == "secret":
+        return path in SECRET_INPUTS or path.startswith("work/secret_")
+    raise ValueError("Unknown sync kind")
 
 
 class StaleGeneration(RuntimeError):
@@ -96,11 +138,7 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
         changed = _changed_paths(repo, base, upstream)
         # 생성 결과에 영향을 주는 것만 막는다. 워크플로 파일(.github/workflows/)은
         # 데이터를 만드는 데 쓰이지 않아, 생성 중에 올라와도 최신 main 위에 그대로 올리면 된다.
-        unsafe = sorted(path for path in changed if (
-            path in outputs
-            or path.startswith(("scripts/", "config/"))
-            or (kind == "secret" and path.startswith("work/"))
-        ))
+        unsafe = sorted(path for path in changed if _affects_generation(kind, path))
         if unsafe:
             # Another commit touched what this generation was made from, so the
             # generated files may be stale. The caller regenerates from this
