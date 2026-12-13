@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from form_regions import REGION_META, classify as classify_form_region
 from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who
 from office_source_health import summarize_source_health
+from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 
 JST = timezone(timedelta(hours=9))
 SHEET_ID = "1SeFUu817K96pCsE09HBarA3hZvBmfAj7-ctClxrGkrE"
@@ -45,6 +46,7 @@ KOR_DOW = ["월", "화", "수", "목", "금", "토", "일"]
 UNASSIGNED = "미배정"
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX_HTML = os.path.join(REPO_DIR, "index.html")
+ENC_JS_FILE = os.path.join(REPO_DIR, "assets", "office-enc.js")
 HASH_FILE = os.path.join(REPO_DIR, ".office_sync_hash")
 STATE_FILE = os.path.join(REPO_DIR, ".office_sync_state.json")
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
@@ -3288,11 +3290,7 @@ def _migrated_done_identities(aliases: dict, prev: dict, pin: str) -> set:
     try:
         if not pin:
             raise ValueError("Previous snapshot key unavailable")
-        with open(INDEX_HTML, encoding="utf-8") as f:
-            match = re.search(r"const ENC = (\{.*?\});", f.read(), flags=re.S)
-        if not match:
-            raise ValueError("Previous snapshot not found")
-        enc = json.loads(match.group(1))
+        enc = extract_published_envelope(ENC_JS_FILE, INDEX_HTML)
         kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32,
                         salt=base64.b64decode(enc["s"], validate=True), iterations=100000)
         raw = AESGCM(kdf.derive(pin.encode("utf-8"))).decrypt(
@@ -3671,36 +3669,29 @@ def main():
             prev_hash = f.read().strip()
     checked_str = now_jst.strftime("%Y-%m-%d %H:%M JST")
     snapshot_changed = _write_snapshot_state(pending_snapshot_state)
-    if core_hash == prev_hash:
+    if core_hash == prev_hash and is_split_ready(ENC_JS_FILE, INDEX_HTML):
         status = "STATE_UPDATED" if snapshot_changed else "NO_CHANGES"
         print(status)
         report_office_check(status, payload, core_hash)
         return
 
+    # The first run migrates the inline encrypted payload even with no business
+    # data changes. Future runs only refresh the short URL plus separate cipher.
     check_and_notify(payload, done_notification_aliases, pin)
     enc = encrypt_payload(payload, pin)
     with open(INDEX_HTML, encoding="utf-8") as f:
         html = f.read()
-    new_html, n = re.subn(
-        r"const ENC = \{.*?\};",
-        f"const ENC = {json.dumps(enc)};",
-        html,
-        count=1,
-        flags=re.S,
-    )
-    if n != 1:
-        raise RuntimeError("Failed to locate ENC block in index.html")
-    new_html, _ = re.subn(
-        r'const LAST_CHECKED = "[^"]*";',
-        f'const LAST_CHECKED = "{checked_str}";',
-        new_html,
-        count=1,
-    )
-
+    new_html = bundle_html(html, core_hash[:20], checked_str)
+    cipher_js = render_ciphertext(enc)
+    os.makedirs(os.path.dirname(ENC_JS_FILE), exist_ok=True)
+    with open(ENC_JS_FILE, "w", encoding="utf-8") as f:
+        f.write(cipher_js)
     with open(INDEX_HTML, "w", encoding="utf-8") as f:
         f.write(new_html)
     with open(HASH_FILE, "w", encoding="utf-8") as f:
         f.write(core_hash)
+    print(f"OFFICE_DATA_SPLIT version={core_hash[:20]} asset_bytes={len(cipher_js)}")
+
     print(f"UPDATED tickets={len(payload['tickets'])} done={len(payload['done_recent'])}")
     report_office_check("UPDATED", payload, core_hash)
 

@@ -206,9 +206,10 @@ class NotificationMigrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.index = Path(self.temp.name) / "index.html"
+        self.enc_asset = Path(self.temp.name) / "assets" / "office-enc.js"
         self.state = Path(self.temp.name) / "state.json"
         self.pin = "synthetic-test-pin"
-        for target, value in [("INDEX_HTML", str(self.index)), ("STATE_FILE", str(self.state))]:
+        for target, value in [("INDEX_HTML", str(self.index)), ("ENC_JS_FILE", str(self.enc_asset)), ("STATE_FILE", str(self.state))]:
             p = patch.object(sync, target, value)
             p.start()
             self.addCleanup(p.stop)

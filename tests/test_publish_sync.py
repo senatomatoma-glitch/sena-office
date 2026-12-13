@@ -82,6 +82,7 @@ class PublishRegressionTests(unittest.TestCase):
 
     def test_one_commit_contains_office_weather_and_new_state_only(self):
         self.write(self.repo, "index.html", "new office\n")
+        self.write(self.repo, "assets/office-enc.js", "window.MINT_OFFICE_ENC = {};\n")
         self.write(self.repo, "data/weather.json", '{"temp":15}\n')
         self.write(self.repo, ".office_sync_hash", "new hash\n")
         self.write(self.repo, ".office_sync_state.json", '{"done":["T-1"]}\n')
@@ -92,6 +93,7 @@ class PublishRegressionTests(unittest.TestCase):
         self.assertEqual(self.head(), result)
         self.assertEqual(git(self.remote, "rev-list", "--count", "main"), "2")
         self.assertEqual(self.remote_file("index.html"), "new office")
+        self.assertEqual(self.remote_file("assets/office-enc.js"), "window.MINT_OFFICE_ENC = {};")
         self.assertEqual(self.remote_file("data/weather.json"), '{"temp":15}')
         self.assertEqual(self.remote_file(".office_sync_hash"), "new hash")
         self.assertEqual(self.remote_file("README.md"), "original notes")

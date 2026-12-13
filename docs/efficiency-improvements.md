@@ -19,3 +19,11 @@
 
 Read-only verification: python3 -m unittest discover -s tests -p 'test_*.py';
 node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.
+
+- The Office generator also migrates its legacy inline encrypted data into a
+  separate versioned asset (\`assets/office-enc.js\`). The next successful sync
+  performs the migration even when the sheet content is unchanged. The HTML
+  loads this script before existing app logic and the URL changes with the
+  semantic payload digest, avoiding stale data due to browser cache.
+  Both outputs are committed together by the common publisher.
+  Previously published snapshots remain encrypted; no PIN appears in the asset.

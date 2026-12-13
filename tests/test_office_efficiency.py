@@ -258,13 +258,14 @@ class OfficeEfficiencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
             root = Path(directory)
             index = root / "index.html"
+            enc_asset = root / "assets" / "office-enc.js"
             hash_file = root / "hash"
             state_file = root / "state.json"
             summary = root / "summary.md"
             index.write_text('const ENC = {"old": true};\nconst LAST_CHECKED = "old";\n', encoding="utf-8")
             hash_file.write_text("", encoding="utf-8")
             state_file.write_text(json.dumps(state or {"done": [], "dec": [], "done_identity_version": 2, "re3h": []}, indent=2) + "\n", encoding="utf-8")
-            for attr, path in (("INDEX_HTML", index), ("HASH_FILE", hash_file), ("STATE_FILE", state_file)):
+            for attr, path in (("INDEX_HTML", index), ("ENC_JS_FILE", enc_asset), ("HASH_FILE", hash_file), ("STATE_FILE", state_file)):
                 stack.enter_context(patch.object(sync, attr, str(path)))
             stack.enter_context(patch.dict(os.environ, {
                 "GOOGLE_SA_JSON": "{}", "OFFICE_PIN": "synthetic-pin", "NTFY_TOPIC": "",
@@ -291,7 +292,7 @@ class OfficeEfficiencyTests(unittest.TestCase):
             notify = stack.enter_context(patch.object(sync, "check_and_notify"))
             encrypt = stack.enter_context(patch.object(sync, "encrypt_payload", return_value={"s": "synthetic", "i": "synthetic", "c": "synthetic"}))
             yield {
-                "paths": (index, hash_file, state_file), "summary": summary,
+                "paths": (index, hash_file, state_file), "enc_asset": enc_asset, "summary": summary,
                 "fetch": fetch_mock, "batch": batch_mock, "notify": notify, "encrypt": encrypt,
                 "source": source,
             }
@@ -300,6 +301,10 @@ class OfficeEfficiencyTests(unittest.TestCase):
         with self.main_fixture() as fixture:
             sync.main()
             before = [p.read_bytes() for p in fixture["paths"]]
+            self.assertTrue(fixture["enc_asset"].is_file())
+            self.assertIn("window.MINT_OFFICE_ENC", fixture["enc_asset"].read_text())
+            self.assertIn("const ENC = window.MINT_OFFICE_ENC;", fixture["paths"][0].read_text())
+            self.assertNotIn('const ENC = {"', fixture["paths"][0].read_text())
             fixture["notify"].reset_mock()
             fixture["encrypt"].reset_mock()
             FrozenDateTime.clock += timedelta(minutes=5)

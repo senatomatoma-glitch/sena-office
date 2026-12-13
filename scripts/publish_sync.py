@@ -21,7 +21,7 @@ import tempfile
 
 
 OUTPUTS = {
-    "office": ("index.html", ".office_sync_hash", ".office_sync_state.json", "data/weather.json"),
+    "office": ("index.html", "assets/office-enc.js", ".office_sync_hash", ".office_sync_state.json", "data/weather.json"),
     "secret": ("secret_enc.json",),
 }
 MESSAGES = {"office": "Auto sync office sheet and weather", "secret": "Update secret_enc.json"}
