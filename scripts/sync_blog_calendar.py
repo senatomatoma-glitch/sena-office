@@ -171,17 +171,25 @@ def parse_ics(raw: str):
         if "END:VEVENT" not in block:
             raise ValueError("unfinished iCal event")
         body = block.split("END:VEVENT")[0]
-        ds = re.search(r"DTSTART(?:;VALUE=DATE|;TZID=[^:;]+)?[^:]*:(\d{8})", body)
-        de = re.search(r"DTEND(?:;VALUE=DATE|;TZID=[^:;]+)?[^:]*:(\d{8})", body)
+        # Match real DTSTART/DTEND property lines only, never words in a note.
+        ds = re.search(r"(?m)^DTSTART(?:;[^\r\n:]*)?:(\d{8}(?:T\d{6}Z?)?)\r?$", body)
+        de = re.search(r"(?m)^DTEND(?:;[^\r\n:]*)?:(\d{8}(?:T\d{6}Z?)?)\r?$", body)
         if not ds:
             raise ValueError("iCal event without parsable start date")
+        if re.search(r"(?m)^DTEND(?:;[^\r\n:]*)?:", body) and not de:
+            raise ValueError("iCal event with malformed end date")
 
-        def d(y):
-            return datetime.date(int(y[:4]), int(y[4:6]), int(y[6:]))
+        def d(value):
+            return datetime.date(int(value[:4]), int(value[4:6]), int(value[6:8]))
         start = d(ds.group(1))
         end = d(de.group(1)) if de else start + datetime.timedelta(days=1)
-        if end <= start:
-            end = start + datetime.timedelta(days=1)
+        if end < start:
+            raise ValueError("iCal event ends before it begins")
+        if end == start:
+            if "T" in ds.group(1) and de and "T" in de.group(1):
+                end = start + datetime.timedelta(days=1)
+            else:
+                raise ValueError("iCal date-only event has zero or negative duration")
         spans.append((start, end))
     return spans
 
