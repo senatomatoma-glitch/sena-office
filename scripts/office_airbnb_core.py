@@ -5,7 +5,8 @@ in run_office_sync.py, preserving explicit data-source and failure handling.
 """
 import calendar
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from collections import defaultdict
 
 NOOK_ROOMS = ["702", "705", "802", "803", "805"]
 
@@ -111,3 +112,167 @@ def _ops_who(text: str) -> str:
     s = re.sub(r"\s+", " ", str(text or "")).strip()
     return s[:26] + "…" if len(s) > 26 else s
 
+
+
+# Diagnostic evidence is deliberately independent of the legacy card calculation.
+# No guest names, booking codes, or raw note strings are returned to the report.
+def audit_reservation_ledger(rows, norm_date, detail_limit=100):
+    def at(row, index):
+        return row[index] if index < len(row) else ""
+
+    header = next((i for i, row in enumerate(rows)
+                   if str(at(row, 0)).strip() == "예약코드"), None)
+    if header is None:
+        return {"ok": False, "reason": "ledger_header_missing"}
+    expected = {1: {"호실", "객실"}, 2: {"체크인"}, 3: {"체크아웃"},
+                8: {"상태", "상태/원천"}}
+    if any(str(at(rows[header], i)).strip() not in names for i, names in expected.items()):
+        return {"ok": False, "reason": "ledger_header_mapping_changed", "header_row": header + 1}
+
+    groups = defaultdict(list)
+    code_keys = defaultdict(set)
+    invalid, unknown, zero_nights = [], [], []
+    source_count = 0
+    active_words = ("확정", "이전 게스트", "현재 호스팅", "체크아웃 예정",
+                    "체크인 예정", "완료", "confirmed", "hosting", "checked out")
+    for offset, row in enumerate(rows[header + 1:], header + 2):
+        code = str(at(row, 0) or "").strip()
+        if not code:
+            if any(str(at(row, i) or "").strip() for i in (1, 2, 3, 8)):
+                invalid.append({"row": offset, "reason": "missing_reservation_code"})
+            continue
+        source_count += 1
+        raw_room = str(at(row, 1) or "").strip()
+        # Exact physical room or explicit listing suffix. Never guess from a
+        # substring of another room number/address.
+        room_match = re.fullmatch(r"(702|705|802|803|805)(?:\s*[\(（]\s*\d+\s*[\)）])?", raw_room)
+        room = room_match.group(1) if room_match else ""
+        ci, co = norm_date(at(row, 2)), norm_date(at(row, 3))
+        try:
+            start, end = date.fromisoformat(ci), date.fromisoformat(co)
+        except (ValueError, TypeError):
+            start = end = None
+        if not code.startswith("HM") or not room or start is None or end < start:
+            invalid.append({"row": offset, "reason": "invalid_code_room_or_dates"})
+            continue
+        if (end - start).days > 3660:
+            invalid.append({"row": offset, "reason": "unsupported_interval"})
+            continue
+        status = str(at(row, 8) or "").strip()
+        status_lower = status.lower()
+        canceled = "취소" in status or "cancel" in status_lower
+        known = canceled or any(word in status_lower for word in active_words)
+        if not known:
+            unknown.append({"row": offset, "reason": "status_unverified"})
+        if start == end and not canceled:
+            zero_nights.append(offset)
+        key = (code, room, start, end)
+        code_keys[code].add(key)
+        groups[key].append({"row": offset, "room": room,
+                            "listing": raw_room, "status": status if known else "미확인",
+                            "cancelled": canceled})
+
+    duplicate_groups = []
+    mixed_groups = []
+    multi_interval = []
+    active = []
+    cancelled_groups = 0
+    for key, group in groups.items():
+        live = [r for r in group if not r["cancelled"]]
+        row_numbers = [r["row"] for r in group]
+        if len(group) > 1:
+            duplicate_groups.append({"rows": row_numbers, "room": key[1],
+                                     "checkin": key[2].isoformat(), "checkout": key[3].isoformat()})
+        if live and len(live) != len(group):
+            mixed_groups.append({"rows": row_numbers, "room": key[1],
+                                 "reason": "active_and_cancelled_same_identity"})
+        if live:
+            active.append((key, live))
+        else:
+            cancelled_groups += 1
+    for keys in code_keys.values():
+        if len(keys) > 1:
+            multi_interval.append({"rows": sorted(r["row"] for key in keys for r in groups[key]),
+                                   "reason": "same_code_multiple_intervals_or_rooms"})
+
+    nights = defaultdict(lambda: defaultdict(list))
+    for key, live in active:
+        _, room, start, end = key
+        for i in range((end - start).days):
+            d = start + timedelta(days=i)
+            nights[d.strftime("%Y-%m")][(room, d.isoformat())].append(live)
+
+    summary = defaultdict(list)
+    for row_no, row in enumerate(rows[:header], 1):
+        key = str(at(row, 0) or "").strip()
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key):
+            continue
+        match = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", str(at(row, 4) or ""))
+        summary[key].append({"row": row_no, "nights": int(match[1]) if match else None,
+                             "capacity": int(match[2]) if match else None})
+
+    months = []
+    for key in sorted(set(summary) | set(nights)):
+        slots = nights[key]
+        physical = len(slots)
+        reservation_nights = sum(len(v) for v in slots.values())
+        raw_nights = sum(len(group) for v in slots.values() for group in v)
+        year, month = map(int, key.split("-"))
+        capacity = calendar.monthrange(year, month)[1] * len(NOOK_ROOMS)
+        entries = summary[key]
+        source = entries[0] if len(entries) == 1 else {}
+        sheet_nights = source.get("nights")
+        diff = sheet_nights - physical if sheet_nights is not None else None
+        overlap_slots = []
+        for (room, stamp), booking_groups in sorted(slots.items()):
+            if len(booking_groups) <= 1:
+                continue
+            records = [x for g in booking_groups for x in g]
+            overlap_slots.append({"room": room, "date": stamp,
+                                  "distinct_reservations": len(booking_groups),
+                                  "source_rows": sorted(x["row"] for x in records),
+                                  "statuses": sorted({x["status"] for x in records}),
+                                  "mail_derived": any("/메일" in x["status"] for x in records),
+                                  "listing_alias_present": any(x["listing"] != room for x in records)})
+        capacity_diff = (source["capacity"] - capacity
+                         if source.get("capacity") is not None else None)
+        if len(entries) > 1:
+            result = "ambiguous_summary"
+        elif sheet_nights is None:
+            result = "summary_unavailable"
+        elif diff == 0:
+            result = "matches"
+        elif sheet_nights == reservation_nights and reservation_nights > physical:
+            result = "difference_explained_by_overlapping_reservation_nights"
+        elif sheet_nights == raw_nights and raw_nights > reservation_nights:
+            result = "difference_matches_raw_payment_rows"
+        else:
+            result = "unexplained_difference"
+        months.append({"month": key, "summary_rows": [x["row"] for x in entries],
+                       "summary_nights": sheet_nights, "summary_capacity": source.get("capacity"),
+                       "physical_nights": physical, "reservation_nights": reservation_nights,
+                       "raw_row_nights": raw_nights, "capacity": capacity,
+                       "difference": diff, "capacity_difference": capacity_diff,
+                       "overlap_days": len(overlap_slots), "extra_overlap_nights": reservation_nights - physical,
+                       "duplicate_row_nights": raw_nights - reservation_nights,
+                       "result": result, "overlaps": overlap_slots[:detail_limit],
+                       "details_truncated": len(overlap_slots) > detail_limit})
+    summary_ambiguous = sum(m["result"] == "ambiguous_summary" for m in months)
+    differences = sum(m["difference"] not in (None, 0) for m in months)
+    capacity_differences = sum(m["capacity_difference"] not in (None, 0) for m in months)
+    overlaps = sum(m["overlap_days"] for m in months)
+    return {"ok": True, "header_row": header + 1, "source_rows": source_count,
+            "active_groups": len(active), "cancelled_groups": cancelled_groups,
+            "invalid_count": len(invalid), "unknown_status_count": len(unknown),
+            "zero_night_count": len(zero_nights), "duplicate_group_count": len(duplicate_groups),
+            "mixed_status_group_count": len(mixed_groups), "multi_interval_code_count": len(multi_interval),
+            "ambiguous_summary_count": summary_ambiguous, "difference_months": differences,
+            "capacity_difference_months": capacity_differences, "overlap_days": overlaps,
+            "invalid": invalid[:detail_limit], "unknown_status": unknown[:detail_limit],
+            "zero_night_rows": zero_nights[:detail_limit], "duplicate_groups": duplicate_groups[:detail_limit],
+            "mixed_status_groups": mixed_groups[:detail_limit], "multi_interval_codes": multi_interval[:detail_limit],
+            "months": months,
+            "basis": "unique physical room × local stay date; checkout excluded; distinct reservations preserved",
+            "complete": not (invalid or unknown or mixed_groups or multi_interval or summary_ambiguous),
+            "details_truncated": any(len(v) > detail_limit for v in
+                                     (invalid, unknown, zero_nights, duplicate_groups, mixed_groups, multi_interval))}

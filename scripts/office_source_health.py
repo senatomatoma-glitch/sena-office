@@ -11,7 +11,11 @@ def summarize_source_health(payload: dict) -> dict:
                   if m.get("summary_nights") is not None and m.get("ledger_nights") is not None]
     night_differences = sum(m["summary_nights"] != m["ledger_nights"] for m in comparable)
     overlaps = sum(len(m.get("occupancy_overlaps") or []) for m in lodging.get("months") or [])
-    if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps:
+    audit = lodging.get("ledger_reconciliation") or {}
+    audit_issues = bool(audit and (not audit.get("ok") or not audit.get("complete")
+                                  or audit.get("difference_months") or audit.get("capacity_difference_months")
+                                  or audit.get("overlap_days") or audit.get("zero_night_count")))
+    if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues:
         airbnb = "verified"
     elif lodging.get("ok") or ops.get("ok"):
         airbnb = "partial"
@@ -62,7 +66,10 @@ def summarize_source_health(payload: dict) -> dict:
         "lodging": {"status": airbnb, "source_as_of": lodging.get("as_of") or "",
                     "summary": bool(source.get("summary")), "ledger": bool(source.get("ledger")),
                     "night_comparisons": len(comparable), "night_differences": night_differences,
-                    "occupancy_overlaps": overlaps},
+                    "occupancy_overlaps": overlaps,
+                    "all_month_differences": audit.get("difference_months"),
+                    "all_month_overlaps": audit.get("overlap_days"),
+                    "ledger_audit_complete": audit.get("complete")},
         "cleaning": {"status": clean, "failed_tabs": cleaning.get("failed_tabs") or [],
                      "pay_cost_complete": cost_complete},
         "real_estate": {"status": estate},
@@ -93,6 +100,18 @@ def _components_ok(payload):
     }
 
 
+HISTORY_RETENTION_DAYS = {"airbnb_board": 7, "cleaning": 7, "cleaning_pay": 30,
+                          "cleaning_revenue": 30, "real_estate": 30,
+                          "homecare_board": 30, "airbnb_insights": 14}
+
+
+def _historical_age(as_of, today):
+    try:
+        return (date.fromisoformat(str(today)[:10]) - date.fromisoformat(str(as_of)[:10])).days
+    except (TypeError, ValueError):
+        return None
+
+
 def retain_business_snapshots(payload, previous):
     """Keep authenticated previous business values on read failure only.
 
@@ -113,16 +132,31 @@ def retain_business_snapshots(payload, previous):
         "airbnb_insights": "airbnb_insights",
     }
     retained = {}
+    history = {}
+    old_history = previous.get("historical_sources") or {}
     for field, domain in domains.items():
-        if current_ok[field] or not (prior_ok[field] or field in prior_retained):
+        if current_ok[field]:
             continue
-        old_value = previous.get(field)
+        prior_meta = prior_retained.get(field) or {}
+        old_value = previous.get(field) if (prior_ok[field] or field in prior_retained) else None
+        as_of = prior_meta.get("as_of") or previous.get("updated") or ""
+        old_status = prior_meta.get("original_status") or (previous.get("source_health") or {}).get(domain, {}).get("status", "unverified")
+        saved = old_history.get(field) or {}
+        if not isinstance(old_value, dict) or not old_value:
+            old_value = saved.get("snapshot")
+            as_of = saved.get("as_of", "")
+            old_status = saved.get("original_status", "unverified")
         if not isinstance(old_value, dict) or not old_value:
             continue
-        as_of = (prior_retained.get(field) or {}).get("as_of") or previous.get("updated") or ""
-        # A previous-day schedule/relative-period board must never be presented
-        # as today's values. The encrypted repository history remains available.
-        if str(as_of)[:10] != str(payload["today"])[:10]:
+        age = _historical_age(as_of, payload["today"])
+        limit = HISTORY_RETENTION_DAYS[field]
+        if age is None or age < 0 or age > limit:
+            continue
+        if age > 0:
+            # Long-term outage archive is part of the existing authenticated
+            # encrypted payload. It is never injected into current-day cards.
+            history[field] = {"domain": domain, "as_of": as_of, "retention_days": limit,
+                              "original_status": old_status, "snapshot": deepcopy(old_value)}
             continue
         payload[field] = deepcopy(old_value)
         if field == "airbnb_board":
@@ -130,7 +164,14 @@ def retain_business_snapshots(payload, previous):
         if field == "cleaning":
             # Live today_ops is intentionally not carried or recomputed.
             pass
-        retained[field] = {"domain": domain, "as_of": as_of}
+        retained[field] = {"domain": domain, "as_of": as_of, "original_status": old_status}
+    if history:
+        payload["historical_sources"] = history
+        for field, entry in history.items():
+            item = payload["source_health"].setdefault(entry["domain"], {})
+            item.setdefault("historical_available", []).append(
+                {"field": field, "as_of": entry["as_of"], "retention_days": entry["retention_days"],
+                 "original_status": entry["original_status"]})
     if retained:
         payload["retained_sources"] = retained
         for domain in sorted({item["domain"] for item in retained.values()}):
