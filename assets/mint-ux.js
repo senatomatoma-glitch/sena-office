@@ -1417,6 +1417,7 @@
           + '<div style="font-size:12px;">' + esc(it.a_label || '') + ': ' + esc(yfmt(it.a))
           + ' / ' + esc(it.b_label || '') + ': ' + esc(yfmt(it.b))
           + ' / 차이 ' + esc(yfmt(Math.abs(Number(it.diff) || 0))) + '</div>'
+          + (it.review_note ? '<div style="font-size:11px;margin-top:3px;">' + esc(it.review_note) + '</div>' : '')
           + (refs.length ? '<div style="font-size:11px;margin-top:3px;">원본 셀: ' + refs.join(' ↔ ') + '</div>' : '')
           + '</div>';
       });
