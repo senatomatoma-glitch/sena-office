@@ -63,6 +63,36 @@ class ICalQualityTests(unittest.TestCase):
         self.assertEqual(empty_source_unblocks(new, old, {"other"},
                                                datetime.date(2026, 12, 14)), 0)
 
+    def test_malformed_explicit_end_cannot_create_false_vacancy(self):
+        raw = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261214\nDTEND;VALUE=DATE:corrupt\nEND:VEVENT"
+        with self.assertRaisesRegex(ValueError, "malformed end"):
+            parse_ics(raw)
+
+    def test_reverse_booking_interval_is_rejected(self):
+        raw = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261220\nDTEND;VALUE=DATE:20261219\nEND:VEVENT"
+        with self.assertRaisesRegex(ValueError, "ends before"):
+            parse_ics(raw)
+
+    def test_zero_length_date_only_booking_is_rejected(self):
+        raw = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261220\nDTEND;VALUE=DATE:20261220\nEND:VEVENT"
+        with self.assertRaisesRegex(ValueError, "zero or negative"):
+            parse_ics(raw)
+
+    def test_same_day_timed_block_remains_one_day(self):
+        raw = "BEGIN:VEVENT\nDTSTART;TZID=Asia/Tokyo:20261220T100000\nDTEND;TZID=Asia/Tokyo:20261220T180000\nEND:VEVENT"
+        spans = parse_ics(raw)
+        self.assertEqual([(a.isoformat(),b.isoformat()) for a,b in spans],
+                         [("2026-12-20","2026-12-21")])
+
+    def test_date_only_event_without_end_remains_one_day(self):
+        raw = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261220\nEND:VEVENT"
+        self.assertEqual(parse_ics(raw)[0][1].isoformat(), "2026-12-21")
+
+    def test_description_cannot_substitute_for_missing_start(self):
+        raw = "BEGIN:VEVENT\nDESCRIPTION:label DTSTART;VALUE=DATE:20261220\nEND:VEVENT"
+        with self.assertRaisesRegex(ValueError, "parsable start"):
+            parse_ics(raw)
+
     def test_past_days_do_not_raise_false_alarm(self):
         import datetime
         old = [["terrace", "2026-12-12", 1]]
