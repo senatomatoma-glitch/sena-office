@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/office-sync.yml'
       - 'scripts/run_office_sync.py'
+      - 'scripts/office_homecare_core.py'
+      - 'scripts/office_cleaning_finance.py'
       - 'scripts/fetch_weather.py'
       - 'scripts/publish_sync.py'
       - 'scripts/form_regions.py'
