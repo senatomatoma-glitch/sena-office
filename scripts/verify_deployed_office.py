@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import time
+from datetime import datetime, timezone
 import urllib.parse
 import urllib.request
 
@@ -28,6 +29,19 @@ ASSETS = ("index.html", "assets/office-enc.js", "secret_enc.json",
 
 class DeploymentSuperseded(RuntimeError):
     pass
+
+
+class DeploymentPending(RuntimeError):
+    """A required revision is not live yet, but the 30-minute limit is not exceeded."""
+
+    def __init__(self, required_sha, deployed_sha, age_seconds):
+        super().__init__("required revision has not deployed yet")
+        self.required_sha = required_sha
+        self.deployed_sha = deployed_sha
+        self.age_seconds = age_seconds
+
+
+DEPLOY_DELAY_SECONDS = 30 * 60
 
 
 def valid_sha(value):
@@ -63,6 +77,34 @@ def write_output(name, value):
             handle.write(f"{name}={value}\n")
 
 
+def oldest_unpublished_age(deployed_sha, required_sha, now=None):
+    """Measure lag from the oldest missing commit, not the latest moving head.
+
+    GitHub's compare endpoint returns commits in chronological order. The
+    first page with one commit establishes the start of the missing history.
+    A diverged history, missing evidence or implausible clock is not normal.
+    """
+    if not (valid_sha(deployed_sha) and valid_sha(required_sha)):
+        raise RuntimeError("INVALID_DEPLOY_LAG_SHA")
+    comparison = api_json("/compare/" + deployed_sha + "..." + required_sha + "?per_page=1&page=1")
+    if (comparison.get("status") != "ahead"
+            or (comparison.get("merge_base_commit") or {}).get("sha") != deployed_sha
+            or not comparison.get("commits")):
+        raise RuntimeError("DEPLOY_LAG_EVIDENCE_UNAVAILABLE")
+    first = comparison["commits"][0]
+    stamp = ((first.get("commit") or {}).get("committer") or {}).get("date")
+    try:
+        committed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+        if committed.tzinfo is None:
+            raise ValueError("missing timezone")
+        age = ((now or datetime.now(timezone.utc)) - committed).total_seconds()
+        if age < -60:
+            raise ValueError("future timestamp")
+        return max(0.0, age)
+    except (ValueError, TypeError, OverflowError):
+        raise RuntimeError("DEPLOY_LAG_TIMESTAMP_UNAVAILABLE") from None
+
+
 def plan_deployment(required=None, attempts=12):
     # Capture the minimum acceptable revision at start. In particular, a push
     # event must never certify the previous deployment as its own success.
@@ -80,7 +122,18 @@ def plan_deployment(required=None, attempts=12):
         print("DEPLOY_PLAN waiting_for_required_revision")
         if attempt + 1 < attempts:
             time.sleep(8)
-    raise RuntimeError("REQUIRED_REVISION_NOT_DEPLOYED")
+    # A normal publication race is not a browser failure. Recheck the
+    # latest completed deployment one last time, then classify the actual lag.
+    run = latest_pages()
+    if contains_revision(run["head_sha"], required):
+        print("DEPLOY_PLAN required=%s target=%s pages_run=%s" %
+              (required, run["head_sha"], run["id"]))
+        return run
+    age = oldest_unpublished_age(run["head_sha"], required)
+    if age < DEPLOY_DELAY_SECONDS:
+        raise DeploymentPending(required, run["head_sha"], age)
+    print("DEPLOY_PLAN overdue oldest_unpublished_seconds=%d" % age)
+    raise RuntimeError("REQUIRED_REVISION_NOT_DEPLOYED_OVER_30M")
 
 
 def request(url, token=None):
@@ -289,6 +342,8 @@ def main(argv=None):
             run = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None)
             write_output("sha", run["head_sha"])
             write_output("run_id", run["id"])
+            write_output("ready", "true")
+            write_output("plan_state", "ready")
             return 0
         target_sha = os.environ.get("EXPECTED_DEPLOY_SHA", "")
         target_run = os.environ.get("EXPECTED_DEPLOY_RUN", "")
@@ -314,6 +369,22 @@ def main(argv=None):
                              ("previous exact revision marker; asset recheck passed" if args.assets_only
                               else "new mobile + desktop + both unlock paths passed"))
         return 0
+    except DeploymentPending as pending:
+        write_output("ready", "false")
+        write_output("verified", "false")
+        write_output("plan_state", "deferred")
+        print("DEPLOY_PLAN_DEFERRED required=%s deployed=%s oldest_unpublished_seconds=%d no_verification_claim" %
+              (pending.required_sha, pending.deployed_sha, pending.age_seconds))
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write("## Deferred: required deployment not yet confirmed\n")
+                handle.write("- Required commit: %s\n- Last deployed commit: %s\n" %
+                             (pending.required_sha, pending.deployed_sha))
+                handle.write("- Oldest unpublished commit: %d seconds ago\n" % pending.age_seconds)
+                handle.write("- No browser test or successful verification marker for the required revision.\n")
+                handle.write("- The next deployment/scheduled/sync check will reassess. The 30-minute delay limit and actual verification errors still fail.\n")
+        return 0
     except DeploymentSuperseded:
         write_output("verified", "false")
         print("DEPLOY_VERIFY_SUPERSEDED no_latest_success_claim")
@@ -323,7 +394,9 @@ def main(argv=None):
                 handle.write("## Verification superseded\nA newer deployment replaced this target. This run does not certify the newer deployment.\n")
         return 0
     except Exception as error:
+        write_output("ready", "false")
         write_output("verified", "false")
+        write_output("plan_state", "error")
         print("DEPLOY_VERIFY_FAILED", type(error).__name__)
         return 1
 
