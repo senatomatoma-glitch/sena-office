@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sync_blog_calendar import plan_sheet_update
+from sync_blog_calendar import plan_sheet_update, parse_ics, empty_source_unblocks
 
 class CalendarDeltaTests(unittest.TestCase):
     def test_unchanged_rows_do_not_write_data(self):
@@ -35,5 +35,40 @@ class CalendarDeltaTests(unittest.TestCase):
                    for i, r in enumerate(wanted)]
         self.assertEqual(plan_sheet_update(wanted, current, span_threshold=2),
                          ("full", [(0, 8)], 4))
+
+class ICalQualityTests(unittest.TestCase):
+    def test_unparsable_event_is_not_mistaken_for_an_available_day(self):
+        raw = "BEGIN:VEVENT\nSUMMARY:blocked\nEND:VEVENT"
+        with self.assertRaisesRegex(ValueError, "parsable start"):
+            parse_ics(raw)
+
+    def test_incomplete_event_is_not_mistaken_for_available(self):
+        with self.assertRaisesRegex(ValueError, "unfinished"):
+            parse_ics("BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261216")
+
+    def test_valid_event_keeps_checkout_exclusive(self):
+        raw = "BEGIN:VEVENT\nDTSTART;VALUE=DATE:20261216\nDTEND;VALUE=DATE:20261218\nEND:VEVENT"
+        self.assertEqual([(start.isoformat(), end.isoformat())
+                          for start, end in parse_ics(raw)],
+                         [("2026-12-16", "2026-12-18")])
+
+    def test_unsafe_empty_source_cannot_open_old_booked_rooms(self):
+        import datetime
+        old = [["room", "date", "blocked"], ["terrace", "2026-12-16", 1],
+               ["paper", "2026-12-16", 1], ["terrace", "2026-12-17", 2]]
+        new = [["room", "date", "blocked"], ["terrace", "2026-12-16", 0],
+               ["paper", "2026-12-16", 0], ["terrace", "2026-12-17", 0]]
+        self.assertEqual(empty_source_unblocks(new, old, {"terrace"},
+                                               datetime.date(2026, 12, 14)), 2)
+        self.assertEqual(empty_source_unblocks(new, old, {"other"},
+                                               datetime.date(2026, 12, 14)), 0)
+
+    def test_past_days_do_not_raise_false_alarm(self):
+        import datetime
+        old = [["terrace", "2026-12-12", 1]]
+        new = [["terrace", "2026-12-12", 0]]
+        self.assertEqual(empty_source_unblocks(new, old, {"terrace"},
+                                               datetime.date(2026, 12, 14)), 0)
+
 if __name__ == "__main__":
     unittest.main()

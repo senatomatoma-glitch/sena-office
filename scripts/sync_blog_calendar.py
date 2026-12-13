@@ -144,8 +144,10 @@ def fetch_ics(url: str) -> str:
         body = resp.read().decode("utf-8", "replace")
     if code != 200:
         raise RuntimeError("http %s" % code)
-    if "BEGIN:VCALENDAR" not in body:
-        raise RuntimeError("not an ics (no BEGIN:VCALENDAR)")
+    if "BEGIN:VCALENDAR" not in body or "END:VCALENDAR" not in body:
+        raise RuntimeError("truncated or invalid iCal response")
+    if not re.search(r"(?m)^VERSION:2\.0\s*$", body):
+        raise RuntimeError("iCal version marker is missing")
     return body
 
 
@@ -154,11 +156,13 @@ def parse_ics(raw: str):
     raw = re.sub(r"\r?\n[ \t]", "", raw)  # 줄 접기 해제
     spans = []
     for block in raw.split("BEGIN:VEVENT")[1:]:
+        if "END:VEVENT" not in block:
+            raise ValueError("unfinished iCal event")
         body = block.split("END:VEVENT")[0]
         ds = re.search(r"DTSTART(?:;VALUE=DATE|;TZID=[^:;]+)?[^:]*:(\d{8})", body)
         de = re.search(r"DTEND(?:;VALUE=DATE|;TZID=[^:;]+)?[^:]*:(\d{8})", body)
         if not ds:
-            continue
+            raise ValueError("iCal event without parsable start date")
 
         def d(y):
             return datetime.date(int(y[:4]), int(y[4:6]), int(y[6:]))
@@ -189,7 +193,7 @@ def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
     dates = [start + datetime.timedelta(days=i) for i in range((end - start).days + 1)]
     rows = [["room", "date", "blocked"]]
     summary = {"window": {"from": start.isoformat(), "to": end.isoformat(), "days": len(dates)},
-               "today": today.isoformat(), "rooms": {}}
+               "today": today.isoformat(), "rooms": {}, "empty_calendars": []}
     for room in cfg["rooms"]:
         cal_names = [room["room"]] + list(room.get("extra_calendars") or [])
         per_cal = []
@@ -205,7 +209,16 @@ def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
                 raise RuntimeError("ics fetch failed %r: %s" % (cname, type(e).__name__))
             spans = parse_ics(raw)
             if not spans:
-                raise RuntimeError("ics has no VEVENT %r" % cname)
+                # Empty calendars are legitimate, but an outage must not unlock rooms.
+                # Validate the response twice before accepting a zero-event export.
+                try:
+                    again = fetch_ics(url)
+                    if parse_ics(again):
+                        raise RuntimeError("empty iCal changed between confirmations")
+                except Exception as exc:
+                    raise RuntimeError("empty iCal confirmation failed %r: %s" %
+                                       (cname, type(exc).__name__))
+                summary["empty_calendars"].append(cname)
             per_cal.append({d for d in dates if any(s <= d < e for s, e in spans)})
         base_blocked = per_cal[0]
         alt_blocked = per_cal[1] if len(per_cal) > 1 else None
@@ -231,6 +244,34 @@ def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
         rows.append(["", "", ""])
     summary["rows_total"] = rows_total
     return rows, summary
+
+
+
+def empty_source_unblocks(wanted: list, current: list, slugs: set, today: datetime.date) -> int:
+    """Hold empty-export results that would newly unlock a previously blocked future night."""
+    def num(value):
+        try:
+            return int(str(value).strip())
+        except (ValueError, TypeError):
+            return None
+
+    old = {(str(r[0]), str(r[1])): num(r[2]) for r in current
+           if len(r) > 2 and r[0] and r[1]}
+    risk = 0
+    for r in wanted:
+        if len(r) < 3 or str(r[0]) not in slugs:
+            continue
+        try:
+            day = datetime.date.fromisoformat(str(r[1]))
+        except ValueError:
+            continue
+        if day < today:
+            continue
+        previous = old.get((str(r[0]), str(r[1])))
+        newer = num(r[2])
+        if previous in (1, 2) and newer is not None and newer != previous and newer != 1:
+            risk += 1
+    return risk
 
 
 def load_ics_map(token: str, ics_sheet_id: str, tab: str) -> dict:
@@ -327,8 +368,20 @@ def main() -> int:
     # Failed comparisons fall back to the previous complete write, not to a guessed NO_CHANGE.
     try:
         existing = sheets_get(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)))
+        if summary.get("empty_calendars"):
+            affected = {room["slug"] for room in cfg["rooms"]
+                        if any(name in summary["empty_calendars"]
+                               for name in [room["room"]] + list(room.get("extra_calendars") or []))}
+            unlocked = empty_source_unblocks(rows, existing, affected, today)
+            if unlocked:
+                print("FAIL unverified empty iCal would unlock %d blocked future nights; keeping previous sheet" %
+                      unlocked)
+                return 2
         mode, spans, changed = plan_sheet_update(rows, existing)
     except Exception as e:
+        if summary.get("empty_calendars"):
+            print("FAIL empty iCal could not be checked against existing sheet")
+            return 2
         mode, spans, changed = "full", [(0, len(rows))], len(rows)
         print("SHEET_COMPARE unavailable — full write: " + scrub(type(e).__name__))
 
