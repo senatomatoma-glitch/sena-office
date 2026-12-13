@@ -385,8 +385,8 @@
         var opsPct = (opsAll.length + opsDone.length) ? Math.round(opsDone.length * 100 / (opsAll.length + opsDone.length)) : 0;
         bars[0].outerHTML =
           '<div class="mx-chart-card" style="margin-top:0;">' +
-            '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span>점선 = 목표 1.0M · 최소 50만</span></div>' +
-            '<div id="mx-ab-months" class="mx-chart" style="height:186px;"></div>' +
+            '<div class="mx-chart-hd"><b>📈 월별 총매출</b><span data-pm-mask="1">점선 = 목표 1.0M · 최소 50만</span></div>' +
+            '<div id="mx-ab-months" class="mx-chart" data-pm-money="1" style="height:186px;"></div>' +
           '</div>' +
           '<div class="mx-note">총매출 = 확정매출(수령 완료) + 예상매출(수령 예정)</div>';
       }
@@ -1080,7 +1080,7 @@
         stBlock.outerHTML =
           '<div class="mx-chart-card">' +
             '<div class="mx-chart-hd"><b>👥 담당자별 매출</b><span>' + esc(smLabels[0] || '') + '~' + esc(smLabels[smLabels.length - 1] || '') + ' · ' + sm.length + '개월 비교</span></div>' +
-            '<div id="mx-re-staff" class="mx-chart" style="height:262px;"></div>' +
+            '<div id="mx-re-staff" class="mx-chart" data-pm-money="1" style="height:262px;"></div>' +
             '<div class="mx-note" id="mx-re-staff-note" style="margin-top:2px;"></div>' +
           '</div>';
       }
@@ -1388,7 +1388,7 @@
       : '데이터 없음';
     html += '<div class="hc-sec"><h3>📈 利用月별 신청·실입금 추이</h3><span id="hc-chart-span">' + esc(chartSpan0) + '</span></div>'
       + perBtnsHtml()
-      + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart"></div>'
+      + '<div class="mx-chart-card hc-chart-card"><div id="hc-chart" class="hc-chart" data-pm-money="1"></div>'
       + '<div class="hc-chart-cap">막대 = 신청(総費用) · 실입금 + 반려 · 입금 전은 막대 없음</div>'
       + '<div id="hc-chart-fb" class="hc-chart-fb" hidden></div></div>';
 

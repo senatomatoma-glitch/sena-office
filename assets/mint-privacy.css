@@ -1,0 +1,28 @@
+/* MINT Office · 비공개(프라이버시) 모드
+   body.privacy-mode 일 때만 매출·이익·급여·금액을 가린다.
+   방 수·인원·%·날짜·제목 같은 운영 정보는 건드리지 않는다. */
+
+/* 글자 흐림 — 폰트 크기에 맞춰 번지도록 em 단위 */
+body.privacy-mode .pm-val,
+body.privacy-mode .pm-blur,
+body.privacy-mode [data-pm-mask] {
+  -webkit-filter: blur(.42em);
+  filter: blur(.42em);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* 금액만 따로 가린 자리는 옅은 판을 깔아 '가려진 칸'임을 보여준다 */
+body.privacy-mode .pm-val {
+  background: rgba(18, 59, 51, .07);
+  border-radius: .22em;
+}
+
+/* 헤더 토글 — 🌿(민트) · 🔄 와 구분되는 골드 톤 */
+header .lock-mini.pm-toggle { color: #8A6A3B; }
+header .lock-mini.pm-toggle.active {
+  background: linear-gradient(135deg, #C89A4B 0%, #9A6A24 100%);
+  color: #fff; border-color: transparent;
+  box-shadow: 0 8px 16px -10px rgba(154, 106, 36, .95);
+}

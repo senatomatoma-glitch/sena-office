@@ -486,7 +486,7 @@
             '<button type="button" data-oss-cmp="occ">가동률</button>' +
           '</span>' +
         '</div>' +
-        '<div id="oss-room-compare" class="mx-chart" style="height:206px;"></div>' +
+        '<div id="oss-room-compare" class="mx-chart" data-pm-money="1" style="height:206px;"></div>' +
         '<div class="mx-note">막대를 누르면 호실·달별 매출과 숙박 박수가 나와요 · 목표는 호실당 ¥200,000</div>' +
       '</div>';
     var seg = el('oss-cmp-seg');

@@ -1929,6 +1929,7 @@
 <link rel="stylesheet" href="game/team-care.css?v=6">
 <link rel="stylesheet" href="assets/mint-ux.css?v=43">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
+<link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
 <body>
 <div id="lock-screen" class="lock-screen">
@@ -1954,6 +1955,7 @@
     </div>
     <div style="display:flex;gap:5px;align-items:center;">
       <button class="lock-mini leaf" id="secret-leaf" onclick="showTab('secret', this)" title="비밀 탭 (전용 잠금)">🌿</button>
+      <button class="lock-mini pm-toggle" id="privacy-toggle" onclick="MintPrivacy.toggle()" title="비공개 모드 — 매출·이익·급여 가리기" aria-pressed="false">👁️</button>
       <button class="lock-mini" onclick="location.replace(location.pathname+'?t='+Date.now())" title="새로고침">🔄</button>
     </div>
   </header>
@@ -2255,6 +2257,7 @@
 </div>
 <script src="game/team-care.js?v=10"></script>
 <script src="assets/sync-status.js?v=1"></script>
+<script src="assets/mint-privacy.js?v=1"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-top"><h3 id="modal-title" style="font-size:16px;"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>
@@ -5163,7 +5166,7 @@ function renderMembers() {
         <div class="mx-chart-hd"><b>📈 매출 추이</b><span id="revp-range">${esc((revP.month || {}).span || '')}</span></div>
         ${revPKeys.length ? `<div class="fseg revp-seg" id="revp-seg">${revPKeys.map(k => `<button type="button" class="fseg-b${k === 'month' ? ' on' : ''}" data-rp="${k}">${esc(revP[k].title || '')}</button>`).join('')}</div>
         <div class="revp-kpis" id="revp-kpis">${revpKpis(revpFirst)}</div>
-        <div id="mx-re-period" class="mx-chart" style="height:0;"></div>
+        <div id="mx-re-period" class="mx-chart" data-pm-money="1" style="height:0;"></div>
         ${revpBars}
         <div class="revp-legend" id="revp-legend">${esc((revP.month || {}).note || '')}</div>` : `<div class="gh-bars" style="margin-top:8px;">
         <div style="font-size:9.5px;font-weight:900;color:#33564D;">월별 매출 (매출 확정건수 · 평균단가)</div>
