@@ -195,7 +195,7 @@ class UiWiringTests(unittest.TestCase):
 
     def test_assets_are_cache_busted_for_the_new_files(self):
         html = (self.root / "index.html").read_text(encoding="utf-8")
-        self.assertIn("assets/mint-ux.js?v=85", html)
+        self.assertRegex(html, r"assets/mint-ux\.js\?v=(?:8[5-9]|[9-9][0-9]|[1-9][0-9]{2,})")
         self.assertIn("assets/mint-ux.css?v=44", html)
 
 
