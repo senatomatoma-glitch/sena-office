@@ -76,7 +76,13 @@
   var toastQueue = [];
   function toast(msg, type) {
     msg = String(msg == null ? '' : msg).replace(/^✅\s*/, '').replace(/^⚠️\s*/, '');
-    if (G.notyf) { G.notyf[type === 'error' ? 'error' : (type === 'info' ? 'info' : 'success')](msg); return; }
+    if (G.notyf) {
+      /* Notyf 는 success/error 만 메서드로 주고 info 는 타입 정의만 된다 → 없으면 open() 으로 띄운다. */
+      var kind = type === 'error' ? 'error' : (type === 'info' ? 'info' : 'success');
+      if (typeof G.notyf[kind] === 'function') { G.notyf[kind](msg); return; }
+      if (typeof G.notyf.open === 'function') { G.notyf.open({ type: kind, message: msg }); return; }
+      if (typeof G.notyf.success === 'function') { G.notyf.success(msg); return; }
+    }
     toastQueue.push([msg, type]);                       // Notyf 준비 전이면 쌓아 두었다가 한 번에
     if (toastQueue.length > 4) toastQueue.shift();
     console.log('[mint]', msg);

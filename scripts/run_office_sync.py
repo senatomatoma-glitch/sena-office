@@ -2764,6 +2764,26 @@ def _ops_who(text: str) -> str:
     return s[:26] + "…" if len(s) > 26 else s
 
 
+def _clean_day_leader(day: dict, staff: list, total: int) -> dict:
+    """청소 카드의 '리더'는 시트 N열 `Daily leader` 표시를 정본으로 쓴다.
+
+    예전에는 방이 가장 많은 담당(staff[0])을 리더로 보여 줘서, 시트의 데일리 리더와
+    카톡 복사 리스트의 `(Daily Leader)` 가 서로 다른 사람을 가리키는 날이 있었다.
+    리더 표시가 없는 날만 staff[0] 으로 대신한다.
+    """
+    for row in (day.get("rooms") or []):
+        if not row.get("leader"):
+            continue
+        name = row.get("name")
+        if not name:
+            continue
+        for s in staff:
+            if s.get("name") == name:
+                return s
+        return {"name": name, "count": 0}
+    return staff[0] if staff and total else {"name": "", "count": 0}
+
+
 def build_today_ops(token: str, cleaning: dict, today: str,
                     source_rows: list = None, source_error: Exception = None) -> dict:
     """오늘 현장 미니 보드: 오늘 체크인/체크아웃·오늘 밤 빈방·오늘 청소 배정.
@@ -2802,7 +2822,7 @@ def build_today_ops(token: str, cleaning: dict, today: str,
     if day1 and day1.get("date") == out["tomorrow"]["date"]:
         staff1 = [{"name": s.get("name", ""), "count": int(s.get("count") or 0)} for s in (day1.get("staff") or [])]
         total1 = int(day1.get("total") or 0)
-        leader1 = staff1[0] if staff1 and total1 else {"name": "", "count": 0}
+        leader1 = _clean_day_leader(day1, staff1, total1)
         out["tomorrow"].update({
             "ok": True,
             "total": total1,
@@ -2816,7 +2836,7 @@ def build_today_ops(token: str, cleaning: dict, today: str,
     if day0 and day0.get("date") == today:
         staff = [{"name": s.get("name", ""), "count": s.get("count", 0)} for s in (day0.get("staff") or [])]
         total = int(day0.get("total") or 0)
-        leader = staff[0] if staff and total else {"name": "", "count": 0}
+        leader = _clean_day_leader(day0, staff, total)
         out["cleaning"] = {
             "ok": True,
             "total": total,

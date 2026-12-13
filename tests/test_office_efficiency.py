@@ -528,6 +528,24 @@ class BatchSheetReadTests(unittest.TestCase):
         self.assertEqual(day["rooms"][-1], {"room": "", "name": "mari", "leader": True})
         self.assertEqual(day["total"], 1)   # 방 수에는 리더 전용 줄을 넣지 않는다
 
+    def test_cleaning_card_leader_follows_the_sheet_daily_leader(self):
+        """카드의 리더는 방이 가장 많은 사람이 아니라 시트 Daily Leader(rooms[].leader)를 따른다."""
+        day = {
+            "date": "2026-12-17",
+            "total": 17,
+            "staff": [{"name": "Albert", "count": 4}, {"name": "ジャン", "count": 1}],
+            "rooms": [
+                {"room": "1102", "name": "Albert", "leader": False},
+                {"room": "1201(Two room)", "name": "ジャン", "leader": True},
+            ],
+            "off": [],
+        }
+        picked = sync._clean_day_leader(day, day["staff"], day["total"])
+        self.assertEqual((picked["name"], picked["count"]), ("ジャン", 1))
+        # 리더 표시가 없는 날은 방이 가장 많은 담당으로 대신한다.
+        day["rooms"] = [{"room": "1102", "name": "Albert", "leader": False}]
+        self.assertEqual(sync._clean_day_leader(day, day["staff"], day["total"])["name"], "Albert")
+
     def test_cleaning_reads_dates_and_blocks_in_two_batches(self):
         dates = {"shiwa": ["2026. 12. 17", "2026. 12. 18"], "safe": ["2026. 12. 17"], "OOKINI": ["2026. 12. 19"]}
         blocks = {

@@ -132,10 +132,15 @@
       try { return (typeof DATA !== 'undefined' && DATA) ? DATA : null; } catch (e) { return null; }
     }
     function toast(msg, type) {
-      try {
-        if (win.MINTUX && win.MINTUX.toast) { win.MINTUX.toast(msg, type || 'success'); return; }
-      } catch (e) {}
-      console.log('[clean-copy]', msg);
+      /* mint-ux.js 가 늦게 뜨면(첫 로딩 직후 두드린 경우) 잠깐 기다렸다 넘긴다. */
+      var tries = 0;
+      (function attempt() {
+        try {
+          if (win.MINTUX && win.MINTUX.toast) { win.MINTUX.toast(msg, type || 'success'); return; }
+        } catch (e) {}
+        if (tries++ < 20) { win.setTimeout(attempt, 100); return; }
+        console.log('[clean-copy]', msg);
+      })();
     }
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
     function isoOfDate(dt) {
