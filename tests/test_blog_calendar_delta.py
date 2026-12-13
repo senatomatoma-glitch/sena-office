@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sync_blog_calendar import plan_sheet_update, parse_ics, empty_source_unblocks
+from sync_blog_calendar import plan_sheet_update, parse_ics, empty_source_unblocks, verify_calendar_write
 
 class CalendarDeltaTests(unittest.TestCase):
     def test_unchanged_rows_do_not_write_data(self):
@@ -69,6 +69,29 @@ class ICalQualityTests(unittest.TestCase):
         new = [["terrace", "2026-12-12", 0]]
         self.assertEqual(empty_source_unblocks(new, old, {"terrace"},
                                                datetime.date(2026, 12, 14)), 0)
+
+class CalendarReadbackTests(unittest.TestCase):
+    def test_matching_readback_is_confirmed(self):
+        from unittest.mock import patch
+        wanted = [["room", "date", "blocked"], ["702", "2026-12-15", 1]]
+        with patch("sync_blog_calendar.sheets_get", return_value=wanted) as read:
+            self.assertTrue(verify_calendar_write("token", "sheet", "시트1", wanted))
+        read.assert_called_once_with("token", "sheet", "시트1!A1:C2")
+
+    def test_partial_readback_must_retry_instead_of_claiming_success(self):
+        from unittest.mock import patch
+        wanted = [["room", "date", "blocked"], ["702", "2026-12-15", 1]]
+        actual = [["room", "date", "blocked"], ["702", "2026-12-15", 0]]
+        with patch("sync_blog_calendar.sheets_get", return_value=actual):
+            with self.assertRaisesRegex(RuntimeError, "differs in 1 rows"):
+                verify_calendar_write("token", "sheet", "시트1", wanted)
+
+    def test_missing_readback_is_not_success(self):
+        from unittest.mock import patch
+        with patch("sync_blog_calendar.sheets_get", side_effect=OSError("offline")):
+            with self.assertRaises(OSError):
+                verify_calendar_write("token", "sheet", "시트1", [["", "", ""]])
+
 
 if __name__ == "__main__":
     unittest.main()
