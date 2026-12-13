@@ -17,6 +17,7 @@ on:
       - 'scripts/publish_sync.py'
       - 'scripts/form_regions.py'
       - 'assets/sync-status.js'
+      - 'assets/mint-ux.js'
 concurrency:
   group: sena-office-main-publish
   cancel-in-progress: false
