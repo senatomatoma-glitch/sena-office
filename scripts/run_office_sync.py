@@ -723,7 +723,7 @@ def _form_buckets(today_d, kind: str, periods: list) -> list:
 def build_form_periods(recs: list, today_d) -> dict:
     """설문 1건 = (제출일, 지역키). 전체·지역별 × 일/주/월/연 집계를 만든다.
 
-    일별 14일 · 주별 12주(월~일) · 월별 12개월 · 연도별 시트 전체.
+    일별 14일 · 주별 12주(월~일) · 월별 12개월 · 분기별 회계연도 분기 · 연도별 시트 전체.
     """
     daily = {}
     region_daily = {}
@@ -793,9 +793,10 @@ def build_form_periods(recs: list, today_d) -> dict:
     return out, daily, region_total
 
 
-# ───────── 설문 추이 월별·연도별 = FY24관리용시트(24.11~) 기준 ─────────
+# ───────── 설문 추이 월별·분기별·연도별 = FY24관리용시트(24.11~) 기준 ─────────
 # 세나님 지시(2026-12-07): 일별·주별은 '설문지 응답 시트3' 그대로 두고,
 # 월별·연도별은 FY24관리용시트의 입력일(B열, 'YY/MM')·지역(K열)로 집계한다.
+# 2026-12-14에 분기별도 같은 시트·같은 줄 기준으로 추가(라벨 FY25Q1, 회계연도 분기).
 # 관리 건(セナ·金城·宮下)이나 진행도(L열)가 비어 있는 줄도 '입력일에 잡힌 1건'이라
 # 빼지 않고 전부 센다. 2024년(24/xx)은 연도별에서 뺀다.
 # 회계연도는 12/1~익년 11/30 — 24/12~25/11 = FY25(2025), 25/12~26/11 = FY26 (세나님 지시 2026-12-07).
@@ -807,10 +808,11 @@ def build_managed_periods(rows: list, today_d) -> dict:
 
 def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
     """'설문지 응답 시트3'의 제출 일시(B열)·희망 지역(L열)을 읽어
-    전월·전주·전일 대비 + 14일 추이 + 전체/5대 지역 × 일·주·월·연 집계를 만든다.
+    전월·전주·전일 대비 + 14일 추이 + 전체/5대 지역 × 일·주·월·분기·연 집계를 만든다.
 
     안건 시트(모시코미)와 무관하게 '설문이 들어온 수'만 본다.
-    월별·연도별만 FY24관리용시트(24.11~) 입력일·지역으로 갈아 끼운다(세나님 지시 2026-12-07).
+    월별·분기별·연도별은 FY24관리용시트(24.11~) 입력일·지역으로 갈아 끼운다(세나님 지시 2026-12-07,
+    분기별은 2026-12-14 같은 기준으로 추가).
     managed_rows 는 main 이 이미 읽어 둔 FY24관리용시트 A1:AO4000 값(같은 시트를 두 번 읽지 않으려고).
     """
     rows = []
@@ -859,12 +861,13 @@ def build_form_inquiries(token: str, managed_rows: list = None) -> dict:
             managed_rows = []
     managed = build_managed_periods(managed_rows or [], today_d)
     if managed:
-        for kind in ("month", "year"):
+        for kind in ("month", "quarter", "year"):
             periods[kind] = managed[kind]
     out["managed"] = {
         "tab": MANAGED_TAB,
         "ok": bool(managed),
         "month_sum": (managed.get("month") or {}).get("sum", 0),
+        "quarter_sum": (managed.get("quarter") or {}).get("sum", 0),
         "year_sum": (managed.get("year") or {}).get("sum", 0),
     }
 
@@ -2226,7 +2229,7 @@ def main():
     print("FORM_PERIODS", json.dumps(
         {k: {"span": _fp.get(k, {}).get("span"), "sum": _fp.get(k, {}).get("sum"),
              "all": _fp.get(k, {}).get("series", {}).get("all")}
-         for k in ("day", "week", "month", "year")}, ensure_ascii=False))
+         for k in ("day", "week", "month", "quarter", "year")}, ensure_ascii=False))
 
     airbnb_rows, airbnb_error = fetch_airbnb_snapshot(token)
     airbnb_monthly = build_airbnb_monthly(token, airbnb_rows, airbnb_error)

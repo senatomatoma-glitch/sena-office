@@ -22,9 +22,11 @@ def _fy_key(yy: str, mm: str) -> int:
 
 
 def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
-    """FY24관리용시트 B열(입력일)·K열(지역)로 월별(최근 12개월)·회계연도별을 만든다."""
+    """FY24관리용시트 B열(입력일)·K열(지역)로 월별(최근 12개월)·분기별·회계연도별을 만든다."""
     months, years = {}, {}
+    quarters = {}
     region_months, region_years = {}, {}
+    region_quarters = {}
     # 지역 열은 머리글로 찾는다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)이고,
     # 예전 고정값 10번째는 메모 열이라 모든 건이 '기타'로 빠졌다.
     hdr = rows[11] if len(rows) > 11 else []
@@ -40,14 +42,19 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
         yy, mm = b[:2], b[3:5]
         if not yy.isdigit() or (int(yy), int(mm)) < MANAGED_MIN:  # 24/11 이전은 제외
             continue
-        mk, yk = f"20{yy}-{mm}", f"FY{_fy_key(yy, mm)}"
+        fy = _fy_key(yy, mm)
+        mk, yk = f"20{yy}-{mm}", f"FY{fy}"
+        qk = (fy, _re_quarter_no(int(mm)))          # 회계연도 분기 Q1(12~2월)~Q4(9~11월)
         reg = RE_REGION_TO_META.get(_re_region_key(row[rcol] if len(row) > rcol else ""), "etc")
         months[mk] = months.get(mk, 0) + 1
         years[yk] = years.get(yk, 0) + 1
+        quarters[qk] = quarters.get(qk, 0) + 1
         rm = region_months.setdefault(reg, {})
         rm[mk] = rm.get(mk, 0) + 1
         ry = region_years.setdefault(reg, {})
         ry[yk] = ry.get(yk, 0) + 1
+        rq = region_quarters.setdefault(reg, {})
+        rq[qk] = rq.get(qk, 0) + 1
     if not months:
         return {}
 
@@ -68,6 +75,53 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
         "series": series,
         "sum": sum(series["all"]),
         "src": "fy24",
+    }
+
+    # 분기별 = 회계연도 분기(Q1 12~2월·Q2 3~5월·Q3 6~8월·Q4 9~11월).
+    # 데이터가 처음 잡힌 분기부터 이번 분기까지 **한 칸도 빼지 않고** 0 막대까지 채운다
+    # (매출 `💰 매출` 분기별과 같은 방식 — 실적이 없던 분기가 사라지지 않고 보이게).
+    cur_fy = _re_fy(today_d.year, today_d.month)
+    cur_q = (cur_fy, _re_quarter_no(today_d.month))
+    qkeys = []
+    if quarters:
+        fy, q = min(quarters)
+        if (fy, q) <= cur_q:
+            while (fy, q) <= cur_q:
+                qkeys.append((fy, q))
+                q += 1
+                if q > 4:
+                    fy, q = fy + 1, 1
+    def _q_span(fy: int, q: int) -> str:
+        """Q1만 해를 넘긴다(12~2월). 나머지는 회계연도 안에서 석 달씩."""
+        return (f"{str(fy - 1)[2:]}/12~{str(fy)[2:]}/02" if q == 1
+                else f"{str(fy)[2:]}/{3 * (q - 1):02d}~{str(fy)[2:]}/{3 * q - 1:02d}")
+    qbuckets = []
+    for fy, q in qkeys:
+        cur = (fy, q) == cur_q
+        span = _q_span(fy, q)
+        qbuckets.append({
+            "key": f"FY{fy}Q{q}",
+            "label": f"FY{str(fy)[2:]}Q{q}",
+            "full": (f"FY{fy} Q{q} ({span.split('~')[0]}~진행)" if cur
+                     else f"FY{fy} Q{q} ({span})"),
+            "current": cur,
+        })
+    qseries = {"all": []}
+    for key, _, _ in REGION_META:
+        qseries[key] = []
+    for (fy, q) in qkeys:
+        qseries["all"].append(quarters.get((fy, q), 0))
+        for key, _, _ in REGION_META:
+            qseries[key].append(region_quarters.get(key, {}).get((fy, q), 0))
+    out["quarter"] = {
+        "label": "분기별",
+        "span": (f"FY{str(qkeys[0][0])[2:]} Q{qkeys[0][1]}~FY{str(qkeys[-1][0])[2:]} Q{qkeys[-1][1]}"
+                 if qkeys else ""),
+        "buckets": qbuckets,
+        "series": qseries,
+        "sum": sum(qseries["all"]),
+        "src": "fy24",
+        "note": "회계연도 Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)",
     }
 
     # 연도별 = 회계연도: FY25(2024.12~2025.11) 처럼 라벨을 짧게, 툴팁에 기간을 적는다.

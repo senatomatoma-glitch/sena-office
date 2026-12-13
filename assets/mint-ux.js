@@ -491,12 +491,14 @@
     runCountUp();
   }
 
-  /* ───────── 설문 접수: 전체·지역별 [일별|주별|월별|연도별] ─────────
+  /* ───────── 설문 접수: 전체·지역별 [일별|주별|월별|분기별|연도별] ─────────
      민트부동산 탭의 설문 카드(전체 1장 + 지역 6장)가 같이 쓴다.
      - 탭 상태(전체 1개 + 지역별 6개)는 FST 에 두고, 5분 자동 갱신으로 HTML 이 다시 그려져도 되살린다.
-     - 숨은 탭에서 차트를 만들면 폭이 0 으로 굳으므로 보이는 순간에만 그린다. */
+     - 숨은 탭에서 차트를 만들면 폭이 0 으로 굳으므로 보이는 순간에만 그린다.
+     - 분기별(2026-12-14 추가)은 월별·연도별과 같이 FY24관리용시트 집계를 쓴다 — 라벨 FY25Q1,
+       툴팁은 FY2025 Q1 (24/12~25/02)처럼 기간까지 적는다. */
   var FST = { all: 'day', regions: {} };
-  var FNAME = { day: '일별', week: '주별', month: '월별', year: '연도별' };
+  var FNAME = { day: '일별', week: '주별', month: '월별', quarter: '분기별', year: '연도별' };
 
   function formData() {
     var d = D(); if (!d) return null;
@@ -513,9 +515,13 @@
       axisLine: { lineStyle: { color: '#E7E1D4' } },
       axisTick: { show: false },
       axisLabel: {
-        fontSize: 7.8, fontWeight: 800, color: '#8AA096',
+        fontSize: kind === 'quarter' ? 7.4 : 7.8, fontWeight: 800, color: '#8AA096',
         interval: (kind === 'day' || kind === 'week') ? 1 : 0,
-        margin: 5
+        margin: 5,
+        // 분기 라벨(FY25Q1)은 카드 폭을 아끼려고 'FY'를 빼 '25Q1'로 적는다 — 머리말·툴팁은 FY25Q1 그대로.
+        formatter: kind === 'quarter'
+          ? function (v) { return String(v).replace(/^FY/, ''); }
+          : function (v) { return v; }
       }
     };
   }
@@ -662,10 +668,10 @@
       var rsum = (p.series[r.key] || []).reduce(function (a, v) { return a + (v || 0); }, 0);
       var box = el('freg-range-' + r.key);
       if (box) box.textContent = p.span + ' · 합 ' + comma(rsum) + '건' + (p.src === 'fy24' ? ' · 관리시트' : '');
-      // 카드 머리말의 '누적 N건(%)' 은 설문지 응답 전체 기준 — 월별·연도별 탭에서는 그 기간 합·비율로 바꾼다.
+      // 카드 머리말의 '누적 N건(%)' 은 설문지 응답 전체 기준 — 월별·분기별·연도별 탭에서는 그 기간 합·비율로 바꾼다.
       var sumEl = el('freg-sum-' + r.key);
       if (sumEl) {
-        if (kind === 'month' || kind === 'year') {
+        if (kind === 'month' || kind === 'quarter' || kind === 'year') {
           var psum = Number(p['sum'] || 0);
           var pc = psum ? Math.round(rsum * 1000 / psum) / 10 : 0;
           sumEl.textContent = '기간 ' + comma(rsum) + '건 (' + pc + '%)';

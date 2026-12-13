@@ -577,6 +577,9 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, color .15s ease;
 }
 .fseg-b.on { background: #FFFFFF; color: #0A6F5B; box-shadow: 0 1px 3px rgba(18,59,51,.16); }
+/* 기간 탭 5개(일별·주별·월별·분기별·연도별) — 390px 한 줄에 줄바꿈·잘림 없이 들어가게 간격·글자를 살짝 줄인다. */
+.fseg.fseg5 { gap: 2px; }
+.fseg5 .fseg-b { font-size: 9.2px; padding: 5px 0 4px; letter-spacing: -.3px; white-space: nowrap; }
 
 .fchips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
 .fchip {
@@ -642,6 +645,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .freg-sm { padding: 8px 10px 6px; }
 .freg-sm .fcard-hd .t { font-size: 9.8px; }
 .freg-sm .fseg-b { font-size: 9px; padding: 4px 0 3px; }
+.freg-sm .fseg5 .fseg-b { font-size: 8.6px; padding: 4px 0 3px; }
 
 /* ───────── 멤버별 성약률: 멤버마다 독립 카드 · 독립 탭 · 은은한 틴트 ───────── */
 .cv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }

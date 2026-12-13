@@ -1948,7 +1948,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=43">
+<link rel="stylesheet" href="assets/mint-ux.css?v=44">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -5137,20 +5137,22 @@ function renderMembers() {
       const fPeriods = fm.periods || {};
       const fRegions = fm.regions || [];
       const fTabs = !!fPeriods.week;
-      const fSeg = scope => fTabs ? `<div class="fseg" id="fseg-${scope}">${[['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="${scope}:${k}">${l}</button>`).join('')}</div>` : '';
+      // 기간 탭 5개: 일별 → 주별 → 월별 → 분기별 → 연도별 (2026-12-14 분기별 추가)
+      const fTabDefs = [['day', '일별'], ['week', '주별'], ['month', '월별'], ['quarter', '분기별'], ['year', '연도별']];
+      const fSeg = scope => fTabs ? `<div class="fseg fseg5" id="fseg-${scope}">${fTabDefs.map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="${scope}:${k}">${l}</button>`).join('')}</div>` : '';
       const fEtc = fRegions.find(r => r.key === 'etc');
-      // 지역별 카드 한 장 = 지역 1곳. 카드마다 [일별|주별|월별|연도별] 탭을 따로 갖는다.
+      // 지역별 카드 한 장 = 지역 1곳. 카드마다 [일별|주별|월별|분기별|연도별] 탭을 따로 갖는다.
       const rCard = (r, small) => `
         <div class="fcard fregcard freg-${r.key}${small ? ' freg-sm' : ''}" id="fregcard-${r.key}">
           <div class="fcard-hd">
             <span class="t"><i class="fr-dot" style="background:${r.color}"></i>${esc(r.name)}<em id="freg-sum-${r.key}" data-cum="누적 ${fmtN(r.total)}건 (${r.share}%)">누적 ${fmtN(r.total)}건 (${r.share}%)</em></span>
             <span class="m" id="freg-range-${r.key}">${esc((fPeriods.day || {}).span || '')}</span>
           </div>
-          ${fTabs ? `<div class="fseg" id="fseg-r-${r.key}">${[['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="r:${r.key}:${k}">${l}</button>`).join('')}</div>` : ''}
+          ${fTabs ? `<div class="fseg fseg5" id="fseg-r-${r.key}">${fTabDefs.map(([k, l]) => `<button type="button" class="fseg-b${k === 'day' ? ' on' : ''}" data-fp="r:${r.key}:${k}">${l}</button>`).join('')}</div>` : ''}
           <div id="mx-form-r-${r.key}" class="mx-chart" style="height:${small ? 116 : 134}px;"></div>
         </div>`;
       formBlock = `
-      ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> 누적 ${fmtN(fm.total)}건 · 월별·연도별 <span style="color:#8C6B2F;">관리시트</span>`)}
+      ${secHead('📝 설문 접수', `<span style="color:#146C57;">설문지 응답 시트3</span> 누적 ${fmtN(fm.total)}건 · 월별·분기별·연도별 <span style="color:#8C6B2F;">관리시트</span>`)}
       <div class="cmp-grid">
         ${yo ? cmpCard('📈 전년도 대비', yo.cur, '건', cmpDelta(yo.delta, yo.pct), [
           `전년 같은 기간(${esc(yo.label_prev)}) <b>${fmtN(yo.prev)}건</b>`,
@@ -5199,11 +5201,11 @@ function renderMembers() {
       </div>
       ${fRegions.length ? `<div class="freg-head">
         <span class="freg-head-t">🗾 지역별 설문 추이</span>
-        <span class="freg-head-m">누적 ${fmtN(fm.total)}건 · 카드마다 기간 탭 따로 · 월·연 관리시트</span>
+        <span class="freg-head-m">누적 ${fmtN(fm.total)}건 · 카드마다 기간 탭 따로 · 월·분기·연 관리시트</span>
       </div>
       ${fRegions.filter(r => r.key !== 'etc').map(r => rCard(r, false)).join('')}
       ${fEtc ? rCard(fEtc, true) : ''}` : ''}
-      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 일별·주별 = 설문지 응답 시트3 1응답 1행(제출 일시 JST · 지역은 L열 '희망 지역' 키워드 분류, 여러 지역 언급 시 먼저 나온 지역 1곳) · 월별·연도별 = FY24관리용시트(24.11~) B열 입력일(YY/MM) 1줄 1건 · K열 지역(관리 건·진행도 공란 포함, 24/11 이전 제외) · 연도별·전년도 대비 = 회계연도(12/1~익년 11/30) 기준${fEtc ? ` · 설문 누적 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 일별·주별 = 설문지 응답 시트3 1응답 1행(제출 일시 JST · 지역은 L열 '희망 지역' 키워드 분류, 여러 지역 언급 시 먼저 나온 지역 1곳) · 월별·분기별·연도별 = FY24관리용시트(24.11~) B열 입력일(YY/MM) 1줄 1건 · K열 지역(관리 건·진행도 공란 포함, 24/11 이전 제외) · 분기별·연도별·전년도 대비 = 회계연도(12/1~익년 11/30) 기준(Q1 12~2월·Q2 3~5월·Q3 6~8월·Q4 9~11월)${fEtc ? ` · 설문 누적 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
     } else {
       formBlock = `${secHead('📝 설문 접수', '설문지 응답 시트3')}
       <div class="cmp-sub" style="margin-top:8px;">설문 데이터를 아직 못 불러왔어. 다음 자동 갱신(5분)을 기다려 줘.</div>`;
@@ -6326,7 +6328,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=84"></script>
+<script src="assets/mint-ux.js?v=85"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=9"></script>
 </body>
