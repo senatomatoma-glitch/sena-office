@@ -3674,7 +3674,8 @@ function renderAirbnbBoard() {
       + `<span class="ab-k"><span class="ab-mo">${esc(m.label)}</span><span class="ab-role">${esc(m.role)}</span></span>`
       + `<span class="ab-v"><em>공실률</em> ${vacTxt}</span>`
       + `<span class="ab-m">${rev}</span>`
-      + `<span class="ab-s">숙박 ${m.nights || 0}/${m.available || 0}박</span>`
+      + `<span class="ab-s">${m.nights == null ? '숙박 확인 대기' : `숙박 ${m.nights}/${m.available}박`}</span>`
+      + ((m.occupancy_overlaps || []).length ? `<span class="ab-s warn">겹침 확인 ${(m.occupancy_overlaps || []).length}박</span>` : '')
       + `<span class="ab-s dim">${stateLine}</span></button>`;
   }).join('');
   box.innerHTML = `<div class="ab-head"><b>🛏️ 숙박 사업부</b><span>${esc(head)}</span><button class="bd-go" onclick="goTab('airbnb')" title="숙박사업 탭 열기">→</button></div><div class="ab-grid">${cards}</div>` + abTodayStrip();
@@ -3768,7 +3769,11 @@ function openAirbnb(idx) {
   }
   const ledgerNote = (m.ledger_nights === null || m.ledger_nights === undefined)
     ? '원장 재계산 없음'
-    : `원장 재계산 ${m.ledger_nights}박 ${m.ledger_nights === m.nights ? '(일치)' : '(요약 ' + m.nights + '박과 다름)'}`;
+    : `원장 재계산 ${m.ledger_nights}박 ${m.summary_nights != null && m.summary_nights !== m.ledger_nights ? '(기존 요약 ' + m.summary_nights + '박)' : '(객실·날짜 기준)'}`;
+  if ((m.occupancy_overlaps || []).length) {
+    const overlap = m.occupancy_overlaps.map(x => `${x.room}호 ${x.date}`).join(', ');
+    body += `<p class="t-meta">겹침 확인 필요: ${esc(overlap)}. 각 객실·날짜는 한 번씩만 집계.</p>`;
+  }
   body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">공실률 = (총 가용 박수 − 예약 박수) / 총 가용 박수 · 취소 예약 제외, 월 경계는 날짜로 나눠 셈<br>매출 = 확정(이미 정산된 지급) + 예정(앞으로 들어올 지급) · <b>지급일이 그 달인 건</b> 기준이라 숙박월과 다를 수 있어요<br>${esc(ledgerNote)} · 시트 갱신 ${esc(b.as_of || '–')} · 원천 ${esc(b.source || '에어비앤비 매출 시트')}</p>`;
   document.getElementById('modal-title').innerText = `🏠 숙소업 실적 · ${m.role} ${m.label}`;
   document.getElementById('modal-body').innerHTML = body;

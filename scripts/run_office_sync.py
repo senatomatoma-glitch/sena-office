@@ -2388,6 +2388,7 @@ def _month_room_split(reservations: list, key: str) -> dict:
     last = datetime(y, m, days).date()
     rooms = {r: {"room": r, "nights": 0, "available": days, "vac": 100.0, "revenue": 0} for r in NOOK_ROOMS}
     booked = {r: set() for r in NOOK_ROOMS}  # 같은 방에 겹친 예약은 하루로 한 번만 센다
+    overlaps = {r: set() for r in NOOK_ROOMS}
     bookings = 0
     for x in reservations:
         if x["ci"].year == y and x["ci"].month == m:
@@ -2395,7 +2396,10 @@ def _month_room_split(reservations: list, key: str) -> dict:
         s, e = max(x["ci"], first), min(x["co"], last + timedelta(days=1))
         if e > s:
             for i in range((e - s).days):
-                booked[x["room"]].add(s + timedelta(days=i))
+                night = s + timedelta(days=i)
+                if night in booked[x["room"]]:
+                    overlaps[x["room"]].add(night)
+                booked[x["room"]].add(night)
         if x["paid"] and x["paid"].year == y and x["paid"].month == m:
             rooms[x["room"]]["revenue"] += x["amount"]
     nights_total = 0
@@ -2408,6 +2412,7 @@ def _month_room_split(reservations: list, key: str) -> dict:
         "available": days * len(NOOK_ROOMS),
         "bookings": bookings,
         "rooms": [rooms[r] for r in NOOK_ROOMS],
+        "overlaps": [{"room": r, "date": d.isoformat()} for r in NOOK_ROOMS for d in sorted(overlaps[r])],
     }
 
 
@@ -2553,6 +2558,15 @@ def build_airbnb_board(token: str, source_rows: list = None,
             }
         month["rooms"] = split["rooms"] if split else []
         month["ledger_nights"] = split["nights"] if split else None
+        month["occupancy_source"] = "원장 객실·날짜 기준" if split else "원장 미확인"
+        month["occupancy_overlaps"] = split["overlaps"] if split else []
+        month["summary_nights"] = s["nights"] if s else None
+        if split:
+            month["nights"], month["available"] = split["nights"], split["available"]
+            month["occ"] = round(split["nights"] * 100 / split["available"], 1)
+            month["vac"] = round((split["available"] - split["nights"]) * 100 / split["available"], 1)
+        else:
+            month["nights"], month["occ"], month["vac"] = None, -1, -1
         out["months"].append(month)
 
     # 익월(다음 달) 예상 호실별 카드용: 화면이 role 로 찾지 않아도 되도록 따로 내려준다.
