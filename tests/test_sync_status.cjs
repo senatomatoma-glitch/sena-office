@@ -50,3 +50,68 @@ test('missing records and old success are distinguished from current success', (
   assert.equal(statusText({office: old}, 'office', NOW), '동기화 지연 10:00');
   assert.equal(jstTime('2026-12-12T01:00:00Z', NOW), '12/12 10:00');
 });
+
+/* ── 접수 큐 마감 표시: `보류`는 기한이 지나도 '지연'으로 세지 않는다 (2026-12-13 세나 승인) ──
+   사무실 요약(🚨 기한 지연)·기한 지난 건 카드·멤버 카드 지연 수가 모두 ticketIsHold/ticketIsLate를 탄다. */
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+/* index.html에서 함수 본문을 이름으로 잘라 온다(중괄호 짝 맞추기). */
+function grabFn(name) {
+  const start = INDEX_HTML.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, `${name}를 index.html에서 찾지 못함`);
+  let depth = 0, i = INDEX_HTML.indexOf('{', start);
+  for (; i < INDEX_HTML.length; i++) {
+    if (INDEX_HTML[i] === '{') depth++;
+    else if (INDEX_HTML[i] === '}') { depth--; if (depth === 0) return INDEX_HTML.slice(start, i + 1); }
+  }
+  throw new Error(`${name} 본문이 닫히지 않음`);
+}
+
+const QUEUE_CTX = vm.createContext({ DATA: { today: '2026-12-13' }, Date, String, Math, console });
+for (const name of ['jstToday', 'jstNowStr', 'ticketDueRaw', 'ticketDueDate', 'ticketDueTime', 'ticketIsDone', 'ticketIsHold', 'ticketIsLate']) {
+  vm.runInContext(grabFn(name), QUEUE_CTX);
+}
+const isLate = t => vm.runInContext(`ticketIsLate(${JSON.stringify(t)})`, QUEUE_CTX);
+const PAST_DUE = { due: '2026-12-10 12:00' };
+const FUTURE_DUE = { due: '2099-01-01 12:00' };
+
+test('보류는 마감이 지나도 지연이 아니다', () => {
+  assert.equal(isLate({ ...PAST_DUE, status: '보류' }), false);
+  assert.equal(isLate({ ...PAST_DUE, status: '보류', owner: '아카네' }), false);
+});
+
+test('실행 중·검증 중·접수·결정 필요는 그대로 지연으로 센다', () => {
+  for (const status of ['실행 중', '검증 중', '접수', '결정 필요']) {
+    assert.equal(isLate({ ...PAST_DUE, status }), true, status);
+  }
+});
+
+test('완료·마감 전·마감 없음은 지연이 아니다', () => {
+  assert.equal(isLate({ ...PAST_DUE, status: '완료' }), false);
+  assert.equal(isLate({ ...FUTURE_DUE, status: '실행 중' }), false);
+  assert.equal(isLate({ status: '보류', due: '' }), false);
+  assert.equal(isLate({ status: '보류', due: '상시' }), false);
+});
+
+test('멤버 카드 지연 수에서도 보류는 빠진다', () => {
+  const tickets = [
+    { owner: '미유', status: '보류', ...PAST_DUE },
+    { owner: '미유', status: '실행 중', ...PAST_DUE },
+    { owner: '아카네', status: '보류', ...PAST_DUE },
+  ];
+  const cnt = name => tickets.filter(t => t.owner === name && isLate(t)).length;
+  assert.equal(cnt('미유'), 1);
+  assert.equal(cnt('아카네'), 0);
+});
+
+test('사무실 요약·기한 지난 건 필터에 보류 제외가 들어 있고, 대기/보류 카운트는 유지된다', () => {
+  const lateBlock = INDEX_HTML.slice(INDEX_HTML.indexOf('const lateItems = indexed'), INDEX_HTML.indexOf('const lateDays ='));
+  assert.match(lateBlock, /!ticketIsHold\(x\.t\)/);
+  const overdueLine = INDEX_HTML.slice(INDEX_HTML.indexOf('const overdueItems = indexed'), INDEX_HTML.indexOf('const nowJst = jstNowStr()'));
+  assert.match(overdueLine, /!ticketIsHold\(x\.t\)/);
+  assert.match(INDEX_HTML, /const holdCnt = tickets\.filter\(t => t\.status === '보류' \|\| t\.status === '접수'\)\.length;/);
+});

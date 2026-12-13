@@ -2664,9 +2664,12 @@ function ticketDueTime(t) {
   return m ? m[1] : '';
 }
 function ticketIsDone(t) { return /완료/.test(String((t && t.status) || '')); }
+/* `보류`는 세나·담당 판단을 기다리는 상태라 마감이 지나도 '지연'으로 세지 않는다(2026-12-13 세나 승인).
+   목록 자체는 접수 큐에 그대로 남고, 사무실의 대기/보류 카운트에도 그대로 들어간다. */
+function ticketIsHold(t) { return String((t && t.status) || '') === '보류'; }
 /* 지금(일본시간) 기준으로 마감을 넘긴 미완료 티켓인지 — 마감에 시각이 없으면 그날 23:59까지로 본다. */
 function ticketIsLate(t) {
-  if (!t || ticketIsDone(t)) return false;
+  if (!t || ticketIsDone(t) || ticketIsHold(t)) return false;
   const d = ticketDueDate(t);
   const now = jstNowStr();
   if (!d || !now) return false;
@@ -2709,7 +2712,7 @@ function renderBriefing() {
   const indexed = tickets.map((t, i) => ({ t: t, i: i }));
   const decItems = indexed.filter(x => x.t.status === '결정 필요');
   const todayDueItems = indexed.filter(x => ticketDueDate(x.t) === todayStr && !ticketIsDone(x.t));
-  const overdueItems = indexed.filter(x => { const d = ticketDueDate(x.t); return d && todayStr && d < todayStr && !ticketIsDone(x.t); });
+  const overdueItems = indexed.filter(x => { const d = ticketDueDate(x.t); return d && todayStr && d < todayStr && !ticketIsDone(x.t) && !ticketIsHold(x.t); });
   // 사무실 탭 요약은 완료 목록 대신 '지금 기한이 지난 티켓'을 보여 준다(세나 지시 2026-12-09 14:0x).
   // 마감에 시각이 있을 때는 그 시각까지, 없으면 그날 23:59까지로 본다.
   const nowJst = jstNowStr();
@@ -2718,7 +2721,7 @@ function renderBriefing() {
     return d ? d + ' ' + (ticketDueTime(t) || '23:59') : '';
   };
   const lateItems = indexed
-    .filter(x => { const k = dueKeyOf(x.t); return !!k && !!nowJst && k < nowJst && !ticketIsDone(x.t); })
+    .filter(x => { const k = dueKeyOf(x.t); return !!k && !!nowJst && k < nowJst && !ticketIsDone(x.t) && !ticketIsHold(x.t); })
     .sort((a, b) => dueKeyOf(a.t).localeCompare(dueKeyOf(b.t)));
   const lateDays = t => {
     const d = ticketDueDate(t);
