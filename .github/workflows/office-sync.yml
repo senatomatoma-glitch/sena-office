@@ -44,7 +44,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Test sync status display (code changes only)
         if: github.event_name != 'schedule'
-        run: node --test tests/test_sync_status.cjs
+        run: node --test tests/test_sync_status.cjs tests/test_source_health_ui.cjs
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
