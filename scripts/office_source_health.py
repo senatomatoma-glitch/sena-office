@@ -115,10 +115,10 @@ def _historical_age(as_of, today):
 def retain_business_snapshots(payload, previous):
     """Keep authenticated previous business values on read failure only.
 
-    Preserve independently valid components; never replace a genuine accounting
-    mismatch, rewrite the original sheet, or carry today's operations across a
-    calendar-day boundary. Retained components stay explicitly stale, and their
-    original as-of never advances during repeated failure.
+    Preserve independently readable components; never replace a genuine accounting
+    mismatch or rewrite the original sheet. Same-day fallback is visibly stale.
+    On a later day, keep the bounded encrypted historical snapshot separately
+    from all live cards. Its original as-of never advances during an outage.
     """
     if not isinstance(previous, dict) or not payload.get("today"):
         return

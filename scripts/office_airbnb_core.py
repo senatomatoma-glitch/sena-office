@@ -133,8 +133,11 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
     code_keys = defaultdict(set)
     invalid, unknown, zero_nights = [], [], []
     source_count = 0
-    active_words = ("확정", "이전 게스트", "현재 호스팅", "체크아웃 예정",
-                    "체크인 예정", "완료", "confirmed", "hosting", "checked out")
+    active_words = {"확정", "확정됨", "확정됨/메일", "이전 게스트", "현재 호스팅 중",
+                    "오늘 체크아웃 예정", "체크아웃 예정", "체크인 예정", "오늘 체크인 예정",
+                    "완료", "confirmed", "hosting", "checked out"}
+    cancelled_words = {"취소", "취소됨", "취소됨/메일", "게스트가 취소함",
+                       "호스트가 취소함", "cancelled", "canceled"}
     for offset, row in enumerate(rows[header + 1:], header + 2):
         code = str(at(row, 0) or "").strip()
         if not code:
@@ -160,8 +163,8 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
             continue
         status = str(at(row, 8) or "").strip()
         status_lower = status.lower()
-        canceled = "취소" in status or "cancel" in status_lower
-        known = canceled or any(word in status_lower for word in active_words)
+        canceled = status_lower in cancelled_words
+        known = canceled or status_lower in active_words
         if not known:
             unknown.append({"row": offset, "reason": "status_unverified"})
         if start == end and not canceled:
@@ -195,6 +198,10 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
             multi_interval.append({"rows": sorted(r["row"] for key in keys for r in groups[key]),
                                    "reason": "same_code_multiple_intervals_or_rooms"})
 
+    # Prevent a malformed bulk sheet from exhausting the runner. Explicitly
+    # refuse to assert complete audit rather than silently truncate nights.
+    if sum((key[3] - key[2]).days * len(live) for key, live in active) > 500000:
+        return {"ok": False, "reason": "audit_capacity_exceeded", "source_rows": source_count}
     nights = defaultdict(lambda: defaultdict(list))
     for key, live in active:
         _, room, start, end = key
@@ -273,6 +280,6 @@ def audit_reservation_ledger(rows, norm_date, detail_limit=100):
             "mixed_status_groups": mixed_groups[:detail_limit], "multi_interval_codes": multi_interval[:detail_limit],
             "months": months,
             "basis": "unique physical room × local stay date; checkout excluded; distinct reservations preserved",
-            "complete": not (invalid or unknown or mixed_groups or multi_interval or summary_ambiguous),
+            "complete": not (invalid or unknown or mixed_groups or multi_interval or summary_ambiguous or zero_nights),
             "details_truncated": any(len(v) > detail_limit for v in
                                      (invalid, unknown, zero_nights, duplicate_groups, mixed_groups, multi_interval))}
