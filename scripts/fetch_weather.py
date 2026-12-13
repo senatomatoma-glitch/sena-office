@@ -311,13 +311,16 @@ def _git(*args):
 
 
 def push_weather(attempts: int = 3) -> None:
-    """GitHub Actions 러너에서만: data/weather.json 을 여기서 커밋·push 한다.
+    """워크플로 모드에서는 최종 게시 단계가 Office·날씨를 함께 커밋한다.
 
-    weather-sync.yml 을 따로 만들려면 워크플로 권한이 필요한데, 이 저장소의 GitHub App
-    에는 workflows 권한이 없어 yml 을 새로 push 할 수 없다. 그래서 블로그 예약 달력
-    (sync_blog_calendar)과 같은 방식으로 office-sync.yml 의 5분 크론에 얹고, 커밋은
-    이 스크립트가 직접 한다. 실제 쓰기는 GATE_MINUTES(기본 20분)로 묶인다.
+    SYNC_PUBLISH_MODE=workflow가 없는 기존 독립 GitHub Actions 실행에 한해서만
+    아래 직접 커밋·push 경로를 유지한다. 로컬 실행은 파일 생성만 한다.
     """
+    # The repaired workflow publishes Office data and weather in one commit.
+    # Keep the legacy standalone path available outside that workflow.
+    if os.environ.get("SYNC_PUBLISH_MODE") == "workflow":
+        print("WEATHER_PUBLISH deferred_to_workflow")
+        return
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     if not os.path.isdir(os.path.join(ROOT, ".git")):
@@ -406,3 +409,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

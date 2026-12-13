@@ -23,14 +23,15 @@ def _git(*args):
 
 
 def push_secret_enc(attempts=3):
-    """GitHub Actions 러너에서만: secret_enc.json 을 여기서 바로 커밋·push 한다.
+    """워크플로 모드에서는 공통 게시 단계가 secret_enc.json을 커밋·push한다.
 
-    5분마다 같이 도는 office-sync 가 먼저 main 에 push 하면, 워크플로 마지막 push 단계가
-    `! [rejected] main -> main (fetch first)` 로 죽었다(2026-11-29 run 46262928281).
-    크롤링이 2~4분 걸려 checkout 한 사이에 main 이 앞서기 때문이므로,
-    작업이 끝난 이 시점에서 pull --rebase 후 push 를 재시도해 그 경합을 흡수한다.
-    이미 여기서 push 했으면 워크플로의 마지막 push 단계는 커밋할 것이 없어 그대로 통과한다.
+    SYNC_PUBLISH_MODE=workflow가 없는 기존 독립 GitHub Actions 실행은 이전의
+    직접 게시 경로를 유지한다. 로컬 실행은 생성된 파일만 남긴다.
     """
+    # Workflow mode gives the shared publisher sole ownership of commit/push.
+    if os.environ.get("SYNC_PUBLISH_MODE") == "workflow":
+        print("SECRET_PUBLISH deferred_to_workflow")
+        return
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     if not os.path.isdir(os.path.join(ROOT, ".git")):
@@ -329,3 +330,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

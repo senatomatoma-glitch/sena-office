@@ -2653,6 +2653,136 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     return False
 
 
+def _archive_text(row, column) -> str:
+    if column is None or column >= len(row):
+        return ""
+    return str(row[column] or "").strip()
+
+
+def _archive_header(value) -> str:
+    return re.sub(r"[\s·ㆍ]", "", str(value or "")).lower()
+
+
+def _archive_ticket(value) -> str:
+    value = str(value or "").strip()
+    return value if re.fullmatch(r"T-\d+", value, re.I) else ""
+
+
+def _archive_stamp(value) -> bool:
+    value = str(value or "").strip()
+    return bool(re.fullmatch(
+        r"\d{4}[-./]\s*\d{1,2}[-./]\s*\d{1,2}\.?(?:[ T]+\d{1,2}:\d{2}(?::\d{2})?)?(?:\s*JST)?",
+        value,
+    ) and norm_date(value))
+
+
+def _done_identity(record) -> str:
+    return str(record.get("ticket") or record.get("title") or "").strip()
+
+
+def _done_record_fingerprint(record) -> str:
+    fields = ("ticket", "area", "owner", "title", "done_time", "archived_at")
+    raw = json.dumps({k: record.get(k, "") for k in fields}, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def build_completed_archive(rows: list) -> tuple:
+    """Read the archive header, including older queue-shaped rows mixed into it.
+
+    The current archive omits the queue's deadline column (N/P/Q), but older
+    rows retain it (O/Q/R). A ticket or an exact date in the known neighboring
+    columns identifies those rows; arbitrary title/memo text is not an ID.
+    Notification aliases remain internal and are removed before encryption.
+    """
+    if not rows or not any(any(str(c or "").strip() for c in r) for r in rows):
+        return [], {}
+    names = {
+        "title": {"제목요청요약", "제목", "title"},
+        "ticket": {"티켓번호", "ticket"},
+        "archived_at": {"보관일", "보관시각", "보관일시", "archived_at"},
+        "done_time": {"최종완료시각", "done_time"},
+        "area": {"영역", "area"},
+        "owner": {"실행담당", "owner"},
+    }
+    columns = None
+    header_row = None
+    for idx, row in enumerate(rows[:20]):
+        found = {field: next((i for i, cell in enumerate(row)
+                              if _archive_header(cell) in aliases), None)
+                 for field, aliases in names.items()}
+        if all(found[k] is not None for k in ("title", "ticket", "archived_at")):
+            columns, header_row = found, idx
+            break
+    if columns is None:
+        raise ValueError("Completed archive header must identify title, ticket and archive date")
+
+    records, aliases = [], {}
+    legacy_rows = non_ticket_cells = 0
+    known_layout = tuple(columns[k] for k in ("title", "ticket", "archived_at")) in (
+        (13, 15, 16), (14, 16, 17),
+    )
+    for row in rows[header_row + 1:]:
+        selected = columns.copy()
+        if known_layout:
+            compact_id, legacy_id = _archive_ticket(_archive_text(row, 15)), _archive_ticket(_archive_text(row, 16))
+            n, o, q, r = (_archive_text(row, i) for i in (13, 14, 16, 17))
+            if compact_id and not legacy_id:
+                selected.update(title=13, ticket=15, archived_at=16)
+            elif legacy_id and not compact_id:
+                selected.update(title=14, ticket=16, archived_at=17)
+            elif _archive_stamp(q) and not legacy_id:
+                # An archive date in Q also identifies current ticketless rows.
+                selected.update(title=13, ticket=15, archived_at=16)
+            elif o and (
+                (not n or _archive_stamp(n)) and (_archive_stamp(r) or (not q and not r))
+                or n in {"상시", "미정"} and not q and _archive_stamp(r)
+            ):
+                # Legacy ticketless rows can have an empty archive date too.
+                # A dated R also supports known non-date deadline placeholders;
+                # arbitrary N titles plus an extra R cell still use the header.
+                selected.update(title=14, ticket=16, archived_at=17)
+
+        title = _archive_text(row, selected["title"])
+        if not title or (_archive_header(title) in names["title"]
+                         and _archive_header(_archive_text(row, selected["ticket"])) in names["ticket"]):
+            continue
+        raw_ticket = _archive_text(row, selected["ticket"])
+        ticket = _archive_ticket(raw_ticket)
+        archived_at = _archive_text(row, selected["archived_at"])
+        record = {
+            "ticket": ticket,
+            "area": _archive_text(row, selected.get("area")),
+            "owner": _archive_text(row, selected.get("owner")),
+            "title": title,
+            "done_time": _archive_text(row, selected.get("done_time")) or archived_at,
+            "archived_at": archived_at,
+        }
+        records.append(record)
+        legacy_rows += int(known_layout and selected["title"] == 14)
+        non_ticket_cells += int(bool(raw_ticket and not ticket))
+
+        # Reconstruct exactly what the previous parser would have published.
+        # Hashes, rather than source memos, are used for the one-time migration.
+        if len(row) >= 15 and str(row[14]).strip():
+            old = {
+                "ticket": row[16] if len(row) > 16 else "",
+                "area": row[1] if len(row) > 1 else "",
+                "owner": row[4] if len(row) > 4 else "",
+                "title": row[14],
+                "done_time": (row[11] if len(row) > 11 and str(row[11]).strip()
+                              else (row[17] if len(row) > 17 else "")),
+                "archived_at": row[17] if len(row) > 17 else "",
+            }
+            old_key = _done_identity(old)
+            if old_key:
+                aliases.setdefault(_done_identity(record), []).append({
+                    "record": _done_record_fingerprint(old),
+                    "key": hashlib.sha256(old_key.encode("utf-8")).hexdigest(),
+                })
+    print(f"ARCHIVE_PARSE records={len(records)} legacy={legacy_rows} non_ticket_cells={non_ticket_cells}")
+    return records, aliases
+
+
 def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
@@ -2698,18 +2828,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
             "conclusion": r[6] if len(r) > 6 else "",
         })
 
-    done_recent = []
-    for r in d_rows[1:]:
-        if len(r) < 15 or not str(r[14]).strip():
-            continue
-        done_recent.append({
-            "ticket": r[16] if len(r) > 16 else "",
-            "area": r[1] if len(r) > 1 else "",
-            "owner": r[4] if len(r) > 4 else "",
-            "title": r[14] if len(r) > 14 else "",
-            "done_time": (r[11] if len(r) > 11 and str(r[11]).strip() else (r[17] if len(r) > 17 else "")),
-            "archived_at": r[17] if len(r) > 17 else "",
-        })
+    done_recent, done_notification_aliases = build_completed_archive(d_rows)
     # Also include tickets currently in queue with status == '완료'
     for t in tickets:
         if "완료" in (t.get("status") or ""):
@@ -2827,6 +2946,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "opinions": list(reversed(opinions[-12:])),
         "done_recent": list(reversed(done_recent[-15:])),
         "done_total": len(done_recent),
+        "_done_notification_aliases": done_notification_aliases,
         "ceo_briefings": list(reversed(ceo_briefings[-14:])),
         "lounge": lounge[-40:],
         "airbnb_monthly": airbnb_monthly,
@@ -2861,7 +2981,49 @@ def send_ntfy(topic: str, title: str, message: str, tags: str = "clipboard", pri
         print("NTFY_ERR", e)
 
 
-def check_and_notify(payload: dict):
+def _migrated_done_identities(aliases: dict, prev: dict, pin: str) -> set:
+    """Match corrected IDs to exact records in the previous encrypted snapshot.
+
+    The old state can collapse several completions into one date. Treating that
+    date as an alias for every current row would hide genuinely new work, so
+    migration requires both the old state key and the full published record.
+    """
+    if not aliases or not prev or prev.get("done_identity_version") == 2:
+        return set()
+    try:
+        if not pin:
+            raise ValueError("Previous snapshot key unavailable")
+        with open(INDEX_HTML, encoding="utf-8") as f:
+            match = re.search(r"const ENC = (\{.*?\});", f.read(), flags=re.S)
+        if not match:
+            raise ValueError("Previous snapshot not found")
+        enc = json.loads(match.group(1))
+        kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32,
+                        salt=base64.b64decode(enc["s"], validate=True), iterations=100000)
+        raw = AESGCM(kdf.derive(pin.encode("utf-8"))).decrypt(
+            base64.b64decode(enc["i"], validate=True),
+            base64.b64decode(enc["c"], validate=True), None,
+        )
+        previous_payload = json.loads(raw.decode("utf-8"))
+        published = {_done_record_fingerprint(d) for d in previous_payload.get("done_recent", [])}
+        seen = {hashlib.sha256(str(k).encode("utf-8")).hexdigest() for k in prev.get("done", [])}
+        fingerprint_keys = {}
+        for key, candidates in aliases.items():
+            for candidate in candidates:
+                fingerprint_keys.setdefault(candidate["record"], set()).add(key)
+        migrated = {key for key, candidates in aliases.items()
+                    if any(a["record"] in published and a["key"] in seen
+                           and len(fingerprint_keys[a["record"]]) == 1 for a in candidates)}
+        print(f"DONE_IDENTITY_MIGRATION matched={len(migrated)}")
+        return migrated
+    except Exception as e:
+        # Preserve normal notification semantics if exact proof is unavailable.
+        # Never print PINs, decrypted data, source memos or exception contents.
+        print("DONE_IDENTITY_MIGRATION unavailable", type(e).__name__)
+        return set()
+
+
+def check_and_notify(payload: dict, done_notification_aliases: dict = None, previous_pin: str = ""):
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     cur_done = set()
     for d in payload.get("done_recent") or []:
@@ -2878,14 +3040,16 @@ def check_and_notify(payload: dict):
     prev = {}
     if os.path.exists(STATE_FILE):
         try:
-            prev = json.load(open(STATE_FILE, encoding="utf-8"))
+            with open(STATE_FILE, encoding="utf-8") as f:
+                prev = json.load(f)
         except Exception:
             prev = {}
 
     if prev:
         prev_done = set(prev.get("done", []))
         prev_dec = set(prev.get("dec", []))
-        new_done = [d for d in (payload.get("done_recent") or []) if (d.get("ticket") or d.get("title") or "").strip() in (cur_done - prev_done)]
+        migrated_done = _migrated_done_identities(done_notification_aliases or {}, prev, previous_pin)
+        new_done = [d for d in (payload.get("done_recent") or []) if (d.get("ticket") or d.get("title") or "").strip() in (cur_done - prev_done - migrated_done)]
         new_dec = [t for t in (payload.get("tickets") or []) if t.get("status") == "결정 필요" and (t.get("ticket") or t.get("title") or "").strip() in (cur_dec - prev_dec)]
 
         lines = []
@@ -2908,9 +3072,11 @@ def check_and_notify(payload: dict):
                 title_hdr = f"✅ 접수 큐 완료 {len(new_done)}건!"
             send_ntfy(topic, title_hdr, "\n".join(lines), tags="crown" if new_dec else "white_check_mark")
 
+    next_state = dict(prev)
+    next_state.update(done=sorted(cur_done), dec=sorted(cur_dec), done_identity_version=2,
+                      re3h=(prev.get("re3h") or []))
     with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump({"done": sorted(cur_done), "dec": sorted(cur_dec),
-                   "re3h": (prev.get("re3h") or [])}, f, ensure_ascii=False)
+        json.dump(next_state, f, ensure_ascii=False)
 
 
 def encrypt_payload(payload: dict, pin: str) -> dict:
@@ -3140,10 +3306,11 @@ def main():
         ensure_ascii=False))
 
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
+    done_notification_aliases = payload.pop("_done_notification_aliases", {})
     clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
     core_hash = hashlib.sha256(
         json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
+            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "done_total": payload["done_total"], "ceo_briefings": payload["ceo_briefings"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}},
             ensure_ascii=False,
             sort_keys=True,
         ).encode("utf-8")
@@ -3165,7 +3332,7 @@ def main():
         print("NO_CHANGES")
         return
 
-    check_and_notify(payload)
+    check_and_notify(payload, done_notification_aliases, pin)
     enc = encrypt_payload(payload, pin)
     html = open(INDEX_HTML, encoding="utf-8").read()
     new_html, n = re.subn(
@@ -3211,11 +3378,10 @@ def _run_nook_availability():
 def _run_weather_sync():
     """오사카 날씨 JSON(data/weather.json)을 이 5분 크론에 얹어 갱신한다.
 
-    별도 weather-sync 워크플로를 만들려면 GitHub App 에 workflows 권한이 있어야 하는데
-    이 저장소 앱에는 없어 yml 을 새로 push 할 수 없다. 그래서 블로그 예약 달력
-    (sync_blog_calendar)과 같은 방식으로 office-sync.yml 의 크론·workflow_dispatch 에
-    얹는다. 실제 쓰기는 fetch_weather.GATE_MINUTES(기본 20분)로 묶여 커밋이 남발되지 않고,
-    여기서 실패해도 사무실 동기화는 막지 않는다.
+    과거 별도 워크플로 추가 권한이 없어 Office 작업에 통합했던 경로다.
+    SYNC_PUBLISH_MODE에서는 날씨 파일 생성만 하고, 워크플로의 공통 게시 단계가
+    Office 결과와 함께 저장소에 반영한다. 실제 수집은 fetch_weather.GATE_MINUTES
+    (기본 20분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
     """
     try:
         import fetch_weather
@@ -3237,3 +3403,4 @@ if __name__ == "__main__":
     finally:
         _run_weather_sync()
         _run_nook_availability()
+

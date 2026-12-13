@@ -1,26 +1,46 @@
 name: Office Sheet Sync
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '2-59/5 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/office-sync.yml'
+      - 'scripts/run_office_sync.py'
+      - 'scripts/fetch_weather.py'
+      - 'scripts/publish_sync.py'
+      - 'scripts/form_regions.py'
+      - 'tests/test_archive_parser.py'
+      - 'tests/test_publish_sync.py'
+concurrency:
+  group: sena-office-main-publish
+  cancel-in-progress: false
+  queue: max
 permissions:
   contents: write
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SYNC_PUBLISH_MODE: workflow
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install cryptography
+      - name: Test sync parsing and publishing
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 scripts/run_office_sync.py
-      - run: |
-          git config user.name "sena-office-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add index.html .office_sync_hash .office_sync_state.json
-          git diff --cached --quiet || (git commit -m "Auto sync office sheet" && git pull --rebase origin main && git push)
+      - name: Publish Office data and weather together
+        run: python3 scripts/publish_sync.py office
+

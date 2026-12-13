@@ -1,0 +1,240 @@
+"""Offline regression coverage for concurrent sync publication.
+
+All remotes are temporary local bare repositories. No service credentials,
+network calls, real sync scripts, notifications, or private data are used.
+"""
+import ast
+from contextlib import redirect_stdout
+import importlib.util
+import io
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("publish_sync", ROOT / "scripts/publish_sync.py")
+publisher = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(publisher)
+
+
+def git(repo, *args):
+    return subprocess.run(
+        ["git", *args], cwd=repo, check=True, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ).stdout.strip()
+
+
+class PublishRegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="sync-publish-test-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.remote = self.root / "remote.git"
+        self.repo = self.root / "runner"
+        self.repo.mkdir()
+        git(self.root, "init", "--bare", "--initial-branch=main", str(self.remote))
+        git(self.repo, "init", "--initial-branch=main")
+        self.configure(self.repo)
+        self.write(self.repo, "index.html", "old office\n")
+        self.write(self.repo, "data/weather.json", '{"temp":10}\n')
+        self.write(self.repo, "secret_enc.json", "old secret\n")
+        self.write(self.repo, "README.md", "original notes\n")
+        self.write(self.repo, "scripts/run_office_sync.py", "# generator\n")
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "base")
+        git(self.repo, "remote", "add", "origin", str(self.remote))
+        git(self.repo, "push", "-u", "origin", "main")
+        self.base = self.head()
+        self.other = self.root / "other"
+        git(self.root, "clone", str(self.remote), str(self.other))
+        self.configure(self.other)
+        self.output = io.StringIO()
+        self.redirect = redirect_stdout(self.output)
+        self.redirect.__enter__()
+        self.addCleanup(self.redirect.__exit__, None, None, None)
+
+    def configure(self, repo):
+        git(repo, "config", "user.name", "Sync Test")
+        git(repo, "config", "user.email", "sync-test@example.invalid")
+        git(repo, "config", "commit.gpgsign", "false")
+
+    def write(self, repo, path, text):
+        file = Path(repo) / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+
+    def head(self):
+        return git(self.remote, "rev-parse", "main")
+
+    def remote_file(self, path):
+        return git(self.remote, "show", f"main:{path}")
+
+    def upstream_change(self, path, text):
+        self.write(self.other, path, text)
+        git(self.other, "add", "--", path)
+        git(self.other, "commit", "-m", "concurrent update")
+        git(self.other, "push", "origin", "main")
+        return self.head()
+
+    def test_one_commit_contains_office_weather_and_new_state_only(self):
+        self.write(self.repo, "index.html", "new office\n")
+        self.write(self.repo, "data/weather.json", '{"temp":15}\n')
+        self.write(self.repo, ".office_sync_hash", "new hash\n")
+        self.write(self.repo, ".office_sync_state.json", '{"done":["T-1"]}\n')
+        self.write(self.repo, "README.md", "unrelated local work\n")
+        git(self.repo, "add", "README.md")
+        before_index = git(self.repo, "diff", "--cached")
+        result = publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-list", "--count", "main"), "2")
+        self.assertEqual(self.remote_file("index.html"), "new office")
+        self.assertEqual(self.remote_file("data/weather.json"), '{"temp":15}')
+        self.assertEqual(self.remote_file(".office_sync_hash"), "new hash")
+        self.assertEqual(self.remote_file("README.md"), "original notes")
+        self.assertEqual(git(self.repo, "diff", "--cached"), before_index)
+        self.assertEqual((self.repo / "README.md").read_text(), "unrelated local work\n")
+
+    def test_unrelated_upstream_change_is_preserved(self):
+        self.write(self.repo, "data/weather.json", '{"temp":15}\n')
+        remote_before = self.upstream_change("secret_enc.json", "new secret\n")
+        result = publisher.publish(self.repo, "office")
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), remote_before)
+        self.assertEqual(self.head(), result)
+        self.assertEqual(self.remote_file("secret_enc.json"), "new secret")
+        self.assertEqual(self.remote_file("data/weather.json"), '{"temp":15}')
+
+    def test_depth_one_checkout_fetches_descendants_and_preserves_upstream(self):
+        # file:// is essential: a plain local-path clone ignores --depth.
+        self.upstream_change("README.md", "notes before shallow checkout\n")
+        shallow = self.root / "shallow-runner"
+        git(self.root, "clone", "--depth=1", "--branch=main", self.remote.as_uri(), str(shallow))
+        self.configure(shallow)
+        self.assertEqual(git(shallow, "rev-parse", "--is-shallow-repository"), "true")
+        self.assertEqual(git(shallow, "rev-list", "--count", "HEAD"), "1")
+        self.write(shallow, "index.html", "new shallow-runner office\n")
+        self.upstream_change("README.md", "notes after shallow checkout\n")
+        remote_before = self.upstream_change("secret_enc.json", "new concurrent secret\n")
+
+        result = publisher.publish(shallow, "office")
+
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "new shallow-runner office")
+        self.assertEqual(self.remote_file("README.md"), "notes after shallow checkout")
+        self.assertEqual(self.remote_file("secret_enc.json"), "new concurrent secret")
+        self.assertEqual(git(shallow, "rev-parse", "--is-shallow-repository"), "true")
+
+    def test_concurrent_output_change_stops_without_overwriting(self):
+        self.write(self.repo, "data/weather.json", '{"temp":15}\n')
+        remote_before = self.upstream_change("data/weather.json", '{"temp":16}\n')
+        with self.assertRaisesRegex(RuntimeError, "fresh run required.*data/weather.json"):
+            publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), remote_before)
+        self.assertEqual(self.remote_file("data/weather.json"), '{"temp":16}')
+        self.assertEqual((self.repo / "data/weather.json").read_text(), '{"temp":15}\n')
+
+    def test_depth_one_checkout_still_rejects_changed_output_and_generator(self):
+        self.upstream_change("README.md", "seed history before shallow checkout\n")
+        for number, path in enumerate(("data/weather.json", "scripts/run_office_sync.py")):
+            with self.subTest(path=path):
+                shallow = self.root / f"shallow-conflict-{number}"
+                git(self.root, "clone", "--depth=1", "--branch=main", self.remote.as_uri(), str(shallow))
+                self.configure(shallow)
+                self.write(shallow, "index.html", "outdated generated office\n")
+                remote_before = self.upstream_change(path, "new upstream value\n")
+                with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+                    publisher.publish(shallow, "office")
+                self.assertEqual(self.head(), remote_before)
+                self.assertEqual(self.remote_file("index.html"), "old office")
+                self.assertEqual(git(shallow, "rev-parse", "--is-shallow-repository"), "true")
+
+    def test_generator_change_requires_fresh_generation(self):
+        self.write(self.repo, "index.html", "old generator result\n")
+        remote_before = self.upstream_change("scripts/run_office_sync.py", "# new parser\n")
+        with self.assertRaisesRegex(RuntimeError, "fresh run required.*scripts/run_office_sync.py"):
+            publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), remote_before)
+        self.assertEqual(self.remote_file("index.html"), "old office")
+
+    def test_push_race_retries_without_losing_unrelated_commit(self):
+        self.write(self.repo, "index.html", "new office\n")
+        original = publisher._git
+        raced = []
+
+        def racing_git(repo, *args, **kwargs):
+            if args[0] == "push" and not raced:
+                raced.append(self.upstream_change("README.md", "concurrent notes\n"))
+            return original(repo, *args, **kwargs)
+
+        with patch.object(publisher, "_git", side_effect=racing_git):
+            publisher.publish(self.repo, "office")
+        self.assertEqual(self.remote_file("README.md"), "concurrent notes")
+        self.assertEqual(self.remote_file("index.html"), "new office")
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), raced[0])
+        self.assertIn("attempt=2", self.output.getvalue())
+
+    def test_push_race_on_output_is_not_retried_with_stale_data(self):
+        self.write(self.repo, "index.html", "stale generated office\n")
+        original = publisher._git
+        raced = []
+
+        def racing_git(repo, *args, **kwargs):
+            if args[0] == "push" and not raced:
+                raced.append(self.upstream_change("index.html", "newer office\n"))
+            return original(repo, *args, **kwargs)
+
+        with patch.object(publisher, "_git", side_effect=racing_git):
+            with self.assertRaisesRegex(RuntimeError, "fresh run required.*index.html"):
+                publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), raced[0])
+        self.assertEqual(self.remote_file("index.html"), "newer office")
+
+    def test_secret_profile_leaves_local_caches_and_office_out(self):
+        self.write(self.repo, "secret_enc.json", "new secret\n")
+        self.write(self.repo, "work/cache.json", "private local cache\n")
+        self.write(self.repo, "index.html", "unrelated local office\n")
+        publisher.publish(self.repo, "secret")
+        self.assertEqual(self.remote_file("secret_enc.json"), "new secret")
+        self.assertEqual(self.remote_file("index.html"), "old office")
+        paths = git(self.remote, "ls-tree", "-r", "--name-only", "main")
+        self.assertNotIn("work/cache.json", paths)
+        self.assertTrue((self.repo / "work/cache.json").exists())
+
+    def test_no_changes_does_not_create_commit(self):
+        self.assertIsNone(publisher.publish(self.repo, "office"))
+        self.assertEqual(self.head(), self.base)
+
+    def test_missing_tracked_output_is_not_deleted(self):
+        (self.repo / "data/weather.json").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Generated file is missing"):
+            publisher.publish(self.repo, "office")
+        self.assertEqual(self.head(), self.base)
+
+
+class HelperOwnershipTests(unittest.TestCase):
+    def test_workflow_mode_prevents_both_helpers_from_committing(self):
+        # Load only the actual publishing helper. Secret module imports a private
+        # data-building package, so importing its whole module is inappropriate.
+        for filename, function in (
+            ("fetch_weather.py", "push_weather"),
+            ("run_secret_sync.py", "push_secret_enc"),
+        ):
+            with self.subTest(filename=filename):
+                source = ast.parse((ROOT / "scripts" / filename).read_text(encoding="utf-8"))
+                node = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == function)
+                git_mock = Mock(side_effect=AssertionError("helper attempted an independent git operation"))
+                namespace = {"os": os, "ROOT": str(ROOT), "_git": git_mock}
+                module = ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[]))
+                exec(compile(module, filename, "exec"), namespace)
+                with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "SYNC_PUBLISH_MODE": "workflow"}):
+                    with redirect_stdout(io.StringIO()):
+                        namespace[function]()
+                git_mock.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
