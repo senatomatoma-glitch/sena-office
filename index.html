@@ -1386,6 +1386,7 @@
   .abi-cmp-row { display: grid; grid-template-columns: 1.45fr 1fr 1.1fr .85fr; align-items: center; gap: 4px; padding: 6px 8px; border-top: 1px solid #F7ECE5; font-variant-numeric: tabular-nums; }
   .abi-cmp-row .lb { display: flex; flex-direction: column; line-height: 1.15; font-size: 10px; font-weight: 900; color: #7A3A28; }
   .abi-cmp-row .lb em { font-style: normal; font-size: 7.6px; font-weight: 800; color: #B49C92; letter-spacing: -.2px; }
+  .abi-cmp-row .cv { display: flex; flex-direction: column; min-width: 0; }
   .abi-cmp-row b { font-size: 11px; font-weight: 900; color: #7A3A28; }
   .abi-cmp-row b em.pc { font-style: normal; font-size: 8.4px; font-weight: 900; color: #B4795F; margin-left: 1px; }
   .abi-cmp-row i { display: block; font-style: normal; font-size: 8.2px; font-weight: 900; }
@@ -4650,8 +4651,8 @@ function abiCompareHtml(list) {
     .replace(/\s+/g, '');
   const cell = (v, d, dltV, unit, suffix) => {
     const t = nf(v, d);
-    if (t === null) return '<span class="fp">—</span>';
-    return '<b>' + t + (suffix ? '<em class="pc">' + suffix + '</em>' : '') + '</b>' + dlt(dltV, d, unit);
+    if (t === null) return '<span class="cv"><span class="fp">—</span></span>';
+    return '<span class="cv"><b>' + t + (suffix ? '<em class="pc">' + suffix + '</em>' : '') + '</b>' + dlt(dltV, d, unit) + '</span>';
   };
   const hd = '<div class="abi-cmp-hd"><span>기간 비교</span><span>조회수/일</span><span>예약전환율</span><span>첫 페이지</span></div>';
   const rows = (list || []).map(c => {
@@ -4665,7 +4666,7 @@ function abiCompareHtml(list) {
       + '</div>';
   }).join('');
   const empty = '<div class="abi-cmp-row"><span class="lb">전일·전주·전월·전분기<em>스냅샷 누적 중</em></span>'
-    + '<span class="fp">—</span><span class="fp">—</span><span class="fp">—</span></div>';
+    + '<span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span><span class="cv"><span class="fp">—</span></span></div>';
   return '<div class="abi-cmp">' + hd + (rows || empty) + '</div>';
 }
 
