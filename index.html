@@ -3357,7 +3357,9 @@ function renderBizSummary() {
   const reCases = cur ? (Number(cur.rev_cases) || 0) : 0;
   const abMonths = (DATA.airbnb_board || {}).months || [];
   const abCur = abMonths.find(m => m.role === '당월') || null;
-  const abRev = abCur && abCur.has_rev ? Number(abCur.total) : null;
+  const abRev = abCur?.has_rev && Number.isFinite(abCur.total) ? abCur.total : null;
+  const abChecked = String(abCur?.revenue_checked_at || '');
+  const abDelayed = abChecked && Date.now() - Date.parse(abChecked.replace(' JST', ':00+09:00').replace(' ', 'T')) > 2 * 3600000;
   let cv = null;
   try { cv = clCleanRevenue(); } catch (e) { cv = null; }   // MINTUX 없으면 index.html 자체 계산
   const cvOk = !!(cv && cv.ok && cv.has);
@@ -3380,6 +3382,7 @@ function renderBizSummary() {
     .replace(/^\d{4}-(\d{2})-(\d{2})\s*/, '$1/$2 ')
     .replace(/\s*JST$/, '')
     .trim();
+  const included = [reRev, abRev, clConf, hcRev].filter(Number.isFinite).length;
   const sumConf = (reRev || 0) + (abRev || 0) + (clConf || 0) + hcRev;
   const sumExp = (reRev || 0) + (abRev || 0) + (clExp || 0) + hcRev;
   const rowHtml = (tab, ico, name, sub, val, tip, nullTxt) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
@@ -3390,9 +3393,9 @@ function renderBizSummary() {
     + rowHtml('realestate', '🏘️', '부동산', `${reCases}건 · ${mon}월`, reRev,
       `부동산사업 · ${mon}월 매출 입력 ${reCases}건 · ${reRev === null ? '집계 전' : bzYen(reRev)} | 탭 열기`)
     + rowHtml('airbnb', '🛏️', '숙박',
-      abCur ? `${abCur.nights || 0}/${abCur.available || 0}박 · ${mon}월` : `${mon}월`, abRev,
+      abChecked ? `공식 ${abChecked.slice(5, 16)} JST${abDelayed ? ' · 지연' : ''}` : `${mon}월 · 확인 대기`, abRev,
       `숙박사업 · ${mon}월 ${abRev === null ? '집계 전' : bzYen(abRev)}`
-      + (abCur ? ` (확정 ${bzYen(abCur.confirmed)} + 예상 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
+      + (abCur ? ` (수령 완료 ${bzYen(abCur.confirmed)} + 수령 예정 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
     + rowHtml('clean', '🧹', '청소',
       cvOk ? `확정 · ${clSpan} · 예상 ${bzYen(clExp)}` : `${mon}월`, clConf,
       cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
@@ -3411,7 +3414,7 @@ function renderBizSummary() {
   box.style.display = 'block';
   box.innerHTML = `<div class="bz-head"><b>💰 ${mon}월 사업부별 매출</b><span>${upd ? esc(upd) + ' 기준' : '동기화 기준'}</span></div>`
     + rows
-    + `<div class="bz-total"${totalTip}><span class="bz-t-k">합계</span><span class="bz-t-s">부동산 · 숙박 · 청소 · 개호</span><span class="bz-t-v">${bzYen(sumConf)}</span></div>`;
+    + `<div class="bz-total"${totalTip}><span class="bz-t-k">${included === 4 ? '합계' : '확인값 소계'}</span><span class="bz-t-s">${included === 4 ? '부동산 · 숙박 · 청소 · 개호' : `${included}/4개 사업부 포함`}</span><span class="bz-t-v">${included ? bzYen(sumConf) : '확인 대기'}</span></div>`;
 }
 function hcYenFx(n) { return '¥' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
 /* 'YYYY-MM' 키를 delta 달 만큼 옮긴다. 키가 비어 있으면 오늘 달 기준. */
@@ -3661,7 +3664,8 @@ function renderAirbnbBoard() {
     const rev = m.has_rev ? abYen(m.total) : '집계 전';
     const goalPct = Math.round((m.total || 0) * 100 / goal);
     let stateLine;
-    if (!m.has_rev) stateLine = '매출 집계 전';
+    if (m.revenue_checked_at) stateLine = `공식 ${m.revenue_checked_at.slice(5, 16)} JST 확인`;
+    else if (!m.has_rev) stateLine = m.revenue_source || '매출 집계 전';
     else if (!m.expected) stateLine = `전액확정·${goalPct}%`;
     else if (!m.confirmed) stateLine = `전액예정·${goalPct}%`;
     else stateLine = `확정+예정·${goalPct}%`;
@@ -3742,10 +3746,10 @@ function openAirbnb(idx) {
   const goalPct = Math.round((m.total || 0) * 100 / goal);
   let body = `<div class="card" style="cursor:default;margin-bottom:8px;background:#FFF9F5;border-color:#F3E1D6;">
       <div class="card-head"><strong style="color:#A2503C;">${esc(m.role)} · ${m.year}년 ${esc(m.label)} · 공실률 ${abPct(m.vac)}</strong><span class="t-meta">가동률 ${occ}</span></div>
-      <div class="t-meta" style="margin-top:2px;">숙박 ${m.nights || 0}/${m.available || 0}박 · 예약 ${m.bookings || 0}건 · ${m.has_rev ? '매출 시트 집계' : '원장 계산(매출 집계 전)'}</div></div>`;
+      <div class="t-meta" style="margin-top:2px;">숙박 ${m.nights || 0}/${m.available || 0}박 · 예약 ${m.bookings || 0}건 · ${esc(m.revenue_source || (m.has_rev ? '매출 시트 집계' : '원장 계산(매출 집계 전)'))}${m.revenue_checked_at ? ' · ' + esc(m.revenue_checked_at) : ''}</div></div>`;
   body += `<div class="card" style="cursor:default;margin-bottom:8px;">
       <div class="card-head"><strong>${m.has_rev ? abYen(m.total) : '집계 전'}</strong><span class="t-meta">합계(확정+예정)</span></div>
-      <div class="t-meta" style="margin-top:2px;">확정 ${abYen(m.confirmed)} · 예정 ${abYen(m.expected)} · 목표 ¥${goal.toLocaleString('en-US')} 대비 ${m.has_rev ? goalPct + '%' : '–'}</div></div>`;
+      <div class="t-meta" style="margin-top:2px;">${m.has_rev ? `${m.revenue_checked_at ? '수령 완료' : '확정'} ${abYen(m.confirmed)} · ${m.revenue_checked_at ? '수령 예정' : '예정'} ${abYen(m.expected)} · ` : ''}목표 ¥${goal.toLocaleString('en-US')} 대비 ${m.has_rev ? goalPct + '%' : '–'}</div></div>`;
   if (m.has_rev) {
     body += `<div class="mini-bar" style="margin:0 2px 4px;"><span style="width:${Math.max(0, Math.min(100, goalPct))}%;background:${goalPct >= 100 ? '#0F9B7F' : '#C1503F'};"></span></div>`;
   }

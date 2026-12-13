@@ -2411,6 +2411,47 @@ def _month_room_split(reservations: list, key: str) -> dict:
     }
 
 
+def read_official_airbnb_earnings(token, now):
+    """Keep verified Airbnb payouts separate from the reservation ledger."""
+    try:
+        rows = fetch_range(token, "'숙박 공식 수입'!A2:G25", render="UNFORMATTED_VALUE")
+    except Exception:
+        print("AIRBNB_OFFICIAL_READ_FAILED")
+        return {}
+    verified = {}
+    for r in rows:
+        if len(r) != 7:
+            continue
+        key, checked_at, received, pending, total, source, scope = r
+        if (not isinstance(key, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key)
+                or source not in ("Airbnb 공식 웹", "Airbnb 앱")
+                or scope != "SHIAWASE | JPY | 호스팅 수입만"):
+            continue
+        if any(type(x) is not int for x in (received, pending, total)) or received + pending != total:
+            continue
+        try:
+            checked = datetime.strptime(checked_at, "%Y-%m-%d %H:%M JST").replace(tzinfo=JST)
+        except (TypeError, ValueError):
+            continue
+        if checked > now or checked_at < verified.get(key, {}).get("revenue_checked_at", ""):
+            continue
+        verified[key] = {"confirmed": received, "expected": pending, "total": total,
+                         "has_rev": True, "revenue_source": source, "revenue_checked_at": checked_at}
+    return verified
+
+
+def apply_official_airbnb_earnings(board, amounts, now):
+    """Show the current month's official earnings or explicitly mark them unavailable."""
+    for month in board.get("months", []):
+        amount = amounts.get(month["key"])
+        if amount:
+            month.update(amount)
+        elif month["role"] == "당월":
+            month.update(confirmed=None, expected=None, total=None, has_rev=False,
+                         revenue_source="Airbnb 공식 수입 확인 대기", revenue_checked_at="")
+    return board
+
+
 def build_airbnb_board(token: str, source_rows: list = None,
                        source_error: Exception = None) -> dict:
     """숙소업 실적 미니 보드용: 전달·당월·익월의 공실률과 매출(확정+예정).
@@ -3622,6 +3663,14 @@ def main():
 
     try:
         airbnb_board = build_airbnb_board(token, airbnb_rows, airbnb_error)
+        official_earnings = read_official_airbnb_earnings(token, now_jst)
+        apply_official_airbnb_earnings(airbnb_board, official_earnings, now_jst)
+        current_official = official_earnings.get(_month_key_shift(now_jst, 0))
+        for item in airbnb_monthly:
+            if item["month"] == f"{now_jst.month}월":
+                item["detail"] = (f"Airbnb 공식 합계 ¥{current_official['total']:,} · "
+                                  f"수령 완료 ¥{current_official['confirmed']:,} · 예정 ¥{current_official['expected']:,}"
+                                  if current_official else "Airbnb 공식 수입 확인 대기")
     except Exception as e:
         print("AIRBNB_BOARD_ERR", type(e).__name__, str(e)[:200])
         airbnb_board = {"ok": False, "months": [], "error": f"{type(e).__name__}: {str(e)[:90]}"}
