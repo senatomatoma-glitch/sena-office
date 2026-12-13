@@ -461,6 +461,73 @@ class BatchSheetReadTests(unittest.TestCase):
         self.assertEqual(request.call_count, 1)
         sleep.assert_not_called()
 
+    def test_room_rows_keep_sheet_order_and_daily_leader(self):
+        """카톡 복사용 방 줄: 시트 행 순서 그대로, N열 리더 표시·미배정 표기가 들어간다."""
+        dates = {"shiwa": ["2026. 12. 17"] * 5, "safe": [], "OOKINI": ["2026. 12. 17"]}
+
+        def shiwa_row(room, staff, leader="", allow=""):
+            row = ["", "2026. 12. 17", room, staff, "", "¥1,838"] + [""] * 7
+            return row + [leader, "", allow] if (leader or allow) else row + [""] * 3
+
+        blocks = {
+            "shiwa": [
+                shiwa_row("103", "ジェフリー"),
+                shiwa_row("1201(Two room)", "ジャン", "Daily leader", "¥2,000"),
+                shiwa_row("205", ""),
+                shiwa_row("206", ""),
+                shiwa_row("龍ビル6D1", "mari"),
+            ],
+            # 같은 방이 다른 탭에 다른 담당으로 적힌 날 — shiwa 쪽 담당만 남긴다.
+            "safe": [],
+            "OOKINI": [["", "2026. 12. 17", "龍ビル6D1", "IZZIE", "¥5,250"]],
+        }
+
+        def read(_token, rng, *args, **kwargs):
+            tab = rng.split("!")[0]
+            return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
+
+        with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "_mint_grid", return_value=[]):
+            data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
+
+        day = {d["date"]: d for d in data["days"]}["2026-12-17"]
+        self.assertEqual(
+            day["rooms"],
+            [
+                {"room": "103", "name": "ジェフリー", "leader": False},
+                {"room": "1201(Two room)", "name": "ジャン", "leader": True},
+                {"room": "205", "name": "", "leader": False},
+                {"room": "206", "name": "", "leader": False},
+                {"room": "龍ビル6D1", "name": "mari", "leader": False},
+            ],
+        )
+        self.assertEqual(day["total"], 5)
+        self.assertEqual(data["leader"], [{"n": "ジャン", "d": "2026-12-17", "a": 2000}])
+
+    def test_leader_without_room_keeps_a_named_line(self):
+        """호실 없이 리더 수당만 받는 사람은 이름만 있는 줄로 남겨 누가 리더인지 보이게 한다."""
+        dates = {"shiwa": ["2026. 12. 17"] * 2, "safe": [], "OOKINI": []}
+        blocks = {
+            "shiwa": [
+                ["", "2026. 12. 17", "201", "IZZIE", "", "¥1,838"],
+                ["", "2026. 12. 17", "", "mari"] + [""] * 9 + ["Daily leader", "17", "¥2,000"],
+            ],
+            "safe": [],
+            "OOKINI": [],
+        }
+
+        def read(_token, rng, *args, **kwargs):
+            tab = rng.split("!")[0]
+            return [[d] for d in dates[tab]] if "!B" in rng else copy.deepcopy(blocks[tab])
+
+        with patch.object(sync, "fetch_range", side_effect=read), \
+                patch.object(sync, "_mint_grid", return_value=[]):
+            data = sync.build_cleaning("synthetic-token", "2026-12-17", 7)
+
+        day = {d["date"]: d for d in data["days"]}["2026-12-17"]
+        self.assertEqual(day["rooms"][-1], {"room": "", "name": "mari", "leader": True})
+        self.assertEqual(day["total"], 1)   # 방 수에는 리더 전용 줄을 넣지 않는다
+
     def test_cleaning_reads_dates_and_blocks_in_two_batches(self):
         dates = {"shiwa": ["2026. 12. 17", "2026. 12. 18"], "safe": ["2026. 12. 17"], "OOKINI": ["2026. 12. 19"]}
         blocks = {

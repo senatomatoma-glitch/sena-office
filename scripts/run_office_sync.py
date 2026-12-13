@@ -282,6 +282,8 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
       호실·담당 상세가 아직 없는 날짜는 MINT 일정표의 OK 인원(mint_ok)만 담는다.
     화면의 '오늘부터 7일 표'와 달력은 이 days 를 각자 걸러 쓴다(달력=방 수 > 0인 모든 날짜).
     기간·개수는 range 에 남겨 화면에서 안내 문구로 쓴다.
+    days[].rooms 는 시트 행 순서 그대로의 방 줄({"room", "name", "leader"})이고,
+    청소사업 탭의 '카톡 복사' 버튼이 이 순서로 한 줄에 한 방을 만든다(N열 Daily leader 표시 포함).
     """
     base_dt = datetime.strptime(today, "%Y-%m-%d")
     detail = {}   # date -> [staff entry]
@@ -291,6 +293,12 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
     seen = set()
     unassigned = {}     # (date, 호실) -> 그 행이 있던 탭 (담당 미정 호실)
     assigned_pairs = set()  # (date, 호실) — 담당이 잡힌 호실
+    assigned_owner = {}     # (date, 호실) -> 담당자 (한 방은 한 사람만)
+    leader_names = {}       # date -> {데일리 리더 이름} (N열 'Daily leader' 또는 P열 수당)
+    leader_rooms = {}       # (date, 리더) -> 리더 표시가 붙은 호실
+    # 시트에 적힌 그대로의 방 줄(호실·담당·리더)을 행 순서대로 모은다.
+    # 화면의 '카톡 복사'가 이 순서를 그대로 쓴다(shiwa 정산 블록 먼저, 그다음 safe·OOKINI).
+    room_rows = {}      # date -> [{"room", "name", "leader"}]
     # 날짜 열(B)은 탭 세 개를 batchGet 한 번으로 읽는다(429·속도). 상세 블록은 날짜 범위를 알아야
     # 읽을 수 있어 두 번째 묶음 요청으로 보낸다 — 개별 조회 6회가 2회가 된다.
     date_results = fetch_ranges_grouped(
@@ -328,21 +336,35 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
                 # 급여·리더 수당·휴무/OK 매칭에는 넣지 않으려고 여기서는 목록만 모아 둔다.
                 if room:
                     unassigned.setdefault((nd, room), tab)
+                    room_rows.setdefault(nd, []).append({"room": room, "name": "", "leader": False})
                 continue
             # shiwa: F열 = 청소 단가(safe·OOKINI 중복 행은 0), P열 = 데일리 리더 수당.
+            # N열('Daily leader')이 리더 표시의 정본이고, P열 수당은 그 금액이다.
             price = _parse_num(r[5]) if (tab == "shiwa" and len(r) > 5) else 0.0
             leader_allow = _parse_num(r[15]) if (tab == "shiwa" and len(r) > 15) else 0.0
+            n_cell = str(r[13]).strip() if len(r) > 13 else ""
             if leader_allow > 0:
                 # 리더 수당은 호실이 빈 '리더 전용 행'도 있어 방별 표와 섞지 않고 따로 모은다.
                 lkey = (nd, staff)
                 leader_rows[lkey] = leader_rows.get(lkey, 0.0) + leader_allow
+            if "daily leader" in n_cell.lower() or leader_allow > 0:
+                leader_names.setdefault(nd, set()).add(staff)
+                if room:
+                    leader_rooms.setdefault((nd, staff), room)
             if not room:
                 continue
             key = (nd, room, staff)
             if key in seen:
                 continue
+            owner = assigned_owner.get((nd, room))
+            if owner and owner != staff:
+                # 같은 방이 다른 탭(safe·OOKINI)에서 다른 담당으로 한 번 더 적힌 날이 있다.
+                # 방 목록은 한 방 = 한 줄이라, 먼저 읽는 shiwa(정산 정본) 쪽 담당을 남긴다.
+                continue
             seen.add(key)
+            assigned_owner[(nd, room)] = staff
             assigned_pairs.add((nd, room))
+            room_rows.setdefault(nd, []).append({"room": room, "name": staff, "leader": False})
             src.setdefault(nd, {})
             src[nd][tab] = src[nd].get(tab, 0) + 1
             day_staff = detail.setdefault(nd, [])
@@ -374,6 +396,31 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
         entry["rooms"].append(room)
         entry["count"] = len(entry["rooms"])
 
+    # 방 줄 정리: 담당이 잡힌 호실의 빈 줄(다른 탭의 미배정 행)은 빼고, 같은 호실은 한 번만 남긴다.
+    # (같은 방이 두 탭에 서로 다른 담당으로 적힌 경우는 위에서 먼저 읽은 shiwa 쪽만 담았다.)
+    for nd, rows in list(room_rows.items()):
+        out, seen_rooms = [], set()
+        for row in rows:
+            room = row["room"]
+            if room in seen_rooms:
+                continue
+            if not row["name"] and (nd, room) in assigned_pairs:
+                continue    # 다른 탭에서 담당이 잡힌 호실
+            seen_rooms.add(room)
+            out.append(row)
+        # 데일리 리더 표시: 시트에서 리더 표시가 붙은 바로 그 방 줄에 단다.
+        # 그날 호실 없이 리더 수당만 받는 사람은 이름만 있는 줄을 따로 남긴다(누가 리더인지 보이게).
+        for name in sorted(leader_names.get(nd, ())):
+            want = leader_rooms.get((nd, name))
+            target = next((row for row in out if row["name"] == name and want and row["room"] == want), None)
+            if target is None:
+                target = next((row for row in out if row["name"] == name), None)
+            if target is not None:
+                target["leader"] = True
+            else:
+                out.append({"room": "", "name": name, "leader": True})
+        room_rows[nd] = out
+
     sched = _mint_schedule(_mint_grid(token))
     dates.update(sched["dates"])
 
@@ -396,6 +443,7 @@ def build_cleaning(token: str, today: str, days_count: int = 7) -> dict:
             "dow": KOR_DOW[dt.weekday()],
             "total": total,
             "staff": staff,
+            "rooms": room_rows.get(d, []),
             "off": [e["name"] for e in entries if "holiday" in (e["status"] or "").lower()],
             "sources": [{"tab": t, "rooms": n} for t, n in (src.get(d) or {}).items()],
         }
