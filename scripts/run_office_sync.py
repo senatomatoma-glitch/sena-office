@@ -182,9 +182,14 @@ def fetch_ranges_grouped(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, 
         # A single invalid range (HTTP 400) is isolatable. Exhausted
         # quota, permission, server or transport errors affect the whole
         # request and must not trigger one more retry per range.
-        if ((isinstance(batch_error, urllib.error.HTTPError) and batch_error.code != 400)
-                or isinstance(batch_error, (urllib.error.URLError, TimeoutError,
-                                            ConnectionError, ssl.SSLError))):
+        # HTTPError inherits from URLError, so HTTP 400 must be classified
+        # separately before checking transport errors.
+        if isinstance(batch_error, urllib.error.HTTPError):
+            shared_failure = batch_error.code != 400
+        else:
+            shared_failure = isinstance(batch_error, (urllib.error.URLError, TimeoutError,
+                                                      ConnectionError, ssl.SSLError))
+        if shared_failure:
             print("SHEETS_BATCH_UNAVAILABLE", type(batch_error).__name__,
                   getattr(batch_error, "code", ""))
             return [([], batch_error) for _ in a1_ranges]
