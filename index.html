@@ -5205,7 +5205,7 @@ function renderMembers() {
       </div>
       ${fRegions.filter(r => r.key !== 'etc').map(r => rCard(r, false)).join('')}
       ${fEtc ? rCard(fEtc, true) : ''}` : ''}
-      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 일별·주별 = 설문지 응답 시트3 1응답 1행(제출 일시 JST · 지역은 L열 '희망 지역' 키워드 분류, 여러 지역 언급 시 먼저 나온 지역 1곳) · 월별·분기별·연도별 = FY24관리용시트(24.11~) B열 입력일(YY/MM) 1줄 1건 · K열 지역(관리 건·진행도 공란 포함, 24/11 이전 제외) · 분기별·연도별·전년도 대비 = 회계연도(12/1~익년 11/30) 기준(Q1 12~2월·Q2 3~5월·Q3 6~8월·Q4 9~11월)${fEtc ? ` · 설문 누적 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
+      <div style="margin-top:8px;font-size:8.2px;font-weight:800;color:#A3B4AC;line-height:1.35;">※ 일별·주별 = 설문지 응답 시트3 1응답 1행(제출 일시 JST · 지역은 L열 '희망 지역' 키워드 분류, 여러 지역 언급 시 먼저 나온 지역 1곳) · 월별·분기별·연도별 = FY24관리용시트(24.11~) B열 입력일(YY/MM) 1줄 1건 · K열 지역(관리 건·진행도 공란 포함, 날짜만 있는 빈 줄·24/11 이전 제외) · 분기별·연도별·전년도 대비 = 회계연도(12/1~익년 11/30) 기준(Q1 12~2월·Q2 3~5월·Q3 6~8월·Q4 9~11월)${fEtc ? ` · 설문 누적 기타 ${fmtN(fEtc.total)}건(${fEtc.share}%)` : ''} · 기준 ${esc(fm.as_of || '')}(${esc(fm.dow || '')})</div>`;
     } else {
       formBlock = `${secHead('📝 설문 접수', '설문지 응답 시트3')}
       <div class="cmp-sub" style="margin-top:8px;">설문 데이터를 아직 못 불러왔어. 다음 자동 갱신(5분)을 기다려 줘.</div>`;
