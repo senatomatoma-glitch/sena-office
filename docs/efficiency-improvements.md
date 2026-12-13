@@ -36,3 +36,5 @@ node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.
 
 - iCal parsing now rejects invalid explicit end dates, reversed booking dates, and date-only zero-length intervals rather than silently shortening reservations. Descriptions cannot masquerade as DTSTART lines. Same-day timed events and single-day events with omitted DTEND remain covered by regression tests.
 - Homecare discrepancy review explains when `月別集計` matches the independently summed `請求データ` billing rows; where they disagree, the panel explicitly calls for both sources to be checked. Raw financial data is never changed automatically.
+
+- `nook-ical-smoke.yml` runs when the Nook parser/config or the verification workflow changes (or via manual dispatch). It reads the private iCal feeds under `DRY_RUN=1` and `GATE_MINUTES=0`, validating live source formatting and row generation without changing the booking sheet or gate state. It requires `GOOGLE_SA_JSON` and reports results in the Actions summary.
