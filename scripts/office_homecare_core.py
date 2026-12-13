@@ -112,8 +112,8 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
     # ── 1) 세 집계 탭 읽기 ──
     # 같은 파일·같은 표시형식이라 batchGet 한 번으로 읽는다. 탭 하나가 사라져도
     # fetch_ranges_grouped 가 탭별로 다시 읽어 어느 탭이 실패했는지 그대로 남긴다.
-    agg_specs = [(HOMECARE_LEFT_TAB, "A1:F400"), (HOMECARE_BILL_TAB, "A1:K1000"),
-                 (HOMECARE_MONTH_TAB, "A1:L120")]
+    agg_specs = [(HOMECARE_LEFT_TAB, "A1:F"), (HOMECARE_BILL_TAB, "A1:K"),
+                 (HOMECARE_MONTH_TAB, "A1:L")]
     agg_rows = {}
     for (tab, _rng), (rows, err) in zip(agg_specs, fetch_ranges_grouped(
             token, [f"{tab}!{rng}" for tab, rng in agg_specs],
@@ -628,7 +628,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 5) 訪問介護利用者 → 진행 상태·지역·소개자 분포 (기존 로직 유지) ──
     pipeline = {"ok": False, "total": 0, "statuses": [], "regions": [], "referrers": [], "error": ""}
-    urows = read_tab(HOMECARE_USERS_TAB, "A1:N500")
+    urows = read_tab(HOMECARE_USERS_TAB, "A1:N")
     if urows is not None:
         STATUS_ORDER = [
             ("fixed", "확정"),

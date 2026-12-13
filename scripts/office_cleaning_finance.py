@@ -28,7 +28,7 @@ def build_cleaning_pay(token: str, *, fetch_ranges_grouped, norm_date, norm_stam
     }
     # 급여 시트 3탭(Shiwa·safe·OOKINI)을 batchGet 한 번으로 읽는다.
     pay_results = fetch_ranges_grouped(
-        token, ["Shiwa!A27:K1800"] + [rng for _, rng in PAY_COST_TABS], pay_sheet_id)
+        token, ["Shiwa!A27:K"] + [rng for _, rng in PAY_COST_TABS], pay_sheet_id)
     rows, pay_err = pay_results[0] if pay_results else ([], None)
     if pay_err is not None:
         out["error"] = f"{type(pay_err).__name__}: {str(pay_err)[:120]}"
@@ -112,7 +112,7 @@ def build_cleaning_pay(token: str, *, fetch_ranges_grouped, norm_date, norm_stam
 
 
 # safe·OOKINI 지급 비용 탭(A3:R — B 날짜 · D 담당자 · G/J 교통 · K 세탁 · M 급여 · O 그 외 · Q 최종지급액)
-PAY_COST_TABS = [("safe", "safe!A3:R400"), ("OOKINI", "OOKINI!A3:R400")]
+PAY_COST_TABS = [("safe", "safe!A3:R"), ("OOKINI", "OOKINI!A3:R")]
 
 
 PAY_EXCLUDE = {"EVELYN", "mari"}
@@ -155,7 +155,7 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
     errs = []
     # 세 탭을 batchGet 한 번으로 읽는다(같은 파일·같은 표시형식).
     rev = fetch_ranges_grouped(
-        token, ["shiwa!B99:Z2112", "safe!A3:W400", "OOKINI!A3:W400"],
+        token, ["shiwa!B99:Z", "safe!A3:W", "OOKINI!A3:W"],
         clean_sheet_id, render="UNFORMATTED_VALUE")
     shiwa_rows, shiwa_err = rev[0]
     safe_rows, safe_err = rev[1]
