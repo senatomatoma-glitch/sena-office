@@ -17,18 +17,21 @@ RE_REGION_TO_META = {"오사카": "osaka", "도쿄": "tokyo", "후쿠오카": "f
                      "홋카이도": "hokkaido", "나고야": "nagoya", "기타": "etc"}
 
 
-def _is_date_only_row(row: list, date_col: int = 1) -> bool:
-    """입력일(date_col, B열) 말고 다른 칸이 전부 빈 줄인지.
+def _is_date_only_row(row: list, date_col: int = 1, entry_end: int = 14) -> bool:
+    """입력일(date_col, B열) 말고 **입력 칸(＃~重説実施日, A~O열)**이 전부 빈 줄인지.
 
-    2026-12-14 세나님 지시("날짜만 있는 빈 줄은 집계에서 빼줘"): 시트 아래쪽에
-    26/12 날짜만 56줄 채워져 있어 설문 추이가 26/12 111건으로 부풀었다.
-    담당자·지역·진행도가 비어 있어도 고객 이름·메모 등 다른 칸에 값이 하나라도
-    있으면 실제 접수 건이므로 1건으로 센다(진행도만 공란인 건도 그대로 센다).
+    2026-12-14 세나님 지시("날짜만 있는 빈 줄은 집계에서 빼줘"): 시트 아래쪽
+    297~352행에 26/12 날짜만 56줄 있어 설문 추이가 26/12 111건으로 부풀었다.
+    그 줄들은 T·V·W열에 드롭다운 기본값('안내전'·'미확인'·'서류계약')이,
+    AD~AF열에 #N/A 수식이 따라 넘어와 있어 '전쳬가 빈 줄'로는 걸러지지 않는다.
+    그래서 담당자·지역·진행도·고객 이름처럼 사람이 접수할 때 적는 A~O열만 보고,
+    한 칸이라도 값이 있으면 실제 접수 건으로 1건 센다(진행도만 공란인 건도 그대로 센다).
     """
-    for i, cell in enumerate(row):
+    last = max(entry_end, date_col)
+    for i in range(min(len(row), last + 1)):
         if i == date_col or i in MANAGED_BLANK_IGNORE:
             continue
-        if str(cell if cell is not None else "").strip():
+        if str(row[i] if row[i] is not None else "").strip():
             return False
     return True
 
@@ -49,11 +52,18 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
     # 지역 열은 머리글로 찾는다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)이고,
     # 예전 고정값 10번째는 메모 열이라 모든 건이 '기타'로 빠졌다.
     hdr = rows[11] if len(rows) > 11 else []
-    rcol = 7
+    rcol = None
+    entry_end = None   # 重説実施日/契約実施日 = 입력 칸의 마지막 열(O열)
     for i, h in enumerate(hdr):
-        if str(h).replace("\n", "").replace(" ", "").startswith("지역"):
+        head = str(h).replace("\n", "").replace(" ", "")
+        if rcol is None and head.startswith("지역"):
             rcol = i
-            break
+        elif entry_end is None and head.startswith("重説実施日"):
+            entry_end = i
+    if rcol is None:
+        rcol = 7
+    if entry_end is None:
+        entry_end = 14
     for row in rows:
         b = str(row[1] if len(row) > 1 else "").strip()
         if not re.match(r"^\d{2}/\d{2}$", b):
@@ -61,7 +71,7 @@ def build_managed_periods(rows: list, today_d, *, _form_buckets) -> dict:
         yy, mm = b[:2], b[3:5]
         if not yy.isdigit() or (int(yy), int(mm)) < MANAGED_MIN:  # 24/11 이전은 제외
             continue
-        if _is_date_only_row(row):   # 날짜만 있고 나머지가 전부 빈 줄은 세지 않는다
+        if _is_date_only_row(row, entry_end=entry_end):   # 날짜만 있고 입력 칸이 전부 빈 줄은 세지 않는다
             blank_rows += 1
             continue
         fy = _fy_key(yy, mm)
