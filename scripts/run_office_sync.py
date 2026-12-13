@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -110,7 +111,7 @@ def _shared_read_retry_delay(exc: Exception):
             return delay if delay <= 5 else None
         return 1
     reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-    return 1 if isinstance(reason, (TimeoutError, ConnectionError)) else None
+    return 1 if isinstance(reason, (TimeoutError, ConnectionError, ssl.SSLError)) else None
 
 
 def _sheets_get(url: str, token: str, timeout: int = 25) -> dict:
@@ -171,14 +172,26 @@ def fetch_ranges_grouped(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, 
     - 성공: [(rows, None), ...]
     - 한 탭이 사라지거나 권한이 없어 batch 전체가 400을 내도, 범위별로 다시 읽어
       어느 탭이 실패했는지 지금과 같은 문구로 남긴다(나머지 탭 값은 그대로 살린다).
-    - 429(쿼터)는 개별 재조회를 더 걸지 않는다. 한도만 더 태우고, 화면은 '확인 불가'로 둔다.
+    - 429·권한·서버·통신 오류는 범위별 호출로 증폭시키지 않는다.
     """
     if not a1_ranges:
         return []
     try:
         return [(rows, None) for rows in fetch_ranges(token, a1_ranges, sheet_id=sheet_id, render=render)]
     except Exception as batch_error:
-        if isinstance(batch_error, urllib.error.HTTPError) and batch_error.code == 429:
+        # A single invalid range (HTTP 400) is isolatable. Exhausted
+        # quota, permission, server or transport errors affect the whole
+        # request and must not trigger one more retry per range.
+        # HTTPError inherits from URLError, so HTTP 400 must be classified
+        # separately before checking transport errors.
+        if isinstance(batch_error, urllib.error.HTTPError):
+            shared_failure = batch_error.code != 400
+        else:
+            shared_failure = isinstance(batch_error, (urllib.error.URLError, TimeoutError,
+                                                      ConnectionError, ssl.SSLError))
+        if shared_failure:
+            print("SHEETS_BATCH_UNAVAILABLE", type(batch_error).__name__,
+                  getattr(batch_error, "code", ""))
             return [([], batch_error) for _ in a1_ranges]
         print("SHEETS_BATCH_FALLBACK", type(batch_error).__name__, getattr(batch_error, "code", ""))
         results = []
@@ -2141,6 +2154,119 @@ def record_re_snapshot(real_estate, now_jst, persist=True):
     return pending_state
 
 
+
+def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
+    """Compare the actual source rows with their intended dashboard projection.
+
+    Queue, opinion and lounge mappings are checked independently of the builder.
+    The archive uses its existing mixed-layout parser to check output slicing
+    and totals; this is not an independent accounting audit of that parser.
+    No source text, IDs, names, or low-entropy row hashes are logged.
+    """
+    def fail(section):
+        raise RuntimeError("OFFICE_PROJECTION_MISMATCH " + section)
+
+    def at(row, index):
+        return row[index] if index < len(row) else ""
+
+    def normalized(value):
+        return re.sub(r"\s+", "", str(value or ""))
+
+    queue_header = next((i for i, row in enumerate(q_rows)
+                         if any("상태" == normalized(c) for c in row)
+                         and any("티켓" in normalized(c) for c in row)), None)
+    if queue_header is None:
+        fail("queue_header")
+    header = q_rows[queue_header]
+    for index, labels in ((4, {"실행담당"}), (5, {"상태"}),
+                          (7, {"실행완료", "완료시각"}),
+                          (11, {"최종완료시각"}), (14, {"제목·요청요약", "제목요청요약", "제목"}),
+                          (16, {"티켓번호", "티켓"})):
+        if normalized(at(header, index)) not in labels:
+            fail("queue_header_mapping")
+    fields = ("time", "area", "type", "director", "owner", "status", "started",
+              "finished", "verifier", "ver_started", "final_owner", "final_time",
+              "priority", "deadline", "title", "memo", "ticket")
+    tickets = [dict(zip(fields, [at(row, i) for i in range(17)]))
+               for row in q_rows[queue_header + 1:]
+               if len(row) >= 6 and str(at(row, 14)).strip()]
+    if payload.get("tickets") != tickets:
+        fail("queue_rows")
+
+    if not o_rows or normalized(at(o_rows[0], 1)) not in {"안건", "주제"}:
+        fail("opinions_header")
+    op_fields = ("date", "topic", "author", "mihyang", "miyu", "aimi", "conclusion")
+    opinions = []
+    for row in o_rows[1:]:
+        if len(row) < 2 or not str(at(row, 1)).strip():
+            continue
+        op = dict(zip(op_fields, [at(row, i) for i in range(7)]))
+        op["date"] = norm_stamp(op["date"])
+        opinions.append(op)
+    if payload.get("opinions") != list(reversed(opinions[-12:])):
+        fail("opinion_rows")
+
+    if not l_rows or normalized(at(l_rows[0], 3)) not in {"내용", "메시지"}:
+        fail("lounge_header")
+    lounge = [{"time": at(row, 0), "name": at(row, 1), "tag": at(row, 2),
+               "text": at(row, 3)}
+              for row in l_rows[1:] if len(row) >= 4 and str(at(row, 3)).strip()]
+    if payload.get("lounge") != lounge[-40:]:
+        fail("lounge_rows")
+
+    archive_counts = {}
+    if not d_rows:
+        fail("archive_header")
+    done, _ = build_completed_archive(d_rows, counts=archive_counts)
+    done.extend({"ticket": t["ticket"], "area": t["area"], "owner": t["owner"],
+                 "title": t["title"], "done_time": t["final_time"] or t["finished"] or "",
+                 "archived_at": ""} for t in tickets if _archive_header(t["status"]) == "완료")
+    if (payload.get("done_total") != len(done)
+            or payload.get("done_recent") != list(reversed(done[-15:]))
+            or payload.get("archive_decision_total") != archive_counts.get("decision_needed", 0)):
+        fail("archive_projection")
+    print("OFFICE_PROJECTION verified queue=%d opinions=%d archive_total=%d lounge=%d"
+          % (len(tickets), len(opinions), len(done), len(lounge)))
+
+
+def office_core_hash(payload):
+    """Hash every substantive displayed field, not just a hand-maintained subset."""
+    stable = {k: v for k, v in payload.items()
+              if k not in ("updated", "_done_notification_aliases")}
+    for name in ("cleaning", "cleaning_pay", "today_ops", "airbnb_board",
+                 "airbnb_insights", "homecare_board"):
+        if isinstance(stable.get(name), dict):
+            stable[name] = {k: v for k, v in stable[name].items() if k != "generated"}
+    return hashlib.sha256(json.dumps(stable, ensure_ascii=False, sort_keys=True)
+                          .encode("utf-8")).hexdigest()
+
+
+def decrypt_office_payload(envelope, pin):
+    """Read the same authenticated envelope the browser receives."""
+    salt = base64.b64decode(envelope["s"], validate=True)
+    iv = base64.b64decode(envelope["i"], validate=True)
+    cipher = base64.b64decode(envelope["c"], validate=True)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt,
+                    iterations=100000).derive(pin.encode("utf-8"))
+    return json.loads(AESGCM(key).decrypt(iv, cipher, None).decode("utf-8"))
+
+
+def published_payload_matches(pin, core_hash):
+    """Reject corrupt, outdated or mismatched encrypted assets even on NO_CHANGES."""
+    try:
+        if not is_split_ready(ENC_JS_FILE, INDEX_HTML):
+            return False
+        with open(INDEX_HTML, encoding="utf-8") as handle:
+            if "assets/office-enc.js?v=" + core_hash[:20] not in handle.read():
+                return False
+        previous = decrypt_office_payload(
+            extract_published_envelope(ENC_JS_FILE, INDEX_HTML), pin)
+        return office_core_hash(previous) == core_hash
+    except Exception as error:
+        print("OFFICE_READBACK_MISMATCH", type(error).__name__)
+        return False
+
+
 def report_office_check(status: str, payload: dict, core_hash: str):
     """확인 시각은 실행 기록에 남기고, 동일한 업무 산출물을 다시 쓰지 않는다."""
     checked_at = datetime.now(JST).isoformat(timespec="seconds")
@@ -2176,13 +2302,13 @@ def main():
 
     sa_info = json.loads(sa_raw)
     token = get_google_token(sa_info)
-    q_rows, o_rows, d_rows = fetch_ranges(token, [
+    # These four core tabs are one consistent read. On failure preserve
+    # the last published snapshot rather than silently replacing lounge
+    # content with an empty list.
+    q_rows, o_rows, d_rows, l_rows = fetch_ranges(token, [
         "접수 큐!A5:Q500", "의견 정리!A1:G500", "완료 보관!A1:R1000",
+        "💬 라운지!A1:D500",
     ])
-    try:
-        l_rows = fetch_range(token, "💬 라운지!A1:D500")
-    except Exception:
-        l_rows = []
 
     now_jst = datetime.now(JST)
     try:
@@ -2316,15 +2442,9 @@ def main():
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
     payload["source_health"] = summarize_source_health(payload)
     print("SOURCE_HEALTH", json.dumps(payload["source_health"], ensure_ascii=False, sort_keys=True))
+    validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload)
     done_notification_aliases = payload.pop("_done_notification_aliases", {})
-    clean_for_hash = {k: v for k, v in (payload["cleaning"] or {}).items() if k != "generated"}
-    core_hash = hashlib.sha256(
-        json.dumps(
-            {"tickets": payload["tickets"], "opinions": payload["opinions"], "done_recent": payload["done_recent"], "done_total": payload["done_total"], "ceo_briefings": payload["ceo_briefings"], "lounge": payload["lounge"], "cleaning": clean_for_hash, "cleaning_pay": {k: v for k, v in (payload.get("cleaning_pay") or {}).items() if k != "generated"}, "cleaning_revenue": payload.get("cleaning_revenue") or {}, "real_estate": payload["real_estate"], "airbnb_monthly": payload.get("airbnb_monthly") or [], "today_ops": {k: v for k, v in (payload.get("today_ops") or {}).items() if k != "generated"}, "airbnb_board": {k: v for k, v in (payload.get("airbnb_board") or {}).items() if k != "generated"}, "airbnb_insights": {k: v for k, v in (payload.get("airbnb_insights") or {}).items() if k != "generated"}, "homecare_board": {k: v for k, v in (payload.get("homecare_board") or {}).items() if k != "generated"}, "source_health": payload["source_health"]},
-            ensure_ascii=False,
-            sort_keys=True,
-        ).encode("utf-8")
-    ).hexdigest()
+    core_hash = office_core_hash(payload)
 
     prev_hash = ""
     if os.path.exists(HASH_FILE):
@@ -2332,7 +2452,8 @@ def main():
             prev_hash = f.read().strip()
     checked_str = now_jst.strftime("%Y-%m-%d %H:%M JST")
     snapshot_changed = _write_snapshot_state(pending_snapshot_state)
-    if core_hash == prev_hash and is_split_ready(ENC_JS_FILE, INDEX_HTML):
+    if core_hash == prev_hash and published_payload_matches(pin, core_hash):
+        print("OFFICE_READBACK verified")
         status = "STATE_UPDATED" if snapshot_changed else "NO_CHANGES"
         print(status)
         report_office_check(status, payload, core_hash)
@@ -2340,12 +2461,14 @@ def main():
 
     # The first run migrates the inline encrypted payload even with no business
     # data changes. Future runs only refresh the short URL plus separate cipher.
-    check_and_notify(payload, done_notification_aliases, pin)
     enc = encrypt_payload(payload, pin)
+    if office_core_hash(decrypt_office_payload(enc, pin)) != core_hash:
+        raise RuntimeError("OFFICE_ENCRYPTED_PROJECTION_MISMATCH")
     with open(INDEX_HTML, encoding="utf-8") as f:
         html = f.read()
     new_html = bundle_html(html, core_hash[:20], checked_str)
     cipher_js = render_ciphertext(enc)
+    check_and_notify(payload, done_notification_aliases, pin)
     os.makedirs(os.path.dirname(ENC_JS_FILE), exist_ok=True)
     with open(ENC_JS_FILE, "w", encoding="utf-8") as f:
         f.write(cipher_js)
@@ -2353,6 +2476,9 @@ def main():
         f.write(new_html)
     with open(HASH_FILE, "w", encoding="utf-8") as f:
         f.write(core_hash)
+    if not published_payload_matches(pin, core_hash):
+        raise RuntimeError("OFFICE_PUBLISHED_ASSET_MISMATCH")
+    print("OFFICE_READBACK verified")
     print(f"OFFICE_DATA_SPLIT version={core_hash[:20]} asset_bytes={len(cipher_js)}")
 
     print(f"UPDATED tickets={len(payload['tickets'])} done={len(payload['done_recent'])}")

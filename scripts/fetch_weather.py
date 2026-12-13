@@ -23,6 +23,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -35,6 +36,9 @@ PLACE = {"name": "오사카", "name_ja": "大阪", "lat": 34.6699, "lon": 135.49
 MODEL = "ecmwf_ifs025"
 ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 GATE_MINUTES = int(os.environ.get("WEATHER_GATE_MINUTES", "20"))
+# The source observation typically updates less often than Office's 5m runs.
+# Keep a short read gate separate from the existing 20m publication gate.
+READ_GATE_MINUTES = 10
 
 # WMO weather_code → (condition, intensity, 한국어, 日本語, icon)
 WMO = {
@@ -107,7 +111,9 @@ def fetch_json(url: str, attempts: int = 3) -> dict:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             last = e
-            print(f"WEATHER_RETRY {i}/{attempts} {type(e).__name__}: {str(e)[:120]}")
+            print(f"WEATHER_RETRY {i}/{attempts} {type(e).__name__}")
+            if isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
+                raise
             if i < attempts:
                 time.sleep(3 * i)
     raise last  # type: ignore[misc]
@@ -250,34 +256,70 @@ def build_payload(raw: dict) -> dict:
     return payload
 
 
+def valid_observation(payload):
+    """A missing/NaN temperature or weather code must not replace good data."""
+    if not isinstance(payload, dict):
+        return False
+    current = payload.get("current")
+    if not isinstance(current, dict):
+        return False
+    try:
+        return (math.isfinite(float(current["temp_raw"]))
+                and current["code"] is not None
+                and int(current["code"]) in WMO
+                and bool(current["time"]))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def fetch_payload() -> dict:
-    raw = fetch_json(build_url(PLACE["lat"], PLACE["lon"]))
-    payload = build_payload(raw)
-    # 모델 하나가 응답을 못 주면 기본(best_match)으로 한 번만 다시 시도한다.
-    if payload["current"]["temp"] is None:
-        params = urllib.parse.urlparse(build_url(PLACE["lat"], PLACE["lon"]))[4]
-        q = urllib.parse.parse_qs(params)
-        q.pop("models", None)
-        raw = fetch_json(ENDPOINT + "?" + urllib.parse.urlencode(q, doseq=True))
-        payload = build_payload(raw)
-        payload["source"]["model"] = "best_match"
+    url = build_url(PLACE["lat"], PLACE["lon"])
+    try:
+        payload = build_payload(fetch_json(url))
+        if valid_observation(payload):
+            return payload
+    except Exception as exc:
+        print("WEATHER_PRIMARY_UNAVAILABLE", type(exc).__name__)
+    # One bounded fallback to another model; do not publish fabricated values.
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    q.pop("models", None)
+    payload = build_payload(fetch_json(ENDPOINT + "?" + urllib.parse.urlencode(q, doseq=True), attempts=1))
+    if not valid_observation(payload):
+        raise ValueError("Weather observation missing or invalid")
+    payload["source"]["model"] = "best_match"
     return payload
+
+
+def recently_fetched(old, now_epoch, gate_minutes):
+    if not valid_observation(old) or gate_minutes <= 0:
+        return False
+    try:
+        age = now_epoch - float(old["updated_at_unix"])
+        source_date = datetime.fromtimestamp(float(old["updated_at_unix"]), JST).date()
+        return (0 <= age < min(READ_GATE_MINUTES, gate_minutes) * 60
+                and source_date == datetime.fromtimestamp(now_epoch, JST).date())
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        return False
 
 
 def read_json(path: str) -> dict:
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
     except Exception:
         return {}
 
 
 def is_worth_updating(new: dict, old: dict, gate_minutes: int) -> bool:
     """값이 그대로면 커밋을 만들지 않는다. 게이트 시간이 지났으면 갱신."""
-    if not old:
+    if not valid_observation(old):
         return True
-    old_unix = old.get("updated_at_unix") or 0
-    if time.time() - float(old_unix) >= gate_minutes * 60:
+    try:
+        age = time.time() - float(old.get("updated_at_unix") or 0)
+    except (TypeError, ValueError):
+        return True
+    if age < 0 or age >= gate_minutes * 60:
         return True
     oc = old.get("current") or {}
     nc = new.get("current") or {}
@@ -368,13 +410,16 @@ def main(argv=None) -> int:
     out_path = OUT_PATH
 
     old = read_json(out_path)
+    if not force and not dry and recently_fetched(old, time.time(), GATE_MINUTES):
+        print("WEATHER_SKIP recent_valid_observation")
+        return 0
     try:
         payload = fetch_payload()
     except Exception as e:  # 네트워크·파싱 실패 → 마지막 값 유지
-        print(f"WEATHER_FETCH_FAILED {type(e).__name__}: {str(e)[:200]}")
+        print(f"WEATHER_FETCH_FAILED {type(e).__name__}")
         if dry:
             return 1
-        if old.get("current"):
+        if valid_observation(old):
             print("WEATHER_KEEP_LAST updated_at=%s" % old.get("updated_at"))
             return 0
         return 1

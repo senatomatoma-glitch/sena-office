@@ -13,11 +13,14 @@ used.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import time
+import urllib.request
 
 
 OUTPUTS = {
@@ -118,6 +121,46 @@ def _regenerate(repo: Path, command: str):
         raise RuntimeError(f"Regeneration failed (exit {result.returncode})" + (f": {tail}" if tail else ""))
 
 
+
+def _pages_active(repo_name, token):
+    req = urllib.request.Request(
+        "https://api.github.com/repos/" + repo_name + "/actions/runs?branch=main&per_page=30",
+        headers={"Authorization": "Bearer " + token,
+                 "Accept": "application/vnd.github+json",
+                 "User-Agent": "mint-office-publish"})
+    with urllib.request.urlopen(req, timeout=5) as response:
+        runs = json.loads(response.read().decode("utf-8"))["workflow_runs"]
+    return any(str(run.get("name", "")).lower() == "pages build and deployment"
+               and run.get("status") in {"queued", "pending", "waiting", "requested", "in_progress"}
+               for run in runs)
+
+
+def wait_for_pages(max_wait=45):
+    """Reduce overlapping auto-Pages deployments before a real data push.
+
+    The shared publish concurrency group serializes the sync jobs, not the
+    built-in Pages workflow. Wait only when it is actually active. This is
+    bounded and fail-open: publishing business data remains the priority.
+    """
+    token = os.environ.get("SYNC_PAGES_TOKEN", "").strip()
+    repo_name = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if not token or not repo_name:
+        return
+    deadline = time.monotonic() + max(0, max_wait)
+    try:
+        while _pages_active(repo_name, token):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                print("SYNC_PAGES_WAIT timeout_proceed")
+                return
+            print("SYNC_PAGES_WAIT active_deployment")
+            time.sleep(min(5, remaining))
+        print("SYNC_PAGES_WAIT clear")
+    except Exception as exc:
+        # Never expose authenticated request URLs or block a valid sync.
+        print("SYNC_PAGES_WAIT unavailable", type(exc).__name__)
+
+
 def _publish_generation(repo: Path, kind: str, attempts: int):
     outputs = OUTPUTS[kind]
     base = _git(repo, "rev-parse", "HEAD").stdout.strip()
@@ -161,6 +204,7 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
                 "commit-tree", tree, "-p", upstream, "-m", MESSAGES[kind],
             ).stdout.strip()
+        wait_for_pages()
         pushed = _git(repo, "push", "origin", f"{commit}:refs/heads/main", check=False)
         if pushed.returncode == 0:
             print(f"SYNC_PUBLISH success commit={commit} attempt={attempt}")

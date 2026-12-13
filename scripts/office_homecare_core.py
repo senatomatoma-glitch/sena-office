@@ -3,6 +3,7 @@
 All sheet access is injected by the Office runner, so financial grouping can be
 tested independently without credentials or network calls.
 """
+import math
 import re
 from datetime import datetime, timedelta, timezone
 JST = timezone(timedelta(hours=9))
@@ -42,11 +43,15 @@ def _hc_shift_key(key: str, delta: int) -> str:
 
 def _hc_num(value):
     """빈 칸은 None(0 아님), 숫자·'1,043,116' 은 정수."""
-    if value is None:
+    if value is None or isinstance(value, bool):
         return None
-    if isinstance(value, str) and not value.strip():
+    if isinstance(value, (int, float)):
+        return int(round(value)) if math.isfinite(value) else None
+    text = re.sub(r"[,¥￥円\s]", "", str(value))
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", text):
         return None
-    return int(round(_parse_num(value)))
+    number = float(text)
+    return int(round(number)) if math.isfinite(number) else None
 
 
 def _hc_label(key: str) -> str:
@@ -167,7 +172,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
 
     # ── 1-2) 請求データ → 청구 행 ──
     bills = []
-    for raw in (bill_rows or []):
+    for source_row, raw in enumerate(bill_rows or [], start=1):
         r = list(raw) + [""] * (11 - len(raw))
         if str(r[0] or "").strip() == "申請日":
             continue
@@ -177,6 +182,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             continue
         bills.append({
             "apply": norm_date(r[0]) or "",
+            "source_row": source_row,
             "key": key,
             "pay_due": norm_date(r[2]) or "",
             "jigyo": str(r[3] or "").strip(),
@@ -228,7 +234,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
     all_keys = sorted(set(toukei) | set(bill_by_month) | set(monthly), reverse=True)
     reconcile_items = []
 
-    def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell="", note=""):
+    def add_diff(key, what, a_label, a_val, b_label, b_val, a_cell="", b_cell="", note="", evidence=None):
         if a_val is None or b_val is None:
             return
         if int(a_val) == int(b_val):
@@ -238,6 +244,7 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             "a_label": a_label, "a": int(a_val), "b_label": b_label, "b": int(b_val),
             "diff": int(a_val) - int(b_val),
             "a_cell": a_cell, "b_cell": b_cell, "review_note": note,
+            **(evidence or {}),
         })
 
     months = []
@@ -245,9 +252,12 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
         tk = toukei.get(key) or {}
         mk = monthly.get(key) or {}
         bl = bill_by_month.get(key) or []
-        sum_total = sum(b["total"] or 0 for b in bl) if bl else None
-        sum_benefit = sum(b["benefit"] or 0 for b in bl) if bl else None
-        sum_copay = sum(b["copay"] or 0 for b in bl) if bl else None
+        def complete_sum(field):
+            return (sum(b[field] for b in bl)
+                    if bl and all(b[field] is not None for b in bl) else None)
+        sum_total = complete_sum("total")
+        sum_benefit = complete_sum("benefit")
+        sum_copay = complete_sum("copay")
 
         sales = tk.get("sales")
         sales_source = "統計照合"
@@ -370,8 +380,25 @@ def build_homecare_board(token: str, *, fetch_range, fetch_ranges_grouped,
             if monthly_matches_bills else
             "月別集計와 請求データ 합계도 대조 필요."
         )
+        billing_rows = [b["source_row"] for b in bl]
+        if billing_rows:
+            # Range endpoints are navigation aids; the month filter is still
+            # required if rows from different periods are interleaved.
+            billing_range = f"{HOMECARE_BILL_TAB}!B{min(billing_rows)}:H{max(billing_rows)}"
+            review_note += f" · 청구 원장 {billing_range} ({len(bl)}행)"
+        else:
+            billing_range = ""
+        if sum_total is None:
+            review_note += " · 청구 총액 미확인(누락 또는 미조회)"
+        else:
+            review_note += f" · 청구 총액 ¥{sum_total:,}"
         add_diff(key, "매출(売上 vs 総費用額)", "統計照合 売上", tk.get("sales"), "月別集計 総費用額", mk.get("total"),
-                 tk.get("source_cell", ""), mk.get("total_cell", ""), note=review_note)
+                 tk.get("source_cell", ""), mk.get("total_cell", ""), note=review_note,
+                 evidence={"billing_range": billing_range, "billing_rows": billing_rows,
+                           "billing_count": len(bl), "billing_total": sum_total,
+                           "billing_comparison": ("unknown" if sum_total is None or mk.get("total") is None
+                                                  else "matches_monthly" if monthly_matches_bills
+                                                  else "differs_from_monthly")})
         add_diff(key, "総費用額(月別集計 vs 請求データ)", "月別集計", mk.get("total"), "請求データ 합", sum_total)
         add_diff(key, "件数(月別集計 vs 請求データ)", "月別集計 件数", mk.get("count"), "請求データ 행수", len(bl) if bl else None)
         add_diff(key, "給付費請求額", "月別集計", mk.get("benefit"), "請求データ 합", sum_benefit)
