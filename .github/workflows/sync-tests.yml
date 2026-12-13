@@ -6,6 +6,18 @@ on:
     branches: [main]
     paths:
       - 'tests/**'
+      - 'scripts/**'
+      - 'work/secret_fetch.py'
+      - 'work/secret_build_cards.py'
+      - 'work/secret_cache.json'
+      - 'work/secret_official_urls.json'
+      - 'config/**'
+      - 'assets/sync-status.js'
+      - 'assets/mint-ux.js'
+      - '.github/workflows/office-sync.yml'
+      - '.github/workflows/secret-sync.yml'
+      - '.github/workflows/sync-guard.yml'
+      - '.github/workflows/nook-ical-smoke.yml'
       - '.github/workflows/sync-tests.yml'
   workflow_dispatch:
 permissions:

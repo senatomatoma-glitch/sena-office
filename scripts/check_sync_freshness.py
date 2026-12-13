@@ -6,7 +6,7 @@
   MINT 자동화 권한이 끊김) GitHub 크론 지연 때문에 대시보드가 조용히 1시간 이상 낡는다.
   이 스크립트는 `office-sync.yml`의 실행 시각을 GitHub API로 확인해
   MAX_AGE_MIN(기본 30분) 넘게 소식이 없으면 ntfy로 즉시 알린다.
-  같은 경고는 ALERT_GAP_MIN(기본 60분)에 한 번만 보낸다.
+  같은 이상은 복구되거나 새 이상 유형이 추가될 때만 다시 알린다.
 
 환경변수
   GH_TOKEN        GitHub 토큰 (Actions의 GITHUB_TOKEN, permissions: actions: read)
@@ -14,7 +14,6 @@
   REPO            기본 senatomatoma-glitch/sena-office
   WF              기본 office-sync.yml
   MAX_AGE_MIN     기본 30
-  ALERT_GAP_MIN   기본 60
   STATE_FILE      기본 .sync-guard-state.json
   FORCE=1         상태와 무관하게 테스트 경고 1회 발송
   RUNS_JSON_FILE  (테스트용) API 대신 이 파일의 실행 목록 JSON을 사용
@@ -29,7 +28,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -51,8 +49,9 @@ def _parse(ts: str | None) -> datetime | None:
     if not ts:
         return None
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    except ValueError:
+        stamp = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        return stamp if stamp.tzinfo is not None else None
+    except (ValueError, TypeError, AttributeError):
         return None
 
 
@@ -98,15 +97,41 @@ def _load_runs(repo: str, wf: str) -> list[dict]:
         payload = json.loads(resp.read().decode("utf-8"))
     return payload.get("workflow_runs") or []
 
-def _latest(runs: list[dict], predicate) -> datetime | None:
+def _latest(runs: list[dict], predicate, timestamp: str = "created_at") -> datetime | None:
     stamps = []
     for run in runs:
         if not predicate(run):
             continue
-        dt = _parse(run.get("created_at"))
+        dt = _parse(run.get(timestamp))
         if dt is not None:
             stamps.append(dt)
     return max(stamps) if stamps else None
+
+
+REASON_LABELS = {
+    "run": "새 실행 요청 없음",
+    "dispatch": "5분 자동 실행 요청 지연",
+    "success": "성공 완료 기록 지연",
+}
+
+
+def _stale_reasons(ages: dict, max_age: int) -> set[str]:
+    return {key for key, age in ages.items()
+            if age is None or age >= max_age}
+
+
+def _alerted_reasons(state: dict) -> set[str]:
+    if not isinstance(state, dict):
+        return set()
+    saved = state.get("alerted_reasons")
+    if not isinstance(saved, list):
+        return set()
+    return {key for key in REASON_LABELS if key in saved}
+
+
+def _save_alerted(path: str, reasons: set[str], now: datetime) -> None:
+    _write_state(path, {"alerted_reasons": sorted(reasons), "checked_at": now.isoformat()})
+    _set_output("changed", "true")
 
 
 def _read_state(path: str) -> dict:
@@ -167,7 +192,6 @@ def main() -> int:
     repo = os.environ.get("REPO", "senatomatoma-glitch/sena-office").strip()
     wf = os.environ.get("WF", "office-sync.yml").strip()
     max_age = _env_int("MAX_AGE_MIN", 30)
-    alert_gap = _env_int("ALERT_GAP_MIN", 60)
     state_file = os.environ.get("STATE_FILE", ".sync-guard-state.json").strip()
     force = os.environ.get("FORCE", "").strip() in ("1", "true", "True", "yes")
     topic = os.environ.get("NTFY_TOPIC", "").strip()
@@ -181,46 +205,22 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     any_last = _latest(runs, lambda r: True)
     dispatch_last = _latest(runs, lambda r: r.get("event") == "workflow_dispatch")
-    success_last = _latest(runs, lambda r: r.get("conclusion") == "success")
+    # REST updated_at is the completion/update time, not the request time.
+    success_last = _latest(runs, lambda r: r.get("conclusion") == "success"
+                           and r.get("status") == "completed", "updated_at")
 
     ages = {
-        "실행 전체": _ago_minutes(any_last, now),
-        "5분 발사(dispatch)": _ago_minutes(dispatch_last, now),
-        "마지막 성공": _ago_minutes(success_last, now),
+        "run": _ago_minutes(any_last, now),
+        "dispatch": _ago_minutes(dispatch_last, now),
+        "success": _ago_minutes(success_last, now),
     }
-
-    def _over(age: float | None) -> bool:
-        return age is None or age > max_age
-
-    stale = _over(ages["실행 전체"]) or _over(ages["5분 발사(dispatch)"]) or _over(ages["마지막 성공"])
+    active = _stale_reasons(ages, max_age)
 
     def _label(age: float | None) -> str:
-        return "기록 없음" if age is None else f"{int(age)}분 전"
+        return "기록 없음" if age is None else f"{max(0, int(age))}분 전"
 
-    summary = " · ".join(f"{k} {_label(v)}" for k, v in ages.items())
-
-    if not stale and not force:
-        _emit_output(f"### ✅ MINT Office 동기화 정상\n{summary} (기준 {max_age}분)\n")
-        print(f"GUARD_OK {summary}")
-        return 0
-
-    state = _read_state(state_file)
-    try:
-        last_alert = float(state.get("last_alert_epoch") or 0)
-    except (TypeError, ValueError):
-        last_alert = 0.0
-
-    worst = max((v for v in ages.values() if v is not None), default=None)
-    title = "⛔ MINT Office 동기화 " + (f"{int(worst)}분째 정체" if worst is not None else "소식 없음")
-    body_lines = [
-        summary,
-        "",
-        "5분 자동화(Apps Script)가 멈춘 것으로 보입니다.",
-        "원인 후보: Google 계정 보안 이벤트(비밀번호 변경·계정 복구)로 MINT 자동화 권한이 끊김.",
-        f"조치: MINT 자동화 편집기에서 office5Setup 실행(권한 재승인) → 5분마다 자동 재개",
-        f"편집기: {DASH_SCOPE}",
-    ]
-    body = "\n".join(body_lines)
+    labels = {"run": "실행 요청", "dispatch": "5분 실행 요청", "success": "성공 완료"}
+    summary = " · ".join(f"{labels[k]} {_label(v)}" for k, v in ages.items())
 
     if force:
         code = _notify(topic, "✅ 동기화 감시 테스트 (무시하세요)", "감시 워크플로가 정상 동작합니다. " + summary,
@@ -229,18 +229,52 @@ def main() -> int:
         print(f"GUARD_TEST {code}")
         return 0
 
-    waited = (time.time() - last_alert) / 60.0 if last_alert else 1e9
-    if waited < alert_gap:
-        _emit_output(
-            f"### ⛔ 동기화 지연 (알림 중복 억제)\n{summary} · 마지막 경고 {int(waited)}분 전(간격 {alert_gap}분)\n"
-        )
+    alerted = _alerted_reasons(_read_state(state_file))
+    # Persist silent recovery so a later recurrence can be reported.
+    retained = alerted & active
+    if not active:
+        if retained != alerted:
+            _save_alerted(state_file, retained, now)
+        _emit_output(f"### ✅ MINT Office 실행 기록 정상\n{summary} (기준 {max_age}분)\n")
+        print(f"GUARD_OK {summary}")
+        return 0
+
+    new = active - alerted
+    if not new:
+        if retained != alerted:
+            _save_alerted(state_file, retained, now)
+        _emit_output(f"### ⚠️ 기존 실행 지연 유지 (중복 알림 억제)\n{summary}\n")
         print(f"GUARD_STALE_QUIET {summary}")
         return 0
 
-    code = _notify(topic, title, body, "rotating_light", "high")
-    _write_state(state_file, {"last_alert_epoch": time.time(), "last_alert_jst": _fmt_jst(now), "summary": summary})
-    _set_output("changed", "true")
-    _emit_output(f"### ⛔ 동기화 지연 — 알림 발송 ({code})\n{summary}\n\n`{_fmt_jst(any_last)}` 기준 · 임계 {max_age}분\n")
+    # A missing dispatch route is not a stale successful workflow.
+    dispatch_only = active == {"dispatch"}
+    title = ("⚠️ MINT Office 5분 자동 실행 경로 확인 필요" if dispatch_only
+             else "⛔ MINT Office 실행 기록 지연")
+    body_lines = [
+        summary,
+        "신규 이상: " + ", ".join(REASON_LABELS[k] for k in sorted(new)),
+        "기준: " + str(max_age) + "분",
+        "",
+    ]
+    if dispatch_only:
+        body_lines.append("최근 성공 완료 기록은 있습니다. 자동 실행 요청 경로를 점검하세요.")
+    else:
+        body_lines.append("실행 기록 기준 경보입니다. 원본 조회·배포·화면 일치는 별도 확인이 필요합니다.")
+    if "dispatch" in active:
+        body_lines.extend([
+            "Apps Script 트리거 실행 이력과 권한을 확인하세요. 원인은 아직 확정되지 않았습니다.",
+            f"편집기: {DASH_SCOPE}",
+        ])
+    body = "\n".join(body_lines)
+    code = _notify(topic, title, body, "warning" if dispatch_only else "rotating_light",
+                   "default" if dispatch_only else "high")
+    # Failed notifications must not suppress future delivery attempts.
+    if code.startswith("SENT 2"):
+        retained |= active
+    if retained != alerted:
+        _save_alerted(state_file, retained, now)
+    _emit_output(f"### ⚠️ 실행 기록 지연 — 알림 결과 ({code})\n{summary}\n\n`{_fmt_jst(any_last)}` 기준 · 임계 {max_age}분\n")
     print(f"GUARD_ALERT {code} {summary}")
     return 0
 
