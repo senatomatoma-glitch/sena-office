@@ -35,7 +35,6 @@ jobs:
     timeout-minutes: 15
     env:
       SYNC_PUBLISH_MODE: workflow
-      SYNC_NOTIFY_ATTEMPT_MARKER: ${{ runner.temp }}/office-notification-attempted
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,6 +89,7 @@ jobs:
       - env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
+          SYNC_NOTIFY_ATTEMPT_MARKER: ${{ runner.temp }}/office-notification-attempted
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 scripts/run_office_sync.py
       - name: Publish Office data and weather together
@@ -97,6 +97,7 @@ jobs:
           SYNC_PAGES_TOKEN: ${{ github.token }}
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           OFFICE_PIN: ${{ secrets.OFFICE_PIN }}
+          SYNC_NOTIFY_ATTEMPT_MARKER: ${{ runner.temp }}/office-notification-attempted
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 scripts/publish_sync.py office --regenerate 'python3 scripts/run_office_sync.py'
 
