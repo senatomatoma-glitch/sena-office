@@ -134,14 +134,17 @@
     var d2 = window.dayjs(s);
     return d2.isValid() ? d2 : null;
   }
-  function duePill(raw, done) {
+  /* `보류`는 기한이 지나도 지연 표시를 달지 않는다(2026-12-13 세나 승인). 마감 전 표시는 그대로 둔다. */
+  function duePill(raw, done, status) {
     if (done) return '';
+    var held = /보류/.test(String(status || ''));
     var d = parseDue(raw);
     if (!d) return '';
     var now = window.dayjs();
     var diffMin = d.diff(now, 'minute');
     var cls = '', label = '';
     if (diffMin < 0) {
+      if (held) return '';
       var overH = Math.round(-diffMin / 60);
       cls = 'over';
       label = overH >= 24 ? Math.floor(overH / 24) + '일 지남' : (overH >= 1 ? overH + '시간 지남' : Math.abs(diffMin) + '분 지남');
@@ -3152,7 +3155,7 @@
           if (memo && t) memo.innerHTML = mdBlock(t.memo || '기록된 상세 메모가 없어.');
           var meta = document.querySelector('#modal-body .t-meta');
           if (meta && t && !meta.querySelector('.due-pill')) {
-            var pill = duePill(t.deadline, /완료/.test(t.status || ''));
+            var pill = duePill(t.deadline, /완료/.test(t.status || ''), t.status);
             if (pill) meta.insertAdjacentHTML('afterbegin', pill + ' ');
           }
           if (t && t.ticket) {

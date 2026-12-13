@@ -2343,7 +2343,7 @@ function ticketCardHtml(t, idx) {
   return `<div class="card" onclick="openTicket(${idx})">
     <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;align-items:center;">${chkBadge}${statusBadge(t.status)}${t.ticket?`<button class="tk-copy" data-copy="${esc(t.ticket)}" title="티켓 번호 복사">📋</button>`:''}</span></div>
     <div class="t-title">${esc(t.title)}</div>
-    <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}${typeof MINTUX!=='undefined'&&MINTUX.duePill?MINTUX.duePill(t.deadline,/완료/.test(t.status||'')):''}</div>
+    <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}${typeof MINTUX!=='undefined'&&MINTUX.duePill?MINTUX.duePill(t.deadline,/완료/.test(t.status||''),t.status):''}</div>
     ${m ? `<div class="t-memo-preview">${m}</div>` : ''}
   </div>`;
 }
