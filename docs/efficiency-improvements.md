@@ -38,3 +38,5 @@ node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.
 - Homecare discrepancy review explains when `月別集計` matches the independently summed `請求データ` billing rows; where they disagree, the panel explicitly calls for both sources to be checked. Raw financial data is never changed automatically.
 
 - `nook-ical-smoke.yml` runs when the Nook parser/config or the verification workflow changes (or via manual dispatch). It reads the private iCal feeds under `DRY_RUN=1` and `GATE_MINUTES=0`, validating live source formatting and row generation without changing the booking sheet or gate state. It requires `GOOGLE_SA_JSON` and reports results in the Actions summary.
+
+- The common Git publisher now separates Office generator dependencies from Secret generator dependencies. A long Secret run is no longer discarded solely because an Office report/parser changed mid-collection. Changed Secret source files, published Secret ciphertext, shared publisher logic, or Office files while publishing Office continue to fail closed. Synthetic concurrent commits verify both safe and rejected races.
