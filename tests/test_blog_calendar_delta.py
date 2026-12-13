@@ -1,0 +1,39 @@
+"""Offline checks for Nook calendar no-op/delta writes; no real Sheets or iCal."""
+import sys
+from pathlib import Path
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from sync_blog_calendar import plan_sheet_update
+
+class CalendarDeltaTests(unittest.TestCase):
+    def test_unchanged_rows_do_not_write_data(self):
+        desired = [["room", "date", "blocked"], ["702", "2026-12-14", 0],
+                   ["805", "2026-12-14", 1], ["", "", ""]]
+        current = [["room", "date", "blocked"], ["702", "2026-12-14", "0"],
+                   ["805", "2026-12-14", 1]]
+        self.assertEqual(plan_sheet_update(desired, current), ("unchanged", [], 0))
+
+    def test_only_changed_contiguous_rows_are_written(self):
+        desired = [["room", "date", "blocked"], ["702", "2026-12-14", 1],
+                   ["702", "2026-12-15", 1], ["805", "2026-12-14", 0], ["", "", ""]]
+        current = [["room", "date", "blocked"], ["702", "2026-12-14", 0],
+                   ["702", "2026-12-15", 0], ["805", "2026-12-14", 0]]
+        self.assertEqual(plan_sheet_update(desired, current), ("delta", [(1, 3)], 2))
+
+    def test_clearing_stale_cells_is_a_real_change(self):
+        self.assertEqual(plan_sheet_update([["", "", ""]], [["805", "old-date", 1]]),
+                         ("delta", [(0, 1)], 1))
+
+    def test_large_change_is_one_full_replacement(self):
+        wanted = [["702", f"2026-12-{i:02d}", 0] for i in range(1, 10)]
+        self.assertEqual(plan_sheet_update(wanted, [], full_threshold=3),
+                         ("full", [(0, 9)], 9))
+
+    def test_fragmented_change_falls_back_to_full(self):
+        wanted = [[str(i), "2026-12-14", 0] for i in range(8)]
+        current = [r if i % 2 else ["old", "2026-12-14", 1]
+                   for i, r in enumerate(wanted)]
+        self.assertEqual(plan_sheet_update(wanted, current, span_threshold=2),
+                         ("full", [(0, 8)], 4))
+if __name__ == "__main__":
+    unittest.main()

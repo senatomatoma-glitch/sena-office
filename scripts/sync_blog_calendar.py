@@ -90,6 +90,53 @@ def sheets_put(token: str, sheet_id: str, rng: str, rows: list) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def sheets_batch_put(token: str, sheet_id: str, updates: list) -> dict:
+    """Write changed contiguous rows in a single Sheets values.batchUpdate call."""
+    url = ("https://sheets.googleapis.com/v4/spreadsheets/%s/values:batchUpdate"
+           % urllib.parse.quote(sheet_id))
+    body = json.dumps({
+        "valueInputOption": "RAW",
+        "data": [{"range": rng, "majorDimension": "ROWS", "values": values}
+                 for rng, values in updates],
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if len(result.get("responses", [])) != len(updates):
+        raise RuntimeError("Incomplete batch write acknowledgment")
+    return result
+
+
+def plan_sheet_update(wanted: list, current: list, full_threshold=150, span_threshold=24):
+    """Return (mode, spans, changed_rows); compare written cell contents, not timestamps.
+
+    Truncated empty rows and numeric vs displayed string types are normalized.
+    A large or fragmented change uses the previous full-replacement path.
+    """
+    def as_text(row):
+        return tuple(str(row[i]) if i < len(row) and row[i] is not None else ""
+                     for i in range(3))
+
+    differing = [i for i, row in enumerate(wanted)
+                 if as_text(row) != as_text(current[i] if i < len(current) else [])]
+    if not differing:
+        return "unchanged", [], 0
+    spans = []
+    start = end = differing[0]
+    for i in differing[1:]:
+        if i == end + 1:
+            end = i
+        else:
+            spans.append((start, end + 1))
+            start = end = i
+    spans.append((start, end + 1))
+    if len(differing) > full_threshold or len(spans) > span_threshold:
+        return "full", [(0, len(wanted))], len(differing)
+    return "delta", spans, len(differing)
+
+
 def fetch_ics(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=45) as resp:
@@ -276,8 +323,30 @@ def main() -> int:
         print("DRY_RUN: sheet not updated (%d rows prepared)" % len(rows))
         return 0
 
+    # Compare against the actual sheet so external edits and restored rows are not missed.
+    # Failed comparisons fall back to the previous complete write, not to a guessed NO_CHANGE.
     try:
-        res = sheets_put(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)), rows)
+        existing = sheets_get(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)))
+        mode, spans, changed = plan_sheet_update(rows, existing)
+    except Exception as e:
+        mode, spans, changed = "full", [(0, len(rows))], len(rows)
+        print("SHEET_COMPARE unavailable — full write: " + scrub(type(e).__name__))
+
+    try:
+        if mode == "unchanged":
+            print("NO_CHANGES calendar rows=%d" % len(rows))
+        elif mode == "delta":
+            updates = [("%s!A%d:C%d" % (tab, lo + 1, hi), rows[lo:hi])
+                       for lo, hi in spans]
+            res = sheets_batch_put(token, sheet_id, updates)
+            print("SHEET_DELTA changed_rows=%d spans=%d updated_cells=%s" %
+                  (changed, len(spans), res.get("totalUpdatedCells", "?")))
+        else:
+            res = sheets_put(token, sheet_id, "%s!A1:C%d" % (tab, len(rows)), rows)
+            if not res.get("updatedRange"):
+                raise RuntimeError("Full write acknowledgment missing")
+            print("SHEET_FULL changed_rows=%d updated_cells=%s" %
+                  (changed, res.get("updatedCells", "?")))
     except urllib.error.HTTPError as e:
         detail = ""
         try:
@@ -290,7 +359,8 @@ def main() -> int:
         print("FAIL sheet update: " + scrub(f"{type(e).__name__}: {e}"))
         return 3
 
-    print("sheet: %s updated %s cells" % (res.get("updatedRange", "?"), res.get("updatedCells", "?")))
+    # Update the gate even when unchanged. Otherwise the next five-minute run
+    # repeats every iCal fetch instead of honoring the desired ~30-minute interval.
     try:
         sheets_put(token, ics_sheet_id, "%s!B1" % state_tab,
                    [[now.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")]])

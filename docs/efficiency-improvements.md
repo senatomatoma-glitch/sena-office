@@ -1,0 +1,21 @@
+# MINT Office: non-security efficiency improvements (2026-12-14)
+
+- Normal 5-minute Office/Secret collection retains the source refresh cadence,
+  but skips the full Python/Node regression suites on scheduled events.
+  Source-code push/dispatch still runs tests before collection. Test-only pushes
+  run the dedicated read-only sync-tests workflow, not both external collectors.
+- Nook availability computes rows from the latest iCal feeds, reads current target
+  values, and skips unchanged bulk writes. A small change is submitted as a
+  single batch of contiguous changed ranges. A large change, too many spans,
+  or failure to read current values falls back to the prior full write.
+  The 25-minute gate timestamp is still advanced after an unchanged successful
+  comparison so the five-minute cron does not re-fetch feeds unnecessarily.
+- Shared Airbnb calculations have moved into a pure helper module to reduce
+  cross-business editing risk; network reads remain in the Office source module.
+- Business source quality is recorded separately from workflow success. Missing
+  Airbnb summaries/ledger data and homecare reconciliation mismatches are not
+  represented as verified success; unavailable vacancy is not treated as vacant.
+  The existing check cadence and failed-source fallback behavior are preserved.
+
+Read-only verification: python3 -m unittest discover -s tests -p 'test_*.py';
+node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs.

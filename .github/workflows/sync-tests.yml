@@ -1,0 +1,26 @@
+name: Sync unit tests (code changes)
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - '.github/workflows/sync-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install cryptography pillow
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: JavaScript UI regression tests
+        run: node --test tests/test_sync_status.cjs tests/test_privacy_mask.cjs
