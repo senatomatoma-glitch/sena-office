@@ -3673,9 +3673,10 @@ function renderAirbnbBoard() {
     const tip = `${m.year}년 ${m.label} · ${m.role} · 공실률 ${vacTxt} · 매출 ${abYen(m.total)} (확정 ${abYen(m.confirmed)} + 예정 ${abYen(m.expected)}) · 목표 ${goalPct}% · 예약 ${m.bookings || 0}건 · 숙박 ${m.nights || 0}/${m.available || 0}박`;
     return `<button class="ab-chip ${cls}" onclick="openAirbnb(${i})" title="${esc(tip)}">`
       + `<span class="ab-k"><span class="ab-mo">${esc(m.label)}</span><span class="ab-role">${esc(m.role)}</span></span>`
-      + `<span class="ab-v"><em>숙박률</em> ${abPct(m.occ)}</span>`
+      + `<span class="ab-v"><em>공실률</em> ${vacTxt}</span>`
       + `<span class="ab-m">${rev}</span>`
       + `<span class="ab-s">${m.nights == null ? '숙박 확인 대기' : `숙박 ${m.nights}/${m.available}박`}</span>`
+      + `<span class="ab-s">예약률 ${abPct(m.occ)}</span>`
       + `<span class="ab-s dim">${stateLine}</span></button>`;
   }).join('');
   box.innerHTML = `<div class="ab-head"><b>🛏️ 숙박 사업부</b><span>${esc(head)}</span><button class="bd-go" onclick="goTab('airbnb')" title="숙박사업 탭 열기">→</button></div><div class="ab-grid">${cards}</div>` + abTodayStrip();
