@@ -13,12 +13,12 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-14T23:47:54+09:00",
-  "updated_at_unix": 1797259674,
+  "updated_at": "2026-12-15T00:03:07+09:00",
+  "updated_at_unix": 1797260587,
   "current": {
-    "time": "2026-12-14T23:45",
+    "time": "2026-12-15T00:00",
     "temp": 10,
-    "temp_raw": 10.2,
+    "temp_raw": 10.1,
     "feels": 7,
     "humidity": 76,
     "code": 51,
@@ -28,36 +28,36 @@
     "label_ja": "霧雨",
     "icon": "🌦️",
     "precip": 0.03,
-    "precip_prob": 46,
-    "cloud": 100,
+    "precip_prob": 45,
+    "cloud": 98,
     "wind_speed": 15.7,
     "wind_dir_deg": 16.0,
     "wind_dir": "북북동",
     "is_day": false
   },
   "today": {
-    "date": "2026-12-14",
-    "min": 10,
-    "max": 15,
-    "min_raw": 9.9,
-    "max_raw": 15.3,
-    "precip_prob_max": 46,
-    "sunrise": "06:56",
-    "sunset": "16:47",
-    "code": 63
-  },
-  "tomorrow": {
     "date": "2026-12-15",
     "min": 6,
     "max": 12,
     "min_raw": 5.7,
     "max_raw": 11.7,
     "precip_prob_max": 45,
-    "code": 51,
-    "condition": "drizzle",
-    "intensity": "light",
-    "label_ko": "이슬비",
-    "label_ja": "霧雨",
-    "icon": "🌦️"
+    "sunrise": "06:57",
+    "sunset": "16:48",
+    "code": 51
+  },
+  "tomorrow": {
+    "date": "2026-12-16",
+    "min": 4,
+    "max": 12,
+    "min_raw": 3.5,
+    "max_raw": 12.0,
+    "precip_prob_max": 3,
+    "code": 3,
+    "condition": "cloudy",
+    "intensity": "none",
+    "label_ko": "흐림",
+    "label_ja": "くもり",
+    "icon": "☁️"
   }
 }
