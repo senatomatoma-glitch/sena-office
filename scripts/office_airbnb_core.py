@@ -317,13 +317,25 @@ def _strict_yen(value):
     return int(s.replace(",", ""))
 
 
-def audit_payment_totals(rows, norm_date):
-    """Compare payout-date ledger amounts to monthly summary, never to stay dates.
+def audit_payment_totals(rows, norm_date, official=None, today=None):
+    """Explain the gap between payout-date ledger sums and the monthly summary.
 
-    This is a scope diagnostic, not proof of a financial error: adjustments,
-    cancelled payouts and official totals may use different transaction scopes.
-    No reservation codes, names, or raw row contents are returned.
+    The sheet ledger keeps one row per reservation code, while the monthly summary and
+    the official Airbnb figures count every payout row (a booking split into several
+    payouts, a refund, or money paid on a booking cancelled later). A ledger sum below
+    the summary is therefore structural, not a money error: it is reported as
+    `scope_difference` with its parts (cancelled payouts, ledger grain gap) and raises no
+    warning. Only these raise one:
+      - `official_summary_mismatch`: the official `숙박 공식 수입` line and the sheet
+        summary claim different Airbnb totals for the same month.
+      - `ledger_exceeds_settlement`: the ledger claims more money than the settlement
+        for a month whose payouts are already complete.
+    Months whose payout date has not arrived yet are informational (`future_period`).
+    Never compares to stay dates. No reservation codes, names, or raw row contents are
+    returned.
     """
+    official = official or {}
+    today_key = today.strftime("%Y-%m") if today is not None else None
     def at(row, i):
         return row[i] if i < len(row) else None
 
@@ -385,14 +397,44 @@ def audit_payment_totals(rows, norm_date):
             issues[key].add("undated_payment_rows")
         complete = not issues[key]
         delta = total - totals[key] if complete else None
+        paid_total = totals[key] + cancelled[key]
+        # Every payout row the ledger holds for the month, cancelled bookings included,
+        # because the summary/official figure counts money that was actually paid out.
+        delta_paid = total - paid_total if complete else None
+        entry = official.get(key)
+        official_total = entry.get("total") if isinstance(entry, dict) else None
+        if not complete:
+            result = "unverified"
+        elif official_total is not None and official_total != total:
+            result = "official_summary_mismatch"
+        elif today_key is not None and key > today_key:
+            result = "future_period"
+        elif delta_paid == 0:
+            result = "matches"
+        elif delta_paid is not None and delta_paid > 0:
+            result = "scope_difference"
+        else:
+            result = "ledger_exceeds_settlement"
         months.append({"month": key, "summary_total": total,
                        "active_payment_total": totals[key],
                        "cancelled_payment_total": cancelled[key],
-                       "difference": delta, "complete": complete,
+                       "ledger_paid_total": paid_total,
+                       "difference": delta, "difference_vs_paid": delta_paid,
+                       "official_total": official_total,
+                       "difference_vs_official": (official_total - paid_total
+                                                  if official_total is not None else None),
+                       "complete": complete,
                        "issues": sorted(issues[key]),
-                       "result": ("scope_difference" if delta else "matches") if complete else "unverified"})
+                       "result": result,
+                       "warning": result in ("official_summary_mismatch", "ledger_exceeds_settlement")})
     return {"ok": True, "complete": all(m["complete"] for m in months) and not unknown_rows,
             "undated_rows": unknown_rows,
-            "difference_months": sum(m["difference"] not in (None, 0) for m in months),
+            "difference_months": sum(m["difference_vs_paid"] not in (None, 0) for m in months
+                                      if m["result"] != "future_period"),
+            "warning_months": sum(1 for m in months if m["warning"]),
+            "official_months": sum(1 for m in months if m["official_total"] is not None),
+            "warnings": [m["month"] for m in months if m["warning"]],
+            "scope_difference_total": sum(m["difference_vs_paid"] or 0 for m in months
+                                          if m["result"] == "scope_difference"),
             "months": months,
-            "basis": "payment date, non-cancelled reservation rows; not bank deposits or official earnings"}
+            "basis": "payment date; summary and official = every payout row, ledger = one row per reservation code"}

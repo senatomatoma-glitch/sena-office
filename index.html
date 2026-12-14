@@ -1328,6 +1328,7 @@
   .ab-chip .ab-v { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; font-size: 16px; font-weight: 900; color: #7A3A28; letter-spacing: -.04em; line-height: 1.12; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
   .ab-chip .ab-v em { flex: 0 0 auto; font-style: normal; font-size: 9px; font-weight: 900; color: #B4795F; letter-spacing: -.02em; }
   .ab-chip .ab-m { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 900; color: #8C4429; letter-spacing: -.04em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+  .ab-chip .ab-tag { display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 6px; font-style: normal; font-size: 8px; font-weight: 900; color: #8A6A38; background: #FBF1DF; letter-spacing: -.02em; vertical-align: 1px; }
   .ab-chip .ab-s { display: block; margin-top: 1px; font-size: 8.2px; font-weight: 800; color: #B0A29B; letter-spacing: -.03em; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
   .ab-chip .ab-s.dim { color: #AC9A91; }
   .ab-chip.full { background: linear-gradient(150deg,#FBFFFC,#EFF9F3); border-color: #D9EEE2; }
@@ -2369,6 +2370,14 @@ function renderPrecisionAudit() {
   } else {
     line('숙박 원장 정밀 대조: 확인 불가');
   }
+  const pay = (audit && audit.payment_audit) || null;
+  if (pay && pay.ok) {
+    // 매출 기준을 공식 수입으로 옮기면서, 원장 차이는 '설명되는 차이'로만 적는다.
+    line('지급일 대조 · ' + (pay.complete ? '확인 완료' : '일부 미확인')
+      + ' · 설명되는 차이 ' + (Number(pay.difference_months) || 0) + '개월'
+      + (Number(pay.warning_months) ? ' · 경고 ' + Math.trunc(Number(pay.warning_months)) + '개월' : ' · 경고 없음'));
+    line('  차이는 원장이 예약 1건=1행이라 분할 지급·환불·취소된 예약의 지급분이 합쳐지거나 빠져서 생깁니다. 금액 오류로 보지 않습니다.');
+  }
   const history = DATA.historical_sources || {};
   const labels = {airbnb_board:'숙박',cleaning:'청소 일정',cleaning_pay:'청소 급여',
     cleaning_revenue:'청소 매출',real_estate:'부동산',homecare_board:'방문개호',airbnb_insights:'숙박 인사이트'};
@@ -2411,6 +2420,9 @@ function renderSourceHealth() {
     if (item[0] === 'homecare' && status === 'partial'
         && Number(d.mismatches) > 0) {
       extra = ' · 대조 ' + Math.trunc(Number(d.mismatches)) + '건';
+    }
+    if (item[0] === 'lodging' && Number(d.payment_warning_months) > 0) {
+      extra += ' · 지급 대조 ' + Math.trunc(Number(d.payment_warning_months)) + '개월';
     }
     if (item[0] === 'airbnb_insights' && status === 'snapshot'
         && Number.isFinite(Number(d.age_days)) && Number(d.age_days) >= 0
@@ -3775,12 +3787,14 @@ function renderAirbnbBoard() {
     const cls = (!isFinite(vac) || vac < 0) ? 'warn' : (vac < 0.5 ? 'full' : (vac >= 20 ? 'warn' : ''));
     const vacTxt = abPct(m.vac);
     const rev = m.has_rev ? abYen(m.total) : '집계 전';
+    // 매출 출처를 카드에서도 드러낸다: 공식 수입 줄이 아직 없는 달은 '확인 전' 표시.
+    const revTag = (m.has_rev && m.revenue_official === false) ? '<i class="ab-tag">확인 전</i>' : '';
     const goalPct = Math.round((m.total || 0) * 100 / goal);
-    const tip = `${m.year}년 ${m.label} · ${m.role} · 공실률 ${vacTxt} · 매출 ${abYen(m.total)} (확정 ${abYen(m.confirmed)} + 예정 ${abYen(m.expected)}) · 목표 ${goalPct}% · 예약 ${m.bookings || 0}건 · 숙박 ${m.nights || 0}/${m.available || 0}박`;
+    const tip = `${m.year}년 ${m.label} · ${m.role} · 공실률 ${vacTxt} · 매출 ${abYen(m.total)} (${m.confirmed == null && m.expected == null ? '원장 지급일 합계' : '확정 ' + abYen(m.confirmed) + ' + 예정 ' + abYen(m.expected)}) · 출처 ${m.revenue_source || '–'} · 목표 ${goalPct}% · 예약 ${m.bookings || 0}건 · 숙박 ${m.nights || 0}/${m.available || 0}박`;
     return `<button class="ab-chip ${cls}" onclick="openAirbnb(${i})" title="${esc(tip)}">`
       + `<span class="ab-k"><span class="ab-mo">${esc(m.label)}</span><span class="ab-role">${esc(m.role)}</span></span>`
       + `<span class="ab-v"><em>공실률</em> ${vacTxt}</span>`
-      + `<span class="ab-m">${rev}</span>`
+      + `<span class="ab-m">${rev}${revTag}</span>`
       + `<span class="ab-s">${m.nights == null ? '숙박 확인 대기' : `숙박 ${m.nights}/${m.available}박`}</span>`
       + `<span class="ab-s">가동률 ${abPct(m.occ)}</span></button>`;
   }).join('');
@@ -3854,9 +3868,25 @@ function openAirbnb(idx) {
   let body = `<div class="card" style="cursor:default;margin-bottom:8px;background:#FFF9F5;border-color:#F3E1D6;">
       <div class="card-head"><strong style="color:#A2503C;">${esc(m.role)} · ${m.year}년 ${esc(m.label)} · 공실률 ${abPct(m.vac)}</strong><span class="t-meta">가동률 ${occ}</span></div>
       <div class="t-meta" style="margin-top:2px;">숙박 ${m.nights || 0}/${m.available || 0}박 · 예약 ${m.bookings || 0}건 · ${esc(m.revenue_source || (m.has_rev ? '매출 시트 집계' : '원장 계산(매출 집계 전)'))}${m.revenue_checked_at ? ' · ' + esc(m.revenue_checked_at) : ''}</div></div>`;
+  // 매출 한 숫자에는 한 출처만 쓴다: 공식 수입 줄 → 정산(지급일) → 원장(지급일).
+  const revSplit = (m.confirmed == null && m.expected == null)
+    ? (m.has_rev ? '원장 지급일 합계' : '')
+    : `${m.revenue_checked_at ? '수령 완료' : '확정'} ${abYen(m.confirmed)} · ${m.revenue_checked_at ? '수령 예정' : '예정'} ${abYen(m.expected)}`;
+  const revNote = m.revenue_official
+    ? '매출 = <b>Airbnb 공식 수입</b>(숙박 공식 수입 탭)의 수령 완료 + 수령 예정'
+    : (m.revenue_basis === 'ledger'
+      ? '매출 = <b>예약 원장의 지급일 합계</b>이고 공식 수입 화면 확인 전이에요(원장은 예약 1건 1행이라 분할 지급·취소 지급분이 빠질 수 있어요)'
+      : '매출 = <b>에어비앤비 정산(지급일 기준)</b> 값이고 공식 수입 화면 확인 전이에요');
   body += `<div class="card" style="cursor:default;margin-bottom:8px;">
-      <div class="card-head"><strong>${m.has_rev ? abYen(m.total) : '집계 전'}</strong><span class="t-meta">합계(확정+예정)</span></div>
-      <div class="t-meta" style="margin-top:2px;">${m.has_rev ? `${m.revenue_checked_at ? '수령 완료' : '확정'} ${abYen(m.confirmed)} · ${m.revenue_checked_at ? '수령 예정' : '예정'} ${abYen(m.expected)} · ` : ''}목표 ¥${goal.toLocaleString('en-US')} 대비 ${m.has_rev ? goalPct + '%' : '–'}</div></div>`;
+      <div class="card-head"><strong>${m.has_rev ? abYen(m.total) : '집계 전'}</strong><span class="t-meta">${m.revenue_official ? 'Airbnb 공식 합계' : '합계(확정+예정)'}</span></div>
+      <div class="t-meta" style="margin-top:2px;">${m.has_rev && revSplit ? revSplit + ' · ' : ''}목표 ¥${goal.toLocaleString('en-US')} 대비 ${m.has_rev ? goalPct + '%' : '–'}</div></div>`;
+  if (m.has_rev && m.official_summary_difference) {
+    // 공식값과 시트 월 요약이 다르면 조용히 덮어쓰지 않고 두 값을 나란히 보여준다.
+    body += `<p class="t-meta" style="margin:-2px 2px 6px;">시트 월 요약 ${abYen(m.summary_revenue && m.summary_revenue.total)} → Airbnb 공식 ${abYen(m.total)} (차 ${abYen(m.official_summary_difference)})</p>`;
+  }
+  if (m.has_rev && m.ledger_paid_total != null) {
+    body += `<p class="t-meta" style="margin:-2px 2px 6px;">참고 · 원장 지급 합계 ${abYen(m.ledger_paid_total)} (원장은 예약 1건 1행 기준이라 에어비앤비 정산과 다를 수 있어요)</p>`;
+  }
   if (m.has_rev) {
     body += `<div class="mini-bar" style="margin:0 2px 4px;"><span style="width:${Math.max(0, Math.min(100, goalPct))}%;background:${goalPct >= 100 ? '#0F9B7F' : '#C1503F'};"></span></div>`;
   }
@@ -3880,7 +3910,7 @@ function openAirbnb(idx) {
     const overlap = m.occupancy_overlaps.map(x => `${x.room}호 ${x.date}`).join(', ');
     body += `<p class="t-meta">겹침 확인 필요: ${esc(overlap)}. 각 객실·날짜는 한 번씩만 집계.</p>`;
   }
-  body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">공실률 = (총 가용 박수 − 예약 박수) / 총 가용 박수 · 취소 예약 제외, 월 경계는 날짜로 나눠 셈<br>매출 = 확정(이미 정산된 지급) + 예정(앞으로 들어올 지급) · <b>지급일이 그 달인 건</b> 기준이라 숙박월과 다를 수 있어요<br>${esc(ledgerNote)} · 시트 갱신 ${esc(b.as_of || '–')} · 원천 ${esc(b.source || '에어비앤비 매출 시트')}</p>`;
+  body += `<p class="t-meta" style="margin-top:10px;line-height:1.45;">공실률 = (총 가용 박수 − 예약 박수) / 총 가용 박수 · 취소 예약 제외, 월 경계는 날짜로 나눠 셈<br>${revNote}<br>${esc(ledgerNote)} · 시트 갱신 ${esc(b.as_of || '–')} · 원천 ${esc(b.source || '에어비앤비 매출 시트')}</p>`;
   document.getElementById('modal-title').innerText = `🏠 숙소업 실적 · ${m.role} ${m.label}`;
   document.getElementById('modal-body').innerHTML = body;
   document.getElementById('modal-bg').classList.add('open');

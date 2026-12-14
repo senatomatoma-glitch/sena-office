@@ -18,8 +18,10 @@ def summarize_source_health(payload: dict) -> dict:
     payment_audit = audit.get("payment_audit") or {}
     official_differences = sum(m.get("official_summary_difference") not in (None, 0)
                                for m in lodging.get("months") or [])
+    # 원장 지급 합계가 월 요약보다 작은 것은 원장이 예약 1건=1행이라 생기는 구조 차이다(오류 아님).
+    # 경고는 공식값↔시트 요약이 서로 다를 때, 또는 원장이 정산보다 많은 돈을 주장할 때만 센다.
     payment_issues = bool(payment_audit and (not payment_audit.get("ok") or not payment_audit.get("complete")
-                                            or payment_audit.get("difference_months")))
+                                            or payment_audit.get("warning_months")))
     if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues and not payment_issues and not official_differences:
         airbnb = "verified"
     elif lodging.get("ok") or ops.get("ok"):
@@ -77,6 +79,8 @@ def summarize_source_health(payload: dict) -> dict:
                     "ledger_audit_complete": audit.get("complete"),
                     "payment_audit_complete": payment_audit.get("complete"),
                     "payment_scope_difference_months": payment_audit.get("difference_months"),
+                    "payment_warning_months": payment_audit.get("warning_months"),
+                    "payment_warnings": payment_audit.get("warnings") or [],
                     "official_summary_difference_months": official_differences},
         "cleaning": {"status": clean, "failed_tabs": cleaning.get("failed_tabs") or [],
                      "pay_cost_complete": cost_complete},
