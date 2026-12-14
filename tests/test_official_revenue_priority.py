@@ -87,13 +87,33 @@ class OfficialRevenuePriority(unittest.TestCase):
                          (None, False, "official_pending"))
         self.assertEqual(nxt["revenue_source"], "에어비앤비 정산(지급일 기준) · 공식 확인 전")
 
+    def test_missing_summary_does_not_show_partial_ledger_as_revenue(self):
+        rows = [HEADER, ledger_row("HM1", 300, "2026-11-04"),
+                ledger_row("HM1", 300, "2026-11-04")]
+        month = next(m for m in self.board(rows)["months"] if m["key"] == "2026-11")
+        self.assertFalse(month["has_rev"])
+        self.assertIsNone(month["ledger_paid_total"])
+
+    def test_zero_net_dated_payments_are_not_missing(self):
+        rows = [HEADER, ledger_row("HM1", 300, "2026-11-04"),
+                ledger_row("HM1", -300, "2026-11-04")]
+        month = next(m for m in self.board(rows)["months"] if m["key"] == "2026-11")
+        self.assertTrue(month["has_rev"])
+        self.assertEqual(month["total"], 0)
+
+    def test_next_month_projection_uses_official_total(self):
+        rows = [summary_row("2027-01", 0, 700), HEADER, ledger_row("HM1", 700, "2027-01-04")]
+        board = self.board(rows, [official_line("2027-01", 0, 800)])
+        self.assertEqual(board["next_month"]["total"], 800)
+        self.assertEqual(board["next_month"]["revenue_basis"], "official")
+
     def test_month_without_summary_row_falls_back_to_ledger_payout_date(self):
         rows = [[], HEADER, ledger_row("HM1", 300, "2026-12-04"),
                 ledger_row("HM2", 200, "2026-12-09", status="취소됨")]
         out = self.board(rows, [], apply=False)
         month = next(m for m in out["months"] if m["key"] == "2026-12")
         self.assertEqual(month["revenue_source"], "원장(지급일 기준) · 공식 확인 전")
-        self.assertEqual((month["revenue_basis"], month["total"]), ("ledger", 300))
+        self.assertEqual((month["revenue_basis"], month["total"]), ("ledger", 500))
         self.assertEqual(month["ledger_paid_total"], 500)
 
 
@@ -101,16 +121,18 @@ class PaymentAuditExplanation(unittest.TestCase):
     def audit(self, rows, official=None, today=date(2026, 12, 14)):
         return air.audit_payment_totals(rows, lambda x: x, official=official, today=today)
 
-    def test_ledger_below_summary_is_explained_not_an_error(self):
-        # 원장은 예약 1건 1행이라 분할 지급·취소 지급분이 빠진다 → 구조 차이.
+    def test_ledger_below_summary_requires_evidence_not_a_financial_error(self):
+        # A plausible explanation is not proof of the remaining gap.
         rows = [summary_row("2026-12", 1000, 500), HEADER,
                 ledger_row("HM1", 1000), ledger_row("HM2", 200, status="취소됨")]
         out = self.audit(rows)
         m = out["months"][0]
         self.assertEqual((m["ledger_paid_total"], m["difference_vs_paid"]), (1200, 300))
-        self.assertEqual(m["result"], "scope_difference")
+        self.assertEqual(m["result"], "ledger_shortfall_review")
         self.assertFalse(m["warning"])
-        self.assertEqual((out["warning_months"], out["scope_difference_total"]), (0, 300))
+        self.assertTrue(m["review_required"])
+        self.assertEqual((out["warning_months"], out["scope_difference_total"]), (0, 0))
+        self.assertEqual((out["review_months"], out["review_total"]), (1, 300))
 
     def test_ledger_above_settlement_warns(self):
         rows = [summary_row("2026-12", 100, 0), HEADER, ledger_row("HM1", 900)]
@@ -135,7 +157,8 @@ class PaymentAuditExplanation(unittest.TestCase):
         self.assertFalse(m["warning"])
 
     def test_explained_difference_keeps_lodging_verified(self):
-        audit = self.audit([summary_row("2026-12", 1000, 500), HEADER, ledger_row("HM1", 1000)])
+        audit = self.audit([summary_row("2026-12", 1000, 500), HEADER, ledger_row("HM1", 1000),
+                            ledger_row("HM2", 500, status="취소됨")])
         board = {"ok": True, "quality": {"summary": True, "ledger": True},
                  "months": [{"key": "2026-12", "role": "당월", "summary_nights": 10, "ledger_nights": 10,
                              "occupancy_overlaps": [], "revenue_source": "Airbnb 공식 웹"}],
@@ -146,6 +169,42 @@ class PaymentAuditExplanation(unittest.TestCase):
         self.assertEqual(health["lodging"]["status"], "verified")
         self.assertEqual(health["lodging"]["payment_scope_difference_months"], 1)
         self.assertEqual(health["lodging"]["payment_warning_months"], 0)
+
+    def test_official_summary_mismatch_survives_incomplete_or_missing_ledger(self):
+        summary = summary_row("2026-12", 100, 0)
+        official = {"2026-12": {"total": 160}}
+        for rows in ([summary, HEADER, ledger_row("HM1", 100), ledger_row("HM1", 100)],
+                     [summary]):
+            out = self.audit(rows, official=official)
+            m = out["months"][0]
+            self.assertFalse(m["complete"])
+            self.assertFalse(m["ledger_complete"])
+            self.assertIsNone(m["ledger_paid_total"])
+            self.assertEqual(m["official_summary_difference"], 60)
+            self.assertEqual(m["result"], "official_summary_mismatch")
+            self.assertTrue(m["warning"])
+
+    def test_confirmed_official_total_does_not_certify_unexplained_ledger_gap(self):
+        out = self.audit([summary_row("2026-12", 100, 0), HEADER, ledger_row("HM1", 50)],
+                         official={"2026-12": {"total": 100}})
+        self.assertEqual(out["warning_months"], 0)
+        self.assertEqual(out["review_months"], 1)
+        self.assertEqual(out["months"][0]["official_summary_difference"], 0)
+        self.assertEqual(out["months"][0]["result"], "ledger_shortfall_review")
+        board = {"ok": True, "quality": {"summary": True, "ledger": True}, "months": [],
+                 "ledger_reconciliation": {"ok": True, "complete": True, "payment_audit": out}}
+        health = summarize_source_health({"airbnb_board": board, "today_ops": {"airbnb": {"ok": True}}})
+        self.assertEqual(health["lodging"]["status"], "partial")
+        self.assertEqual(health["lodging"]["payment_review_months"], 1)
+
+    def test_signed_payments_and_cancelled_rows_are_kept_separate_from_occupancy(self):
+        rows = [HEADER, ledger_row("HM1", 300), ledger_row("HM1", -100),
+                ledger_row("HM2", 200, status="취소됨")]
+        m = self.audit(rows)["months"][0]
+        self.assertTrue(m["ledger_complete"])
+        self.assertFalse(m["summary_valid"])
+        self.assertEqual(m["ledger_paid_total"], 400)
+        self.assertEqual(m["ledger_payment_row_count"], 3)
 
 
 if __name__ == "__main__":

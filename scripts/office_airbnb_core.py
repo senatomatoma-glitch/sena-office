@@ -318,49 +318,41 @@ def _strict_yen(value):
 
 
 def audit_payment_totals(rows, norm_date, official=None, today=None):
-    """Explain the gap between payout-date ledger sums and the monthly summary.
+    """Reconcile money by payout date, independently of reservation occupancy.
 
-    The sheet ledger keeps one row per reservation code, while the monthly summary and
-    the official Airbnb figures count every payout row (a booking split into several
-    payouts, a refund, or money paid on a booking cancelled later). A ledger sum below
-    the summary is therefore structural, not a money error: it is reported as
-    `scope_difference` with its parts (cancelled payouts, ledger grain gap) and raises no
-    warning. Only these raise one:
-      - `official_summary_mismatch`: the official `숙박 공식 수입` line and the sheet
-        summary claim different Airbnb totals for the same month.
-      - `ledger_exceeds_settlement`: the ledger claims more money than the settlement
-        for a month whose payouts are already complete.
-    Months whose payout date has not arrived yet are informational (`future_period`).
-    Never compares to stay dates. No reservation codes, names, or raw row contents are
-    returned.
+    A lower ledger amount may be explained by split payouts or refunds, but
+    the sign of a difference alone is not evidence. Keep unexplained shortfalls
+    in a separate review queue, not certified scope differences or proven loss.
+    Compare valid official and settlement totals even when the ledger is invalid.
+    Never expose reservation codes, guest names or raw payment rows.
     """
     official = official or {}
     today_key = today.strftime("%Y-%m") if today is not None else None
+
     def at(row, i):
         return row[i] if i < len(row) else None
 
     header = next((i for i, row in enumerate(rows)
                    if str(at(row, 0) or "").strip() == "예약코드"), None)
-    if header is None or not ledger_header_matches(rows[header]):
-        return {"ok": False, "reason": "ledger_header_unavailable"}
-    # Validate the money/date column mapping as well as occupancy columns.
-    if str(at(rows[header], 6) or "").strip() != "수령액" or str(at(rows[header], 7) or "").strip() != "지급일":
-        return {"ok": False, "reason": "payment_header_mapping_changed"}
+    ledger_ok = header is not None and ledger_header_matches(rows[header])
+    reason = "" if ledger_ok else "ledger_header_unavailable"
+    if ledger_ok and (str(at(rows[header], 6) or "").strip() != "수령액"
+                      or str(at(rows[header], 7) or "").strip() != "지급일"):
+        ledger_ok, reason = False, "payment_header_mapping_changed"
 
     totals, cancelled, summaries = defaultdict(int), defaultdict(int), defaultdict(list)
-    issues = defaultdict(set)
+    counts, ledger_issues = defaultdict(int), defaultdict(set)
     unknown_rows, seen = 0, set()
-    for i, row in enumerate(rows[:header], 1):
+    for i, row in enumerate(rows[:header] if header is not None else rows, 1):
         key = str(at(row, 0) or "").strip()
         if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key):
-            amounts = [_strict_yen(at(row, j)) for j in (1, 2, 3)]
-            summaries[key].append((i, amounts))
-    for row in rows[header+1:]:
+            summaries[key].append((i, [_strict_yen(at(row, j)) for j in (1, 2, 3)]))
+
+    for row in (rows[header+1:] if ledger_ok else []):
         if not any(str(v or "").strip() for v in row):
             continue
         code, room = str(at(row, 0) or "").strip(), ledger_room(at(row, 1))
-        kind = ledger_status(at(row, 8))
-        amount = _strict_yen(at(row, 6))
+        kind, amount = ledger_status(at(row, 8)), _strict_yen(at(row, 6))
         try:
             paid = date.fromisoformat(norm_date(at(row, 7)))
         except (ValueError, TypeError):
@@ -370,71 +362,95 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
             continue
         key = paid.strftime("%Y-%m")
         if not code.startswith("HM") or not room or amount is None or kind == "unknown":
-            issues[key].add("unverified_payment_row")
+            ledger_issues[key].add("unverified_payment_row")
             continue
-        # Without a transaction ID, two identical payments may be duplicate
-        # imports or legitimate split payouts. Flag rather than silently sum.
+        # Without transaction IDs, identical rows may be duplicated imports
+        # or legitimate payments. Do not certify an incomplete total.
         identity = (code, room, norm_date(at(row, 2)), norm_date(at(row, 3)), paid, amount, kind)
         if identity in seen:
-            issues[key].add("ambiguous_duplicate_payment")
+            ledger_issues[key].add("ambiguous_duplicate_payment")
             continue
         seen.add(identity)
+        counts[key] += 1
         if kind == "cancelled":
             cancelled[key] += amount
         else:
             totals[key] += amount
 
     months = []
-    for key in sorted(set(summaries) | set(totals) | set(cancelled) | set(issues)):
+    keys = set(summaries) | set(totals) | set(cancelled) | set(ledger_issues) | set(official)
+    for key in sorted(keys):
         entries = summaries[key]
-        amounts = entries[0][1] if len(entries) == 1 else [None] * 3
-        received, expected, total = amounts
-        if None in amounts or received + expected != total:
-            issues[key].add("summary_unavailable_or_inconsistent")
-        if len(entries) != 1:
-            issues[key].add("summary_missing_or_duplicate")
+        received, expected, total = entries[0][1] if len(entries) == 1 else [None] * 3
+        summary_valid = (len(entries) == 1 and None not in (received, expected, total)
+                         and received + expected == total)
+        issues = set(ledger_issues[key])
+        if not ledger_ok:
+            issues.add(reason)
         if unknown_rows:
-            issues[key].add("undated_payment_rows")
-        complete = not issues[key]
+            issues.add("undated_payment_rows")
+        ledger_complete = ledger_ok and not issues
+        if not summary_valid:
+            issues.add("summary_unavailable_or_inconsistent")
+        if len(entries) != 1:
+            issues.add("summary_missing_or_duplicate")
+
+        complete = ledger_complete and summary_valid
+        observed = totals[key] + cancelled[key]
+        paid_total = observed if ledger_complete else None
         delta = total - totals[key] if complete else None
-        paid_total = totals[key] + cancelled[key]
-        # Every payout row the ledger holds for the month, cancelled bookings included,
-        # because the summary/official figure counts money that was actually paid out.
         delta_paid = total - paid_total if complete else None
         entry = official.get(key)
         official_total = entry.get("total") if isinstance(entry, dict) else None
-        if not complete:
-            result = "unverified"
-        elif official_total is not None and official_total != total:
+        if type(official_total) is not int:
+            official_total = None
+        official_difference = official_total - total if summary_valid and official_total is not None else None
+
+        # Official/settlement comparison does not depend on ledger validity.
+        if official_difference not in (None, 0):
             result = "official_summary_mismatch"
+        elif not complete:
+            result = "unverified"
         elif today_key is not None and key > today_key:
             result = "future_period"
         elif delta_paid == 0:
             result = "matches"
-        elif delta_paid is not None and delta_paid > 0:
-            result = "scope_difference"
+        elif delta_paid > 0:
+            result = "ledger_shortfall_review"
         else:
             result = "ledger_exceeds_settlement"
-        months.append({"month": key, "summary_total": total,
-                       "active_payment_total": totals[key],
-                       "cancelled_payment_total": cancelled[key],
-                       "ledger_paid_total": paid_total,
-                       "difference": delta, "difference_vs_paid": delta_paid,
-                       "official_total": official_total,
+        # An official mismatch must not suppress a concurrent unexplained shortfall.
+        review = bool(complete and delta_paid > 0 and not (today_key is not None and key > today_key))
+        months.append({"month": key, "summary_total": total if summary_valid else None,
+                       "summary_valid": summary_valid, "summary_row_count": len(entries),
+                       "active_payment_total": totals[key], "cancelled_payment_total": cancelled[key],
+                       "ledger_paid_total": paid_total, "ledger_complete": ledger_complete,
+                       "ledger_payment_row_count": counts[key], "difference": delta,
+                       "difference_vs_paid": delta_paid, "official_total": official_total,
                        "difference_vs_official": (official_total - paid_total
-                                                  if official_total is not None else None),
-                       "complete": complete,
-                       "issues": sorted(issues[key]),
-                       "result": result,
+                                                  if official_total is not None and paid_total is not None else None),
+                       "official_summary_difference": official_difference, "complete": complete,
+                       "issues": sorted(issues), "result": result, "review_required": review,
                        "warning": result in ("official_summary_mismatch", "ledger_exceeds_settlement")})
-    return {"ok": True, "complete": all(m["complete"] for m in months) and not unknown_rows,
-            "undated_rows": unknown_rows,
-            "difference_months": sum(m["difference_vs_paid"] not in (None, 0) for m in months
-                                      if m["result"] != "future_period"),
-            "warning_months": sum(1 for m in months if m["warning"]),
-            "official_months": sum(1 for m in months if m["official_total"] is not None),
-            "warnings": [m["month"] for m in months if m["warning"]],
-            "scope_difference_total": sum(m["difference_vs_paid"] or 0 for m in months
-                                          if m["result"] == "scope_difference"),
-            "months": months,
-            "basis": "payment date; summary and official = every payout row, ledger = one row per reservation code"}
+    reviews = [m for m in months if m["review_required"]]
+    # The only automatically explained difference is the one the dated
+    # cancellation rows themselves reconcile exactly. No hardcoded allowances.
+    explained = [m for m in months if m["result"] == "matches"
+                 and m["difference"] not in (None, 0)
+                 and m["difference"] == m["cancelled_payment_total"]]
+    out = {"ok": ledger_ok, "complete": ledger_ok and all(m["complete"] for m in months) and not unknown_rows,
+           "undated_rows": unknown_rows,
+           "difference_months": sum(m["difference_vs_paid"] not in (None, 0) for m in months
+                                    if m["result"] != "future_period"),
+           "warning_months": sum(1 for m in months if m["warning"]),
+           "official_months": sum(1 for m in months if m["official_total"] is not None),
+           "warnings": [m["month"] for m in months if m["warning"]],
+           "scope_difference_months": len(explained),
+           "scope_difference_total": sum(m["difference"] for m in explained),
+           "review_months": len(reviews), "review_total": sum(m["difference_vs_paid"] for m in reviews),
+           "review_month_keys": [m["month"] for m in reviews],
+           "months": months,
+           "basis": "payout date; official and settlement independent of ledger; shortfall needs evidence"}
+    if reason:
+        out["reason"] = reason
+    return out
