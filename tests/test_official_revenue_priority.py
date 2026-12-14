@@ -79,13 +79,13 @@ class OfficialRevenuePriority(unittest.TestCase):
         prev = next(m for m in out["months"] if m["key"] == "2026-11")
         cur = next(m for m in out["months"] if m["key"] == "2026-12")
         nxt = next(m for m in out["months"] if m["key"] == "2027-01")
-        self.assertEqual(prev["revenue_source"], "에어비앤비 정산(지급일 기준) · 공식 확인 전")
+        self.assertEqual(prev["revenue_source"], "에어비앤비 정산(지급일 기준) · 마감")
         self.assertEqual((prev["revenue_basis"], prev["revenue_official"], prev["total"]),
                          ("settlement", False, 900))
         # 당월 공식값이 없으면 숫자를 만들지 않는다(2026-12-13 정책).
         self.assertEqual((cur["total"], cur["has_rev"], cur["revenue_basis"]),
                          (None, False, "official_pending"))
-        self.assertEqual(nxt["revenue_source"], "에어비앤비 정산(지급일 기준) · 공식 확인 전")
+        self.assertEqual(nxt["revenue_source"], "에어비앤비 정산(지급일 기준) · 예약 예상치")
 
     def test_missing_summary_does_not_show_partial_ledger_as_revenue(self):
         rows = [HEADER, ledger_row("HM1", 300, "2026-11-04"),
@@ -137,6 +137,11 @@ class OfficialRevenuePriority(unittest.TestCase):
         states = {m["role"]: m["revenue_state"] for m in out["months"]}
         self.assertEqual(states, {"전달": "settled", "당월": "waiting",
                                   "익월": "forecast", "다다음달": "forecast"})
+        # 출처 라벨도 같은 뜻이어서, 호버·상세창이 마감된 달을 '확인 전'이라 부르지 않는다.
+        by_role = {m["role"]: m for m in out["months"]}
+        self.assertEqual(by_role["전달"]["revenue_source"], "에어비앤비 정산(지급일 기준) · 마감")
+        self.assertEqual(by_role["익월"]["revenue_source"], "에어비앤비 정산(지급일 기준) · 예약 예상치")
+        self.assertEqual(by_role["다다음달"]["revenue_source"], "에어비앤비 정산(지급일 기준) · 예약 예상치")
         # 익월 사본(next_month)에도 같은 상태가 따라간다.
         self.assertEqual(out["next_month"]["revenue_state"], "forecast")
 
