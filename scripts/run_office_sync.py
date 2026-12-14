@@ -1108,6 +1108,19 @@ def lodging_revenue_state(month):
     return "forecast"
 
 
+def _lodging_revenue_source(month):
+    """출처 라벨도 배지와 같은 뜻으로 쓴다(마감된 달·예상치를 '확인 전'이라 부르지 않는다)."""
+    source = month.get("revenue_source") or ""
+    state = month.get("revenue_state")
+    # '공식 확인 전'이 붙은 라벨만 바로잡는다(다른 '확인 대기' 라벨은 그대로 둔다).
+    if state not in ("settled", "forecast") or "공식 확인 전" not in source:
+        return source
+    base = source.split(" · 공식 확인 전")[0]
+    if state == "forecast":
+        return base + " · 예약 예상치"
+    return base + (" · 수령 예정 포함" if month.get("expected") else " · 마감")
+
+
 def apply_official_airbnb_earnings(board, amounts, now):
     """Make the official `숙박 공식 수입` line the revenue, and say where each number came from.
 
@@ -1142,6 +1155,7 @@ def apply_official_airbnb_earnings(board, amounts, now):
     # 화면이 매출 배지를 한 뜻으로 그릴 수 있게 달마다 상태를 붙인다.
     for month in board.get("months", []):
         month["revenue_state"] = lodging_revenue_state(month)
+        month["revenue_source"] = _lodging_revenue_source(month)
     # Keep the independent next-month projection on the same final revenue source.
     nxt = next((m for m in board.get("months", []) if m.get("role") == "익월"), None)
     if nxt is not None:
