@@ -110,7 +110,13 @@ class OfficeEfficiencyTests(unittest.TestCase):
         self.assertEqual(payload_for(shared), payload_for(original))
         monthly, board, ops = shared
         self.assertIn("¥140", next(x["detail"] for x in monthly if x["month"] == "12월"))
-        self.assertEqual(next(x["total"] for x in board["months"] if x["key"] == "2026-12"), 590)
+        dec = next(x for x in board["months"] if x["key"] == "2026-12")
+        # The repeated month sentinels must not be silently accepted as revenue.
+        # Its occupancy summary still proves the 60-row boundary (5, not 9).
+        self.assertEqual(dec["summary_nights"], 5)
+        self.assertFalse(dec["has_rev"])
+        self.assertIsNone(dec["total"])
+        self.assertEqual(dec["revenue_source"], "정산 월 요약 확인 대기")
         checkins = {x["code"]: x for x in ops["airbnb"]["checkin_rows"]}
         self.assertEqual(set(checkins), {"HM001", "HM002", "HM005", "HM_OUTSIDE"})
         self.assertEqual(checkins["HM001"]["who"], "Synthetic guest")

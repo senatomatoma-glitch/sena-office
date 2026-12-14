@@ -1128,7 +1128,8 @@ def apply_official_airbnb_earnings(board, amounts, now):
 def _ledger_paid_month(payment_months, key: str):
     """Use the independent, dated payment audit, not active occupancy rows."""
     month = payment_months.get(key) or {}
-    if not month.get("ledger_complete") or not month.get("ledger_payment_row_count"):
+    if (not month.get("ledger_complete") or not month.get("ledger_payment_row_count")
+            or month.get("future_cancelled_payment_rows")):
         return None
     value = month.get("ledger_paid_total")
     return value if type(value) is int else None
@@ -1252,6 +1253,7 @@ def build_airbnb_board(token: str, source_rows: list = None,
                 "has_rev": paid_total is not None,
                 "source": "원장 계산(매출 집계 전)",
                 "revenue_source": ("원장(지급일 기준) · 공식 확인 전" if paid_total is not None
+                                   else "원장 미래 취소 지급 확인 대기" if pm.get("future_cancelled_payment_rows")
                                    else "원장 계산(매출 집계 전)"),
                 "revenue_basis": "ledger",
                 "revenue_official": False,

@@ -101,6 +101,19 @@ class OfficialRevenuePriority(unittest.TestCase):
         self.assertTrue(month["has_rev"])
         self.assertEqual(month["total"], 0)
 
+    def test_future_cancelled_payment_is_not_certified_as_ledger_fallback(self):
+        rows = [HEADER, ledger_row("HM1", 300, "2027-01-04", status="취소됨")]
+        month = next(m for m in self.board(rows)["months"] if m["key"] == "2027-01")
+        self.assertFalse(month["has_rev"])
+        self.assertEqual(month["revenue_source"], "원장 미래 취소 지급 확인 대기")
+
+    def test_status_only_duplicate_payment_is_not_counted_twice(self):
+        rows = [HEADER, ledger_row("HM1", 300, "2026-11-04"),
+                ledger_row("HM1", 300, "2026-11-04", status="취소됨")]
+        month = next(m for m in self.board(rows)["months"] if m["key"] == "2026-11")
+        self.assertFalse(month["has_rev"])
+        self.assertIsNone(month["ledger_paid_total"])
+
     def test_next_month_projection_uses_official_total(self):
         rows = [summary_row("2027-01", 0, 700), HEADER, ledger_row("HM1", 700, "2027-01-04")]
         board = self.board(rows, [official_line("2027-01", 0, 800)])

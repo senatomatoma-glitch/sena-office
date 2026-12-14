@@ -342,6 +342,7 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
 
     totals, cancelled, summaries = defaultdict(int), defaultdict(int), defaultdict(list)
     counts, ledger_issues = defaultdict(int), defaultdict(set)
+    future_cancelled = defaultdict(int)
     unknown_rows, seen = 0, set()
     for i, row in enumerate(rows[:header] if header is not None else rows, 1):
         key = str(at(row, 0) or "").strip()
@@ -366,7 +367,8 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
             continue
         # Without transaction IDs, identical rows may be duplicated imports
         # or legitimate payments. Do not certify an incomplete total.
-        identity = (code, room, norm_date(at(row, 2)), norm_date(at(row, 3)), paid, amount, kind)
+        # A status-only change does not prove a second payout.
+        identity = (code, room, norm_date(at(row, 2)), norm_date(at(row, 3)), paid, amount)
         if identity in seen:
             ledger_issues[key].add("ambiguous_duplicate_payment")
             continue
@@ -374,6 +376,9 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
         counts[key] += 1
         if kind == "cancelled":
             cancelled[key] += amount
+            # A future payout date on a cancelled reservation is not proof of receipt.
+            if today is not None and paid > today:
+                future_cancelled[key] += 1
         else:
             totals[key] += amount
 
@@ -425,7 +430,8 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                        "summary_valid": summary_valid, "summary_row_count": len(entries),
                        "active_payment_total": totals[key], "cancelled_payment_total": cancelled[key],
                        "ledger_paid_total": paid_total, "ledger_complete": ledger_complete,
-                       "ledger_payment_row_count": counts[key], "difference": delta,
+                       "ledger_payment_row_count": counts[key],
+                       "future_cancelled_payment_rows": future_cancelled[key], "difference": delta,
                        "difference_vs_paid": delta_paid, "official_total": official_total,
                        "difference_vs_official": (official_total - paid_total
                                                   if official_total is not None and paid_total is not None else None),
