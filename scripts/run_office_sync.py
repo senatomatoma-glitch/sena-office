@@ -1010,7 +1010,8 @@ HOSTING_GOAL = 1000000
 
 
 def _nook_reservations(token: str, source_rows: list = None,
-                       source_error: Exception = None, audit_out: dict = None) -> list:
+                       source_error: Exception = None, audit_out: dict = None,
+                       official: dict = None, today=None) -> list:
     """`에어비앤비 매출` 예약 원장에서 5호실 유효 예약만 뽑는다.
 
     예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 (코드·호실·체크인·체크아웃)로 묶고
@@ -1019,7 +1020,8 @@ def _nook_reservations(token: str, source_rows: list = None,
     rows = _airbnb_source_rows(token, f"{AIRBNB_TAB}!A1:I", None, source_rows, source_error)
     if audit_out is not None:
         audit_out.update(audit_reservation_ledger(rows, norm_date))
-        audit_out["payment_audit"] = audit_payment_totals(rows, norm_date)
+        audit_out["payment_audit"] = audit_payment_totals(rows, norm_date, official=official,
+                                                          today=today)
     h_idx = None
     for i, r in enumerate(rows):
         if r and str(r[0]).strip() == "예약코드":
@@ -1086,28 +1088,67 @@ def read_official_airbnb_earnings(token, now):
 
 
 def apply_official_airbnb_earnings(board, amounts, now):
-    """Show the current month's official earnings or explicitly mark them unavailable."""
+    """Make the official `숙박 공식 수입` line the revenue, and say where each number came from.
+
+    공식 줄이 있는 달은 그 값(수령 완료/수령 예정/공식 총액)이 매출이 된다. 그때 시트 월 요약
+    값은 지우지 않고 `summary_revenue` 에 남겨, 화면이 두 출처를 나란히 보여줄 수 있게 한다.
+    공식 줄이 없는 당월은 숫자를 지어내지 않고 '확인 대기'로 둔다(2026-12-13 정책 유지).
+    그 밖의 달은 `build_airbnb_board` 가 붙인 정산(지급일) 기준 표시를 그대로 쓴다.
+    """
     for month in board.get("months", []):
         amount = amounts.get(month["key"])
         if amount:
-            sheet_total = month.get("total") if month.get("source") == "시트 월 요약" else None
-            month["official_summary_difference"] = (amount["total"] - sheet_total
-                                                     if type(sheet_total) is int else None)
+            base = month.get("summary_revenue")
+            if base is None and month.get("source") == "시트 월 요약":
+                base = {"confirmed": month.get("confirmed"),
+                        "expected": month.get("expected"),
+                        "total": month.get("total")}
+                month["summary_revenue"] = base
+            sheet_total = base.get("total") if base else None
+            if type(sheet_total) is int:
+                month["official_summary_difference"] = amount["total"] - sheet_total
             month.update(amount)
+            month["source"] = "Airbnb 공식 수입 탭"
+            month["revenue_basis"] = "official"
+            month["revenue_official"] = True
         elif month["role"] == "당월":
             month.update(confirmed=None, expected=None, total=None, has_rev=False,
-                         revenue_source="Airbnb 공식 수입 확인 대기", revenue_checked_at="")
+                         revenue_source="Airbnb 공식 수입 확인 대기", revenue_checked_at="",
+                         revenue_basis="official_pending", revenue_official=False)
+        else:
+            month.setdefault("revenue_basis", "settlement")
+            month["revenue_official"] = False
+    # Keep the independent next-month projection on the same final revenue source.
+    nxt = next((m for m in board.get("months", []) if m.get("role") == "익월"), None)
+    if nxt is not None:
+        board["next_month"] = {k: v for k, v in nxt.items() if k != "rooms"}
     return board
 
 
+def _ledger_paid_month(payment_months, key: str):
+    """Use the independent, dated payment audit, not active occupancy rows."""
+    month = payment_months.get(key) or {}
+    if (not month.get("ledger_complete") or not month.get("ledger_payment_row_count")
+            or month.get("future_cancelled_payment_rows")):
+        return None
+    value = month.get("ledger_paid_total")
+    return value if type(value) is int else None
+
+
 def build_airbnb_board(token: str, source_rows: list = None,
-                       source_error: Exception = None) -> dict:
+                       source_error: Exception = None, official: dict = None) -> dict:
     """숙소업 실적 미니 보드용: 전달·당월·익월의 공실률과 매출(확정+예정).
 
     원천은 `AI 실행창구` 의 `에어비앤비 매출` 탭이다. 월 요약 행(월·확정매출·예상매출·
     합계·숙박/판매가능·예약률·공실률·예약건수)을 그대로 쓰고, 같은 탭 예약 원장으로
     숙박 박수를 다시 세어 `ledger_nights` 에 남겨 화면에서 교차 확인할 수 있게 한다.
-    요약 행이 없는 달은 원장에서 계산하고 매출은 '집계 전'(has_rev=False)으로 둔다.
+
+    매출은 한 숫자에 두 출처를 섞지 않는다:
+      - `숙박 공식 수입` 공식 줄이 있는 달 → `apply_official_airbnb_earnings` 가 그 값으로
+        바꾸고 `revenue_basis="official"`.
+      - 공식 줄이 없는 달 → 시트 월 요약(에어비앤비 정산 CSV, 지급일 기준) 값 그대로,
+        `revenue_source="에어비앤비 정산(지급일 기준) · 공식 확인 전"`.
+      - 요약 행도 없는 달 → 원장 지급일 합계, `revenue_source="원장(지급일 기준) · 공식 확인 전"`.
     """
     now = datetime.now(JST)
     out = {
@@ -1154,15 +1195,18 @@ def build_airbnb_board(token: str, source_rows: list = None,
 
     ledger_audit = {}
     try:
-        reservations = _nook_reservations(token, source_rows, source_error, ledger_audit)
+        reservations = _nook_reservations(token, source_rows, source_error, ledger_audit,
+                                          official=official, today=now.date())
     except Exception as e:
         print("AIRBNB_LEDGER_ERR", type(e).__name__, str(e)[:150])
         reservations = None
 
+    payment_months = {m.get("month"): m for m in (ledger_audit.get("payment_audit") or {}).get("months", [])}
     roles = {-1: "전달", 0: "당월", 1: "익월", 2: "다다음달"}
     for delta in (-1, 0, 1, 2):
         key = _month_key_shift(now, delta)
         s = summary.get(key)
+        pm = payment_months.get(key) or {}
         split = _month_room_split(reservations, key) if reservations is not None else None
         if s:
             month = {
@@ -1180,25 +1224,39 @@ def build_airbnb_board(token: str, source_rows: list = None,
                 "bookings": s["bookings"],
                 "has_rev": True,
                 "source": "시트 월 요약",
+                "revenue_source": "에어비앤비 정산(지급일 기준) · 공식 확인 전",
+                "revenue_basis": "settlement",
+                "revenue_official": False,
             }
+            # Never present an invalid or duplicated settlement row as revenue.
+            if pm and not pm.get("summary_valid"):
+                month.update(confirmed=None, expected=None, total=None, has_rev=False,
+                             source="시트 월 요약 미확인", revenue_source="정산 월 요약 확인 대기",
+                             revenue_basis="settlement_pending")
         else:
             base = split or {"nights": 0, "available": 0, "bookings": 0, "rooms": []}
             available = base["available"] or (calendar.monthrange(int(key[:4]), int(key[5:7]))[1] * len(NOOK_ROOMS))
+            paid_total = _ledger_paid_month(payment_months, key)
             month = {
                 "key": key,
                 "label": f"{int(key[5:7])}월",
                 "year": int(key[:4]),
                 "role": roles[delta],
-                "confirmed": 0,
-                "expected": 0,
-                "total": 0,
+                "confirmed": None,
+                "expected": None,
+                "total": paid_total if paid_total is not None else 0,
                 "nights": base["nights"],
                 "available": available,
                 "occ": round(base["nights"] * 100 / available, 1) if available else -1.0,
                 "vac": round((available - base["nights"]) * 100 / available, 1) if available else -1.0,
                 "bookings": base["bookings"],
-                "has_rev": False,
+                "has_rev": paid_total is not None,
                 "source": "원장 계산(매출 집계 전)",
+                "revenue_source": ("원장(지급일 기준) · 공식 확인 전" if paid_total is not None
+                                   else "원장 미래 취소 지급 확인 대기" if pm.get("future_cancelled_payment_rows")
+                                   else "원장 계산(매출 집계 전)"),
+                "revenue_basis": "ledger",
+                "revenue_official": False,
             }
         month["rooms"] = split["rooms"] if split else []
         month["ledger_nights"] = split["nights"] if split else None
@@ -1225,6 +1283,13 @@ def build_airbnb_board(token: str, source_rows: list = None,
     out["ok"] = bool(summary) or reservations is not None
     out["quality"] = {"summary": bool(summary), "ledger": reservations is not None}
     out["ledger_reconciliation"] = ledger_audit or {"ok": False, "reason": "ledger_unavailable"}
+    # 화면이 매출 옆에 원장 지급 합계를 따로 보여줄 수 있게 달마다 붙인다(합치지 않음).
+    for month in out["months"]:
+        pm = payment_months.get(month["key"])
+        if pm:
+            month["ledger_paid_total"] = pm.get("ledger_paid_total")
+            month["ledger_payment_result"] = pm.get("result")
+            month["ledger_payment_review"] = pm.get("review_required", False)
     if ledger_audit.get("ok"):
         audit_months = {m["month"]: m for m in ledger_audit["months"]}
         projections = []
@@ -2447,8 +2512,9 @@ def main():
     print("AIRBNB_MONTHLY", len(airbnb_monthly))
 
     try:
-        airbnb_board = build_airbnb_board(token, airbnb_rows, airbnb_error)
+        # 공식 수입 줄을 먼저 읽어 보드·지급 대조에 함께 넘긴다(같은 기준끼리 비교).
         official_earnings = read_official_airbnb_earnings(token, now_jst)
+        airbnb_board = build_airbnb_board(token, airbnb_rows, airbnb_error, official_earnings)
         apply_official_airbnb_earnings(airbnb_board, official_earnings, now_jst)
         current_official = official_earnings.get(_month_key_shift(now_jst, 0))
         for item in airbnb_monthly:
@@ -2463,11 +2529,21 @@ def main():
     print("AIRBNB_PAYMENT_RECONCILIATION", json.dumps(
         {"ok": payment_audit.get("ok"), "complete": payment_audit.get("complete"),
          "difference_months": payment_audit.get("difference_months"),
+         "warning_months": payment_audit.get("warning_months"),
+         "official_months": payment_audit.get("official_months"),
+         "scope_difference_total": payment_audit.get("scope_difference_total"),
+         "scope_difference_months": payment_audit.get("scope_difference_months"),
+         "review_months": payment_audit.get("review_months"),
+         "review_total": payment_audit.get("review_total"),
          "months": [{"month": m.get("month"), "result": m.get("result"),
-                     "difference": m.get("difference")} for m in payment_audit.get("months", [])]},
+                     "official_summary_difference": m.get("official_summary_difference"),
+                     "review_required": m.get("review_required"),
+                     "difference_vs_paid": m.get("difference_vs_paid"),
+                     "cancelled_payment_total": m.get("cancelled_payment_total")} for m in payment_audit.get("months", [])]},
         ensure_ascii=False))
     print("AIRBNB_BOARD", json.dumps(
         [{"k": m.get("key"), "vac": m.get("vac"), "total": m.get("total"), "src": m.get("source"),
+          "basis": m.get("revenue_basis"), "official": m.get("revenue_official"),
           "ledger": m.get("ledger_nights")} for m in (airbnb_board.get("months") or [])],
         ensure_ascii=False))
     print("AIRBNB_FUTURE", json.dumps(

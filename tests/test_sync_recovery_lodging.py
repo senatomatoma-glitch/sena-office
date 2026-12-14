@@ -58,7 +58,8 @@ class LodgingTests(unittest.TestCase):
         self.assertTrue(result["complete"])
         m = result["months"][0]
         self.assertEqual((m["difference"], m["cancelled_payment_total"]), (500, 200))
-        self.assertEqual(m["result"], "scope_difference")
+        self.assertEqual(m["result"], "ledger_shortfall_review")
+        self.assertTrue(m["review_required"])
         self.assertNotIn("SYNTHETIC", str(result))
         self.assertNotIn("HM1", str(result))
 

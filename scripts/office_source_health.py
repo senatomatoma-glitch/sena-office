@@ -16,10 +16,15 @@ def summarize_source_health(payload: dict) -> dict:
                                   or audit.get("difference_months") or audit.get("capacity_difference_months")
                                   or audit.get("overlap_days") or audit.get("zero_night_count")))
     payment_audit = audit.get("payment_audit") or {}
-    official_differences = sum(m.get("official_summary_difference") not in (None, 0)
-                               for m in lodging.get("months") or [])
+    official_mismatch_keys = {m.get("key") for m in lodging.get("months") or []
+                              if m.get("official_summary_difference") not in (None, 0)}
+    official_mismatch_keys.update(m.get("month") for m in payment_audit.get("months") or []
+                                  if m.get("official_summary_difference") not in (None, 0))
+    official_differences = len(official_mismatch_keys)
+    # A shortfall is a review item, not a proven financial loss or verified scope difference.
     payment_issues = bool(payment_audit and (not payment_audit.get("ok") or not payment_audit.get("complete")
-                                            or payment_audit.get("difference_months")))
+                                            or payment_audit.get("warning_months")
+                                            or payment_audit.get("review_months")))
     if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues and not payment_issues and not official_differences:
         airbnb = "verified"
     elif lodging.get("ok") or ops.get("ok"):
@@ -76,7 +81,11 @@ def summarize_source_health(payload: dict) -> dict:
                     "all_month_overlaps": audit.get("overlap_days"),
                     "ledger_audit_complete": audit.get("complete"),
                     "payment_audit_complete": payment_audit.get("complete"),
-                    "payment_scope_difference_months": payment_audit.get("difference_months"),
+                    "payment_scope_difference_months": payment_audit.get("scope_difference_months"),
+                    "payment_review_months": payment_audit.get("review_months"),
+                    "payment_review_month_keys": payment_audit.get("review_month_keys") or [],
+                    "payment_warning_months": payment_audit.get("warning_months"),
+                    "payment_warnings": payment_audit.get("warnings") or [],
                     "official_summary_difference_months": official_differences},
         "cleaning": {"status": clean, "failed_tabs": cleaning.get("failed_tabs") or [],
                      "pay_cost_complete": cost_complete},
