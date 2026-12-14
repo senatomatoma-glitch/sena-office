@@ -3766,6 +3766,24 @@ function abPct(v) {
   const r = Math.round(n * 10) / 10;
   return (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1)) + '%';
 }
+// 매출 칸에 무엇을 쓸지(금액·'확인 대기'·'집계 전')와 '확인 전' 배지 여부를 한 곳에서 정한다.
+// '확인 전'은 '숙박 공식 수입' 확인이 아직 남은 당월에만 뜻이 있다.
+//  · 전달  : 이미 마감·정산이 끝난 달 → 더 기다릴 확인이 없다.
+//  · 익월·다다음달 : 예약 예상치 → 공식 확인 대상이 아니다.
+function abRevState(m) {
+  const mm = m || {};
+  if (mm.revenue_state) return mm.revenue_state;
+  // 이 필드가 없는 예전 캐시는 역할로 같은 뜻을 되살린다.
+  return mm.revenue_official ? 'official'
+    : mm.role === '당월' ? 'waiting'
+    : mm.role === '전달' ? 'settled' : 'forecast';
+}
+function abRevView(m) {
+  const mm = m || {};
+  const state = abRevState(mm);
+  if (!mm.has_rev) return { text: state === 'waiting' ? '확인 대기' : '집계 전', tag: '' };
+  return { text: abYen(mm.total), tag: state === 'waiting' ? '<i class="ab-tag">확인 전</i>' : '' };
+}
 function renderAirbnbBoard() {
   const box = document.getElementById('airbnb-board');
   if (!box || !DATA) return;
@@ -3791,16 +3809,14 @@ function renderAirbnbBoard() {
     const vac = Number(m.vac);
     const cls = (!isFinite(vac) || vac < 0) ? 'warn' : (vac < 0.5 ? 'full' : (vac >= 20 ? 'warn' : ''));
     const vacTxt = abPct(m.vac);
-    const rev = m.has_rev ? abYen(m.total) : '집계 전';
-    // 매출 출처를 카드에서도 드러낸다: 공식 수입 줄이 아직 없는 달은 '확인 전' 표시.
-    const revTag = (m.has_rev && m.revenue_official === false) ? '<i class="ab-tag">확인 전</i>' : '';
+    const revView = abRevView(m);
     const goalPct = Math.round((m.total || 0) * 100 / goal);
     const revTip = m.has_rev ? abYen(m.total) + ' (' + (m.confirmed == null && m.expected == null ? '원장 지급일 합계' : '확정 ' + abYen(m.confirmed) + ' + 예정 ' + abYen(m.expected)) + ') · 목표 ' + goalPct + '%' : '확인 대기';
     const tip = `${m.year}년 ${m.label} · ${m.role} · 공실률 ${vacTxt} · 매출 ${revTip} · 출처 ${m.revenue_source || '–'} · 예약 ${m.bookings || 0}건 · 숙박 ${m.nights || 0}/${m.available || 0}박`;
     return `<button class="ab-chip ${cls}" onclick="openAirbnb(${i})" title="${esc(tip)}">`
       + `<span class="ab-k"><span class="ab-mo">${esc(m.label)}</span><span class="ab-role">${esc(m.role)}</span></span>`
       + `<span class="ab-v"><em>공실률</em> ${vacTxt}</span>`
-      + `<span class="ab-m">${rev}${revTag}</span>`
+      + `<span class="ab-m">${revView.text}${revView.tag}</span>`
       + `<span class="ab-s">${m.nights == null ? '숙박 확인 대기' : `숙박 ${m.nights}/${m.available}박`}</span>`
       + `<span class="ab-s">가동률 ${abPct(m.occ)}</span></button>`;
   }).join('');
@@ -3878,14 +3894,21 @@ function openAirbnb(idx) {
   const revSplit = (m.confirmed == null && m.expected == null)
     ? (m.has_rev ? '원장 지급일 합계' : '')
     : `${m.revenue_checked_at ? '수령 완료' : '확정'} ${abYen(m.confirmed)} · ${m.revenue_checked_at ? '수령 예정' : '예정'} ${abYen(m.expected)}`;
-  const revNote = !m.has_rev ? '매출 확인 대기 — 확인된 금액만 표시합니다.'
+  const revState = abRevState(m);
+  const revNote = !m.has_rev
+    ? (revState === 'waiting'
+      ? '당월 매출은 <b>Airbnb 공식 수입</b> 확인 전이라 금액을 비워 두고, 확인되면 채웁니다.'
+      : '매출 확인 대기 — 확인된 금액만 표시합니다.')
     : m.revenue_official
     ? '매출 = <b>Airbnb 공식 수입</b>(숙박 공식 수입 탭)의 수령 완료 + 수령 예정'
     : (m.revenue_basis === 'ledger'
-      ? '매출 = <b>예약 원장의 지급일 합계</b>이고 공식 수입 화면 확인 전이에요(원장은 예약 1건 1행이라 분할 지급·취소 지급분이 빠질 수 있어요)'
-      : '매출 = <b>에어비앤비 정산(지급일 기준)</b> 값이고 공식 수입 화면 확인 전이에요');
+      ? '매출 = <b>예약 원장의 지급일 합계</b>예요(원장은 예약 1건 1행이라 분할 지급·취소 지급분이 빠질 수 있어요)'
+      : '매출 = <b>에어비앤비 정산(지급일 기준)</b> 값이에요')
+      + (revState === 'settled' ? ' 마감된 달이라 공식 수입 줄 없이 이 값으로 확정했어요.'
+        : revState === 'forecast' ? ' 아직 오지 않은 달의 예약 예상치예요.'
+        : ' 공식 수입 확인 전이에요.');
   body += `<div class="card" style="cursor:default;margin-bottom:8px;">
-      <div class="card-head"><strong>${m.has_rev ? abYen(m.total) : '집계 전'}</strong><span class="t-meta">${m.revenue_official ? 'Airbnb 공식 합계' : '합계(확정+예정)'}</span></div>
+      <div class="card-head"><strong>${abRevView(m).text}</strong><span class="t-meta">${m.revenue_official ? 'Airbnb 공식 합계' : '합계(확정+예정)'}</span></div>
       <div class="t-meta" style="margin-top:2px;">${m.has_rev && revSplit ? revSplit + ' · ' : ''}목표 ¥${goal.toLocaleString('en-US')} 대비 ${m.has_rev ? goalPct + '%' : '–'}</div></div>`;
   if (m.has_rev && m.official_summary_difference) {
     // 공식값과 시트 월 요약이 다르면 조용히 덮어쓰지 않고 두 값을 나란히 보여준다.
