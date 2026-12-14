@@ -1087,6 +1087,27 @@ def read_official_airbnb_earnings(token, now):
     return verified
 
 
+def lodging_revenue_state(month):
+    """그 달 매출 옆에 무엇을 알려야 하는지 한 곳에서 정한다(2026-12-14 확정).
+
+    - `official`: `숙박 공식 수입` 공식 줄로 확인된 달 → 배지 없음.
+    - `waiting` : 당월인데 공식 줄이 아직 없음 → '확인 전'(숫자 없이 '확인 대기').
+    - `settled` : 전달. 마감·정산이 끝나 더 기다릴 공식 확인이 없다 → 배지 없음.
+    - `forecast`: 익월·다다음달. 예약 예상치라 공식 확인 대상이 아니다 → 배지 없음.
+
+    기존에는 공식 줄이 없는 모든 달에 '확인 전'을 달아, 이미 끝난 전달과 아직 오지도
+    않은 달까지 미확인처럼 보였다. 출처(`revenue_source`)는 그대로 두고 배지만 달라진다.
+    """
+    if month.get("revenue_official"):
+        return "official"
+    role = month.get("role")
+    if role == "당월":
+        return "waiting"
+    if role == "전달":
+        return "settled"
+    return "forecast"
+
+
 def apply_official_airbnb_earnings(board, amounts, now):
     """Make the official `숙박 공식 수입` line the revenue, and say where each number came from.
 
@@ -1118,6 +1139,9 @@ def apply_official_airbnb_earnings(board, amounts, now):
         else:
             month.setdefault("revenue_basis", "settlement")
             month["revenue_official"] = False
+    # 화면이 매출 배지를 한 뜻으로 그릴 수 있게 달마다 상태를 붙인다.
+    for month in board.get("months", []):
+        month["revenue_state"] = lodging_revenue_state(month)
     # Keep the independent next-month projection on the same final revenue source.
     nxt = next((m for m in board.get("months", []) if m.get("role") == "익월"), None)
     if nxt is not None:
@@ -1270,6 +1294,10 @@ def build_airbnb_board(token: str, source_rows: list = None,
         else:
             month["nights"], month["occ"], month["vac"] = None, -1, -1
         out["months"].append(month)
+
+    # 매출 배지 뜻을 달마다 정해 둔다(공식 줄을 반영한 뒤 apply 쪽에서 다시 계산한다).
+    for month in out["months"]:
+        month["revenue_state"] = lodging_revenue_state(month)
 
     # 익월(다음 달) 예상 호실별 카드용: 화면이 role 로 찾지 않아도 되도록 따로 내려준다.
     nxt = next((m for m in out["months"] if m.get("role") == "익월"), None)

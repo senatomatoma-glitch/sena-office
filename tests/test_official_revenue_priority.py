@@ -129,6 +129,25 @@ class OfficialRevenuePriority(unittest.TestCase):
         self.assertEqual((month["revenue_basis"], month["total"]), ("ledger", 500))
         self.assertEqual(month["ledger_paid_total"], 500)
 
+    def test_badge_state_marks_only_the_current_month_as_waiting(self):
+        # '확인 전'은 당월에만 뜻이 있다: 전달은 마감·정산이 끝났고, 익월·다다음달은 예상치다.
+        rows = [summary_row("2026-11", 900, 0), summary_row("2027-01", 0, 700),
+                summary_row("2027-02", 0, 300), HEADER, ledger_row("HM1", 100)]
+        out = self.board(rows, [])
+        states = {m["role"]: m["revenue_state"] for m in out["months"]}
+        self.assertEqual(states, {"전달": "settled", "당월": "waiting",
+                                  "익월": "forecast", "다다음달": "forecast"})
+        # 익월 사본(next_month)에도 같은 상태가 따라간다.
+        self.assertEqual(out["next_month"]["revenue_state"], "forecast")
+
+    def test_official_line_clears_the_badge_state(self):
+        rows = [summary_row("2026-11", 900, 0), summary_row("2026-12", 1000, 500),
+                HEADER, ledger_row("HM1", 1500)]
+        out = self.board(rows, [official_line("2026-12", 1200, 400)])
+        by_key = {m["key"]: m for m in out["months"]}
+        self.assertEqual(by_key["2026-12"]["revenue_state"], "official")
+        self.assertEqual(by_key["2026-11"]["revenue_state"], "settled")
+
 
 class PaymentAuditExplanation(unittest.TestCase):
     def audit(self, rows, official=None, today=date(2026, 12, 14)):
