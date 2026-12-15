@@ -399,6 +399,68 @@
       sched: { day: ymd(), slots: ['study', 'exercise', 'rest'], done: [false, false, false], active: false },
     };
   }
+  /* ───────── 옛 이름(미향→미카) 이관 ───────── */
+  // 2026-12-11 이름 교체 때 저장 상태의 멤버 키를 옮기지 않아, 예전 기록이 '미향'으로 남고
+  // '미카'가 Lv.1로 새로 시작했다. 저장된 기록을 잃지 않도록 정식 멤버로 합친다.
+  const LEGACY_NAMES = { '미향': '미카' };
+
+  function totalXpOf(lv, xp) {
+    let t = 0;
+    for (let i = 1; i < (Number(lv) || 1); i++) t += needFor(i);
+    return t + Math.max(0, Number(xp) || 0);
+  }
+  function lvFromTotalXp(total) {
+    let lv = 1, rest = Math.max(0, Number(total) || 0);
+    while (rest >= needFor(lv)) { rest -= needFor(lv); lv += 1; }
+    return { lv: lv, xp: rest };
+  }
+  function mergeMember(cur, add) {
+    if (!cur || !add) return cur;
+    // XP·레벨은 두 기록 모두 실제로 쌓은 진행이라 합산하고, 능력치는 단조 증가라 큰 값을 남긴다.
+    const v = lvFromTotalXp(totalXpOf(cur.lv, cur.xp) + totalXpOf(add.lv, add.xp));
+    cur.lv = Math.max(Number(cur.lv) || 1, v.lv);
+    cur.xp = v.xp;
+    cur.stats = Object.assign({}, cur.stats || {});
+    STAT_KEYS.forEach(k => {
+      cur.stats[k] = Math.max(Number(cur.stats[k]) || 0, Number((add.stats || {})[k]) || 0);
+    });
+    cur.aff = Math.max(Number(cur.aff) || 0, Number(add.aff) || 0);
+    return cur;
+  }
+  function replaceLegacyName(text) {
+    let out = String(text == null ? '' : text);
+    // '미향이'를 그대로 바꾸면 '미카이'가 되므로 조사부터 맞춘다(정산 문구는 "미향이 …" 형식).
+    Object.keys(LEGACY_NAMES).forEach(old => {
+      const to = LEGACY_NAMES[old];
+      out = out.split(old + '이').join(to + '가').split(old + '을').join(to + '를').split(old + '은').join(to + '는');
+    });
+    Object.keys(LEGACY_NAMES).forEach(old => { out = out.split(old).join(LEGACY_NAMES[old]); });
+    return out;
+  }
+  // 멱등: 옛 키가 없으면 아무 일도 하지 않는다.
+  function migrateLegacyNames(s) {
+    const olds = Object.keys(LEGACY_NAMES);
+    olds.forEach(old => {
+      if (!s.members[old]) return;
+      const to = LEGACY_NAMES[old];
+      if (s.members[to]) mergeMember(s.members[to], s.members[old]);
+      else s.members[to] = s.members[old];
+      delete s.members[old];
+    });
+    if (Array.isArray(s.pendingReport)) s.pendingReport = s.pendingReport.map(replaceLegacyName);
+    Object.keys(s.logs || {}).forEach(day => {
+      const L = s.logs[day];
+      if (!L || !L.g) return;
+      olds.forEach(old => {
+        if (!L.g[old]) return;
+        const to = LEGACY_NAMES[old], cur = L.g[to] || {};
+        Object.keys(L.g[old]).forEach(k => { cur[k] = (Number(cur[k]) || 0) + (Number(L.g[old][k]) || 0); });
+        L.g[to] = cur;
+        delete L.g[old];
+      });
+    });
+  }
+
   function fresh() {
     const t = ymd();
     const s = {
@@ -417,6 +479,7 @@
     if (!s || s.v !== 1) return fresh();
     // 보강
     s.members = s.members || {};
+    migrateLegacyNames(s);
     NAMES.forEach(n => {
       if (!s.members[n]) { s.members[n] = seedMember(n); return; }
       const m = s.members[n], base = seedMember(n);
