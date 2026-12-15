@@ -207,7 +207,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   padding: 10px 10px 8px; margin-bottom: 12px; animation: mxFade .18s ease-out;
 }
 #mx-clean-trend:empty { display: none; }
-#mx-clean-trend .mct-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#mx-clean-trend .mct-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 6px; }
 #mx-clean-trend .mct-title { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; }
 #mx-clean-trend .mct-sub { font-size: 8.8px; font-weight: 800; color: var(--muted); text-align: right; }
 #mx-clean-trend .mct-chart { display: flex; align-items: flex-end; gap: 3px; margin-top: 8px; }
@@ -223,10 +223,14 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-clean-trend .mct-cur .mct-bar { background: linear-gradient(180deg, #FFC968 0%, #F0A22E 100%); }
 #mx-clean-trend .mct-val { font-size: 8.4px; font-weight: 900; color: #33564D; font-variant-numeric: tabular-nums; line-height: 1; }
 #mx-clean-trend .mct-cur .mct-val { color: #B06A0E; }
+#mx-clean-trend .mct-rev { font-size: 8.4px; font-weight: 900; color: #3E6FA6; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; letter-spacing: -.2px; }
+#mx-clean-trend .mct-cur .mct-rev { color: #2F5C93; }
 #mx-clean-trend .mct-m { font-size: 8.4px; font-weight: 800; color: #9AA9A3; line-height: 1; }
 #mx-clean-trend .mct-cur .mct-m { color: #6B4A12; font-weight: 900; }
-#mx-clean-trend .mct-foot { font-size: 8.8px; font-weight: 700; color: #9AA9A3; margin-top: 7px; }
+#mx-clean-trend .mct-foot { display: flex; flex-direction: column; gap: 2px; font-size: 8.8px; font-weight: 700; color: #9AA9A3; margin-top: 7px; }
+#mx-clean-trend .mct-frow { white-space: nowrap; }
 #mx-clean-trend .mct-foot b { color: #33564D; font-weight: 900; }
+#mx-clean-trend .mct-frev b { color: #3E6FA6; }
 #mx-clean-trend .mct-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
 
 /* ── 청소 급료: 정산 기간 멤버별 예상 급료 ── */
@@ -489,6 +493,12 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   #mx-calendar .mc-rev .mc-rl { font-size: 7.2px; }
   #mx-calendar .mc-revsum { gap: 3px; padding-bottom: 5px; }
   #mx-calendar .mc-rs { font-size: 9.1px; padding: 2px 7px 3px; }
+  /* 청소 방 수 · 매출 추이 카드도 한 단계 줄여 6열이 넘치지 않게 한다 */
+  #mx-clean-trend .mct-chart { gap: 2px; }
+  #mx-clean-trend .mct-title { font-size: 11.8px; letter-spacing: -.4px; }
+  #mx-clean-trend .mct-sub { font-size: 8.2px; }
+  #mx-clean-trend .mct-val, #mx-clean-trend .mct-rev, #mx-clean-trend .mct-m { font-size: 8px; }
+  #mx-clean-trend .mct-foot { font-size: 8.2px; }
 }
 /* 379px 이하에서는 '확정' 대신 '확'으로 줄여 좁은 칸 넘침을 막는다 */
 @media (max-width: 379px) {
@@ -506,6 +516,11 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   #mx-calendar .mc-ev { font-size: 7.4px; }
   #mx-calendar .mc-rev { font-size: 7.4px; gap: 1px; padding: 0 1px; }
   #mx-calendar .mc-rev .mc-rl { font-size: 6.8px; }
+  #mx-clean-trend { padding: 9px 8px 7px; }
+  #mx-clean-trend .mct-track { height: 40px; }
+  #mx-clean-trend .mct-title { font-size: 11px; letter-spacing: -.5px; }
+  #mx-clean-trend .mct-val, #mx-clean-trend .mct-rev, #mx-clean-trend .mct-m { font-size: 7.4px; }
+  #mx-clean-trend .mct-foot { font-size: 7.8px; }
 }
 
 /* ───────────── 숙박사업 · 호실별 (호실당 1개 그룹 박스 = [매출 게이지 | 가동률 게이지] 2열) ───────────── */

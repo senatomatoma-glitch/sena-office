@@ -2320,8 +2320,36 @@
     return out;
   }
 
+  /* 정산월 매출 합계 — cleanRevByDate() 의 날짜별 수입을 정산 기간(전월 25일 ~ 당월 24일)만 더한다.
+     upToIso 를 주면 그날까지만(확정분) 더하므로 revOf(period, upToIso).total 과 같은 값이 된다. */
+  function cleanRevOfPeriod(revByDate, period, upToIso) {
+    if (!period) return 0;
+    var map = revByDate || {};
+    var sum = 0;
+    Object.keys(map).forEach(function (ds) {
+      if (ds < period.startIso || ds >= period.endIso) return;
+      if (upToIso && ds > upToIso) return;
+      sum += Number(map[ds]) || 0;
+    });
+    return sum;
+  }
+
+  /* 정산월 영업이익률(%) — '정산월 매출·비용 요약'(paintRevenue)과 같은 식.
+     매출 = shiwa(최종청구+교통비 실비) + safe + OOKINI, 비용 = 멤버 급여 + EVELYN 주급 + safe·OOKINI 지급액.
+     지급 비용이 아직 입력되지 않은 달은 비율을 낼 수 없으므로 null. */
+  function cleanMonthMargin(period, rev) {
+    if (!period || !(rev > 0)) return null;
+    var cost = 0;
+    payMembers(period).forEach(function (m) { cost += Number(m.total) || 0; });
+    cost += evelynPay(period).total;
+    cost += costOf(period, 'safe').tot + costOf(period, 'OOKINI').tot;
+    if (!(cost > 0)) return null;
+    return (rev - cost) / rev * 100;
+  }
+
   /* ───────── 청소 방 수 추이: 정산월(전월 25일~당월 24일)별 월 합계 ─────────
-     달력과 같은 기준(각 날짜 total 합 = shiwa+safe+OOKINI 호실·담당 건수)이라 숫자가 어긋나지 않는다. */
+     달력과 같은 기준(각 날짜 total 합 = shiwa+safe+OOKINI 호실·담당 건수)이라 숫자가 어긋나지 않는다.
+     각 달 막대 아래에 그 달 매출(cleanRevByDate 합 = 달력 하루 수입 합)도 K/M 으로 함께 보여준다. */
   /* ───────── EVELYN 주급: 위 매출·비용 요약의 shiwa 비용용 ─────────
      방 수 = shiwa 탭 F>0 행을 호실 수 그대로 센다(Two room도 1방). × ¥600
      + 데일리 리더 수당(있으면) + 교통비 실비(급여 계산 시트 Shiwa H·K).
@@ -2371,6 +2399,8 @@
       sums[ds] = t;
     });
     var anchor = period.anchor;
+    var revByDate = cleanRevByDate();
+    var todayIso = dataTodayIso();
     var cols = [];
     for (var k = 11; k >= 0; k--) {
       var p = periodOf(new Date(anchor.getFullYear(), anchor.getMonth() - k, 1));
@@ -2378,17 +2408,18 @@
       Object.keys(sums).forEach(function (ds) {
         if (ds >= p.startIso && ds <= p.lastIso) { total += sums[ds]; has = true; }
       });
-      cols.push({ p: p, total: total, has: has });
+      var rev = cleanRevOfPeriod(revByDate, p);
+      cols.push({ p: p, total: total, has: has, rev: rev, revConf: cleanRevOfPeriod(revByDate, p, todayIso) });
     }
     // 데이터가 있는 첫 달부터 보여준다(시트에 기록이 없는 앞 달은 접는다).
     var first = -1;
-    cols.forEach(function (c, i) { if (first < 0 && c.has) first = i; });
+    cols.forEach(function (c, i) { if (first < 0 && (c.has || c.rev > 0)) first = i; });
     var shown = first < 0 ? [] : cols.slice(first);
-    var max = 0, sum = 0;
-    shown.forEach(function (c) { if (c.total > max) max = c.total; sum += c.total; });
+    var max = 0, sum = 0, revSum = 0;
+    shown.forEach(function (c) { if (c.total > max) max = c.total; sum += c.total; revSum += c.rev; });
 
     var head = '<div class="mct-head">' +
-        '<span class="mct-title">📈 월별 청소 방 수</span>' +
+        '<span class="mct-title">📈 월별 청소 방 수 · 매출</span>' +
         '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지' : '기록 없음') + '</span>' +
       '</div>';
 
@@ -2399,13 +2430,29 @@
       chart = '<div class="mct-chart">' + shown.map(function (c) {
         var h = max ? Math.max(3, Math.round(c.total / max * 100)) : 0;
         var cur = c.p.anchor.getFullYear() === anchor.getFullYear() && c.p.anchor.getMonth() === anchor.getMonth();
-        return '<div class="mct-col' + (cur ? ' mct-cur' : '') + '" title="' + esc(c.p.title + ' · ' + c.p.label + ' · ' + c.total + '방') + '">' +
+        var running = c.p.lastIso >= todayIso;              // 진행 중인 정산월 = 확정·예정을 나눠 툴팁에
+        var margin = cleanMonthMargin(c.p, c.rev);
+        var tip = c.p.title + ' · ' + c.p.label + ' · ' + (c.has ? c.total + '방' : '방 기록 없음');
+        if (c.rev > 0) {
+          tip += ' · 매출 ' + yen(c.rev);
+          if (running && c.revConf < c.rev) {
+            tip += ' (확정 ' + yen(c.revConf) + ' · 예정 ' + yen(c.rev - c.revConf) + ')';
+          }
+        }
+        if (margin !== null) tip += ' · 영업이익률 ' + margin.toFixed(1) + '%';
+        return '<div class="mct-col' + (cur ? ' mct-cur' : '') + '" title="' + esc(tip) + '">' +
             '<div class="mct-track"><div class="mct-bar" style="height:' + h + '%"></div></div>' +
             '<span class="mct-val">' + (c.has ? c.total : '–') + '</span>' +
+            '<span class="mct-rev">' + (c.rev > 0 ? revShort(c.rev) : '–') + '</span>' +
             '<span class="mct-m">' + (c.p.anchor.getMonth() + 1) + '월</span>' +
           '</div>';
       }).join('') + '</div>' +
-      '<div class="mct-foot">해당 정산월 합계 <b>' + sum + '방</b> · 월 평균 <b>' + Math.round(sum / shown.length) + '방</b> · 최고 <b>' + max + '방</b></div>';
+      '<div class="mct-foot">' +
+        '<span class="mct-frow">해당 정산월 합계 <b>' + sum + '방</b> · 월 평균 <b>' + Math.round(sum / shown.length) + '방</b> · 최고 <b>' + max + '방</b></span>' +
+        (revSum > 0
+          ? '<span class="mct-frow mct-frev">매출 합계 <b>' + revShort(revSum) + '</b> · 월 평균 <b>' + revShort(revSum / shown.length) + '</b></span>'
+          : '') +
+      '</div>';
     }
     box.innerHTML = head + chart;
     return true;
