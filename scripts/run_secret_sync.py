@@ -325,6 +325,7 @@ def main():
             "url": p.get("url") or sh.get("official_url") or "",
             "img": img,
             "new": bool(p.get("new")),
+            "registered": bool(p.get("registered")),
             "tag": tag,
             "week": week,
         }

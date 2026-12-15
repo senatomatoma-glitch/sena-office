@@ -735,6 +735,14 @@
     padding: 6px 1px; font-size: 9.5px; border-radius: 11px; text-align: center;
     overflow: hidden; text-overflow: ellipsis; letter-spacing: -.5px;
   }
+  #sec-filters.sec-grid .f-btn.f-btn-reg {
+    grid-column: span 6; padding: 7px 4px; font-size: 10.5px; border-radius: 12px;
+    border-color: #E0C377; background: linear-gradient(135deg, #FFF9E8, #FCF1D0);
+    color: #8A6A12; letter-spacing: -.3px;
+  }
+  #sec-filters.sec-grid .f-btn.f-btn-reg.active {
+    background: linear-gradient(135deg, #B98E1E, #8A6A12); color: #fff; border-color: transparent;
+  }
   #sec-filters.sec-line {
     display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto;
     padding-bottom: 8px; -webkit-overflow-scrolling: touch;
@@ -2269,6 +2277,7 @@
         <button class="f-btn" onclick="setSecFilter('card7', this)">7.H컵155↓</button>
         <button class="f-btn" onclick="setSecFilter('card8', this)">8.전체인원</button>
         <button class="f-btn" onclick="setSecFilter('card9', this)">9.프리</button>
+        <button class="f-btn f-btn-reg" id="sec-reg-btn" onclick="setSecFilter('registered', this)">📋 등록 리스트만</button>
       </div>
       <div class="s-week-foot">
         <button id="sec-week-only" onclick="toggleWeekOnly()">📅 이번주 출근만</button>
@@ -5930,6 +5939,14 @@ function toggleWeekOnly() {
   renderSecret();
 }
 function hasWeek(x) { return !!(x && x.week && x.week.some(Boolean)); }
+/* 📋 등록 리스트 판별 — 새 필드 우선, 예전 JSON(tag만 있는 경우) 호환 */
+function isReg(x) { return !!(x && (x.registered || /등록 리스트/.test(x.tag || ''))); }
+function updateSecRegBtn() {
+  const b = document.getElementById('sec-reg-btn');
+  if (!b) return;
+  const n = ((SEC_DATA && SEC_DATA.items) || []).filter(isReg).length;
+  b.innerText = n ? `📋 등록 리스트만 (${n})` : '📋 등록 리스트만';
+}
 function weekStrip(x) {
   const wd = (SEC_DATA && SEC_DATA.week_days) || [];
   const wk = (x && x.week) || [];
@@ -5987,6 +6004,15 @@ function renderSecret() {
   if (hint) {
     const pool = (SEC_DATA.items || []);
     hint.innerText = secWeekOnly ? `이번주 출근 ${pool.filter(hasWeek).length}명만 표시` : '';
+  }
+  updateSecRegBtn();
+
+  if (curSecFilter === 'registered') {
+    const reg = (SEC_DATA.items || []).filter(isReg).filter(matchKw);
+    document.getElementById('secret-list').innerHTML =
+      `<div class="subhead" style="margin-top:6px;"><h3>📋 등록 리스트 (${reg.length})</h3></div>` +
+      (reg.map(renderSecCardHtml).join('') || '<p class="t-meta" style="text-align:center;padding:24px;">조건에 맞는 후보가 없어.</p>');
+    return;
   }
 
   if (cards.length && (curSecFilter === '전체' || curSecFilter.startsWith('card'))) {
