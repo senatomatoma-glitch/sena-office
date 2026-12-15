@@ -502,6 +502,10 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   #mx-calendar .mc-total { margin-left: 3px; padding: 1px 4px 2px; font-size: 9px; }
   #mx-calendar .mc-avg { margin-left: 3px; padding: 1px 3px 2px; font-size: 8.5px; }
   #mx-calendar .mc-avg .mc-avg-mid { display: none; }
+  /* 7열 안에 '확 3.75M'이 다 들어가게 폰트를 한 단계 더 줄인다(칸 밖으로 나가지 않게) */
+  #mx-calendar .mc-ev { font-size: 7.4px; }
+  #mx-calendar .mc-rev { font-size: 7.4px; gap: 1px; padding: 0 1px; }
+  #mx-calendar .mc-rev .mc-rl { font-size: 6.8px; }
 }
 
 /* ───────────── 숙박사업 · 호실별 (호실당 1개 그룹 박스 = [매출 게이지 | 가동률 게이지] 2열) ───────────── */
