@@ -232,6 +232,15 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-clean-trend .mct-foot b { color: #33564D; font-weight: 900; }
 #mx-clean-trend .mct-frev b { color: #3E6FA6; }
 #mx-clean-trend .mct-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
+/* 데스크톱(900px 이상): 6열이 넓어져 숫자가 작아 보이므로 추이 카드 값만 키운다 */
+@media (min-width: 900px) {
+  #mx-clean-trend { padding: 12px 12px 10px; }
+  #mx-clean-trend .mct-track { height: 64px; }
+  #mx-clean-trend .mct-title { font-size: 14px; }
+  #mx-clean-trend .mct-sub, #mx-clean-trend .mct-foot { font-size: 10px; }
+  #mx-clean-trend .mct-val, #mx-clean-trend .mct-rev { font-size: 11px; }
+  #mx-clean-trend .mct-m { font-size: 10.5px; }
+}
 
 /* ── 청소 급료: 정산 기간 멤버별 예상 급료 ── */
 #mx-clean-pay {
