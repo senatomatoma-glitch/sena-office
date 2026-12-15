@@ -171,6 +171,29 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   border-radius: 6px; padding: 1px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #mx-calendar .mc-sched { background: #E7EDF6; color: #3D5A78; border: 1px solid #C8D5E6; }
+/* 날짜 칸 하루 수입 — 확정(진한 민트) · 예정(호박) */
+#mx-calendar .mc-rev {
+  display: flex; align-items: baseline; justify-content: center; gap: 2px;
+  font-size: 8.6px; font-weight: 900; letter-spacing: -.2px; line-height: 1.25;
+  border-radius: 6px; padding: 1px 2px; white-space: nowrap;
+}
+#mx-calendar .mc-rev b { font-weight: 900; }
+#mx-calendar .mc-rev .mc-rl { font-size: 7.6px; font-weight: 900; opacity: .9; }
+#mx-calendar .mc-rev .mc-rl-s { display: none; }
+#mx-calendar .mc-rev-c { color: #0A6F5B; background: #E7F8F1; border: 1px solid #BFE6D8; }
+#mx-calendar .mc-rev-p { color: #A9630B; background: #FFF4E3; border: 1px solid #F3D6A6; }
+/* 달력 위 정산월 확정·예정 수입 합계 알약 */
+#mx-calendar .mc-revsum { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 0 1px 6px; }
+#mx-calendar .mc-rs {
+  display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap;
+  font-size: 9.6px; font-weight: 800; letter-spacing: -.2px; line-height: 1.25;
+  padding: 3px 8px 4px; border-radius: 999px; border: 1px solid transparent;
+}
+#mx-calendar .mc-rs b { font-weight: 900; }
+#mx-calendar .mc-rs-c { color: #0A6F5B; background: #E7F8F1; border-color: #BFE6D8; }
+#mx-calendar .mc-rs-p { color: #A9630B; background: #FFF4E3; border-color: #F3D6A6; }
+#mx-calendar .mc-rs-t { color: #33564D; background: #F3F1E7; border-color: #E2DCC7; }
+#mx-calendar .mc-rs-t b { color: #0A6F5B; }
 /* 정산 구간 밖(11/23~24, 12/25~27 같은 앞뒤 주 채우기)은 흐리게 */
 #mx-calendar .mc-out { background: #FAF8F4; border-color: #F5F1E9; }
 #mx-calendar .mc-out .mc-num { color: #CBD4CF; font-weight: 800; }
@@ -254,22 +277,28 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 }
 
 /* 상단 요약: 총 매출(파랑) · 총 비용(빨강) · 차액(초록) */
-#mx-clean-revenue .mcr-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0 0; }
+#mx-clean-revenue .mcr-kpi { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin: 7px 0 0; }
 #mx-clean-revenue .mcr-k {
   min-width: 0; display: flex; flex-direction: column; gap: 1px;
-  border-radius: 12px; padding: 6px 9px 7px;
+  border-radius: 12px; padding: 6px 8px 7px;
 }
 #mx-clean-revenue .mcr-k.rev { background: #EFF6FF; border: 1px solid #BFDBFE; }
 #mx-clean-revenue .mcr-k.cost { background: #FEF2F2; border: 1px solid #FECACA; }
-#mx-clean-revenue .mcr-kk { font-size: 9.3px; font-weight: 900; letter-spacing: -.1px; }
+#mx-clean-revenue .mcr-k.marg { background: #ECFDF5; border: 1px solid #A7F3D0; }
+#mx-clean-revenue .mcr-k.marg.neg { background: #FEF2F2; border-color: #FECACA; }
+#mx-clean-revenue .mcr-kk { font-size: 9.3px; font-weight: 900; letter-spacing: -.1px; white-space: nowrap; }
 #mx-clean-revenue .mcr-k.rev .mcr-kk { color: #2563EB; }
 #mx-clean-revenue .mcr-k.cost .mcr-kk { color: #DC2626; }
+#mx-clean-revenue .mcr-k.marg .mcr-kk { color: #047857; }
+#mx-clean-revenue .mcr-k.marg.neg .mcr-kk { color: #B91C1C; }
 #mx-clean-revenue .mcr-k b {
   font-size: 15px; font-weight: 900; letter-spacing: -.6px;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 #mx-clean-revenue .mcr-k.rev b { color: #1D4ED8; }
 #mx-clean-revenue .mcr-k.cost b { color: #B91C1C; }
+#mx-clean-revenue .mcr-k.marg b { color: #065F46; }
+#mx-clean-revenue .mcr-k.marg.neg b { color: #B91C1C; }
 #mx-clean-revenue .mcr-net {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   margin: 6px 0 2px; padding: 6px 10px; border-radius: 12px;
@@ -282,6 +311,19 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 }
 #mx-clean-revenue .mcr-net.neg { background: #FEF2F2; border-color: #FECACA; }
 #mx-clean-revenue .mcr-net.neg span, #mx-clean-revenue .mcr-net.neg b { color: #B91C1C; }
+/* 좁은 폰: 총 매출 · 총 비용 · 영업이익률 세 칸이 한 줄에 들어가도록 폰트·여백을 줄인다 */
+@media (max-width: 430px) {
+  #mx-clean-revenue .mcr-kpi { gap: 4px; }
+  #mx-clean-revenue .mcr-k { padding: 5px 6px 6px; border-radius: 11px; }
+  #mx-clean-revenue .mcr-kk { font-size: 8.6px; letter-spacing: -.3px; }
+  #mx-clean-revenue .mcr-k b { font-size: 13px; letter-spacing: -.7px; }
+}
+@media (max-width: 360px) {
+  #mx-clean-revenue .mcr-kpi { gap: 3px; }
+  #mx-clean-revenue .mcr-k { padding: 5px 5px 6px; }
+  #mx-clean-revenue .mcr-kk { font-size: 8.2px; letter-spacing: -.4px; }
+  #mx-clean-revenue .mcr-k b { font-size: 12px; }
+}
 
 /* 클라이언트 블록 */
 #mx-clean-revenue .mcr-block {
@@ -443,6 +485,16 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   #mx-calendar .mc-grid, #mx-calendar .mc-dow { gap: 2px; }
   #mx-calendar .mc-cell { min-height: 46px; padding: 2px 2px 3px; }
   #mx-calendar .mc-ev { font-size: 8px; }
+  #mx-calendar .mc-rev { font-size: 8px; padding: 0 1px; gap: 1px; }
+  #mx-calendar .mc-rev .mc-rl { font-size: 7.2px; }
+  #mx-calendar .mc-revsum { gap: 3px; padding-bottom: 5px; }
+  #mx-calendar .mc-rs { font-size: 9.1px; padding: 2px 7px 3px; }
+}
+/* 379px 이하에서는 '확정' 대신 '확'으로 줄여 좁은 칸 넘침을 막는다 */
+@media (max-width: 379px) {
+  #mx-calendar .mc-rev .mc-rl-f { display: none; }
+  #mx-calendar .mc-rev .mc-rl-s { display: inline; }
+  #mx-calendar .mc-rev { gap: 2px; }
 }
 /* 340px 이하 아주 좁은 폰: 배지 문구를 '14.7방'만 남겨 한 줄 사수 */
 @media (max-width: 340px) {

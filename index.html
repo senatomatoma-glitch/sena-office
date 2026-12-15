@@ -1980,7 +1980,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=44">
+<link rel="stylesheet" href="assets/mint-ux.css?v=45">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -2308,6 +2308,10 @@
         <span><i style="background:#DCE6E1;border:1px dashed #B9C9C3;"></i>지난 날짜</span>
         <span><i style="background:#E7EDF6;border:1px solid #C8D5E6;"></i>일정만(OK 인원)</span>
       </div>
+      <div class="mx-cal-legend" style="margin-top:2px;">
+        <span><i style="background:#E7F8F1;border:1px solid #BFE6D8;"></i>확정 수입 (오늘까지 · 9K · 1.2M)</span>
+        <span><i style="background:#FFF4E3;border:1px solid #F3D6A6;"></i>예정 수입 (앞으로)</span>
+      </div>
       <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>.</div>
     </div>
     <div id="mx-clean-revenue"></div>
@@ -2326,7 +2330,7 @@
 </div>
 <script src="game/team-care.js?v=11"></script>
 <script src="assets/sync-status.js?v=2"></script>
-<script src="assets/mint-privacy.js?v=1"></script>
+<script src="assets/mint-privacy.js?v=2"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-top"><h3 id="modal-title" style="font-size:16px;"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>
@@ -6504,7 +6508,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=87"></script>
+<script src="assets/mint-ux.js?v=88"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=9"></script>
 </body>

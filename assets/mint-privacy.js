@@ -30,6 +30,8 @@
   var RE_SUFFIX = /-?\d[\d,]*(?:\.\d+)?\s*(?:만\s*엔|만엔|만\s*원|만\s*円|엔|円|원)/g;
   /* 숫자 + 한국식 축약 단위 : 68만 · 12천 · 1.2억 (뒤에 한글이 붙으면 '1,200만 조회'처럼 말이므로 제외) */
   var RE_COMPACT = /\d[\d,]*(?:\.\d+)?\s*[만천억](?![가-힣])/g;
+  /* 숫자 + K/M 축약 단위 : 9K · 9.5K · 1.2M · 1.35M · 2.91M (청소 달력 하루 수입 표기) */
+  var RE_UNIT = /\d[\d,]*(?:\.\d+)?\s*[KM](?![A-Za-z0-9])/g;
   /* 쉼표가 들어간 그냥 숫자 : 1,043,116 · 20,000 (건수·방 수 같은 개수는 제외) */
   var RE_BARE = /\d{1,3}(?:,\d{3})+(?:\.\d+)?/g;
   /* 개수 단위 — 이게 따라붙으면 금액이 아니라 운영 숫자로 본다 */
@@ -77,6 +79,16 @@
       if (/^\s*(?:조회|회|노출|건|명|개|번|편|표|박|시간)/.test(ctail)) continue;
       if (overlaps(spans, cs, ce)) continue;
       spans.push([cs, ce]);
+    }
+    /* '1.2M'·'9K' 같은 K/M 축약 금액. 단어 중간(1MB·3Km)이나 개수 단위가 붙은 말은 건너뛴다. */
+    RE_UNIT.lastIndex = 0;
+    while ((m = RE_UNIT.exec(src))) {
+      var us = m.index, ue = m.index + m[0].length;
+      if (!m[0]) { RE_UNIT.lastIndex++; continue; }
+      var uhead = us > 0 ? src.charAt(us - 1) : '';
+      if (uhead && /[A-Za-z\d.,]/.test(uhead)) continue;
+      if (overlaps(spans, us, ue)) continue;
+      spans.push([us, ue]);
     }
     /* 쉼표 숫자는 개수 단위가 붙지 않고 1만 이상일 때만 금액으로 본다 */
     RE_BARE.lastIndex = 0;

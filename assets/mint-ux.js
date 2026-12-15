@@ -2097,7 +2097,42 @@
     return '<div class="mc-cmp">' + cmp + need + '</div>';
   }
 
-  function calCellHtml(date, period, byDate, todayIso) {
+  /* ───────── 달력 날짜 칸의 하루 수입(확정·예정) ─────────
+     하루 금액 = cleaning_revenue.days 의 shiwa(s) + safe(f) + OOKINI(o) + cleaning_pay.transport(a).
+     이 합은 revOf(period) 의 총 매출(s + tr + f + o)과 같은 식이라, 정산월 합계가
+     '정산월 매출·비용 요약'(paintRevenue) 및 사무실 탭 확정·예상과 100% 맞는다.
+     확정 = 데이터 기준 오늘(DATA.today, 없으면 JST 오늘)까지 = revOf(period, todayIso),
+     예정 = 아직 오지 않은 날의 입력분 = revOf(period) 전체 − 확정. */
+  function dataTodayIso() {
+    var d = D() || {};
+    var t = String(d.today || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : isoOfDate(new Date());
+  }
+  function cleanRevByDate() {
+    var d = D() || {};
+    var out = {};
+    function add(ds, v) {
+      if (!ds || !(v > 0)) return;
+      out[ds] = (out[ds] || 0) + v;
+    }
+    ((d.cleaning_revenue || {}).days || []).forEach(function (x) {
+      add(String((x && x.d) || ''), (Number(x && x.s) || 0) + (Number(x && x.f) || 0) + (Number(x && x.o) || 0));
+    });
+    ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
+      add(String((x && x.d) || ''), Number(x && x.a) || 0);
+    });
+    return out;
+  }
+  /* 금액 축약: 10,000 이상 1.2M · 1,000 이상 9K · 그 아래는 숫자만 · 0은 빈칸 */
+  function revShort(v) {
+    var n = Number(v) || 0;
+    if (!(n > 0)) return '';
+    if (n >= 10000) return (Math.round(n / 100) / 100) + 'M';
+    if (n >= 1000) return (Math.round(n / 10) / 100) + 'K';
+    return String(Math.round(n));
+  }
+
+  function calCellHtml(date, period, byDate, todayIso, revByDate, revTodayIso) {
     var iso = isoOfDate(date);
     var dow = (date.getDay() + 6) % 7;              // 월=0 … 일=6
     var inPeriod = iso >= period.startIso && iso <= period.lastIso;
@@ -2109,8 +2144,11 @@
     if (iso === todayIso) cls.push('mc-today');
     var total = day ? (Number(day.total) || 0) : 0;
     var names = day ? (day.staff || []).map(function (s) { return s.name; }).join(', ') : '';
+    var revAmt = inPeriod && revByDate ? (Number(revByDate[iso]) || 0) : 0;
+    var revConf = iso <= (revTodayIso || todayIso);
     var tip = iso + (day && day.past ? ' (지난 배정)' : '')
       + (total > 0 ? ' · ' + total + '방' : (day && day.mint_ok ? ' · OK ' + day.mint_ok + '명' : ''))
+      + (revAmt > 0 ? ' · ' + (revConf ? '확정 ' : '예정 ') + yen(revAmt) : '')
       + (names ? ' · ' + names : '');
     var html = '<div class="' + cls.join(' ') + '"' + (day ? ' data-date="' + iso + '" title="' + esc(tip) + '"' : '') + '>';
     html += '<div class="mc-num">' + date.getDate() + '</div>';
@@ -2120,6 +2158,14 @@
     } else if (day && day.mint_ok) {
       /* 호실 배정은 아직 없고 MINT 일정표에 담당 확정(OK)만 있는 날짜 */
       html += '<div class="mc-ev mc-sched">OK ' + day.mint_ok + '명</div>';
+    }
+    if (revAmt > 0) {
+      /* 좁은 칸: 넓으면 '확정 3.5M', 좁으면 '확 3.5M' (CSS 가 줄임) */
+      html += '<div class="mc-rev ' + (revConf ? 'mc-rev-c' : 'mc-rev-p') + '" title="'
+        + esc(iso + ' ' + (revConf ? '확정' : '예정') + ' 수입 ' + yen(revAmt)) + '">'
+        + '<span class="mc-rl mc-rl-f">' + (revConf ? '확정' : '예정') + '</span>'
+        + '<span class="mc-rl mc-rl-s">' + (revConf ? '확' : '예') + '</span>'
+        + '<b>' + revShort(revAmt) + '</b></div>';
     }
     return html + '</div>';
   }
@@ -2132,6 +2178,14 @@
     var byDate = {};
     ((data.cleaning || {}).days || []).forEach(function (x) { if (x && x.date) byDate[x.date] = x; });
     var todayIso = isoOfDate(new Date());
+    var revByDate = cleanRevByDate();
+    var revTodayIso = dataTodayIso();
+    var revConfSum = 0, revPlanSum = 0;   // 정산월 확정·예정 하루 수입 합
+    Object.keys(revByDate).forEach(function (ds) {
+      if (ds < period.startIso || ds >= period.endIso) return;
+      if (ds <= revTodayIso) revConfSum += revByDate[ds];
+      else revPlanSum += revByDate[ds];
+    });
     var stats = cleanPeriodStats(period);
     var total = stats.total;
 
@@ -2144,7 +2198,7 @@
     var cells = '';
     var cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
     while (cursor <= to) {
-      cells += calCellHtml(cursor, period, byDate, todayIso);
+      cells += calCellHtml(cursor, period, byDate, todayIso, revByDate, revTodayIso);
       cursor.setDate(cursor.getDate() + 1);
     }
     var dowRow = DOW_KO.map(function (name, i) {
@@ -2163,6 +2217,13 @@
         '<button type="button" class="mc-today-btn" data-mc="today">오늘</button>' +
       '</div>' +
       cleanCompareHtml(period, total) +
+      (revConfSum + revPlanSum > 0
+        ? '<div class="mc-revsum">' +
+            '<span class="mc-rs mc-rs-c">확정 <b>' + revShort(revConfSum) + '</b></span>' +
+            '<span class="mc-rs mc-rs-p">예정 <b>' + revShort(revPlanSum) + '</b></span>' +
+            '<span class="mc-rs mc-rs-t" title="확정 ' + yen(revConfSum) + ' + 예정 ' + yen(revPlanSum) + '">합계 <b>' + revShort(revConfSum + revPlanSum) + '</b></span>' +
+          '</div>'
+        : '') +
       '<div class="mc-dow">' + dowRow + '</div>' +
       '<div class="mc-grid">' + cells + '</div>';
 
@@ -2617,6 +2678,13 @@
     var kokHtml = clientBlock('OOKINI', r.o, r.on + '건', kokC, '교통 포함');
 
     var notes = [];
+    /* 영업이익률 = 차액 ÷ 총 매출 (총 매출이 0이면 '-') */
+    var margin = totalRev > 0 ? (net / totalRev) * 100 : null;
+    var marginTxt = margin === null ? '-'
+      : (margin < 0 ? '−' : '') + Math.abs(margin).toFixed(1) + '%';
+    var marginTip = margin === null
+      ? '총 매출이 없어 영업이익률을 낼 수 없어요'
+      : '영업이익률 = 차액 ' + syen(net) + ' ÷ 총 매출 ' + syen(totalRev) + ' = ' + marginTxt;
     if (period.lastIso >= isoOfDate(new Date())) {
       notes.push('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
     }
@@ -2650,6 +2718,8 @@
       '<div class="mcr-kpi">' +
         '<div class="mcr-k rev"><span class="mcr-kk">총 매출</span><b>' + syen(totalRev) + '</b></div>' +
         '<div class="mcr-k cost"><span class="mcr-kk">총 비용</span><b>' + syen(totalCost) + '</b></div>' +
+        '<div class="mcr-k marg' + (margin !== null && margin < 0 ? ' neg' : '') + '" title="' + esc(marginTip) + '">' +
+          '<span class="mcr-kk">영업이익률</span><b>' + marginTxt + '</b></div>' +
       '</div>' +
       '<div class="mcr-net' + (net < 0 ? ' neg' : '') + '"><span>차액</span><b>' + syen(net) + '</b></div>' +
       '<div class="mcr-block">' + shiwa + '</div>' +

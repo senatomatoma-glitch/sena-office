@@ -44,6 +44,21 @@ test('조회수처럼 뒤에 개수 말이 붙는 축약 숫자는 금액이 아
   assert.equal(count('5만 건 출처'), 0);
 });
 
+test('청소 달력의 K·M 축약 금액도 가린다', () => {
+  assert.equal(count('9K'), 1);
+  assert.equal(count('9.5K'), 1);
+  assert.equal(count('1.2M'), 1);
+  assert.equal(count('1.35M'), 1);
+  assert.equal(count('2.91M'), 1);
+  assert.equal(count('확정 3.5M'), 1);
+  assert.equal(count('예정 9K'), 1);
+  assert.equal(maskAmounts('확 2.91M'), '확 •.••M');
+  assert.equal(maskAmounts('확정 9K · 15방'), '확정 •K · 15방');
+  /* 단어 중간(3Km·1.2MB)은 금액이 아니다 */
+  assert.equal(count('3Km'), 0);
+  assert.equal(count('1.2MB'), 0);
+});
+
 test('HTML 태그 안의 숫자는 건드리지 않는다', () => {
   assert.equal(maskAmounts('<b>12월</b> 확정 ¥1,000'), '<b>12월</b> 확정 ¥•,•••');
   assert.equal(maskAmounts('<span style="color:#0F9B7F">26/10</span>'), '<span style="color:#0F9B7F">26/10</span>');
