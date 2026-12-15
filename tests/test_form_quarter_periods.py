@@ -196,7 +196,8 @@ class UiWiringTests(unittest.TestCase):
     def test_assets_are_cache_busted_for_the_new_files(self):
         html = (self.root / "index.html").read_text(encoding="utf-8")
         self.assertRegex(html, r"assets/mint-ux\.js\?v=(?:8[5-9]|[9-9][0-9]|[1-9][0-9]{2,})")
-        self.assertIn("assets/mint-ux.css?v=46", html)
+        # 청소 방 수 추이 카드 매출 표시로 47 이상으로 올라간다(앞으로 더 올려도 통과).
+        self.assertRegex(html, r"assets/mint-ux\.css\?v=(?:4[7-9]|[5-9][0-9]|[1-9][0-9]{2,})")
 
 
 if __name__ == "__main__":

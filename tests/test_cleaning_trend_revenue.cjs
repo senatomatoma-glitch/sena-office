@@ -12,7 +12,7 @@ const CSS = fs.readFileSync(path.join(ROOT, 'assets', 'mint-ux.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 function grab(name) {
-  const m = SRC.match(new RegExp('function ' + name + '\\\\([^)]*\\\\) \\\\{[\\\\s\\\\S]*?\\\\n  \\\\}'));
+  const m = SRC.match(new RegExp('function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}'));
   assert.ok(m, name + ' 구현을 찾지 못했다');
   return m[0];
 }
@@ -96,6 +96,6 @@ test('매출 숫자 스타일(파랑)과 좁은 화면 축소 규칙이 있다',
 
 test('추이 카드 제목에 매출이 함께 적혀 있고 캐시 버전이 올라가 있다', () => {
   assert.match(grab('paintTrend'), /📈 월별 청소 방 수 · 매출/);
-  assert.match(HTML, /assets\/mint-ux\.css\?v=47/);
-  assert.match(HTML, /assets\/mint-ux\.js\?v=89/);
+  assert.match(HTML, /assets\/mint-ux\.css\?v=(?:4[7-9]|[5-9]\d|\d{3,})/);
+  assert.match(HTML, /assets\/mint-ux\.js\?v=(?:89|9\d|\d{3,})/);
 });
