@@ -1706,6 +1706,29 @@
   .dept-hub .subhead { margin: 0 2px 7px; }
   .dept-hub .subhead h3 { font-size: 12.5px; }
   .dept-hub .subhead span { font-size: 9.5px; }
+  .dept-hub .subhead .sh-right { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
+  /* 🎮 팀 육성 진입 버튼 — 부서별 현황 헤더 우측 */
+  .tc-open {
+    display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+    font-family: inherit; font-size: 9.6px; font-weight: 900; letter-spacing: -.35px;
+    color: #0A6F5B; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
+    border: 1px solid #BFE9D9; border-radius: 999px; padding: 4px 9px;
+    cursor: pointer; box-shadow: 0 1px 2px rgba(18,59,51,.05);
+    transition: transform .12s, background .18s, box-shadow .18s;
+  }
+  .tc-open:active { transform: scale(.955); }
+  /* 데스크톱 사이드바 하단 진입 (폰에서는 숨김) */
+  .nav-tc { display: none; }
+  @media (min-width: 900px) {
+    .nav-tc {
+      display: flex; align-items: center; gap: 9px; text-align: left;
+      margin-top: 6px; padding: 10px 13px; border-radius: 11px;
+      font-family: inherit; font-size: 12.5px; font-weight: 900; letter-spacing: -.3px;
+      color: #0A6F5B; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
+      border: 1px solid #CFEADF; cursor: pointer;
+    }
+    .nav-tc:hover { background: linear-gradient(145deg, #E9F9F1, #D9F1E7); }
+  }
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .dept-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: 13px;
@@ -2001,6 +2024,7 @@
     <button class="tab-btn" data-tab="airbnb" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
     <button class="tab-btn" data-tab="clean" onclick="showTab('clean', this)">🧹 청소사업</button>
     <button class="tab-btn" data-tab="homecare" onclick="showTab('homecare', this)">🏥 개호사업</button>
+    <button class="nav-tc" id="nav-tc" type="button" onclick="window.TeamCare&&TeamCare.open()" title="팀 육성 — 멤버에게 지시하고 간식 주기">🎮 팀 육성</button>
   </nav>
 
   <div id="tab-map" class="section active" style="padding:0;">
@@ -2102,7 +2126,7 @@
       <div id="mochi-fx"></div>
     </div>
     <div class="dept-hub" id="dept-hub">
-      <div class="subhead"><h3>🏢 부서별 현황</h3><span id="dept-count"></span></div>
+      <div class="subhead"><h3>🏢 부서별 현황</h3><span class="sh-right"><span id="dept-count"></span><button class="tc-open" id="tc-open" type="button" onclick="window.TeamCare&&TeamCare.open()" title="팀 육성 — 멤버에게 지시하고 간식 주기">🎮 팀 육성</button></span></div>
       <div class="dept-grid" id="member-cards"></div>
     </div>
     <div class="bz-board" id="biz-sum"></div>
