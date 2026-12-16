@@ -275,11 +275,12 @@ class OfficeEfficiencyTests(unittest.TestCase):
             enc_asset = root / "assets" / "office-enc.js"
             hash_file = root / "hash"
             state_file = root / "state.json"
+            revenue_file = root / "revenue_state.json"
             summary = root / "summary.md"
             index.write_text('const ENC = {"old": true};\nconst LAST_CHECKED = "old";\n', encoding="utf-8")
             hash_file.write_text("", encoding="utf-8")
             state_file.write_text(json.dumps(state or {"done": [], "dec": [], "done_identity_version": 2, "re3h": []}, indent=2) + "\n", encoding="utf-8")
-            for attr, path in (("INDEX_HTML", index), ("ENC_JS_FILE", enc_asset), ("HASH_FILE", hash_file), ("STATE_FILE", state_file)):
+            for attr, path in (("INDEX_HTML", index), ("ENC_JS_FILE", enc_asset), ("HASH_FILE", hash_file), ("STATE_FILE", state_file), ("REVENUE_STATE_FILE", revenue_file)):
                 stack.enter_context(patch.object(sync, attr, str(path)))
             stack.enter_context(patch.dict(os.environ, {
                 "GOOGLE_SA_JSON": "{}", "OFFICE_PIN": "synthetic-pin", "NTFY_TOPIC": "",

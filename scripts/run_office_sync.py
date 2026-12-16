@@ -63,6 +63,9 @@ INDEX_HTML = os.path.join(REPO_DIR, "index.html")
 ENC_JS_FILE = os.path.join(REPO_DIR, "assets", "office-enc.js")
 HASH_FILE = os.path.join(REPO_DIR, ".office_sync_hash")
 STATE_FILE = os.path.join(REPO_DIR, ".office_sync_state.json")
+# 사업부별 매출 변동 알림의 이전 기준값(정본: 사무실 탭 💰 사업부별 매출 카드).
+REVENUE_STATE_FILE = os.path.join(REPO_DIR, "data", "revenue_state.json")
+REVENUE_BUSINESSES = ("부동산", "숙박", "청소", "개호")
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
 
 
@@ -2109,6 +2112,281 @@ def send_ntfy(topic: str, title: str, message: str, tags: str = "clipboard", pri
         return False
 
 
+def _js_number(value):
+    """Number(value) 근사: 없음/빈 값·NaN·Infinity 는 None."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return number
+
+
+# ───────── 사업부별 매출 변동 아이폰 푸시 (정본 = 사무실 탭 💰 사업부별 매출 카드) ─────────
+# 값 계산은 index.html renderBizSummary() · mint-ux.js cleanRevenue() 와 같은 식을 옮긴 것이다.
+# 상태 파일(data/revenue_state.json)은 사업부마다 마지막으로 확인된 (기간, 값)을 남긴다.
+
+def _clean_revenue_view(payload, now_jst):
+    """정산월(전월 25일~당월 24일) 확정 매출 — mint-ux.js cleanRevenue() 와 같은 식."""
+    rev = payload.get("cleaning_revenue") or {}
+    days = rev.get("days") or []
+    if rev.get("ok") is False and not days:
+        return {"ok": False, "error": "cleaning_revenue unavailable"}
+    today_iso = str(payload.get("today") or "")[:10]
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", today_iso):
+        today_iso = now_jst.strftime("%Y-%m-%d")
+    try:
+        td = datetime.strptime(today_iso, "%Y-%m-%d").date()
+    except ValueError:
+        td = now_jst.date()
+    if td.day >= 25:
+        y, m = (td.year + 1, 1) if td.month == 12 else (td.year, td.month + 1)
+    else:
+        y, m = td.year, td.month
+    start_y, start_m = (y - 1, 12) if m == 1 else (y, m - 1)
+    start_iso = f"{start_y:04d}-{start_m:02d}-25"
+    last_iso = f"{y:04d}-{m:02d}-24"
+    end_iso = f"{y:04d}-{m:02d}-25"
+
+    def rev_of(up_to_iso=None):
+        out = {"s": 0.0, "f": 0.0, "o": 0.0, "tr": 0.0, "has": False}
+        for item in days:
+            row = item or {}
+            ds = str(row.get("d") or "")
+            if not ds or ds < start_iso or ds >= end_iso:
+                continue
+            if up_to_iso and ds > up_to_iso:
+                continue
+            s = _js_number(row.get("s")) or 0.0
+            f = _js_number(row.get("f")) or 0.0
+            o = _js_number(row.get("o")) or 0.0
+            out["s"] += s
+            out["f"] += f
+            out["o"] += o
+            if s > 0 or f > 0 or o > 0:
+                out["has"] = True
+        for item in (payload.get("cleaning_pay") or {}).get("transport") or []:
+            row = item or {}
+            ds = str(row.get("d") or "")
+            if not ds or ds < start_iso or ds >= end_iso:
+                continue
+            if up_to_iso and ds > up_to_iso:
+                continue
+            a = _js_number(row.get("a")) or 0.0
+            if a > 0:
+                out["has"] = True
+            out["tr"] += a
+        out["total"] = out["s"] + out["tr"] + out["f"] + out["o"]
+        return out
+
+    conf = rev_of(today_iso)
+    exp = rev_of()
+    return {
+        "ok": True, "has": exp["has"],
+        "conf_total": conf["total"], "exp_total": exp["total"],
+        "period": f"{start_iso}~{last_iso}",
+        "title": f"{y}년 {m}월",
+        "label": f"{start_m}/{25} ~ {m}/{24}",
+    }
+
+
+def _homecare_deposit_view(payload, now_jst):
+    """이번 달 입금 기준 利用月 매출 — index.html hcBizDepositBasis() 와 같은 식."""
+    hc = payload.get("homecare_board") or {}
+    months = hc.get("months") or []
+    ym = now_jst.strftime("%Y-%m")
+    srv = hc.get("deposit_basis") or {}
+    target = None
+    source = "pay_due"
+    if srv.get("month") == ym and srv.get("key"):
+        target = next((m for m in months if m.get("key") == srv.get("key")), None)
+        source = srv.get("source") or "pay_due"
+    if target is None:
+        target = next((m for m in months
+                       if str((m.get("deposit") or {}).get("date") or "")[:7] == ym), None)
+    if target is None:
+        fb = _hc_shift_key(ym.replace("-", "/"), -3)
+        target = next((m for m in months if m.get("key") == fb), None)
+        source = "fallback"
+    if target is None and months:
+        target = months[0]
+        source = "latest"
+    if target is None:
+        return {"ok": False, "error": "homecare months unavailable"}
+    dep = target.get("deposit") or {}
+    raw_amount = dep.get("amount")
+    actual = None if raw_amount is None else _js_number(raw_amount)
+    benefit = _js_number(target.get("benefit")) if target.get("benefit") is not None else None
+    value = actual if actual is not None else benefit
+    is_actual = actual is not None
+    count = target.get("count")
+    return {
+        "ok": True, "value": value, "is_actual": is_actual,
+        "period": str(target.get("key") or ""), "source": source,
+        "count": count,
+        "label": f"{target.get('key','')} 利用月 · {'실입금' if is_actual else '입금예정'}"
+                 + (f" · {count}건" if count is not None else ""),
+    }
+
+
+def compute_business_revenues(payload, now_jst):
+    """사무실 탭 💰 사업부별 매출 카드가 쓰는 네 사업부 당월 숫자(정본)를 계산한다.
+
+    각 항목: ok(값을 신뢰할 수 있음) · value(원 단위 정수 또는 None) · period(정산/이용/당월 키) · label.
+    시트 실패·집계 전은 ok=False 로 드러나며 0으로 바꾸지 않는다.
+    """
+    out = {}
+
+    real_estate = payload.get("real_estate") or {}
+    cur = real_estate.get("cur_block") or {}
+    re_num = _js_number(cur.get("revenue")) if cur else None
+    re_ok = bool(cur) and re_num is not None and re_num > 0
+    mm = str(cur.get("month") or "")
+    try:
+        mon = int(mm[3:]) if len(mm) >= 5 and 1 <= int(mm[3:]) <= 12 else now_jst.month
+    except ValueError:
+        mon = now_jst.month
+    out["부동산"] = {
+        "ok": re_ok,
+        "value": int(round(re_num)) if re_ok else None,
+        "period": mm if re_ok else "",
+        "label": f"{mon}월 · {int(_js_number(cur.get('rev_cases')) or 0)}건" if re_ok else "",
+        "error": "" if re_ok else "부동산 이번 달 매출 미집계",
+    }
+
+    board = payload.get("airbnb_board") or {}
+    ab_cur = next((m for m in (board.get("months") or []) if m.get("role") == "당월"), None)
+    ab_num = _js_number((ab_cur or {}).get("total")) if ab_cur else None
+    ab_ok = bool(ab_cur and ab_cur.get("has_rev") and ab_num is not None)
+    out["숙박"] = {
+        "ok": ab_ok,
+        "value": int(round(ab_num)) if ab_ok else None,
+        "period": str(ab_cur.get("key") or "") if ab_ok else "",
+        "label": f"{(ab_cur or {}).get('key','')} · 공식 수입" if ab_ok else "",
+        "error": "" if ab_ok else "숙박 당월 매출 미확인",
+    }
+
+    clean = _clean_revenue_view(payload, now_jst)
+    cl_ok = bool(clean.get("ok") and clean.get("has"))
+    out["청소"] = {
+        "ok": cl_ok,
+        "value": int(round(clean["conf_total"])) if cl_ok else None,
+        "period": clean.get("period", "") if cl_ok else "",
+        "label": f"{clean.get('title','')} ({clean.get('label','')}) · 확정" if cl_ok else "",
+        "error": "" if cl_ok else (clean.get("error") or "청소 정산월 매출 미확인"),
+    }
+
+    care = payload.get("homecare_board") or {}
+    hc = _homecare_deposit_view(payload, now_jst)
+    hc_num = _js_number(hc.get("value")) if hc.get("ok") else None
+    hc_ok = bool(care.get("ok") and hc.get("ok") and hc_num is not None)
+    out["개호"] = {
+        "ok": hc_ok,
+        "value": int(round(hc_num)) if hc_ok else None,
+        "period": str(hc.get("period") or "") if hc_ok else "",
+        "label": (hc.get("label") or "") if hc_ok else "",
+        "error": "" if hc_ok else (hc.get("error") or "개호 매출 확인 불가"),
+    }
+    return out
+
+
+def check_revenue_changes(payload, now_jst):
+    """사업부별 매출이 이전 기록과 다를 때만 ntfy 1건으로 알림.
+
+    - 최초 기록 · 정산/이용 기간 변경 · 시트 실패(ok=False) → 기준값만 갱신, 푸시 없음
+    - 같은 기간의 값이 바뀐 경우만 푸시(여러 사업부가 바뀌면 1건으로 묶음)
+    - 푸시 실패 시 바뀐 사업부의 기준값을 이전 값으로 두어 다음 회차에 재시도
+    반환값: 상태 파일을 실제로 바꿔 썼으면 True.
+    """
+    current = compute_business_revenues(payload, now_jst)
+    previous = {}
+    if os.path.exists(REVENUE_STATE_FILE):
+        try:
+            with open(REVENUE_STATE_FILE, encoding="utf-8") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, dict):
+                previous = loaded
+        except Exception:
+            previous = {}
+    prev_biz = previous.get("businesses") if isinstance(previous.get("businesses"), dict) else {}
+
+    next_biz = {}
+    changes = []
+    for name in REVENUE_BUSINESSES:
+        item = current[name]
+        prev_item = prev_biz.get(name) if isinstance(prev_biz.get(name), dict) else {}
+        entry = copy.deepcopy(prev_item)
+        if item["ok"] and item["value"] is not None:
+            entry.pop("error", None)
+            entry.update({"ok": True, "value": int(item["value"]),
+                          "period": str(item.get("period") or ""),
+                          "label": str(item.get("label") or "")})
+            prev_num = _js_number(prev_item.get("value"))
+            if (prev_item.get("ok") is True and prev_num is not None
+                    and str(prev_item.get("period") or "") == str(item.get("period") or "")
+                    and int(round(prev_num)) != int(item["value"])):
+                changes.append({"name": name,
+                                "delta": int(item["value"]) - int(round(prev_num)),
+                                "value": int(item["value"]),
+                                "prev": int(round(prev_num))})
+        else:
+            # 확인 불가·실패: 마지막 정상 기준값은 유지하고 실패 상태만 남긴다.
+            entry.update({"ok": False, "error": str(item.get("error") or "확인 불가")})
+            if "value" not in entry:
+                entry["value"] = None
+            if "period" not in entry:
+                entry["period"] = ""
+        next_biz[name] = entry
+
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if changes:
+        any_up = any(ch["delta"] > 0 for ch in changes)
+        any_down = any(ch["delta"] < 0 for ch in changes)
+        if any_up and not any_down:
+            title, tags = "📈 사업부 매출 변동", "chart_with_upwards_trend"
+        elif any_down and not any_up:
+            title, tags = "📉 사업부 매출 변동", "chart_with_downwards_trend"
+        else:
+            title, tags = "📊 사업부 매출 변동", "bar_chart"
+        lines = []
+        for ch in changes:
+            delta = ch["delta"]
+            arrow = f"▲ +¥{delta:,}" if delta > 0 else f"▼ -¥{abs(delta):,}"
+            lines.append(f"{ch['name']} {arrow} → ¥{ch['value']:,}")
+        delivered = bool(send_ntfy(topic, title, "\n".join(lines), tags=tags)) if topic else False
+        if delivered:
+            print("REVENUE_ALERT sent changed=" + ",".join(ch["name"] for ch in changes))
+        else:
+            # 전달 전에는 바뀐 사업부의 기준값을 그대로 둬서 다음 회차에 다시 알린다.
+            for ch in changes:
+                old_item = prev_biz.get(ch["name"])
+                next_biz[ch["name"]] = (copy.deepcopy(old_item) if isinstance(old_item, dict)
+                                        else {"ok": False, "value": None, "period": ""})
+            print("REVENUE_ALERT pending changed=" + ",".join(ch["name"] for ch in changes))
+
+    if previous.get("version") == 1 and previous.get("businesses") == next_biz:
+        return False
+    state = {
+        "version": 1,
+        "updated": now_jst.isoformat(timespec="seconds"),
+        "businesses": next_biz,
+    }
+    try:
+        os.makedirs(os.path.dirname(REVENUE_STATE_FILE), exist_ok=True)
+        temp_path = REVENUE_STATE_FILE + ".tmp"
+        with open(temp_path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        os.replace(temp_path, REVENUE_STATE_FILE)
+        return True
+    except Exception as error:
+        print("REVENUE_STATE_ERR", type(error).__name__)
+        return False
+
+
 def _migrated_done_identities(aliases: dict, prev: dict, pin: str) -> set:
     """Match corrected IDs to exact records in the previous encrypted snapshot.
 
@@ -2674,6 +2952,9 @@ def main():
         if _read_state_file().get("notification_pending"):
             check_and_notify(payload, done_notification_aliases, pin)
             snapshot_changed = True
+        # 대시보드 표시가 그대로여도 사업부 매출 기준값 파일은 항상 확인·갱신한다.
+        if check_revenue_changes(payload, now_jst):
+            snapshot_changed = True
         status = "STATE_UPDATED" if snapshot_changed else "NO_CHANGES"
         print(status)
         report_office_check(status, payload, core_hash)
@@ -2689,6 +2970,7 @@ def main():
     new_html = bundle_html(html, core_hash[:20], checked_str)
     cipher_js = render_ciphertext(enc)
     check_and_notify(payload, done_notification_aliases, pin)
+    check_revenue_changes(payload, now_jst)
     os.makedirs(os.path.dirname(ENC_JS_FILE), exist_ok=True)
     with open(ENC_JS_FILE, "w", encoding="utf-8") as f:
         f.write(cipher_js)
