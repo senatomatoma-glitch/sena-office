@@ -539,6 +539,38 @@ class WrapperFlowTests(unittest.TestCase):
             self.assertFalse(self.protected.exists())
             self.assertFalse(self.cache_saved())
 
+    def test_partial_quality_warning_and_total_failure_keeps_both_previous_files(self):
+        fetch = self.wrapper["subprocess"].run
+        summary = self.root / "summary.txt"
+        coverage = dict(state="partial", planned=4, ok=1, failed=1, cooldown=1, deferred=1, retained=1)
+
+        def collect(arguments, check):
+            fetch(arguments, check)
+            path = Path(arguments[arguments.index("--out") + 1])
+            live = json.loads(path.read_text())
+            live["meta"]["collection_quality"] = coverage
+            live["meta"]["source_history"] = {"digest": {"snapshot": "private marker"}}
+            path.write_text(json.dumps(live))
+
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), \
+             patch.object(self.wrapper["subprocess"], "run", side_effect=collect):
+            self.run_main()
+            self.assertIn("::warning::Secret Sync collection partial", self.logs.getvalue())
+            self.assertIn("ok=1 failed=1 cooldown=1 deferred=1", summary.read_text())
+            self.assertTrue(self.cache_saved())
+            public = self.public.read_bytes()
+            protected = self.protected.read_bytes()
+            self.assertNotIn("private marker", json.dumps(cache.decrypt_document(json.loads(public), PIN)))
+            self.assertIn("private marker", json.dumps(cache.decrypt_cache_document(json.loads(protected), CACHE_KEY)))
+            coverage.update(state="failed", ok=0, failed=2)
+            with self.assertRaises(SystemExit):
+                self.run_main()
+            self.assertFalse(self.cache_saved())
+            self.assertEqual(self.public.read_bytes(), public)
+            self.assertEqual(self.protected.read_bytes(), protected)
+            self.assertIn("::error::Secret Sync collection failed", self.logs.getvalue())
+            self.assertNotIn("private marker", summary.read_text() + self.logs.getvalue())
+
     def test_incomplete_profile_loss_preserves_ciphertext_and_fails_before_publication(self):
         previous = payload_at()
         previous["items"] = [{"shop": "synthetic", "name": "Private Missing Identity"}]

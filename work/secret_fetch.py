@@ -24,14 +24,22 @@ _JINA_LAST = [0.0]
 
 
 def _jina_curl(url, timeout=45):
-    """r.jina.ai 전용 호출 — 시작 간격을 벌리고 동시 접속을 제한한다(무료 rate limit 회피)."""
-    with _JINA_SEM:
+    """Include time queued for the shared reader in this attempt's budget."""
+    deadline = time.monotonic() + timeout
+    if not _JINA_SEM.acquire(timeout=timeout):
+        return '', timeout, -1
+    try:
         with _JINA_LOCK:
             wait = _JINA_LAST[0] + _JINA_GAP - time.time()
+            if wait >= deadline - time.monotonic():
+                return '', timeout, -1
             if wait > 0:
                 time.sleep(wait)
             _JINA_LAST[0] = time.time()
-        return _curl(JINA + url, timeout)
+        remaining = int(deadline - time.monotonic())
+        return _curl(JINA + url, remaining) if remaining > 0 else ('', timeout, -1)
+    finally:
+        _JINA_SEM.release()
 
 UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 '
       '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
@@ -61,6 +69,9 @@ LOGO_DIR = os.path.join(BASE, 'downloads/secret-logos')
 LIVE_CACHE_SCHEMA = 1
 FULL_REFRESH_SECONDS = 6 * 60 * 60
 DISCOVERY_RECHECK_SECONDS = 15 * 60
+GET_BUDGET_SECONDS = 75
+FAILURE_THRESHOLD = 3
+COOLDOWN_SECONDS = 30 * 60
 
 CUP_ORDER = {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 5, 'F': 6, 'G': 7, 'H': 8, 'I': 9, 'J': 10, 'K': 11}
 ESTAMA_AREAS = {'2704': '難波', '2703': '日本橋', '2702': '心斎橋'}
@@ -71,6 +82,14 @@ PERIODS = {'daily': '', 'weekly': 'weekly/', 'monthly': 'monthly/'}
 def _request_headers():
     return {'User-Agent': UA, 'Accept-Language': 'ja-JP,ja;q=0.9,ko;q=0.8',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
+
+
+def _failed_response(url, reason, seconds=0):
+    return dict(url=url, method=None, status=0, text='', bytes=0, seconds=seconds, error=reason)
+
+
+def _empty_response(result):
+    return not result.get('bytes') or not (result.get('text') or '').strip()
 
 
 class RunResponseCache:
@@ -100,7 +119,23 @@ class RunResponseCache:
                 self.reused += 1
         if owner:
             try:
-                future.set_result(self.fetcher(url, timeout=timeout))
+                # http_get already retries transport failures. Only retry an
+                # escaped I/O exception or an empty *success* once here, shared
+                # by every parser for that exact request.
+                started = time.monotonic()
+                for _ in range(2):
+                    try:
+                        result = self.fetcher(url, timeout=timeout)
+                        if result['status'] != 200 or not _empty_response(result):
+                            break
+                        reason = 'empty response'
+                    except (OSError, subprocess.TimeoutExpired) as exc:
+                        reason = type(exc).__name__
+                    elapsed = time.monotonic() - started
+                    result = _failed_response(url, reason, elapsed)
+                    if elapsed >= GET_BUDGET_SECONDS - timeout:
+                        break
+                future.set_result(result)
             except BaseException as ex:
                 future.set_exception(ex)
         return copy.deepcopy(future.result())
@@ -109,10 +144,13 @@ class RunResponseCache:
 def _curl(url, timeout=25):
     t0 = time.time()
     try:
-        r = subprocess.run(['curl', '-sSL', '--compressed', '-m', str(timeout), '-A', UA, url],
+        r = subprocess.run(['curl', '-sSL', '--compressed', '-m', str(timeout), '-A', UA,
+                            '-w', '%{http_code}', url],
                            capture_output=True, timeout=timeout + 5)
-        txt = r.stdout.decode('utf-8', errors='replace')
-        return txt, time.time() - t0, r.returncode
+        body, status = r.stdout[:-3], r.stdout[-3:]
+        if r.returncode or status != b'200':
+            return '', time.time() - t0, r.returncode or int(status)
+        return body.decode('utf-8', errors='replace'), time.time() - t0, 0
     except Exception:
         return '', time.time() - t0, -1
 
@@ -129,6 +167,7 @@ def http_get(url, timeout=20):
     host = re.sub(r'^https?://', '', url).split('/')[0]
     out = dict(url=url, method=None, status=None, text='', bytes=0, seconds=0.0, error=None)
     t0 = time.time()
+    deadline = time.monotonic() + GET_BUDGET_SECONDS
     if host in BLOCKED_HOSTS:
         order = ['jina']
     else:
@@ -137,14 +176,25 @@ def http_get(url, timeout=20):
     _HOST_SEM.setdefault(host, threading.Semaphore(3 if host == 'estama.jp' else 8))
     attempts = 4 if host == 'estama.jp' else 2
     for attempt in range(attempts):
+        if time.monotonic() >= deadline:
+            break
         if host == 'estama.jp':
             time.sleep(0.3 + (hash(threading.get_ident() + attempt) % 5) * 0.12)
-        with _HOST_SEM[host]:
+        if not _HOST_SEM[host].acquire(timeout=max(0, deadline - time.monotonic())):
+            if attempt == 0:
+                out['_skipped'] = 'deferred'
+            break
+        try:
             for m in order:
+                remaining = int(deadline - time.monotonic())
+                if remaining <= 0:
+                    if attempt == 0 and m == order[0]:
+                        out['_skipped'] = 'deferred'
+                    break
                 if m == 'urllib':
                     try:
                         req = urllib.request.Request(url, headers=_request_headers())
-                        with urllib.request.urlopen(req, timeout=timeout) as r:
+                        with urllib.request.urlopen(req, timeout=min(timeout, remaining)) as r:
                             data = r.read()
                         txt = data.decode('utf-8', errors='replace')
                         if len(txt) > 3000:
@@ -159,7 +209,7 @@ def http_get(url, timeout=20):
                     except Exception as e:
                         out['error'] = f'{type(e).__name__}: {e}'
                 elif m == 'curl':
-                    txt, sec, rc = _curl(url, timeout)
+                    txt, sec, rc = _curl(url, min(timeout, remaining))
                     if rc == 0 and len(txt) > 3000 and not _busy_body(host, txt):
                         out.update(method='curl', status=200, text=txt, bytes=len(txt.encode('utf-8')),
                                    seconds=time.time() - t0)
@@ -170,22 +220,31 @@ def http_get(url, timeout=20):
                         out['error'] = (out.get('error') or '') + f' | curl rc={rc}' + (' Could not resolve' if rc == 6 else '')
                 elif m == 'jina':
                     for jtry in range(2):
-                        txt, sec, rc = _jina_curl(url, max(timeout, 45))
-                        if rc == 0 and len(txt) > 3000 and 'Markdown Content' in txt:
+                        remaining = int(deadline - time.monotonic())
+                        if remaining <= 0:
+                            break
+                        txt, sec, rc = _jina_curl(url, min(remaining, max(timeout, 45)))
+                        head = (txt or '')[:400]
+                        limited = (rc == 429 or '429 Too Many Requests' in head
+                                   or 'Consecutive error' in head or 'OperationNotAllowed' in head)
+                        if not limited and rc == 0 and len(txt) > 3000 and 'Markdown Content' in txt:
                             out.update(method='jina', status=200, text=txt, bytes=len(txt.encode('utf-8')),
                                        seconds=time.time() - t0)
                             return out
-                        head = (txt or '')[:400]
                         out['error'] = (out.get('error') or '') + f' | jina rc={rc}'
-                        if '429' in head or 'Consecutive error' in head or 'OperationNotAllowed' in head:
-                            time.sleep(6 + jtry * 6)      # 한도 초과 → 잠깐 쉬고 한 번 더
+                        if limited:
                             out['error'] += ' (rate-limited)'
+                            if jtry or deadline - time.monotonic() <= 6:
+                                break
+                            time.sleep(6)
                             continue
                         break
                 if m != 'jina' and ('name resolution' in (out.get('error') or '') or 'Could not resolve' in (out.get('error') or '')):
                     continue  # DNS가 죽어도 jina 프록시로는 읽히는 호스트가 있으므로 jina는 계속 시도
-        if host == 'estama.jp' and out.get('error'):
-            time.sleep(5.0 + attempt * 3.0)
+        finally:
+            _HOST_SEM[host].release()
+        if host == 'estama.jp' and out.get('error') and attempt + 1 < attempts:
+            time.sleep(min(5.0 + attempt * 3.0, max(0, deadline - time.monotonic())))
     out['seconds'] = time.time() - t0
     out['status'] = 0
     return out
@@ -1527,7 +1586,7 @@ def fetch_estama_week(sid, timeout=25):
                                capture_output=True, timeout=timeout + 5)
             html = r.stdout.decode('utf-8', errors='replace')
             m = re.search(r"CSRF_TOKEN_VALUE',\s*\"([^\"]+)\"", html) or re.search(r'name="ctk" value="([^"]+)"', html)
-            if not m:
+            if r.returncode or not m:
                 if '混み合' in html or len(html) < 3000:
                     _ESTAMA_BLOCK['fails'] += 1
                 out['error'] = 'no ctk (congested)' if '混み合' in html else 'no ctk'
@@ -1545,7 +1604,7 @@ def fetch_estama_week(sid, timeout=25):
             html2 = (json.loads(body) or {}).get('html') or ''
         except Exception:
             html2 = ''
-        if len(html2) > 500:
+        if not r2.returncode and len(html2) > 500:
             # 20명 초과 가게는 page=2, 3... 페이징이 있으므로 다음 페이지까지 모두 합친다.
             seen_pages = {1}
             queue_pages = sorted({int(p) for p in re.findall(r'"page":(\d+)', html2) if int(p) > 1})
@@ -1569,18 +1628,21 @@ def fetch_estama_week(sid, timeout=25):
                 except Exception:
                     phtml = ''
                 pos = phtml.find('<div class="cast-schedule-row">')
-                if pos != -1:
-                    extra_chunks.append(phtml[pos:])
-                    for np in re.findall(r'"page":(\d+)', phtml):
-                        npi = int(np)
-                        if npi > 1 and npi not in seen_pages and npi not in queue_pages:
-                            queue_pages.append(npi)
-                    queue_pages.sort()
+                if rp.returncode or pos == -1:
+                    return _failed_response(out['url'], 'incomplete week page', time.time() - t0)
+                extra_chunks.append(phtml[pos:])
+                for np in re.findall(r'"page":(\d+)', phtml):
+                    npi = int(np)
+                    if npi > 1 and npi not in seen_pages and npi not in queue_pages:
+                        queue_pages.append(npi)
+                queue_pages.sort()
+            if queue_pages:
+                return _failed_response(out['url'], 'week page limit', time.time() - t0)
             if extra_chunks:
                 html2 = html2 + '\n' + '\n'.join(extra_chunks)
             out.update(method='curl-post', status=200, text=html2, bytes=len(html2))
         else:
-            out['error'] = 'empty week html :: ' + re.sub(r'\s+', ' ', body[:160])
+            out['error'] = 'empty week html'
     except Exception as e:
         out['error'] = f'{type(e).__name__}: {e}'
     finally:
@@ -2174,7 +2236,7 @@ def profile_base_record(person):
     """Reuse known profile fields without reusing a previous live state."""
     record = copy.deepcopy(person)
     record['today'] = None
-    for field in ('week', 'next_shift', 'rank_no', 'rank_src', 'status',
+    for field in ('week', 'next_shift', 'rank_no', 'rank_src', 'status', 'last_known_note',
                   'ms_rank', 'brand_rank', 'official_rank'):
         record.pop(field, None)
     if isinstance(record.get('official'), dict):
@@ -2188,6 +2250,118 @@ def _profile_response_ok(result, report):
             and result.get('complete', True))
 
 
+ROSTER_KINDS = {'official', 'official_brand', 'brand_list_json', 'estama_shop', 'ms_cast', 'estama_alias'}
+RANK_KINDS = {'official_rank', 'ms_rank', 'brand_rank'}
+
+
+def _source_key(task):
+    # Age changes between runs. The date, page, adapter, shop and request
+    # semantics must stay in the identity, even when two parsers share one GET.
+    return profile_task_key({k: v for k, v in task.items() if k != 'age'})
+
+
+def _source_history(previous, now):
+    """Only consume same-day records from the already validated runner cache."""
+    saved = ((previous or {}).get('meta') or {}).get('source_history')
+    entries = {}
+    for key, entry in (saved.items() if isinstance(saved, dict) else ()):
+        if not isinstance(entry, dict) or type(entry.get('failures')) is not int:
+            continue
+        attempted = _cached_time(entry.get('attempted_at'))
+        success = _cached_time(entry.get('last_success_at'))
+        if (not attempted or attempted.date() != now.date() or attempted > now
+                or not 0 <= entry['failures'] <= FAILURE_THRESHOLD):
+            continue
+        if entry.get('last_success_at') and (
+                not success or success.date() != now.date() or success > attempted):
+            continue
+        entries[key] = entry
+    return entries
+
+
+def _cooling(entry, now):
+    return (entry.get('failures', 0) >= FAILURE_THRESHOLD and
+            (now - _cached_time(entry['attempted_at'])).total_seconds() < COOLDOWN_SECONDS)
+
+
+def _usable_source(result, rep):
+    if rep['status'] != 200 or not result.get('complete', True) or 'parsed' not in rep:
+        return False
+    if result['kind'] in ROSTER_KINDS:
+        return _profile_response_ok(result, rep)
+    # A real schedule can be empty. Retiring its previous shifts matters.
+    return result['kind'] not in RANK_KINDS or rep['parsed'] > 0
+
+
+def record_source_outcomes(history, results, report, now):
+    """Record each planned task once, after any discovery replay. Never cache HTML."""
+    counts = dict(planned=len(results), ok=0, failed=0, cooldown=0, deferred=0, retained=0)
+    stamp = _jst_stamp(now)
+    for result, rep in zip(results, report, strict=True):
+        key = result['_source_key']
+        previous = history.get(key, {})
+        outcome = result.get('_skipped') or ('ok' if _usable_source(result, rep) else 'failed')
+        rep['outcome'] = outcome
+        counts[outcome] += 1
+        if outcome == 'ok':
+            entry = dict(attempted_at=stamp, last_success_at=stamp, failures=0)
+            if result.get('_snapshot'):
+                entry['snapshot'] = result['_snapshot']
+            history[key] = entry
+        elif outcome == 'failed':
+            history[key] = dict(previous, attempted_at=stamp,
+                                failures=min(FAILURE_THRESHOLD, previous.get('failures', 0) + 1))
+        # A skipped check never advances a timestamp or extends its own pause.
+        if outcome != 'ok' and previous.get('snapshot') and previous.get('last_success_at'):
+            counts['retained'] += 1
+            rep['last_success_at'] = previous['last_success_at']
+    counts['state'] = ('failed' if not counts['ok'] else
+                       'complete' if counts['ok'] == counts['planned'] else 'partial')
+    return counts
+
+
+def historical_notes(history, results, report, aliases, people, shop_status):
+    """Display previous observations only as dated notes, never as live signals."""
+    notes = {}
+    for result, rep in zip(results, report):
+        if not rep.get('last_success_at'):
+            continue
+        shop, kind = result['shop'], result['kind']
+        snapshot = history[result['_source_key']]['snapshot']
+        when = _cached_time(rep['last_success_at']).strftime('%m/%d %H:%M')
+        if kind in RANK_KINDS:
+            if any(shop_status.get(shop, {}).get(k) for k in RANK_KINDS):
+                continue
+            rows = ((row.get('name'), row.get('rank')) for row in snapshot if isinstance(row, dict))
+            field = 'rank'
+        elif kind in ('official_schedule', 'estama_schedule', 'brand_schedule', 'week_day', 'brand_schedule_day'):
+            if not isinstance(snapshot, dict):
+                continue
+            rows = snapshot.items()
+            field = result.get('day', 0) - int(kind == 'brand_schedule_day')
+        else:
+            continue
+        for name, value in rows:
+            if not isinstance(name, str) or not name or not value:
+                continue
+            name = norm_name(aliases.get(shop, {}).get(name, name))
+            key = f"{shop}|{name}"
+            if key not in people:
+                continue
+            if field == 'rank':
+                detail = f"순위 {value}위"
+            else:
+                week = people[key].get('week') or []
+                if ((field == 0 and people[key].get('today')) or (field < len(week) and week[field])
+                        or not isinstance(value, dict) or not value.get('open') or not value.get('close')):
+                    continue
+                date = _cached_time(rep['last_success_at']) + datetime.timedelta(days=field)
+                detail = f"{date:%m/%d} 일정 {value['open']}~{value['close']}"
+            notes.setdefault(key, {})[field] = f"{when} 확인 {detail} (현재 미확인)"
+    for key, fields in notes.items():
+        people[key]['last_known_note'] = ' · '.join(fields.values())
+
+
 def incomplete_profile_shops(results, report):
     """Publication coverage marker, independent of the static-profile retry plan.
 
@@ -2196,9 +2370,8 @@ def incomplete_profile_shops(results, report):
     can hide existing people. The publisher separately checks actual raw people;
     rank/schedule failures or card selection alone are not roster-loss evidence.
     """
-    kinds = {'official', 'official_brand', 'brand_list_json', 'estama_shop', 'ms_cast', 'estama_alias'}
     return sorted({result['shop'] for result, parsed in zip(results, report)
-                   if result.get('kind') in kinds and isinstance(result.get('shop'), str)
+                   if result.get('kind') in ROSTER_KINDS and isinstance(result.get('shop'), str)
                    and result['shop'] and not _profile_response_ok(result, parsed)})
 
 
@@ -2233,7 +2406,7 @@ def profile_collection_meta(tasks, results, report, previous, now, started, full
     stamp = _jst_stamp(now)
     for result, rep in zip(results, report):
         key = result.get('_profile_key')
-        if key not in entries:
+        if key not in entries or result.get('_skipped'):
             continue
         ok = _profile_response_ok(result, rep)
         entry = entries[key]
@@ -2452,7 +2625,13 @@ def fetch_brand_list_json(t, get=None):
         except Exception as e:
             err = f'json {e}'
             break
-        items = data.get('list') or []
+        if not isinstance(data, dict) or not isinstance(data.get('list'), list):
+            err = 'invalid page structure'
+            break
+        items = data['list']
+        if not all(isinstance(item, str) for item in items):
+            err = 'invalid page items'
+            break
         if items:
             pages.append(''.join(items))
         if str(data.get('is_last')) == '1' or not items:
@@ -2659,7 +2838,9 @@ def main():
     fingerprint = live_source_fingerprint(cache)
     if not valid_live_cache(prev_live, fingerprint, now0):
         prev_live = None
+    history = _source_history(prev_live, now0)
     all_tasks = build_tasks(cache)
+    current_day_shops = {t['shop'] for t in all_tasks if _quick_task(t) and t['kind'] not in RANK_KINDS}
     tasks, refresh_shops, full = plan_collection(all_tasks, prev_live, now0, want_quick)
     if max_age is not None and max_age > 0 and prev_live is not None and not full and not refresh_shops:
         age_min = (now0 - _cached_time(prev_live['meta']['last_collected_at'])).total_seconds() / 60.0
@@ -2668,7 +2849,18 @@ def main():
             return
     reuse = prev_live is not None and not full
     wc = load_week_cache()
-    week_todo, week_cached, week_stale = plan_week_tasks(cache, wc, now0)
+    week_todo, week_cached, _ = plan_week_tasks(cache, wc, now0)
+    current_day_shops.update(t['shop'] for t in week_todo
+                             if t['kind'] == 'estama_week' or t.get('day') == 0)
+    # Only remove old day-zero values. Newly fetched weekly data is added
+    # below, and a shop with no live check still uses its in-TTL weekly source.
+    for shop in current_day_shops:
+        slot = week_cached.get(shop)
+        if not slot:
+            continue
+        (slot.get('days') or {}).pop(0, None)
+        if slot.get('estama'):
+            slot['estama'] = {name: [''] + week[1:] for name, week in slot['estama'].items()}
     tasks = tasks + week_todo
     estama_wk = sorted([t for t in tasks if t.get('kind') == 'estama_week'],
                        key=lambda t: -(t.get('age') or 0))
@@ -2686,15 +2878,28 @@ def main():
 
     get = RunResponseCache()
 
-    def run(t):
-        if t.get('kind') == 'brand_list_json':
-            r = fetch_brand_list_json(t, get=get)
-        elif t.get('kind') == 'estama_week':
-            r = fetch_estama_week(t['sid'])
+    def run(t, defer=False):
+        key = _source_key(t)
+        cooling = _cooling(history.get(key, {}), now0)
+        if cooling or defer:
+            reason = 'cooldown' if cooling else 'deferred'
+            r = _failed_response(t['url'], reason)
+            r['_skipped'] = reason
         else:
-            r = get(t['url'])
+            try:
+                if t.get('kind') == 'brand_list_json':
+                    r = fetch_brand_list_json(t, get=get)
+                elif t.get('kind') == 'estama_week':
+                    r = fetch_estama_week(t['sid'])
+                else:
+                    r = get(t['url'])
+                if r['status'] == 200 and _empty_response(r):
+                    r = _failed_response(t['url'], 'empty response', r['seconds'])
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                r = _failed_response(t['url'], type(exc).__name__)
         r.update({k: v for k, v in t.items() if k != 'url'})
         r['_source_order'] = source_order[id(t)]
+        r['_source_key'] = key
         if _profile_task(t):
             r['_profile_key'] = profile_task_key(t)
         return r
@@ -2708,18 +2913,26 @@ def main():
             # precedence or create a content-only change on identical input.
             results[futs[fu]] = r
             tag = r.get('shop') or r.get('area')
-            print(f"  [{r.get('kind')}] {tag}: {r['method'] or 'FAIL'} {r['seconds']:.1f}s {r['bytes']}b")
+            method = r.get('_skipped') or r['method'] or 'FAIL'
+            print(f"  [{r.get('kind')}] {tag}: {method} {r['seconds']:.1f}s {r['bytes']}b")
     # 에스타마 주간 뷰는 혜잡 페이지가 뜨지 않도록 순차·건수 제한으로
     cap = int(os.environ.get('SECRET_ESTAMA_WEEK_CAP', '30'))
-    for t in estama_wk[:cap]:
+    attempted = 0
+    for t in estama_wk:
+        if attempted >= cap or _cooling(history.get(_source_key(t), {}), now0):
+            results.append(run(t, defer=True))
+            continue
         if _ESTAMA_BLOCK['fails'] >= 5 and _ESTAMA_PAUSE[0] < 2:
             print('  [estama_week] congested — 20초 쉬고 재시도')
             time.sleep(20)
             _ESTAMA_BLOCK['fails'] = 0
             _ESTAMA_PAUSE[0] += 1
         elif _ESTAMA_BLOCK['fails'] >= 5:
-            print('  [estama_week] 계속 혜잡 — 남은 가게는 이번 실행 건너뜀')
-            break
+            print('  [estama_week] congested — remaining requests deferred')
+            cap = attempted
+            results.append(run(t, defer=True))
+            continue
+        attempted += 1
         r = run(t)
         results.append(r)
         print(f"  [{r.get('kind')}] {t['shop']}: {r['method'] or 'FAIL'} {r['seconds']:.1f}s {r['bytes']}b")
@@ -2729,7 +2942,12 @@ def main():
     # ---- parse
     people = {}       # key -> record
     known_profiles = {}
-    known_aliases = copy.deepcopy(prev_live.get('alias_map') or {}) if reuse else {}
+    known_aliases = (prev_live or {}).get('alias_map') or {}
+    if full and prev_live:
+        # A six-hour refresh can fail just like a quick retry. Never use a
+        # previous date, or copy the previous availability/rank as current.
+        known_profiles = {f"{p['shop']}|{norm_name(p['name'])}": profile_base_record(p)
+                          for p in prev_live['people']}
     shops = {s['key']: dict(s) for s in cache['shops']}
     if reuse:
         shop_status = {k: copy.deepcopy(v) for k, v in prev_live['shop_status'].items()
@@ -2787,6 +3005,7 @@ def main():
                 rep['parsed'] = len(ps)
             elif k == 'estama_schedule':
                 sched = parse_estama_schedule_today(txt)
+                r['_snapshot'] = sched
                 schedules.setdefault(r['shop'], {}).update(
                     {nm: dict(open=s['open'], close=s['close'], state='出勤', soldout=False) for nm, s in sched.items()})
                 rep['parsed'] = len(sched)
@@ -2804,16 +3023,19 @@ def main():
                 rep['parsed'] = len(ps)
             elif k == 'ms_rank':
                 rk = parse_ms_ranking(txt, r['ms'])
+                r['_snapshot'] = rk[:10]
                 st = shop_status.setdefault(r['shop'], {})
                 st['ms_rank'] = rk[:10]
                 rep['parsed'] = len(rk)
             elif k == 'brand_rank':
                 rk = parse_brand_ranking(txt)
+                r['_snapshot'] = rk[:10]
                 st = shop_status.setdefault(r['shop'], {})
                 st['brand_rank'] = rk[:10]
                 rep['parsed'] = len(rk)
             elif k == 'official_rank':
                 rk = parse_rank_page(txt, r.get('rank_kind'))
+                r['_snapshot'] = rk[:10]
                 st = shop_status.setdefault(r['shop'], {})
                 if len(rk) >= 1:
                     st['official_rank'] = rk[:10]
@@ -2822,10 +3044,12 @@ def main():
                 rep['parsed'] = len(rk)
             elif k == 'brand_schedule':
                 sched = parse_brand_schedule(txt)
+                r['_snapshot'] = sched
                 schedules.setdefault(r['shop'], {}).update(sched)
                 rep['parsed'] = len(sched)
             elif k == 'brand_schedule_day':
                 sched = parse_brand_schedule(txt)
+                r['_snapshot'] = sched
                 day_schedules.setdefault(r['shop'], {})[r['day']] = sched
                 rep['parsed'] = len(sched)
             elif k == 'official_brand':
@@ -2918,6 +3142,7 @@ def main():
                     continue
                 else:
                     sched = fn(txt)
+                r['_snapshot'] = sched
                 schedules.setdefault(r['shop'], {}).update(
                     {nm: dict(open=s['open'], close=s['close'], state=s.get('state', '出勤'),
                               soldout='完売' in (s.get('state') or '')) for nm, s in sched.items()})
@@ -2937,6 +3162,7 @@ def main():
                 for di2, pm2 in pm_days.items():
                     if int(di2) < WEEK_DAYS:
                         week_slot(r['shop']).setdefault(int(di2), {}).update(pm2)
+                r['_snapshot'] = pm_days
                 if r.get('ck') and pm_days:
                     wc['items'][r['ck']] = dict(ts=time.time(), d=pm_days)
                     _cache_days = week_cached.setdefault(r['shop'], {}).setdefault('days', {})
@@ -2949,6 +3175,7 @@ def main():
                 rep['parsed'] = len(am)
             elif k == 'estama_week':
                 wk = parse_estama_week(txt, now0)
+                r['_snapshot'] = wk
                 week_slot(r['shop'])['estama'] = wk
                 if r.get('ck') and wk:
                     wc['items'][r['ck']] = dict(ts=time.time(), w=wk)
@@ -2956,6 +3183,7 @@ def main():
                 rep['parsed'] = len(wk)
             elif k == 'week_day':
                 sched = _parse_week_day(txt, r)
+                r['_snapshot'] = sched
                 if sched:
                     pm = {nm: f"{s['open']}~{s['close']}" for nm, s in sched.items() if s.get('open') and s.get('close')}
                     week_slot(r['shop']).setdefault(r['day'], {}).update(pm)
@@ -2998,11 +3226,7 @@ def main():
         replay = [r for r in results if r.get('shop') in discovered_shops]
         reports_by_order.update({r['_source_order']: rep for r, rep in zip(replay, parse_results(replay))})
         report = [reports_by_order[r['_source_order']] for r in results]
-    outcomes = {r['_profile_key']: _profile_response_ok(r, rep)
-                for r, rep in zip(results, report) if r.get('_profile_key')}
-    incomplete_shops = {t['shop'] for t in all_tasks if _profile_task(t)
-                        and t['shop'] in refresh_shops
-                        and not outcomes.get(profile_task_key(t), False)}
+    incomplete_shops = set(incomplete_profile_shops(results, report))
     # A speculative refresh, including subsequent debt retries, must not erase
     # otherwise usable cached profiles when a roster source fails/is partial.
     # Restore missing basic records only; today's live schedule is applied below
@@ -3131,7 +3355,7 @@ def main():
                    kakin=sp.get('kakin'), kakin_note=sp.get('kakin_note'),
                    today=None, sources=['seed'])
         sub = sp.get('sub_status') or ''
-        if sub.startswith('오늘') and '~' in sub:
+        if sp['shop'] not in current_day_shops and sub.startswith('오늘') and '~' in sub:
             tm = re.search(r'(\d{1,2}:\d{2})\s*[~～-]\s*(\d{1,2}:\d{2})', sub)
             if tm:
                 rec['today'] = dict(open=tm.group(1), close=tm.group(2), state='', soldout=False)
@@ -3156,15 +3380,11 @@ def main():
             ws.setdefault('estama', slot['estama'])
         for i, pm in (slot.get('days') or {}).items():
             ws.setdefault(int(i), {}).update(pm)
-    # 수집 실패한 가게는 TTL 지난 예전 값으로라도 메운다
-    for shk, slot in week_stale.items():
-        ws = week_slot(shk)
-        if slot.get('estama') and not ws.get('estama'):
-            ws['estama'] = slot['estama']
-        for i, pm in (slot.get('days') or {}).items():
-            cur = ws.setdefault(int(i), {})
-            for nm, s in pm.items():
-                cur.setdefault(nm, s)
+    # Expired week entries stay in protected history on failure. Do not mix
+    # them into current availability or resurrect a confirmed removal.
+    for result, rep in zip(results, report):
+        if result.get('ck') and _usable_source(result, rep) and not result.get('_snapshot'):
+            wc['items'].pop(result['ck'], None)
     week_stats = {}
     # 에스타마 주간표가 캐치프레이즈만 쓰는 가게는 '【이름】캐치프레이즈' 대조표로 이름을 되살린다
     for _shk, _slot in week_maps.items():
@@ -3237,22 +3457,30 @@ def main():
             list(ex.map(_dl, todo))
     # ---- output
     collected = jst_now()
+    if collected.date() != now0.date():
+        print("SECRET_COLLECTION state=failed reason=jst_day_changed")
+        raise SystemExit(1)
     profile_meta = profile_collection_meta(all_tasks, results, report, prev_live,
                                            collected, now0, full)
     profile_meta['profile_discovery'] = discovery_meta(live_unmatched, all_tasks, refresh_shops,
                                                       prev_live, profile_meta, collected)
-    profile_incomplete = incomplete_profile_shops(results, report)
+    profile_incomplete = sorted(incomplete_shops)
+    quality = record_source_outcomes(history, results, report, collected)
+    historical_notes(history, results, report, alias_map, people, shop_status)
     live = dict(
         meta=dict(fetched_at=now.isoformat(timespec='seconds'), elapsed_sec=round(elapsed, 2),
                   cache_schema=LIVE_CACHE_SCHEMA, source_fingerprint=fingerprint,
                   date_jst=now0.date().isoformat(), last_collected_at=_jst_stamp(collected),
                   collection_mode=mode_tag, full_refresh_hours=FULL_REFRESH_SECONDS / 3600,
+                  collection_quality=quality, source_history=history,
                   discovery_refreshed_shops=len(discovered_shops),
                   profile_fallback_people=profile_fallback_people,
                   incomplete_profile_shops=profile_incomplete,
                   get_requests=len(get._requests), get_reused=get.reused, **profile_meta,
-                  sources=len(tasks), workers=workers,
-                  week_days=week_labels, week_fetched=len(week_todo), week_cached_shops=len(week_cached)),
+                  sources=len(results), workers=workers,
+                  week_days=week_labels, week_fetched=sum(
+                      t.get('ck') is not None and not t.get('_skipped') for t in results),
+                  week_cached_shops=len(week_cached)),
         shops=shops,
         shop_status=shop_status,
         alias_map=alias_map,
@@ -3265,13 +3493,14 @@ def main():
     with open(out_abs, 'w', encoding='utf-8') as f:
         json.dump(live, f, ensure_ascii=False, indent=1)
     rep_out = dict(meta=live['meta'], sources=report,
-                   ok=sum(1 for x in report if x['status'] == 200),
-                   failed=[x for x in report if x['status'] != 200],
-                   browser_fallback=[x['shop'] or x.get('area') for x in report if x['status'] != 200])
+                   ok=quality['ok'],
+                   failed=[x for x in report if x['outcome'] == 'failed'],
+                   browser_fallback=[x['shop'] or x.get('area') for x in report if x['outcome'] == 'failed'])
     with open(os.path.join(BASE, 'work/secret_fetch_report.json'), 'w', encoding='utf-8') as f:
         json.dump(rep_out, f, ensure_ascii=False, indent=1)
     ok = rep_out['ok']
     save_week_cache(wc)
+    print("SECRET_COLLECTION " + ' '.join(f"{k}={v}" for k, v in quality.items()))
     print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
           f"discovery_refreshed_shops={len(discovered_shops)} "
@@ -3283,8 +3512,8 @@ def main():
     print(f"[secret_fetch] week {WEEK_DAYS}d: {len(week_stats)}/{len(cache['shops'])} shops, "
           f"people with week data {sum(1 for p in people.values() if p.get('week'))}/{len(people)}")
     for t in report:
-        if t['status'] != 200:
-            print(f"  FAIL {t['kind']} {t.get('shop') or t.get('area')} {t['url']} :: {t.get('error')}")
+        if t['outcome'] == 'failed':
+            print(f"  FAIL {t['kind']} status={t['status']} bytes={t['bytes']} parsed={t.get('parsed', 0)}")
     for sh, st in shop_status.items():
         print(f"  {sh}: ms={st.get('ms_cast')} rank={len(st.get('ms_rank') or [])} "
               f"official={st.get('official')} estama={st.get('estama_cast')} {st.get('official_note','')}")

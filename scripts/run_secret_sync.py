@@ -234,6 +234,31 @@ def missing_published_profiles(previous, live):
     return len(missing), len({shop for shop, name in missing})
 
 
+def report_collection_quality(meta):
+    """Report source coverage separately from Git publication and cache mode."""
+    quality = meta.get("collection_quality")
+    if quality is None:  # Earlier collector format.
+        return
+    state = quality["state"]
+    counts = {key: int(quality[key]) for key in
+              ("planned", "ok", "failed", "cooldown", "deferred", "retained")}
+    if state not in ("complete", "partial", "failed"):
+        raise ValueError("Invalid source coverage state")
+    line = f"Secret Sync collection {state} " + " ".join(f"{k}={v}" for k, v in counts.items())
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        try:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            print("SECRET_QUALITY summary=unavailable")
+    if state == "failed":
+        print("::error::" + line)
+        raise SystemExit(1)
+    if state == "partial":
+        print("::warning::" + line)
+
+
 def main():
     fetch_script = os.path.join(ROOT, "work", "secret_fetch.py")
     live_path = os.path.join(ROOT, "work", "secret_live.json")
@@ -283,6 +308,7 @@ def main():
     subprocess.run(fetch_args, check=True)
     with open(live_path, encoding="utf-8") as handle:
         live = json.load(handle)
+    report_collection_quality(live.get("meta") or {})
     raw_live = deepcopy(live)  # Card building adds display-only fields in place.
     missing_count, affected_shops = missing_published_profiles(old, raw_live)
     if missing_count:
@@ -319,7 +345,7 @@ def main():
             "shop": sh_name,
             "area": sh.get("area") or "",
             "status": st,
-            "today": sbc.today_text(p) or "",
+            "today": " · ".join(filter(None, (sbc.today_text(p), p.get("last_known_note")))),
             "price": sbc.price_text(p) or (f"{sh.get('free_course','')} ¥{sh.get('price_free'):,}" if sh.get("price_free") else ""),
             "phone": sh.get("phone") or "",
             "url": p.get("url") or sh.get("official_url") or "",
