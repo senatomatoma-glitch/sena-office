@@ -13,8 +13,8 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-18T11:47:48+09:00",
-  "updated_at_unix": 1797562068,
+  "updated_at": "2026-12-18T11:58:27+09:00",
+  "updated_at_unix": 1797562707,
   "current": {
     "time": "2026-12-18T11:45",
     "temp": 13,
@@ -52,7 +52,7 @@
     "max": 12,
     "min_raw": 6.1,
     "max_raw": 12.1,
-    "precip_prob_max": 17,
+    "precip_prob_max": 2,
     "code": 3,
     "condition": "cloudy",
     "intensity": "none",
