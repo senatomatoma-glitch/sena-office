@@ -1980,7 +1980,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=6">
-<link rel="stylesheet" href="assets/mint-ux.css?v=50">
+<link rel="stylesheet" href="assets/mint-ux.css?v=51">
 <link rel="stylesheet" href="assets/mint-oss.css?v=3">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -5476,7 +5476,8 @@ function renderMembers() {
           <div class="cv-sub">종료 ${fmtN((m.won || 0) + (m.lost || 0))}건 중 성약 <b>${cvPct(m.closed_rate)}</b>${m.open ? ` · 진행중 ${fmtN(m.open)}건` : ''}</div>
           ${rv.cases ? `<div class="cv-revrow"><span class="cv-revk">💰 누적 매출</span><b class="cv-revv">${yen(rv.total)}</b><em class="cv-revm">${fmtN(rv.cases)}건 · 건당 ${yen(rv.avg)}</em></div>` : ''}
           <div class="fseg cvseg" id="cvseg-${i}">${[['region', '지역별'], ['month', '월별'], ['year', '연도별']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'region' ? ' on' : ''}" data-cv="${i}:${k}">${l}</button>`).join('')}</div>
-          <div id="mx-cv-${i}" class="mx-chart" style="height:152px;"></div>
+          <div class="fseg cvseg cvmode" id="cvmode-${i}">${[['both', '📊 함께'], ['rev', '💰 매출'], ['rate', '🎯 성약률']].map(([k, l]) => `<button type="button" class="fseg-b${k === 'both' ? ' on' : ''}" data-cvm="${i}:${k}">${l}</button>`).join('')}</div>
+          <div id="mx-cv-${i}" class="mx-chart" data-pm-money="1" style="height:178px;"></div>
           <div class="cv-rv" id="cvrv-${i}"></div>
         </div>`;
       };
@@ -6513,7 +6514,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=91"></script>
+<script src="assets/mint-ux.js?v=92"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=9"></script>
 </body>

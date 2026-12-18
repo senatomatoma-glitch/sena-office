@@ -755,10 +755,14 @@
   }
 
   /* 탭(지역·월·연도)마다 그 기준의 매출을 막대 아래 칸으로 붙인다.
-     차트는 성약률이 0%·100%인 항목을 빼지만, 매출은 빠지면 안 되므로 '배정이 있는 항목' 전부를 보여준다. */
-  function paintConvRev(i, m, kind) {
+     차트는 성약률이 0%·100%인 항목을 빼지만, 매출은 빠지면 안 되므로 '배정이 있는 항목' 전부를 보여준다.
+     매출이 차트(함께·매출 모드)에 그려질 때는 같은 숫자가 두 번 보이지 않도록 이 칸은 숨긴다.
+     성약률 모드(차트에 매출이 없을 때)에만 다시 보여준다. */
+  function paintConvRev(i, m, kind, mode) {
     var node = el('cvrv-' + i);
     if (!node) return;
+    if (mode && mode !== 'rate') { node.style.display = 'none'; node.innerHTML = ''; return; }
+    node.style.display = '';
     var rv = m.revenue;
     if (!rv) { node.innerHTML = ''; return; }
     // 지역 탭도 '기타'를 남긴다 — 성약률 막대는 5대 지역만 그리지만(2026-12-05 지시),
@@ -776,17 +780,56 @@
       }).join('') + '</div>';
   }
 
+  /* 차트 모드(2026-12-18): 함께(성약률 막대 + 매출 선) · 매출 · 성약률. 기본은 함께.
+     세나님 요청 "매출 고마워 근데 그래프로 나오게 해줘여" — 카드를 열자마자 매출이 그래프로 보이고,
+     기존 성약률 막대도 같은 화면에 남는다. 매출·성약률 모드에서는 한 가지만 크게 본다. */
+  var CVM = {};
+  var CVMODES = { both: 1, rev: 1, rate: 1 };
+
+  function cvSetMode(i, mode) {
+    var box = el('cvmode-' + i);
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cvm]'), function (b) {
+      var p = String(b.getAttribute('data-cvm') || '').split(':');
+      b.classList.toggle('on', p[p.length - 1] === mode);
+    });
+  }
+
+  /* 성약률 막대를 그릴 항목인지 — 배정이 있고, 0%·100%가 아니고, 지역별은 5대 지역만(기타 제외, 2026-12-05 지시). */
+  function cvRateOk(b, kind) {
+    if (!b) return false;
+    if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
+    if (!(Number(b.total) > 0)) return false;
+    var r = Number(b.rate);
+    if (!isFinite(r)) return false;
+    return r < 100 && r > 0;
+  }
+
+  function cvRevOk(b) { return !!(b && Number(b.revenue) > 0); }
+
   function cvBuckets(m, kind) {
     // 배정 자체가 없는 연도·월·지역은 축에 남기지 않고 통째로 뺀다 (0 항목 숨김).
     // 성약률 100%(전부 성약)와 0%(전부 실패·진행중) 항목도 축에서 아예 뺀다(사용자 지시 2026-12-05).
     // → 차트에는 '중간' 성약률만 남는다. 카드 머리의 누적 성약률은 전체 데이터 그대로.
-    return (m[CVK[kind]] || []).filter(function (b) {
-      if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
-      if (!(Number(b.total) > 0)) return false;
-      var r = Number(b.rate);
-      if (!isFinite(r)) return false;
-      return r < 100 && r > 0;
-    });
+    return (m[CVK[kind]] || []).filter(function (b) { return cvRateOk(b, kind); });
+  }
+
+  /* 매출 모드·함께 모드의 항목 고르기.
+     매출은 '매출이 있는 항목'을 하나도 빠뜨리지 않는다 — 기타 지역(교토·효고·공란 등)과
+     성약률 100%·0%라 성약률 막대에서는 빠지는 항목도 매출이 있으면 축에 들어간다.
+     함께 모드는 두 기준의 합집합을 원래 순서 그대로 쓴다. */
+  function cvRevBuckets(m, kind) {
+    return (m[CVK[kind]] || []).filter(cvRevOk);
+  }
+
+  function cvBothBuckets(m, kind) {
+    return (m[CVK[kind]] || []).filter(function (b) { return cvRateOk(b, kind) || cvRevOk(b); });
+  }
+
+  function cvPicked(m, kind, mode) {
+    if (mode === 'rate') return cvBuckets(m, kind);
+    if (mode === 'rev') return cvRevBuckets(m, kind);
+    return cvBothBuckets(m, kind);
   }
 
   /* 성약률 세로축: 남은 항목의 최댓값에서 0부터 깔끔한 % 눈금을 다시 잡는다(상한 100%).
@@ -809,77 +852,239 @@
     return best;
   }
 
-  function convOption(m, kind, col) {
-    var buckets = cvBuckets(m, kind);
+  /* 매출 세로축 눈금 글자: 1,234만 · 50만 · 5천 같은 짧은 표기. (비공개 모드가 이 축 글자를 감춘다.) */
+  function cvMoneyTick(v) {
+    v = Number(v) || 0;
+    if (!v) return '0';
+    var neg = v < 0 ? '-' : ''; v = Math.abs(v);
+    if (v >= 100000000) {
+      var eok = v / 100000000;
+      return neg + (eok >= 10 ? String(Math.round(eok)) : String(Math.round(eok * 10) / 10)) + '억';
+    }
+    if (v >= 10000) return neg + Math.round(v / 10000).toLocaleString('en-US') + '만';
+    if (v >= 1000) return neg + Math.round(v / 1000) + '천';
+    return neg + String(Math.round(v));
+  }
+
+  /* 매출 세로축 위쪽: 최댓값의 1.22배 이상에서 깔끔한 숫자(1·1.2·1.5·2·2.5·3·4·5·6·8·10 × 10^n)로 올림.
+     1.22배 여유는 막대·점 위 금액 라벨 두 줄(월별 엇갈림)이 차트 위로 잘리지 않게 남기는 자리다. */
+  function cvMoneyTop(maxRev) {
+    var target = Math.max(1000, (Number(maxRev) || 0) * 1.22);
+    var mag = Math.pow(10, Math.floor(Math.log10(target)));
+    var steps = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < steps.length; i++) if (mag * steps[i] >= target) return mag * steps[i];
+    return mag * 10;
+  }
+
+  function cvLabels(buckets) {
+    return buckets.map(function (b) { return String(b.label || ''); });
+  }
+
+  function cvXAxis(kind, labels, narrow) {
+    return {
+      type: 'category', data: labels,
+      axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
+      axisLabel: {
+        interval: 0, margin: 6, color: '#8AA096', fontWeight: 800,
+        fontSize: kind === 'month' ? 7.2 : (kind === 'year' ? 8.4 : 7.6),
+        lineHeight: 8.4,
+        // 390px 폭에 12칸을 넣으면 '26/01'이 붙는다 → 첫 칸만 연도를 위에 쓰고 나머지는 월 두 자리만.
+        formatter: function (v, i) {
+          var s = String(v || '');
+          if (kind !== 'month' || s.indexOf('/') < 0) {
+            // 320px 폭에서는 지역 이름 4글자('후쿠오카'·'홋카이도')가 이웃과 붙는다 → 두 줄로 나눈다.
+            if (narrow && kind === 'region' && s.length >= 4) return s.slice(0, 2) + '\n' + s.slice(2);
+            return s;
+          }
+          var yy = s.slice(0, 2), mm = s.slice(3);
+          var prev = i > 0 ? String(labels[i - 1] || '') : '';
+          return (i === 0 || prev.slice(0, 2) !== yy) ? (yy + '\n' + mm) : mm;
+        }
+      }
+    };
+  }
+
+  /* 툴팁: 어느 모드든 성약률과 매출(총액·건수·건당)을 같이 보여준다. */
+  function cvTooltip(m, buckets) {
+    return Object.assign({}, TOOLTIP, {
+      trigger: 'axis', axisPointer: { type: 'shadow' },
+      formatter: function (ps) {
+        var idx = ps && ps.length ? ps[0].dataIndex : 0;
+        var b = buckets[idx] || {};
+        var out = '<b>' + esc(b.full || b.label || '') + ' · ' + esc(m.name) + '</b>';
+        if (!(Number(b.total) > 0) && !cvRevOk(b)) return out + '<br>기록 없음';
+        if (Number(b.total) > 0) {
+          out += '<br>성약률 <b>' + cvPctTxt(b.rate) + '</b> (' + b.won + '/' + b.total + '건)' +
+            '<br>성약 ' + b.won + ' · 실패·이탈 ' + (b.lost || 0) + (b.open ? ' · 진행중 ' + b.open + '건' : '');
+        }
+        if (cvRevOk(b)) {
+          out += '<br>매출 <b>' + esc(yen(b.revenue)) + '</b> (' + (b.rev_cases || 0) + '건 · 건당 ' +
+            esc(yen((b.rev_cases ? b.revenue / b.rev_cases : 0))) + ')';
+        }
+        return out;
+      }
+    });
+  }
+
+  function cvRateAxisObj(y) {
+    return {
+      type: 'value', min: 0, max: y.max, interval: y.interval,
+      splitLine: { lineStyle: { color: 'rgba(122,146,136,.14)' } },
+      // formatter 는 반드시 '%'가 든 문자열이어야 비공개 모드가 % 축을 그대로 둔다(mint-privacy pctAxis).
+      axisLabel: { fontSize: 7.2, fontWeight: 800, color: '#9DB0A7', formatter: '{value}%' }
+    };
+  }
+
+  function cvMoneyAxisObj(top, withLines) {
+    return {
+      type: 'value', min: 0, max: top, position: 'right', splitNumber: 3,
+      axisLine: { show: false }, axisTick: { show: false },
+      splitLine: withLines ? { lineStyle: { color: 'rgba(122,146,136,.14)' } } : { show: false },
+      axisLabel: { fontSize: 6.8, fontWeight: 800, color: '#9DB0A7', formatter: cvMoneyTick }
+    };
+  }
+
+  /* 성약률 막대 시리즈 — 성약률 모드와 함께 모드가 같이 쓴다. 함께 모드에서는 막대 위 글자를 끈다
+     (같은 X 자리에 매출 금액 라벨이 서로 겹치지 않게. 비율은 % 축·툴팁·성약률 모드가 말한다). */
+  function cvRateSeries(kind, col, buckets, withLabels) {
     var n = buckets.length;
     var showCnt = n <= 6;                     // 연도·지역은 막대 위에 비율과 건수를 같이
-    var labels = buckets.map(function (b) { return String(b.label || ''); });
-    var y = cvAxis(Math.max.apply(null, buckets.map(function (b) { return Number(b.rate) || 0; }).concat([0])));
+    return {
+      name: '성약률', type: 'bar', yAxisIndex: 0,
+      barMaxWidth: kind === 'year' ? 26 : (kind === 'region' ? 20 : 13),
+      barCategoryGap: '38%',
+      cursor: 'pointer',
+      animationEasing: 'backOut',
+      animationDelay: function (idx) { return idx * 45; },
+      emphasis: { itemStyle: { shadowBlur: 14, shadowColor: 'rgba(15,155,127,.38)' } },
+      data: buckets.map(function (b, i) {
+        if (!cvRateOk(b, kind)) return { value: null };
+        var last = kind === 'month' ? i === n - 1 : (kind === 'year' ? i === n - 1 : false);
+        return {
+          value: Number(b.rate) || 0,
+          itemStyle: { color: col, opacity: last ? 1 : (kind === 'month' ? 0.42 : 0.78), borderRadius: [4, 4, 0, 0] }
+        };
+      }),
+      label: {
+        show: !!withLabels, position: 'top', distance: 3, fontSize: kind === 'month' ? 7.0 : 7.4, fontWeight: 900,
+        color: '#3E5F55', lineHeight: 8.2,
+        formatter: function (o) {
+          var b = buckets[o.dataIndex] || {};
+          if (!Number(b.total)) return '';                // 배정이 없는 달은 숫자를 비운다
+          if (!Number(b.won) || !(Number(b.rate) > 0)) return '';   // 성약 0건(0%)은 0% 라벨을 찍지 않는다
+          return showCnt ? (cvPctTxt(b.rate) + '\n' + b.won + '/' + b.total) : cvPctTxt(b.rate);
+        }
+      }
+    };
+  }
+
+  /* 매출 막대 위 금액 라벨. 12칸 월별처럼 촘촘할 때는 홀수 칸 라벨을 한 줄 위로 올려 엇갈리게 적는다. */
+  function cvMoneyLabel(kind, buckets, many) {
+    return {
+      show: true, position: 'top', distance: 2,
+      fontSize: many ? 6.8 : (kind === 'region' ? 7.4 : 8.2), fontWeight: 900,
+      color: '#33564D', lineHeight: 7.4,
+      textBorderColor: 'rgba(255,255,255,.95)', textBorderWidth: 2,
+      formatter: function (o) {
+        var b = buckets[o.dataIndex] || {};
+        var v = Number(b.revenue) || 0;
+        if (!v) return '';
+        return (many && o.dataIndex % 2 === 1 ? '\n' : '') + cvMoneyShort(v);
+      }
+    };
+  }
+
+  /* ① 성약률 모드 — 기존 그대로: 성약률 막대만, 막대 위에 비율·건수 */
+  function convRateOption(m, kind, col, buckets, narrow) {
+    var labels = cvLabels(buckets);
+    var y = cvAxis(Math.max.apply(null, buckets.map(function (b) { return cvRateOk(b, kind) ? (Number(b.rate) || 0) : 0; }).concat([0])));
     return {
       animationDuration: 640,
       grid: { left: 2, right: 8, top: 24, bottom: 2, containLabel: true },
-      tooltip: Object.assign({}, TOOLTIP, {
-        trigger: 'axis', axisPointer: { type: 'shadow' },
-        formatter: function (ps) {
-          var b = buckets[ps[0].dataIndex] || {};
-          if (!b.total && !(Number(b.revenue) > 0)) return '<b>' + esc(b.full || b.label) + '</b><br>기록 없음';
-          return '<b>' + esc(b.full || b.label) + ' · ' + esc(m.name) + '</b><br>성약률 <b>' + cvPctTxt(b.rate) +
-            '</b> (' + b.won + '/' + b.total + '건)<br>성약 ' + b.won + ' · 실패·이탈 ' + (b.lost || 0) +
-            (b.open ? ' · 진행중 ' + b.open + '건' : '') +
-            (Number(b.revenue) > 0
-              ? '<br>매출 <b>' + esc(yen(b.revenue)) + '</b> (' + (b.rev_cases || 0) + '건 · 건당 ' +
-                esc(yen((b.rev_cases ? b.revenue / b.rev_cases : 0))) + ')'
-              : '');
-        }
-      }),
-      xAxis: {
-        type: 'category', data: labels,
-        axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
-        axisLabel: {
-          interval: 0, margin: 6, color: '#8AA096', fontWeight: 800,
-          fontSize: kind === 'month' ? 7.2 : (kind === 'year' ? 8.4 : 7.6),
-          lineHeight: 8.4,
-          // 390px 폭에 12칸을 넣으면 '26/01'이 붙는다 → 첫 칸만 연도를 위에 쓰고 나머지는 월 두 자리만.
-          formatter: function (v, i) {
-            var s = String(v || '');
-            if (kind !== 'month' || s.indexOf('/') < 0) return s;
-            var yy = s.slice(0, 2), mm = s.slice(3);
-            var prev = i > 0 ? String(labels[i - 1] || '') : '';
-            return (i === 0 || prev.slice(0, 2) !== yy) ? (yy + '\n' + mm) : mm;
-          }
-        }
-      },
-      yAxis: {
-        type: 'value', min: 0, max: y.max, interval: y.interval,
-        splitLine: { lineStyle: { color: 'rgba(122,146,136,.14)' } },
-        axisLabel: { fontSize: 7.2, fontWeight: 800, color: '#9DB0A7', formatter: '{value}%' }
-      },
+      tooltip: cvTooltip(m, buckets),
+      xAxis: cvXAxis(kind, labels, narrow),
+      yAxis: cvRateAxisObj(y),
+      series: [cvRateSeries(kind, col, buckets, true)]
+    };
+  }
+
+  /* ② 매출 모드 — 매출 막대 + 금액 라벨 + 오른쪽 매출 축 */
+  function convRevOption(m, kind, col, buckets, narrow) {
+    var n = buckets.length;
+    var many = n >= 10;
+    var labels = cvLabels(buckets);
+    var maxRev = Math.max.apply(null, buckets.map(function (b) { return Number(b.revenue) || 0; }).concat([0]));
+    var cur = (kind === 'month' && m.months && m.months.length) ? String(m.months[m.months.length - 1].label || '') : '';
+    return {
+      animationDuration: 680,
+      grid: { left: 2, right: 4, top: many ? 28 : 24, bottom: 2, containLabel: true },
+      tooltip: cvTooltip(m, buckets),
+      xAxis: cvXAxis(kind, labels, narrow),
+      yAxis: cvMoneyAxisObj(cvMoneyTop(maxRev), true),
       series: [{
-        type: 'bar', barMaxWidth: kind === 'year' ? 26 : (kind === 'region' ? 20 : 13),
-        barCategoryGap: '38%',
+        name: '매출', type: 'bar',
+        barMaxWidth: kind === 'year' ? 30 : (kind === 'region' ? 24 : 15),
+        barCategoryGap: many ? '30%' : '40%',
         cursor: 'pointer',
         animationEasing: 'backOut',
-        animationDelay: function (idx) { return idx * 45; },
+        animationDelay: function (idx) { return idx * 42; },
         emphasis: { itemStyle: { shadowBlur: 14, shadowColor: 'rgba(15,155,127,.38)' } },
-        data: buckets.map(function (b, i) {
-          var last = kind === 'month' ? i === n - 1 : (kind === 'year' ? i === n - 1 : false);
+        data: buckets.map(function (b) {
+          var isCur = kind === 'month' && String(b.label || '') === cur;
           return {
-            value: Number(b.rate) || 0,
-            itemStyle: { color: col, opacity: last ? 1 : (kind === 'month' ? 0.42 : 0.78), borderRadius: [4, 4, 0, 0] }
+            value: Number(b.revenue) || 0,
+            itemStyle: { color: col, opacity: (cur && !isCur) ? 0.58 : 0.92, borderRadius: [4, 4, 0, 0] }
           };
         }),
-        label: {
-          show: true, position: 'top', distance: 3, fontSize: kind === 'month' ? 7.0 : 7.4, fontWeight: 900,
-          color: '#3E5F55', lineHeight: 8.2,
-          formatter: function (o) {
-            var b = buckets[o.dataIndex] || {};
-            if (!Number(b.total)) return '';                // 배정이 없는 달은 숫자를 비운다
-            if (!Number(b.won) || !(Number(b.rate) > 0)) return '';   // 성약 0건(0%)은 0% 라벨을 찍지 않는다
-            return showCnt ? (cvPctTxt(b.rate) + '\n' + b.won + '/' + b.total) : cvPctTxt(b.rate);
-          }
-        }
+        label: cvMoneyLabel(kind, buckets, many)
       }]
     };
+  }
+
+  /* ③ 함께 모드 — 성약률 막대(왼쪽 % 축) + 매출 선·점(오른쪽 ¥ 축, 점 위 금액 라벨) */
+  function convBothOption(m, kind, col, buckets, narrow) {
+    var n = buckets.length;
+    var many = n >= 10;
+    var labels = cvLabels(buckets);
+    var maxRate = Math.max.apply(null, buckets.map(function (b) { return cvRateOk(b, kind) ? (Number(b.rate) || 0) : 0; }).concat([0]));
+    var maxRev = Math.max.apply(null, buckets.map(function (b) { return Number(b.revenue) || 0; }).concat([0]));
+    return {
+      animationDuration: 680,
+      grid: { left: 2, right: 4, top: many ? 34 : 26, bottom: 2, containLabel: true },
+      tooltip: cvTooltip(m, buckets),
+      xAxis: cvXAxis(kind, labels, narrow),
+      yAxis: [cvRateAxisObj(cvAxis(maxRate)), cvMoneyAxisObj(cvMoneyTop(maxRev), false)],
+      series: [
+        cvRateSeries(kind, col, buckets, false),
+        {
+          name: '매출', type: 'line', yAxisIndex: 1,
+          data: buckets.map(function (b) { var v = Number(b.revenue) || 0; return v > 0 ? v : null; }),
+          showSymbol: true, symbol: 'circle', symbolSize: many ? 5 : 6.5,
+          connectNulls: false,
+          lineStyle: { width: 2, color: '#1B4D43', cap: 'round' },
+          itemStyle: { color: '#1B4D43', borderColor: '#FFFFFF', borderWidth: 1.2 },
+          emphasis: { scale: 1.5, itemStyle: { shadowBlur: 10, shadowColor: 'rgba(18,59,51,.35)' } },
+          cursor: 'pointer',
+          animationDuration: 760,
+          animationDelay: function (idx) { return idx * 45 + 120; },
+          label: Object.assign(cvMoneyLabel(kind, buckets, many), { distance: 4, color: '#123B33' })
+        }
+      ]
+    };
+  }
+
+  function convOption(m, kind, col, mode, buckets, narrow) {
+    mode = CVMODES[mode] ? mode : 'both';
+    buckets = buckets || cvPicked(m, kind, mode);
+    var hasRate = buckets.some(function (b) { return cvRateOk(b, kind); });
+    var hasRev = buckets.some(cvRevOk);
+    if (mode === 'both') {
+      if (hasRate && hasRev) return convBothOption(m, kind, col, buckets, narrow);
+      if (hasRev) return convRevOption(m, kind, col, buckets, narrow);
+      return convRateOption(m, kind, col, buckets, narrow);
+    }
+    if (mode === 'rev' && hasRev) return convRevOption(m, kind, col, buckets, narrow);
+    return convRateOption(m, kind, col, buckets, narrow);
   }
 
   function paintConvOne(i) {
@@ -888,13 +1093,16 @@
     if (!m) return;
     var kind = CVT[m.name] || 'region';
     if (!CVK[kind]) kind = 'region';
+    var mode = CVMODES[CVM[m.name]] ? CVM[m.name] : 'both';
     cvSetSeg(i, kind);
-    try { paintConvRev(i, m, kind); } catch (err) {}
+    cvSetMode(i, mode);
+    try { paintConvRev(i, m, kind, mode); } catch (err) {}
     var card = el('cvcard-' + i);
     var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
     var node = chartEl('mx-cv-' + i);
-    var left = cvBuckets(m, kind);
-    if (!left.length && node) {                        // 남는 항목이 없으면 차트 대신 안내 문구만
+    var buckets = cvPicked(m, kind, mode);
+    if (node) node.style.height = (mode === 'rate' ? 152 : 178) + 'px';
+    if (!buckets.length && node) {                        // 남는 항목이 없으면 차트 대신 안내 문구만
       if (window.echarts) {
         var old = window.echarts.getInstanceByDom(node);
         if (old) { try { old.dispose(); } catch (err) {} }
@@ -908,7 +1116,11 @@
       if (ph) node.removeChild(ph);                    // 지난번 안내 문구가 남아 있으면 지운다
     }
     var ch = chart('mx-cv-' + i);
-    if (ch) ch.setOption(convOption(m, kind, col.trim()), true);
+    if (ch) {
+      try { ch.resize(); } catch (err) {}              // 모드마다 차트 높이가 달라진다
+      var narrow = !!(node && node.clientWidth && node.clientWidth < 272);   // 320px 폭 카드
+      ch.setOption(convOption(m, kind, col.trim(), mode, buckets, narrow), true);
+    }
   }
 
   function paintConv() {
@@ -925,6 +1137,16 @@
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+      var modeSeg = t.closest('[data-cvm]');
+      if (modeSeg) {
+        var q = String(modeSeg.getAttribute('data-cvm') || '').split(':');
+        var mi = Number(q[0]), md = q[1];
+        var mm = convMembers()[mi];
+        if (!mm || !CVMODES[md]) return;
+        CVM[mm.name] = md;
+        try { paintConvOne(mi); } catch (err) { console.warn('[mint] conv', err); }
+        return;
+      }
       var seg = t.closest('[data-cv]');
       if (!seg) return;
       var p = String(seg.getAttribute('data-cv') || '').split(':');
@@ -932,7 +1154,7 @@
       var m = convMembers()[i];
       if (!m || !CVK[kind]) return;
       CVT[m.name] = kind;
-      try { paintConvOne(i); } catch (err) {}
+      try { paintConvOne(i); } catch (err) { console.warn('[mint] conv', err); }
     }, false);
   }
 

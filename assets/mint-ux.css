@@ -751,6 +751,13 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .cv-card .fseg { background: rgba(255, 255, 255, .72); margin-top: 7px; }
 .cv-card .fseg-b { font-size: 9.2px; padding: 4px 0 3px; color: #7E948C; }
 .cv-card .fseg-b.on { color: var(--cv-ink, #0A6F5B); }
+/* 차트 모드 토글(📊 함께 | 💰 매출 | 🎯 성약률) — 기간 탭 줄 바로 아래, 한 단계 작고 연한 톤 */
+.cv-card .fseg.cvmode { margin-top: 4px; background: rgba(255, 255, 255, .45); }
+.cv-card .cvmode .fseg-b { font-size: 8.6px; padding: 3px 0 2px; color: #86A097; white-space: nowrap; }
+.cv-card .cvmode .fseg-b.on {
+  background: rgba(255, 255, 255, .96); color: var(--cv-ink, #0A6F5B);
+  box-shadow: 0 1px 2px rgba(18, 59, 51, .14);
+}
 .cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; word-break: keep-all; }
 
 /* ── 멤버별 매출 (2026-12-18): 머리의 누적 매출 줄 + 막대 아래 탭별 매출 칸 ──
