@@ -789,6 +789,9 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   display: block; font-size: 8.6px; font-weight: 900; color: #33564D;
   letter-spacing: -.2px; line-height: 1.2; white-space: nowrap;
 }
+/* 5대 지역 밖(교토·효고·공란)을 묶은 '기타'는 한 톤 죽여서 맨 뒤에 둔다. */
+.cv-rvc.etc { background: rgba(243, 246, 245, .85); border-color: rgba(230, 236, 233, .95); }
+.cv-rvc.etc b { color: #5E7A70; }
 @media (max-width: 390px) {
   .cv-revk, .cv-revm { font-size: 7.9px; }
   .cv-revv { font-size: 11px; }

@@ -761,8 +761,9 @@
     if (!node) return;
     var rv = m.revenue;
     if (!rv) { node.innerHTML = ''; return; }
+    // 지역 탭도 '기타'를 남긴다 — 성약률 막대는 5대 지역만 그리지만(2026-12-05 지시),
+    // 매출은 기타(교토·효고·공란 등)까지 더해야 누적 매출·합계가 맞는다.
     var list = (m[CVK[kind]] || []).filter(function (b) {
-      if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
       return (Number(b.total) || 0) > 0 || (Number(b.revenue) || 0) > 0;
     });
     if (!list.length) { node.innerHTML = ''; return; }
@@ -770,7 +771,8 @@
     var sumLbl = kind === 'month' ? '최근 12개월 합계' : '합계';
     node.innerHTML = '<div class="cv-rv-hd"><span>💰 매출</span><span>' + esc(sumLbl) + ' ' + esc(cvMoneyShort(sum)) +
       '</span></div><div class="cv-rv-grid">' + list.map(function (b) {
-        return '<span class="cv-rvc"><i>' + esc(String(b.label || '')) + '</i><b>' + esc(cvMoneyShort(b.revenue)) + '</b></span>';
+        var etc = kind === 'region' && String(b.label || '') === CV_ETC ? ' etc' : '';
+        return '<span class="cv-rvc' + etc + '"><i>' + esc(String(b.label || '')) + '</i><b>' + esc(cvMoneyShort(b.revenue)) + '</b></span>';
       }).join('') + '</div>';
   }
 
