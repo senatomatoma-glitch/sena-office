@@ -254,15 +254,27 @@ def _re_conv_block(c: dict) -> dict:
     }
 
 
-def _re_staff_conversion(rows: list, today) -> dict:
-    """FY24관리용시트 데이터로 담당자별 성약률(전체·연도·월·지역)을 만든다.
+def _re_rev_add(store: dict, key: str, amount: float) -> None:
+    """매출 버킷(전체·연도·월·지역)에 한 건을 더한다 — 건수와 금액을 같이 센다."""
+    c = store.setdefault(key, {"revenue": 0.0, "cases": 0})
+    c["revenue"] += amount
+    c["cases"] += 1
 
-    입력일(B열) 기준으로 센다 — 모시코미 들어간 달(D열)은 실패·이탈 건이 비어 있어 빠진다.
+
+def _re_staff_conversion(rows: list, today) -> dict:
+    """FY24관리용시트 데이터로 담당자별 성약률·매출(전체·연도·월·지역)을 만든다.
+
+    성약률은 입력일(B열) 기준으로 센다 — 모시코미 들어간 달(D열)은 실패·이탈 건이 비어 있어 빠진다.
     진행도(L열)가 공란인 행은 '아직 단계가 안 적힌 줄'이라 집계에서 뺀다.
     연도별은 회계연도(12/1~익년 11/30) 기준 — 24/12~25/11 = FY2025, 25/12~26/11 = FY2026
     (설문 추이 연도별과 같은 기준, 세나님 지시 2026-12-08).
     24/11 이전(95건)은 누적·월별·지역별·연도별 **모든 집계**에서 뺀다 — 상단 누적과
     연도별 합이 같은 1,896건이 되도록 통일(세나님 지시 2026-12-08 01:13).
+
+    멤버별 매출(2026-12-18 세나님 요청 "여기에 멤버별 매출도 넣어줘")은 위 매출 카드와
+    같은 규칙으로 센다 — 모시코미 들어간 달(D열) · 매출(1)(2) 칸이 있는 행만 · 24/12 이후.
+    진행도가 비어 있어도 매출이 잡힌 행은 매출에 넣는다(매출 카드 합계와 맞추기 위해).
+    담당자는 성약률과 같이 정리한 이름으로 묶고, 세나·金城·宮下·관리 건은 뺀다.
     """
     # 진행도 열도 시트가 바뀌면 밀린다 — 머리글로 찾고, 없을 때만 기존 위치(8, 구 11)를 쓴다.
     hdr = rows[11] if len(rows) > 11 else []
@@ -275,6 +287,11 @@ def _re_staff_conversion(rows: list, today) -> dict:
     # 지역(K열)도 시트가 바뀌면 밀린다 — 2026-12-11 현재 실제 위치는 7번째(지역\n地域)인데
     # 코드가 10번째(なんでも뭐든지 메모)를 읽어 모든 건이 '기타'로 빠지고 지역별 차트가 비었다.
     region_col = _cov("지역", 10)
+    stage_col = _cov("진행도進捗状況", 8)
+    # 매출도 열이 밀린다(2026-12-10 매출 열 두 칸 밀림) — 매출 카드와 같은 머리글로 찾는다.
+    rev_month_col = _cov("모시코미들어간달", 3)
+    rev1_col = _cov("매출売上(1)", 28)
+    rev2_col = _cov("매출売上(2)", 37)
 
     cur = today.replace(day=1)
     tmon = cur.year * 12 + (cur.month - 1)
@@ -284,36 +301,54 @@ def _re_staff_conversion(rows: list, today) -> dict:
         months.append(f"{(t // 12) % 100:02d}/{t % 12 + 1:02d}")
 
     years_seen = set()
-    agg = {}   # name -> {"all": Counter, "y": {...}, "m": {...}, "r": {...}}
+    agg = {}   # name -> {"all": {...}, "y": {...}, "m": {...}, "r": {...}, "rev": {...}}
+    rev_excluded = {}   # 성약률 카드에 없는 담당자(진행도가 모두 빈 줄)의 매출 — 확인용
     for row in rows:
-        b = str(row[1] if len(row) > 1 else "").strip()
-        if not re.match(r"^\d{2}/\d{2}$", b):
-            continue
-        out = _re_outcome(row[_cov("진행도進捗状況", 8)] if len(row) > _cov("진행도進捗状況", 8) else "")
-        if not out:
-            continue
         name = _re_staff_name(row[4] if len(row) > 4 else "")
         if not name or any(s in name for s in RE_CONV_SKIP):
             continue
-        # 24/11 이전(95건)은 누적·월별·지역별·연도별 어디에도 넣지 않는다(대상 = 24/12 이후).
-        yy, mm = b[:2], b[3:5]
-        if (int(yy), int(mm)) < MANAGED_MIN:
-            continue
-        fy = f"FY{_fy_key(yy, mm)}"
+        a = agg.setdefault(name, {"all": {}, "y": {}, "m": {}, "r": {},
+                                  "rev": {"all": {}, "y": {}, "m": {}, "r": {}}})
         region = _re_region_key(row[region_col] if len(row) > region_col else "")
-        years_seen.add(fy)
-        a = agg.setdefault(name, {"all": {}, "y": {}, "m": {}, "r": {}})
-        bags = [(a["all"], ""), (a["m"], b), (a["r"], region), (a["y"], fy)]
-        for bag, key in bags:
-            c = bag.setdefault(key, {"total": 0, "won": 0, "lost": 0, "open": 0})
-            c["total"] += 1
-            c[out] += 1
+
+        # ① 성약률 — 입력일(B열) + 진행도(L열), 24/12 이후.
+        b = str(row[1] if len(row) > 1 else "").strip()
+        out = _re_outcome(row[stage_col] if len(row) > stage_col else "")
+        if re.match(r"^\d{2}/\d{2}$", b) and out and (int(b[:2]), int(b[3:5])) >= MANAGED_MIN:
+            fy = f"FY{_fy_key(b[:2], b[3:5])}"
+            years_seen.add(fy)
+            bags = [(a["all"], ""), (a["m"], b), (a["r"], region), (a["y"], fy)]
+            for bag, key in bags:
+                c = bag.setdefault(key, {"total": 0, "won": 0, "lost": 0, "open": 0})
+                c["total"] += 1
+                c[out] += 1
+
+        # ② 멤버별 매출 — 모시코미 들어간 달(D열) + 매출(1)(2), 24/12 이후(매출 카드와 같은 규칙).
+        mk = str(row[rev_month_col] if len(row) > rev_month_col else "").strip()
+        if not re.match(r"^\d{2}/\d{2}$", mk) or (int(mk[:2]), int(mk[3:5])) < MANAGED_MIN:
+            continue
+        r1 = _parse_num(row[rev1_col] if len(row) > rev1_col else 0)
+        r2 = _parse_num(row[rev2_col] if len(row) > rev2_col else 0)
+        rev = r1 if r1 > 0 else r2
+        if rev <= 0:
+            continue
+        rfy = f"FY{_fy_key(mk[:2], mk[3:5])}"
+        years_seen.add(rfy)
+        store = a["rev"]
+        for bag, key in ((store["all"], ""), (store["m"], mk),
+                         (store["r"], region), (store["y"], rfy)):
+            _re_rev_add(bag, key, rev)
 
     years = sorted(years_seen)[-RE_CONV_YEARS:]
     members = []
     for name, a in sorted(agg.items(), key=lambda kv: -kv[1]["all"].get("", {}).get("total", 0)):
         base = _re_conv_block(a["all"].get("", {}))
+        rev_agg = a["rev"]
+        rev_all = rev_agg["all"].get("", {"revenue": 0.0, "cases": 0})
         if not base["total"]:
+            # 진행도가 모두 빈 담당자는 카드가 없다 — 매출만 남으므로 조용히 빼고 기록한다.
+            if rev_all["cases"]:
+                rev_excluded[name] = round(rev_all["revenue"])
             continue
         closed = base["won"] + base["lost"]
         base["closed_rate"] = round(base["won"] * 100.0 / closed, 1) if closed else 0
@@ -329,13 +364,30 @@ def _re_staff_conversion(rows: list, today) -> dict:
             dict(_re_conv_block(a["r"].get(label, {})), label=label)
             for _, label in RE_CONV_REGIONS + [("", RE_CONV_ETC)]
         ]
+        # 누적 매출 + 탭(연도·월·지역)마다 같은 버킷에 매출을 붙인다(없는 달은 0).
+        base["revenue"] = {
+            "total": round(rev_all["revenue"]),
+            "cases": rev_all["cases"],
+            "avg": round(rev_all["revenue"] / rev_all["cases"]) if rev_all["cases"] else 0,
+        }
+        for buckets, kind in ((base["years"], "y"), (base["months"], "m"),
+                              (base["regions"], "r")):
+            for bucket in buckets:
+                c = rev_agg[kind].get(bucket["label"], {"revenue": 0.0, "cases": 0})
+                bucket["revenue"] = round(c["revenue"])
+                bucket["rev_cases"] = c["cases"]
         members.append(base)
 
-    return {
+    out = {
         "as_of": today.strftime("%Y-%m-%d"),
         "years": years,
         "members": members,
+        "revenue_total": sum(m["revenue"]["total"] for m in members),
+        "revenue_cases": sum(m["revenue"]["cases"] for m in members),
     }
+    if rev_excluded:
+        out["revenue_excluded"] = rev_excluded
+    return out
 
 
 RE_REV_MONTHS = 12      # 월별 탭: 오늘 기준 최근 12개월

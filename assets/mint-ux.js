@@ -739,6 +739,41 @@
   // 지역별 차트는 5대 지역만 — 5대 밖(교토·카나가와·효고·공란 등)을 묶은 '기타'는 그리지 않는다(사용자 지시 2026-12-05).
   var CV_ETC = '기타';
 
+  /* 멤버별 매출 표기(2026-12-18): 카드 머리는 원단위, 탭 아래 칸은 '¥1,338만'처럼 줄여 쓴다.
+     비공개 모드에서는 ¥가 붙은 글자를 mint-privacy 가 알아서 가린다. */
+  function cvMoneyShort(n) {
+    var v = Math.round(Number(n) || 0);
+    if (!v) return '—';
+    var sign = v < 0 ? '-' : '';
+    v = Math.abs(v);
+    if (v >= 100000000) {
+      var eok = v / 100000000;
+      return sign + '¥' + (eok >= 10 ? String(Math.round(eok)) : eok.toFixed(2).replace(/\.?0+$/, '')) + '억';
+    }
+    if (v >= 10000) return sign + '¥' + Math.round(v / 10000).toLocaleString('en-US') + '만';
+    return sign + '¥' + v.toLocaleString('en-US');
+  }
+
+  /* 탭(지역·월·연도)마다 그 기준의 매출을 막대 아래 칸으로 붙인다.
+     차트는 성약률이 0%·100%인 항목을 빼지만, 매출은 빠지면 안 되므로 '배정이 있는 항목' 전부를 보여준다. */
+  function paintConvRev(i, m, kind) {
+    var node = el('cvrv-' + i);
+    if (!node) return;
+    var rv = m.revenue;
+    if (!rv) { node.innerHTML = ''; return; }
+    var list = (m[CVK[kind]] || []).filter(function (b) {
+      if (kind === 'region' && String(b.label || '') === CV_ETC) return false;
+      return (Number(b.total) || 0) > 0 || (Number(b.revenue) || 0) > 0;
+    });
+    if (!list.length) { node.innerHTML = ''; return; }
+    var sum = list.reduce(function (a, b) { return a + (Number(b.revenue) || 0); }, 0);
+    var sumLbl = kind === 'month' ? '최근 12개월 합계' : '합계';
+    node.innerHTML = '<div class="cv-rv-hd"><span>💰 매출</span><span>' + esc(sumLbl) + ' ' + esc(cvMoneyShort(sum)) +
+      '</span></div><div class="cv-rv-grid">' + list.map(function (b) {
+        return '<span class="cv-rvc"><i>' + esc(String(b.label || '')) + '</i><b>' + esc(cvMoneyShort(b.revenue)) + '</b></span>';
+      }).join('') + '</div>';
+  }
+
   function cvBuckets(m, kind) {
     // 배정 자체가 없는 연도·월·지역은 축에 남기지 않고 통째로 뺀다 (0 항목 숨김).
     // 성약률 100%(전부 성약)와 0%(전부 실패·진행중) 항목도 축에서 아예 뺀다(사용자 지시 2026-12-05).
@@ -785,10 +820,14 @@
         trigger: 'axis', axisPointer: { type: 'shadow' },
         formatter: function (ps) {
           var b = buckets[ps[0].dataIndex] || {};
-          if (!b.total) return '<b>' + esc(b.full || b.label) + '</b><br>기록 없음';
+          if (!b.total && !(Number(b.revenue) > 0)) return '<b>' + esc(b.full || b.label) + '</b><br>기록 없음';
           return '<b>' + esc(b.full || b.label) + ' · ' + esc(m.name) + '</b><br>성약률 <b>' + cvPctTxt(b.rate) +
             '</b> (' + b.won + '/' + b.total + '건)<br>성약 ' + b.won + ' · 실패·이탈 ' + (b.lost || 0) +
-            (b.open ? ' · 진행중 ' + b.open + '건' : '');
+            (b.open ? ' · 진행중 ' + b.open + '건' : '') +
+            (Number(b.revenue) > 0
+              ? '<br>매출 <b>' + esc(yen(b.revenue)) + '</b> (' + (b.rev_cases || 0) + '건 · 건당 ' +
+                esc(yen((b.rev_cases ? b.revenue / b.rev_cases : 0))) + ')'
+              : '');
         }
       }),
       xAxis: {
@@ -848,6 +887,7 @@
     var kind = CVT[m.name] || 'region';
     if (!CVK[kind]) kind = 'region';
     cvSetSeg(i, kind);
+    try { paintConvRev(i, m, kind); } catch (err) {}
     var card = el('cvcard-' + i);
     var col = (card && card.style.getPropertyValue('--cv-ln')) || '#0F9B7F';
     var node = chartEl('mx-cv-' + i);
