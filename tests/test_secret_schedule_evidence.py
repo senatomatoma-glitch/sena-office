@@ -114,6 +114,16 @@ class StructuredEvidenceTests(unittest.TestCase):
         self.populated = self.populated.replace('12:00-18:00', 'unknown')
         self.assertFalse(self.check_list(blank))
 
+    def test_only_unchanged_time_ranges_outside_same_batch_roster_are_allowed(self):
+        hours = '<p>10:00～29:00</p>'
+        self.schedule = hours + self.schedule + hours
+        blank = self.week + self.links + self.schedule.format(' ')
+        self.assertTrue(self.check_list(blank))
+        self.assertFalse(self.check_list(blank.replace('10:00', '11:00')))
+        self.assertFalse(self.check_list(blank+hours))
+        self.assertFalse(self.check_list(blank.replace('10:00～29:00', '12:00-18:00')))
+        self.assertFalse(self.check_list(blank.replace(' </ul>', hours+'</ul>')))
+
     def test_all_dated_cells_must_be_blank_for_every_member(self):
         grid = ('<div class="cast-schedule-row"><span class="cast-name">Example</span>' +
                 ''.join(f'<div class="daily-row"><span class="label-pc">{n}日</span>-</div>'
