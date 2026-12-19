@@ -13,14 +13,14 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-20T04:33:02+09:00",
-  "updated_at_unix": 1797708782,
+  "updated_at": "2026-12-20T04:55:43+09:00",
+  "updated_at_unix": 1797710143,
   "current": {
-    "time": "2026-12-20T04:30",
+    "time": "2026-12-20T04:45",
     "temp": 8,
     "temp_raw": 8.2,
     "feels": 6,
-    "humidity": 84,
+    "humidity": 85,
     "code": 51,
     "condition": "drizzle",
     "intensity": "light",
