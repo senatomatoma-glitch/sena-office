@@ -10,7 +10,7 @@
 사용: python3 work/secret_fetch.py [--quick] [--max-age MIN] [--no-images] [--workers 18] [--out work/secret_live.json]
 """
 import os, re, sys, json, time, ssl, subprocess, datetime, hashlib, threading, tempfile, copy
-import urllib.request, urllib.error
+import urllib.request, urllib.error, urllib.parse
 import html
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 
@@ -1760,14 +1760,84 @@ def parse_estama_week(text, now):
     return out
 
 
+def _transport_cause(error):
+    """Return only stable categories, never the raw curl output or arguments."""
+    value = str(error or '')
+    if re.fullmatch(r'week_(?:get|post|page)_(?:http_[1-5]\d\d|http_unknown|timeout|curl|invalid_json|missing_html|empty_body)', value):
+        return value
+    labels = {'incomplete week page': 'week_page_incomplete', 'week page limit': 'week_page_limit',
+              'week_no_token': 'week_no_token', 'week_busy': 'week_busy',
+              'week_unverified_short': 'week_unverified_short', 'week_internal': 'week_internal'}
+    if value in labels:
+        return labels[value]
+    for category in ('reader_denied', 'reader_limited', 'short_reader_page',
+                     'jina rc=-1', 'jina rc=28', 'jina rc=429', 'short body', 'no ctk'):
+        if category in value:
+            return category.replace(' ', '_')
+    return 'other'
+
+
+def _week_request(stage, args, timeout):
+    """Keep the HTTP code separate from the body. Never follow a redirect with session data."""
+    try:
+        response = subprocess.run(
+            ['curl', '-sS', '--fail', '--compressed', '-m', str(timeout), '-A', UA,
+             '--write-out', '%{stderr}\\nWEEK_HTTP=%{http_code}\\n', *args],
+            capture_output=True, timeout=timeout + 5)
+    except subprocess.TimeoutExpired:
+        return '', stage + '_timeout'
+    except OSError:
+        return '', stage + '_curl'
+    if response.returncode == 28:
+        return '', stage + '_timeout'
+    marker = re.search(rb'(?:^|\n)WEEK_HTTP=([1-5]\d\d)\s*\Z', response.stderr or b'')
+    if marker and marker[1] != b'200':
+        return '', stage + '_http_' + marker[1].decode('ascii')
+    if not marker and not response.returncode:
+        return '', stage + '_http_unknown'
+    if response.returncode:
+        return '', stage + '_curl'
+    return response.stdout.decode('utf-8', errors='replace'), None
+
+
+def _week_html(body, stage):
+    if not body.strip():
+        return '', 'incomplete week page' if stage == 'week_page' else stage + '_empty_body'
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return '', stage + '_invalid_json'
+    markup = payload.get('html') if isinstance(payload, dict) else None
+    if not isinstance(markup, str) or not markup.strip():
+        return '', stage + '_missing_html'
+    return markup, None
+
+
+def _verified_short_week(markup, now):
+    """A short response needs positive dated evidence or explicit weekly closure."""
+    if ERROR_PAGE.search(markup) or _NOT_READY.search(markup) or _CALL_ONLY.search(_schedule_body(markup)):
+        return False
+    if not _WEEK_MEMBER.search(markup):
+        return _check_empty_schedule(markup, {'kind': 'estama_week'}, now) == 'confirmed_empty'
+    if len(re.findall(r'<div\b', markup, re.I)) != len(re.findall(r'</div\s*>', markup, re.I)):
+        return False
+    if _blank_week_grid(markup, now):
+        return True
+    rows = parse_estama_week(markup, now)
+    return bool(rows) and all(rows) and len(rows) == len(_WEEK_MEMBER.findall(markup))
+
+
 def fetch_estama_week(sid, timeout=25):
-    """에스타마 出勤表 POST /post/shop_schedule_ctrl (view=week) — 쿠키+CSRF 필요."""
-    if _ESTAMA_BLOCK['fails'] >= 5:
-        return dict(url=f'https://estama.jp/shop/{sid}/schedule/ [week]', method=None, status=0,
-                    text='', bytes=0, seconds=0.0, error='estama congested (skipped this run)')
+    """Collect a weekly grid in a single session. Never return partial pagination."""
     page = f'https://estama.jp/shop/{sid}/schedule/'
-    out = dict(url=page + ' [week]', method=None, status=0, text='', bytes=0, seconds=0.0, error=None)
-    t0 = time.time()
+    url = page + ' [week]'
+    started = time.monotonic()
+
+    def fail(reason):
+        return _failed_response(url, reason, time.monotonic() - started)
+
+    if _ESTAMA_BLOCK['fails'] >= 5:
+        return dict(fail('week_busy'), _skipped='deferred')
     jar = None
     try:
         fd, jar = tempfile.mkstemp(prefix='estama_', suffix='.jar')
@@ -1775,77 +1845,71 @@ def fetch_estama_week(sid, timeout=25):
         sem = _HOST_SEM.setdefault('estama.jp', threading.Semaphore(3))
         time.sleep(0.4 + (hash(sid) % 5) * 0.15)
         with sem:
-            r = subprocess.run(['curl', '-sSL', '--compressed', '-m', str(timeout), '-A', UA, '-c', jar, page],
-                               capture_output=True, timeout=timeout + 5)
-            html = r.stdout.decode('utf-8', errors='replace')
-            m = re.search(r"CSRF_TOKEN_VALUE',\s*\"([^\"]+)\"", html) or re.search(r'name="ctk" value="([^"]+)"', html)
-            if r.returncode or not m:
-                if '混み合' in html or len(html) < 3000:
-                    _ESTAMA_BLOCK['fails'] += 1
-                out['error'] = 'no ctk (congested)' if '混み合' in html else 'no ctk'
-                return out
-            time.sleep(0.4)
-            r2 = subprocess.run(['curl', '-sS', '-m', str(timeout), '-A', UA, '-b', jar, '-c', jar,
-                                 '-H', 'X-Requested-With: XMLHttpRequest', '-H', f'Referer: {page}',
-                                 '-H', 'Origin: https://estama.jp',
-                                 '--data-urlencode', 'ctk=' + m.group(1),
-                                 '--data', 'view=week&shop_id=' + str(sid),
-                                 'https://estama.jp/post/shop_schedule_ctrl'],
-                                capture_output=True, timeout=timeout + 5)
-        body = r2.stdout.decode('utf-8', errors='replace')
-        try:
-            html2 = (json.loads(body) or {}).get('html') or ''
-        except Exception:
-            html2 = ''
-        if not r2.returncode and len(html2) > 500:
-            # 20명 초과 가게는 page=2, 3... 페이징이 있으므로 다음 페이지까지 모두 합친다.
-            seen_pages = {1}
-            queue_pages = sorted({int(p) for p in re.findall(r'"page":(\d+)', html2) if int(p) > 1})
-            extra_chunks = []
-            while queue_pages and len(seen_pages) < 10:
-                pg = queue_pages.pop(0)
-                if pg in seen_pages:
-                    continue
-                seen_pages.add(pg)
-                time.sleep(0.3)
-                with sem:
-                    rp = subprocess.run(['curl', '-sS', '-m', str(timeout), '-A', UA, '-b', jar, '-c', jar,
-                                         '-H', 'X-Requested-With: XMLHttpRequest', '-H', f'Referer: {page}',
-                                         '-H', 'Origin: https://estama.jp',
-                                         '--data-urlencode', 'ctk=' + m.group(1),
-                                         '--data', f'view=week&week=0&page={pg}&shop_id={sid}',
-                                         'https://estama.jp/post/shop_schedule_ctrl'],
-                                        capture_output=True, timeout=timeout + 5)
-                try:
-                    phtml = (json.loads(rp.stdout.decode('utf-8', errors='replace')) or {}).get('html') or ''
-                except Exception:
-                    phtml = ''
-                first_member = _WEEK_MEMBER.search(phtml)
-                if rp.returncode or not first_member:
-                    return _failed_response(out['url'], 'incomplete week page', time.time() - t0)
-                extra_chunks.append(phtml[first_member.start():])
-                for np in re.findall(r'"page":(\d+)', phtml):
-                    npi = int(np)
-                    if npi > 1 and npi not in seen_pages and npi not in queue_pages:
-                        queue_pages.append(npi)
-                queue_pages.sort()
-            if queue_pages:
-                return _failed_response(out['url'], 'week page limit', time.time() - t0)
-            if extra_chunks:
-                html2 = html2 + '\n' + '\n'.join(extra_chunks)
-            out.update(method='curl-post', status=200, text=html2, bytes=len(html2))
-        else:
-            out['error'] = 'empty week html'
-    except Exception as e:
-        out['error'] = f'{type(e).__name__}: {e}'
+            landing, error = _week_request('week_get', ['-c', jar, page], timeout)
+        if error:
+            if error in ('week_get_http_429', 'week_get_http_503'):
+                _ESTAMA_BLOCK['fails'] += 1
+            return fail(error)
+        if _busy_body('estama.jp', landing):
+            _ESTAMA_BLOCK['fails'] += 1
+            return fail('week_busy')
+        token = (re.search(r"""CSRF_TOKEN_VALUE['"]\s*,\s*['"]([^'"]+)['"]""", landing)
+                 or re.search(r"""<input\b(?=[^>]*\sname=['"]ctk['"])[^>]*\svalue=['"]([^'"]+)['"]""",
+                              landing, re.I))
+        if not token:
+            if len(landing) < 3000:
+                _ESTAMA_BLOCK['fails'] += 1
+            return fail('week_no_token' if landing.strip() else 'week_get_empty_body')
+
+        def fetch_page(number):
+            stage = 'week_post' if number == 1 else 'week_page'
+            extra = '' if number == 1 else f'week=0&page={number}&'
+            time.sleep(0.4 if number == 1 else 0.3)
+            with sem:
+                body, problem = _week_request(stage, [
+                    '-b', jar, '-c', jar, '-H', 'X-Requested-With: XMLHttpRequest',
+                    '-H', f'Referer: {page}', '-H', 'Origin: https://estama.jp',
+                    '--data-urlencode', 'ctk=' + token[1],
+                    '--data', f'view=week&{extra}shop_id={sid}',
+                    'https://estama.jp/post/shop_schedule_ctrl'], timeout)
+            return ('', problem) if problem else _week_html(body, stage)
+
+        chunks, seen, pending = [], set(), {1}
+        while pending:
+            if len(seen) >= 10:
+                return fail('week page limit')
+            number = min(pending)
+            pending.remove(number)
+            seen.add(number)
+            markup, error = fetch_page(number)
+            if error:
+                return fail(error)
+            if number == 1:
+                if len(markup.strip()) <= 500 and not _verified_short_week(markup, jst_now()):
+                    return fail('week_unverified_short')
+                chunks.append(markup)
+            else:
+                first_member = _WEEK_MEMBER.search(markup)
+                if (not first_member or ERROR_PAGE.search(markup) or not _WEEK_DAY.search(markup)
+                        or not _WEEK_NAME.search(markup)
+                        or (len(markup.strip()) <= 500 and not _verified_short_week(markup, jst_now()))):
+                    return fail('incomplete week page')
+                chunks.append(markup[first_member.start():])
+            pending.update(int(p) for p in re.findall(r'"page"\s*:\s*(\d+)', markup)
+                           if int(p) > 1 and int(p) not in seen)
+        combined = '\n'.join(chunks)
+        return dict(url=url, method='curl-post', status=200, text=combined,
+                    bytes=len(combined.encode('utf-8')), seconds=time.monotonic() - started, error=None)
+    except Exception:
+        # In particular TimeoutExpired and process errors can include the POST
+        # token, cookie path or arguments. Do not render exception strings.
+        return fail('week_internal')
     finally:
         if jar:
             try:
                 os.unlink(jar)
-            except Exception:
+            except OSError:
                 pass
-    out['seconds'] = time.time() - t0
-    return out
 
 
 def parse_rank_rankno(text):
@@ -2487,7 +2551,7 @@ def _schedule_body(text):
 # Calendars sometimes publish a dated list with zero rows and no prose.
 # Require the actual calendar and an intact, known container. A missing
 # container, a skeleton or a shop's "call to confirm" cannot prove this.
-_LIST_BLOCK = re.compile(r'<(ul|ol)\b([^>]*)>(.*?)</\1\s*>', re.I | re.S)
+_LIST_TAG = re.compile(r'<(/?)(ul|ol)\b([^>]*)>', re.I)
 _CLASS_ATTR = re.compile(r'''\bclass\s*=\s*["']([^"']+)["']''', re.I)
 _NOT_READY = re.compile(r'準備中|調整中|未定|更新中|未公開|読み込み中|後日掲載|未掲載|'
                         r'aria-busy\s*=\s*["\']true|class=["\'][^"\']*(?:loading|skeleton)', re.I)
@@ -2502,10 +2566,56 @@ def _days_match(text, now):
 
 
 def _roster_lists(text):
-    for block in _LIST_BLOCK.finditer(_INVISIBLE.sub('', text)):
-        cls = _CLASS_ATTR.search(block[2])
+    """Keep complete list boundaries even when a card has its own nested lists."""
+    stack, found = [], []
+    for tag in _LIST_TAG.finditer(text):
+        kind = tag[2].lower()
+        if not tag[1]:
+            stack.append((kind, tag))
+            continue
+        if not stack or stack[-1][0] != kind:
+            return
+        _, opening = stack.pop()
+        cls = _CLASS_ATTR.search(opening[3])
         if cls and re.search(r'list|schedule', cls[1], re.I):
-            yield (block[1], tuple(sorted(cls[1].split()))), block[3]
+            found.append(((kind, tuple(sorted(cls[1].split()))), text[opening.end():tag.start()]))
+    if not stack:
+        yield from found
+
+
+def _sazae_evidence(r, known, now):
+    text = r['text']
+    root, _, query = r['url'].partition('?')
+    if not known:
+        return 'no_template'
+    if not 0 <= r['day'] < WEEK_DAYS or query != 'p=' + str(r['day']):
+        return 'wrong_route'
+    if _NOT_READY.search(text) or ERROR_PAGE.search(text) or _CALL_ONLY.search(
+            re.sub(r'\s+', '', _schedule_body(text))):
+        return 'notice'
+    visible = _INVISIBLE.sub('', text)
+    if not _days_match(text, now):
+        return 'wrong_dates'
+    # A script or HTML comment can contain an example card. A real card,
+    # including one hidden with CSS, must never become evidence of zero rows.
+    markup = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', text, flags=re.I|re.S)
+    if ('timedata' in markup or _tag_class('li', 'list__item').search(markup)
+            or _SHIFT_RANGE.search(_schedule_body(text))):
+        return 'extra_card'
+    links = set()
+    for path in re.findall(r'''<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']''', visible, re.I):
+        url, _, param = urllib.parse.urljoin(r['url'], html.unescape(path)).partition('?')
+        if url.rstrip('/') == root.rstrip('/') and re.fullmatch(r'p=[0-6]', param):
+            links.add(int(param[2:]))
+    if len(links) < WEEK_DAYS-1:
+        return 'partial_tabs'
+    # Compare with the original markup too: filtering hidden elements cannot
+    # turn an occupied list into an empty one or erase a second copy.
+    for source in (visible, re.sub(r'<!--.*?-->', '', text, flags=re.S)):
+        matches = [body for signature,body in _roster_lists(source) if signature in known]
+        if len(matches) != 1 or matches[0].strip():
+            return 'list_mismatch'
+    return 'dated_list'
 
 
 def _confirm_sazae_lists(batch, reports, now):
@@ -2514,28 +2624,21 @@ def _confirm_sazae_lists(batch, reports, now):
     for r, rep in zip(batch, reports, strict=True):
         if (r.get('adapter') == 'sazae' and r['kind'] in ('week_day','official_schedule')
                 and _usable_source(r, rep) and rep.get('parsed')):
-            for signature, body in _roster_lists(r['text']):
-                if _RE_SAZAE_ITEM.search(body) and 'timedata' in body:
+            for signature, body in _roster_lists(_INVISIBLE.sub('', r['text'])):
+                if 'timedata' in body and _parse_sazae_schedule_map(body):
                     key = (r['shop'], r['url'].split('?')[0].rstrip('/'))
                     templates.setdefault(key, set()).add(signature)
     for r, rep in zip(batch, reports, strict=True):
-        if (r.get('adapter') != 'sazae' or r['kind'] != 'week_day'
+        if (r.get('adapter') != 'sazae' or r['kind'] != 'week_day' or rep.get('status') != 200
                 or rep.get('reason') != 'unconfirmed_empty' or not r.get('complete', True)):
             continue
-        text = r['text']
-        root, _, query = r['url'].partition('?')
-        known = templates.get((r['shop'], root.rstrip('/')))
-        if (not known or query != 'p=' + str(r['day']) or not 0 <= r['day'] < WEEK_DAYS
-                or _NOT_READY.search(text) or ERROR_PAGE.search(text) or 'timedata' in text
-                or _RE_SAZAE_ITEM.search(text) or not _days_match(text, now)):
-            continue
-        links = set(int(n) for n in re.findall(r'[?&]p=([0-6])(?!\d)', text))
-        if len(links) < WEEK_DAYS-1:
-            continue
-        matches = [body for signature,body in _roster_lists(text) if signature in known]
-        if len(matches) == 1 and not matches[0].strip():
+        key = (r['shop'], r['url'].split('?')[0].rstrip('/'))
+        evidence = _sazae_evidence(r, templates.get(key), now)
+        if evidence == 'dated_list':
             rep.pop('reason')
-            rep.update(confirmed_empty=True, empty_evidence='dated_list')
+            rep.update(confirmed_empty=True, empty_evidence=evidence)
+        else:
+            r['_list_check'] = evidence
 
 
 def _blank_week_grid(text, now):
@@ -2545,7 +2648,8 @@ def _blank_week_grid(text, now):
     dates = [now.date()+datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
     members = _WEEK_MEMBER.split(text)[1:]
     for member in members:
-        if not _WEEK_NAME.search(member):
+        name = _WEEK_NAME.search(member)
+        if not name or not norm_name(_schedule_body(member[name.end():].split('</span>', 1)[0])):
             return False
         columns = _WEEK_DAY.split(member)[1:]
         if [_week_column(c, dates) for c in columns] != list(range(WEEK_DAYS)):
@@ -2553,10 +2657,13 @@ def _blank_week_grid(text, now):
         # Reject unmapped content in a slot, even when it has no numeric hours.
         for cell in columns:
             label = _WEEK_LABEL.search(cell)
-            value = cell[label.end():].split('</div>', 1)[0]
-            value = re.sub(r'(?:[月火水木金土日祝曜休]|OFF|公休|休日|お休み|\d|[./()（）\s−―—ー–-])', '',
-                           _schedule_body(value))
-            if value:
+            label_end = re.match(r'[^<]*</[a-z]+\s*>', cell[label.end():], re.I)
+            if not label_end or not re.fullmatch(
+                    r'(?:\d{1,2}\s*[/月]\s*)?\d{1,2}日?\s*(?:[（(]?[月火水木金土日祝](?:曜(?:日)?)?[)）]?)?',
+                    _schedule_body(label_end[0])):
+                return False
+            value, closing, _ = cell[label.end()+label_end.end():].partition('</div>')
+            if not closing or not re.fullmatch(r'(?:OFF|公休|休日|お休み|休|[−―—ー–-]+)?', _schedule_body(value)):
                 return False
     return bool(members)
 
@@ -2652,6 +2759,8 @@ def _source_shape(result, now=None):
             if number:
                 counts.append(f'{key}:{number}')
     if now and result['kind'] == 'week_day':
+        if result.get('_list_check'):
+            counts.append('list_check:' + result['_list_check'])
         if _days_match(body, now):
             counts.append('week_match')
         if _NOT_READY.search(body):
@@ -3212,6 +3321,59 @@ def save_week_cache(wc):
         pass
 
 
+def _future_checks(results, reports, shops, wc, now):
+    """Only request a configured secondary calendar for explicitly pending days.
+
+    One existing weekly slot per shop, bounded by the same cap, cooldown and
+    TTL as other weekly queries. Never create a task per missing day.
+    """
+    wanted, cached, todo = {}, {}, []
+    for r, rep in zip(results, reports, strict=True):
+        if (r.get('adapter') == 'gcms' and r['kind'] == 'week_day' and 0 < r['day'] < WEEK_DAYS
+                and rep.get('status') == 200 and rep.get('reason') == 'unpublished' and r.get('complete', True)
+                and _days_match(r['text'], now)):
+            shop = shops.get(r['shop'], {})
+            if (shop.get('adapter') != 'gcms' or shop.get('week_estama') or
+                    shop.get('fetch_estama') is False or not shop.get('estama')):
+                continue
+            if (r['day'], r['url']) in (week_spec(shop, now) or {}).get('days', ()):
+                wanted.setdefault(r['shop'], set()).add(r['day'])
+    for key in sorted(wanted):
+        sid = str(shops[key]['estama'])
+        ck = f"estama|{now.date().isoformat()}|{sid}"
+        ent = wc['items'].get(ck)
+        if (isinstance(ent, dict) and isinstance(ent.get('ts'), (int, float))
+                and 0 <= time.time() - ent['ts'] < WEEK_TTL and isinstance(ent.get('w'), dict) and ent['w']):
+            cached[key] = ent['w']
+            continue
+        todo.append(dict(kind='estama_week', shop=key, sid=sid, ck=ck, supplement=True,
+                         url=f"https://estama.jp/shop/{sid}/schedule/ [week]"))
+    return wanted, cached, todo
+
+
+def _apply_future_checks(wanted, cached, results, reports, people, week_maps):
+    """Only fill positive registered shop/name/day matches. Keep direct failures unchanged."""
+    fresh = {r['shop']: r['_snapshot'] for r, rep in zip(results, reports, strict=True)
+             if r.get('supplement') and r.get('_snapshot') and _usable_source(r, rep)}
+    matches = {'fresh': set(), 'cached': set()}
+    for shop, days in wanted.items():
+        source = 'fresh' if shop in fresh else 'cached'
+        rows = fresh.get(shop, cached.get(shop, {}))
+        for name, slots in rows.items():
+            if (not name or f'{shop}|{name}' not in people or not isinstance(slots, list)
+                    or len(slots) != WEEK_DAYS):
+                continue
+            for day in days:
+                if (not 0 < day < WEEK_DAYS or not isinstance(slots[day], str)
+                        or not _POSTED_RANGE.fullmatch(slots[day])):
+                    continue
+                dest = week_maps.setdefault(shop, {}).setdefault(day, {})
+                if name not in dest:
+                    dest[name] = slots[day]
+                    matches[source].add((shop, day))
+    return {k: len(v) for k,v in matches.items()}
+
+
 def plan_week_tasks(cache, wc, now):
     """7일치 수집 작업 계획 — 내일 이후는 WEEK_TTL 캐시, 오늘/캐시 없음만 실제 fetch.
     반환: (todo, cached, stale) — stale 은 TTL 지난 예전 값(수집 실패 시 보충용)."""
@@ -3629,10 +3791,12 @@ def main():
             elif k == 'estama_week':
                 wk = parse_estama_week(txt, now0)
                 r['_snapshot'] = wk
-                week_slot(r['shop'])['estama'] = wk
+                if not r.get('supplement'):
+                    week_slot(r['shop'])['estama'] = wk
                 if r.get('ck') and wk:
                     wc['items'][r['ck']] = dict(ts=time.time(), w=wk)
-                    week_cached.setdefault(r['shop'], {})['estama'] = wk
+                    if not r.get('supplement'):
+                        week_cached.setdefault(r['shop'], {})['estama'] = wk
                 rep['parsed'] = len(wk)
             elif k == 'week_day':
                 sched = _parse_week_day(txt, r)
@@ -3702,6 +3866,19 @@ def main():
         return parsed_report
 
     report = parse_results(results)
+    wanted, cached_secondary, supplemental = _future_checks(results, report, shops, wc, now0)
+    for t in supplemental:
+        source_order[id(t)] = len(source_order)
+        deferred = attempted >= cap or _ESTAMA_BLOCK['fails'] >= 5
+        r = run(t, defer=deferred)
+        if not r.get('_skipped'):
+            attempted += 1
+            time.sleep(0.8)
+        results.append(r)
+        report.extend(parse_results([r]))
+        tasks.append(t)
+    if supplemental:
+        elapsed = time.time() - t_start
 
     live_unmatched = unmatched_live_names(people, schedules, day_schedules, week_maps, shop_status, alias_map)
     discovered_shops = discovery_targets(live_unmatched, all_tasks, refresh_shops, prev_live, now0)
@@ -3892,6 +4069,10 @@ def main():
     for result, rep in zip(results, report):
         if result.get('ck') and _usable_source(result, rep) and not result.get('_snapshot'):
             wc['items'].pop(result['ck'], None)
+    if wanted:
+        alternate = _apply_future_checks(wanted, cached_secondary, results, report, people, week_maps)
+        print(f"SECRET_ALTERNATE pending_days={sum(map(len, wanted.values()))} "
+              f"fresh_matches={alternate['fresh']} cache_matches={alternate['cached']}")
     week_stats = {}
     # 에스타마 주간표가 캐치프레이즈만 쓰는 가게는 '【이름】캐치프레이즈' 대조표로 이름을 되살린다
     for _shk, _slot in week_maps.items():
@@ -4033,10 +4214,8 @@ def main():
     for result, t in zip(results, report, strict=True):
         if t['outcome'] == 'failed':
             if t['status'] != 200:
-                reason = str(result.get('error') or '')
-                cause = next((category for category in ('reader_denied', 'reader_limited', 'short_reader_page',
-                            'jina rc=-1', 'jina rc=28', 'jina rc=429', 'short body', 'no ctk') if category in reason), 'other')
-                print(f"SECRET_TRANSPORT kind={t['kind']} cause={cause.replace(' ', '_')} "
+                cause = _transport_cause(result.get('error'))
+                print(f"SECRET_TRANSPORT kind={t['kind']} cause={cause} "
                       f"elapsed={int(result.get('seconds') or 0)}")
             if t['status'] == 200:
                 adapter = result.get('adapter')
