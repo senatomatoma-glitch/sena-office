@@ -13,10 +13,12 @@ used.
 from __future__ import annotations
 
 import argparse
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
 import shlex
+import signal
 import subprocess
 import tempfile
 import time
@@ -30,6 +32,7 @@ OUTPUTS = {
     "secret": ("secret_enc.json",),
 }
 MESSAGES = {"office": "Auto sync office sheet and weather", "secret": "Update secret_enc.json"}
+FETCH_TIMEOUT_SECONDS = 25
 
 
 # Explicit generator inputs prevent Office-only fixes from invalidating a long
@@ -95,6 +98,38 @@ def _git(repo: Path, *args: str, env=None, check=True):
         # Avoid printing authenticated remote URLs or generated business data.
         raise RuntimeError(f"git {args[0]} failed (exit {result.returncode})")
     return result
+
+
+def _fetch_once(repo: Path) -> int | None:
+    """Bound one read of origin/main, including Git's transport helpers on Linux."""
+    with subprocess.Popen(
+        ["git", "fetch", "--no-tags", "origin", "main"], cwd=repo,
+        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"), start_new_session=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ) as process:
+        try:
+            return process.wait(timeout=FETCH_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            # Give Git a chance to release locks, then stop any stuck helpers
+            # in its own process group before the context reaps the leader.
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGTERM)
+                time.sleep(0.5)
+                os.killpg(process.pid, signal.SIGKILL)
+            return None
+
+
+def _fetch_main(repo: Path) -> str:
+    """Retry the fetch once. A previous FETCH_HEAD cannot prove freshness."""
+    for attempt in (1, 2):
+        status = _fetch_once(repo)
+        if status == 0:
+            return _git(repo, "rev-parse", "FETCH_HEAD").stdout.strip()
+        reason = "timeout" if status is None else f"exit {status}"
+        if attempt == 1:
+            print(f"SYNC_FETCH retry ({reason})")
+            time.sleep(1)
+    raise RuntimeError(f"git fetch failed after 2 attempts ({reason})")
 
 
 def _changed_paths(repo: Path, base: str, head: str):
@@ -236,8 +271,7 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
         raise RuntimeError("No generated sync files were found")
 
     for attempt in range(1, attempts + 1):
-        _git(repo, "fetch", "--no-tags", "origin", "main")
-        upstream = _git(repo, "rev-parse", "FETCH_HEAD").stdout.strip()
+        upstream = _fetch_main(repo)
         if _git(repo, "merge-base", "--is-ancestor", base, upstream, check=False).returncode:
             raise RuntimeError("main no longer descends from the generation commit; regenerate from current main")
         changed = _changed_paths(repo, base, upstream)

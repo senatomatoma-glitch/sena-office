@@ -9,10 +9,11 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import DEFAULT, Mock, call, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -275,6 +276,55 @@ class PublishRegressionTests(unittest.TestCase):
 
     def test_no_changes_does_not_create_commit(self):
         self.assertIsNone(publisher.publish(self.repo, "office"))
+        self.assertEqual(self.head(), self.base)
+
+    def test_stalled_fetch_stops_only_its_transport_group(self):
+        with patch.object(publisher.subprocess, "Popen") as start, \
+             patch.object(publisher.os, "killpg") as stop, patch.object(publisher.time, "sleep"):
+            process = start.return_value.__enter__.return_value
+            process.pid = 12345
+            process.wait.side_effect = subprocess.TimeoutExpired("git fetch", 25, stderr=b"private marker")
+            self.assertIsNone(publisher._fetch_once(self.repo))
+        self.assertTrue(start.call_args.kwargs["start_new_session"])
+        self.assertEqual(start.call_args.kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+        process.wait.assert_called_once_with(timeout=publisher.FETCH_TIMEOUT_SECONDS)
+        self.assertEqual(stop.call_args_list, [call(12345, signal.SIGTERM), call(12345, signal.SIGKILL)])
+        self.assertNotIn("private marker", self.output.getvalue())
+
+    def test_fetch_timeout_then_recovery_preserves_unrelated_main_change(self):
+        self.write(self.repo, "index.html", "new office\n")
+        before = self.upstream_change("README.md", "notes during generation\n")
+        with patch.object(publisher, "_fetch_once", wraps=publisher._fetch_once,
+                          side_effect=[None, DEFAULT]) as fetch, patch.object(publisher.time, "sleep"):
+            result = publisher.publish(self.repo, "office", attempts=1)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(self.head(), result)
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), before)
+        self.assertEqual(self.remote_file("README.md"), "notes during generation")
+        self.assertEqual(self.remote_file("index.html"), "new office")
+
+    def test_unchanged_secret_still_checks_freshness_after_fetch_exit_128(self):
+        git(self.repo, "fetch", "origin", "main")
+        before = self.upstream_change("work/secret_fetch.py", "# revised collector\n")
+        with patch.object(publisher, "_fetch_once", wraps=publisher._fetch_once,
+                          side_effect=[128, DEFAULT]) as fetch, patch.object(publisher.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "fresh run required.*secret_fetch"):
+                publisher.publish(self.repo, "secret")
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(self.head(), before)
+
+    def test_exhausted_fetch_never_uses_existing_fetch_head_or_regenerates(self):
+        git(self.repo, "fetch", "origin", "main")
+        self.write(self.repo, "index.html", "unverified office\n")
+        with patch.object(publisher, "_fetch_once", side_effect=[128, None]) as fetch, \
+             patch.object(publisher, "_git", wraps=publisher._git) as commands, \
+             patch.object(publisher, "_regenerate") as regenerate, patch.object(publisher.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "git fetch failed after 2 attempts"):
+                publisher.publish(self.repo, "office", regenerate="unused")
+        self.assertEqual(fetch.call_count, 2)
+        regenerate.assert_not_called()
+        self.assertFalse(any("FETCH_HEAD" in c.args or c.args[1] in ("push", "read-tree")
+                             for c in commands.call_args_list))
         self.assertEqual(self.head(), self.base)
 
     def test_workflow_change_during_generation_does_not_block_publish(self):
