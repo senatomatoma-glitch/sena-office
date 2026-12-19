@@ -5,7 +5,9 @@ Only the selected outputs are staged, using a temporary index based on the lates
 main. Unrelated upstream changes are preserved, and a workflow-file change made
 during generation is unrelated to the data (it is not a generator input). If an
 output or a selected generator input changed since generation, the run stops
-unless an explicit regeneration command is supplied. Office and Secret have
+unless an explicit regeneration command is supplied. After a notification, an
+Office UI-only race may instead carry the two generated index fields onto the
+new UI without running the generator again. Office and Secret have
 separate dependency lists: unrelated code changes must not reject long Secret
 collections. Push races on unrelated files may be retried. Force push is never
 used.
@@ -17,6 +19,7 @@ from contextlib import suppress
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import signal
 import subprocess
@@ -89,9 +92,9 @@ class StaleGeneration(RuntimeError):
         )
 
 
-def _git(repo: Path, *args: str, env=None, check=True):
+def _git(repo: Path, *args: str, env=None, check=True, binary=False):
     result = subprocess.run(
-        ["git", *args], cwd=repo, env=env, text=True,
+        ["git", *args], cwd=repo, env=env, text=not binary,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     if check and result.returncode:
@@ -134,6 +137,58 @@ def _fetch_main(repo: Path) -> str:
 
 def _changed_paths(repo: Path, base: str, head: str):
     return set(filter(None, _git(repo, "diff", "--name-only", "--no-renames", "-z", base, head).stdout.split("\0")))
+
+
+def _notification_attempted():
+    marker = os.environ.get("SYNC_NOTIFY_ATTEMPT_MARKER", "").strip()
+    return bool(marker and Path(marker).is_file())
+
+
+def _office_fields(html):
+    """Accept only the unambiguous split-bundle format written by office_bundle."""
+    if (html.count(b"assets/office-enc.js") != 1 or html.count(b"const LAST_CHECKED") != 1
+            or html.count(b"const ENC = window.MINT_OFFICE_ENC;") != 1):
+        return None
+    script = re.search(rb'<script src="assets/office-enc\.js\?v=([a-f0-9]{20})"></script>', html)
+    stamp = re.search(rb'const LAST_CHECKED = "(\d{4}-\d\d-\d\d \d\d:\d\d JST)";', html)
+    if not script or not stamp:
+        return None
+    try:
+        datetime.strptime(stamp[1].decode("ascii"), "%Y-%m-%d %H:%M JST")
+    except ValueError:
+        return None
+    return script[0], stamp[0], script[1]
+
+
+def _office_ui_overlay(repo, base, upstream):
+    """Prove the runner changed only the bundle fields and upstream changed neither."""
+    for path in ("index.html", ".office_sync_hash", "assets/office-enc.js"):
+        if not (repo / path).is_file() or (repo / path).is_symlink():
+            return None
+    if not _git(repo, "ls-tree", upstream, "--", "index.html").stdout.startswith("100644 blob "):
+        return None
+    original = _git(repo, "cat-file", "blob", f"{base}:index.html", binary=True).stdout
+    latest = _git(repo, "cat-file", "blob", f"{upstream}:index.html", binary=True).stdout
+    generated = (repo / "index.html").read_bytes()
+    old, new = _office_fields(original), _office_fields(generated)
+    if not old or not new or _office_fields(latest) != old or new[1] < old[1]:
+        return None
+    digest = (repo / ".office_sync_hash").read_bytes().strip()
+    if not re.fullmatch(rb"[a-f0-9]{64}", digest) or new[2] != digest[:20]:
+        return None
+    with (repo / "assets/office-enc.js").open("rb") as cipher:
+        if not cipher.read(32).startswith(b"window.MINT_OFFICE_ENC = {"):
+            return None
+    # The generator already verified its encrypted output before notification
+    # recovery. A new revision still requires an accompanying changed asset.
+    if new[2] != old[2] and _git(
+            repo, "diff", "--quiet", base, "--", "assets/office-enc.js", check=False).returncode != 1:
+        return None
+
+    def apply(html):
+        return html.replace(old[0], new[0], 1).replace(old[1], new[1], 1)
+
+    return apply(latest) if apply(original) == generated else None
 
 
 def _sync_to_upstream(repo: Path, upstream: str):
@@ -278,7 +333,10 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
         # 생성 결과에 영향을 주는 것만 막는다. 워크플로 파일(.github/workflows/)은
         # 데이터를 만드는 데 쓰이지 않아, 생성 중에 올라와도 최신 main 위에 그대로 올리면 된다.
         unsafe = sorted(path for path in changed if _affects_generation(kind, path))
-        if unsafe:
+        overlay = None
+        if kind == "office" and unsafe == ["index.html"] and _notification_attempted():
+            overlay = _office_ui_overlay(repo, base, upstream)
+        if unsafe and overlay is None:
             # Another commit touched what this generation was made from, so the
             # generated files may be stale. The caller regenerates from this
             # newest main (or fails, leaving the data for the next fresh run).
@@ -291,6 +349,14 @@ def _publish_generation(repo: Path, kind: str, attempts: int):
             env["GIT_INDEX_FILE"] = str(Path(temporary) / "index")
             _git(repo, "read-tree", upstream, env=env)
             _git(repo, "add", "--", *selected, env=env)
+            if overlay is not None:
+                # Never rewrite the worktree. A push race must recheck against
+                # the original generated file and the next upstream revision.
+                merged = Path(temporary) / "index.html"
+                merged.write_bytes(overlay)
+                blob = _git(repo, "hash-object", "-w", "--", str(merged)).stdout.strip()
+                _git(repo, "update-index", "--cacheinfo", f"100644,{blob},index.html", env=env)
+                print("SYNC_RECOVERY preserved_upstream_office_ui")
             tree = _git(repo, "write-tree", env=env).stdout.strip()
             if tree == _git(repo, "rev-parse", f"{upstream}^{{tree}}").stdout.strip():
                 print("SYNC_PUBLISH no_changes")
@@ -328,8 +394,7 @@ def publish(repo: Path, kind: str, attempts: int = 3, regenerate: str = "", rege
         try:
             return _publish_generation(repo, kind, attempts)
         except StaleGeneration as stale:
-            marker = os.environ.get("SYNC_NOTIFY_ATTEMPT_MARKER", "").strip()
-            if marker and Path(marker).is_file():
+            if _notification_attempted():
                 print("SYNC_RECOVERY blocked_notification_replay")
                 raise RuntimeError(str(stale)) from None
             if generation >= regeneration_attempts or not regenerate:

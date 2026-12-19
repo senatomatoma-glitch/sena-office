@@ -11,6 +11,7 @@
 """
 import os, re, sys, json, time, ssl, subprocess, datetime, hashlib, threading, tempfile, copy
 import urllib.request, urllib.error
+import html
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 
 _HOST_SEM = {}
@@ -173,7 +174,7 @@ def http_get(url, timeout=20):
     else:
         order = ['urllib', 'curl', 'jina']
     # 호스트별 동시 접속 제한 (에스타마는 병렬 과다 시 900 혼잡 페이지)
-    _HOST_SEM.setdefault(host, threading.Semaphore(3 if host == 'estama.jp' else 8))
+    _HOST_SEM.setdefault(host, threading.Semaphore(3 if host in ('estama.jp', 'ranking-mensesthe.jp') else 8))
     attempts = 4 if host == 'estama.jp' else 2
     for attempt in range(attempts):
         if time.monotonic() >= deadline:
@@ -749,6 +750,102 @@ def parse_estama_schedule_today(text):
 
 
 # ---------------------------------------------------------------- mensesthe
+# Reader pages use different layouts for the roster and the numbered ranking.
+# Scope them to their own section and to canonical profile links for this shop.
+_MS_IMAGE = re.compile(r'!\[[^\]\n]{0,256}\]\((https://[^\s()<>]{1,1024})\)')
+_MS_LINK = re.compile(r'(?<!!)\[([^\[\]]{1,1000})\]\(https://ranking-mensesthe\.jp/shop/(\d+)/(\d+)/\)')
+_MS_STATS = r'B[:：]\s*(\d{2,3}|-)\s+W[:：]\s*(?:\d{2,3}|-)\s+H[:：]\s*(?:\d{2,3}|-)(?=\s|$)'
+_MS_MEMBER = re.compile(
+    r'([A-K-])\s+(.{1,60}?)\s*[(（](\d{2}|-)[)）]\s+T[:：]\s*(\d{3}|-)\s+' + _MS_STATS)
+_MS_PLACE = re.compile(
+    r'([1-9]\d?)位?\s+(.{1,60}?)\s+[A-K-]\s+(?:\d{2}|-)歳\s*/\s*(?:\d{3}|-)cm\s+' + _MS_STATS)
+_MS_SHIFT = re.compile(r'(?<!\d)([0-2]?\d|3[0-5]):([0-5]\d)\s*[▶→～〜~-]\ufe0e?\ufe0f?\s*'
+                       r'([0-2]?\d|3[0-5]):([0-5]\d)(?!\d)')
+
+
+def _ms_markdown_cards(text, ms_id, ranking=False):
+    from html import unescape
+    source = re.search(r'(?mi)^URL Source:\s*(\S+)', text)
+    root = f'https://ranking-mensesthe.jp/shop/{ms_id}'
+    expected = root if ranking else root + '/cast'
+    if source and source.group(1).rstrip('/') != expected:
+        return
+    # Remove nested image Markdown before matching the enclosing link. Never
+    # infer a person from alt text, or a rank from Markdown bullet numbers.
+    images = []
+
+    def image_token(match):
+        images.append(match.group(1))
+        return f'\x00{len(images) - 1}\x00'
+
+    body = _MS_IMAGE.sub(image_token, text.split('Markdown Content:', 1)[-1].replace('\x00', ''))
+    marker = (r'(?:本指名|本日オススメ|店長オススメ|人気|セラピスト|店内|指名)?ランキング'
+              if ranking else r'(?:女の子一覧\s*(?:GIRLS LIST)?|GIRLS LIST|セラピスト一覧)')
+    heading = re.search(r'(?mi)^[#* \t]*(?:\x00\d+\x00[ \t]*)?' + marker + r'[* \t\r]*$', body)
+    if not heading:
+        return
+    section = re.split(r'(?m)^#{1,6}[ \t]+', body[heading.end():], 1)[0]
+    for link in _MS_LINK.finditer(section):
+        content, shop, pid = link.groups()
+        if shop != str(ms_id):
+            continue
+        image = re.search(r'\x00(\d+)\x00', content)
+        content = re.sub(r'\x00\d+\x00', ' ', content)
+        label = ' '.join(unescape(content).replace('**', '').split())
+        if not label:
+            continue
+        label = re.sub(r'^(?:(?:本日出勤|出勤中|新人|NEW|完売|受付終了)\s+)+', '', label)
+        match = (_MS_PLACE if ranking else _MS_MEMBER).match(label)
+        if not match:
+            if not re.search(r'[TBWH][:：]|歳\s*/', label):
+                continue
+            # A malformed linked card could otherwise make a partial roster
+            # look complete and drop previously published members.
+            yield None
+            return
+        raw = match.group(2)
+        price = re.search(r'\d+分\s*(\d[\d,]*)円', raw)
+        name = raw[:price.start()].strip() if price else raw.strip()
+        bracket = re.match(r'^【([^【】]{1,16})】', name)
+        name = bracket.group(1).strip() if bracket else re.sub('【.*?】', '', name).strip()
+        if not norm_name(name):
+            yield None
+            return
+        if ranking:
+            yield dict(pid=pid, name=name, rank=int(match.group(1)))
+            continue
+        cup, _, age, height, bust = match.groups()
+        shift = _MS_SHIFT.search(label[match.end():])
+        sold = any(tag in content for tag in ('受付終了', '完売', '満枠', '予約満了'))
+        today = dict(state='受付終了' if sold else '', soldout=sold, open='', close='')
+        if shift and ('本日出勤' in content or '出勤中' in content):
+            oh, om, ch, cm = shift.groups()
+            today.update(open=f'{oh}:{om}', close=f'{ch}:{cm}')
+        yield dict(pid=pid, name=name, cup=cup if cup != '-' else None,
+                   age=int(age) if age != '-' else None, height=int(height) if height != '-' else None,
+                   bust=int(bust) if bust != '-' else None, new='新人' in content, tags=[],
+                   price60=int(price.group(1).replace(',', '')) if price else None,
+                   img=images[int(image.group(1))] if image else '', url=f'{root}/{pid}/', today=today)
+
+
+def parse_ms_cast_markdown(text, ms_id):
+    out = {}
+    for row in _ms_markdown_cards(text, ms_id):
+        if not row or out.setdefault(row['pid'], row) != row:
+            return {}
+    return out
+
+
+def parse_ms_ranking_markdown(text, ms_id):
+    places = {}
+    for row in _ms_markdown_cards(text, ms_id, ranking=True):
+        if not row or places.setdefault(row['rank'], row) != row:
+            return []
+    if len({row['pid'] for row in places.values()}) != len(places) or set(places) != set(range(1, len(places) + 1)):
+        return []
+    return [places[n] for n in sorted(places)]
+
+
 def parse_ms_cast(text, ms_id):
     out = {}
     for m in re.finditer(
@@ -2259,22 +2356,109 @@ ERROR_PAGE = re.compile(
     r'service (?:temporarily )?unavailable|temporarily unavailable|too many requests|'
     r'access denied|just a moment\.\.\.|verify (?:that )?you are human|'
     r'<title[^>]*>\s*(?:maintenance|403|404|429|50[0234])\b', re.I)
-EMPTY_DAY = re.compile(
-    r'(?:出勤|出勤予定|出勤情報|出勤者|出勤スタッフ|出勤セラピスト|出勤予定のセラピスト|'
-    r'スケジュール|本日の営業)(?:は|が|の)?(?:ありません|ございません|いません|おりません|なし|無し|0名|お休み)'
-    r'|(?:本日|当日|この日)(?:は|の)?(?:休業日|定休日|お休み)'
-    r'|no\s+(?:shifts|staff scheduled|scheduled shifts)\b', re.I)
+# A positive "no shifts" statement is different from "call for information".
+# Never use navigation, footers, hidden placeholders or appointment hours to
+# infer whether the requested day has an available roster.
+_INVISIBLE = re.compile(
+    r'<!--.*?-->|<(script|style|template|noscript|footer|nav|aside)\b[^>]*>.*?</\1\s*>'
+    r'|<([a-z][\w:-]*)\b[^>]*?(?:\shidden(?=[\s=>])|aria-hidden\s*=\s*["\']true["\']'
+    r'|style\s*=\s*["\'][^"\']*(?:display\s*:\s*none|visibility\s*:\s*hidden))[^>]*>.*?</\2\s*>',
+    re.I | re.S)
+_DATE_CLOSED = re.compile(
+    r'(?:指定(?:した|の)日付|選択(?:した|の)日付|この日|当日|本日|本日分)(?:の|に|には|は)?'
+    r'(?:(?:出勤(?:予定|情報)?(?:の|する)?|勤務(?:予定)?(?:の)?)?'
+    r'(?:セラピスト|キャスト|スタッフ|女の子|女性)(?:は|が)?(?:出勤して|出勤)?'
+    r'(?:いません|おりません|ありません|ございません)|(?:休業日|定休日|お休み))')
+_NO_LIST = re.compile(
+    r'(?:出勤(?:予定|情報|者|スタッフ|セラピスト|予定のセラピスト|表)?|スケジュール|本日の営業)'
+    r'(?:は|が|の)?(?:現在|本日)?(?:ありません|ございません|いません|おりません|なし|無し)'
+    r'|(?:本日|当日|この日)(?:は|の)?(?:休業日|定休日|お休み)')
+_CALL_ONLY = re.compile(
+    r'出勤(?:セラピスト|情報|予定|状況|スタッフ|表|確認)?[^。]{0,24}(?:お電話|お問[い合]|店舗にご確認)'
+    r'|出勤(?:情報|予定|表)?(?:は|が)?(?:未定|未公開|準備中|調整中|更新待ち)')
+_SHIFT_RANGE = re.compile(r'\d{1,2}:\d{2}\s*[~～〜−–—―ー-]\s*翌?\d{1,2}:\d{2}')
 
 
-def _confirmed_empty_schedule(text, kind):
-    # Never infer a cancellation just from a parser returning zero rows.
-    visible = re.sub(r'<(?:script|style)\b.*?</(?:script|style)>', '', text, flags=re.I | re.S)
-    visible = re.sub(r'<[^>]+>', ' ', visible)
-    if re.search(r'\d{1,2}:\d{2}\s*[~～〜−-]\s*\d{1,2}:\d{2}', visible):
-        return False
+def _schedule_body(text):
+    clean = _INVISIBLE.sub(' ', text)
+    # Reader output contains Markdown links, including dates in URL parameters.
+    clean = re.sub(r'\]\(https?://[^)\s]*\)', ']', clean)
+    clean = html.unescape(re.sub(r'<[^>]+>', ' ', clean))
+    return re.sub(r'\s+', ' ', clean).strip()
+
+
+def _check_empty_schedule(text, task, now):
+    """Only accept a statement applying to this source's requested calendar day."""
+    visible = _schedule_body(text)
+    compact = re.sub(r'\s+', '', visible)
+    if _CALL_ONLY.search(compact):
+        return 'unpublished'
+    # A body with a time range may instead be a row we failed to parse.
+    # Business hours are the only labelled range we can discard safely.
+    without_hours = re.sub(r'(?:営業時間|電話受付時間|受付時間)[：:]?' + _SHIFT_RANGE.pattern, '', compact)
+    if _SHIFT_RANGE.search(without_hours) or ERROR_PAGE.search(visible):
+        return 'unconfirmed_empty'
+    kind = task['kind']
     if kind in ('official_week', 'estama_week'):
-        return bool(re.search(r'(?:今週|週間)(?:の)?(?:出勤予定|スケジュール)は(?:ありません|ございません)', visible))
-    return bool(EMPTY_DAY.search(re.sub(r'\s+', '', visible)) or EMPTY_DAY.search(visible))
+        if re.search(r'(?:今週|週間)(?:の)?(?:出勤予定|スケジュール)は(?:ありません|ございません)', compact):
+            return 'confirmed_empty'
+        return 'unconfirmed_empty'
+    offset = task.get('day', 0) - int(kind == 'brand_schedule_day')
+    if offset < 0 or offset >= WEEK_DAYS:
+        return 'unconfirmed_empty'
+    date = now + datetime.timedelta(days=offset)
+    # Explicitly selected dates have priority over today's global site banner.
+    if task.get('adapter') == 'brand' or kind == 'brand_schedule_day':
+        label = parse_brand_day_labels(text).get(offset + 1)
+        if label and label != f'{date.month}/{date.day}':
+            return 'date_mismatch'
+    if offset and re.search(r'(?:本日|今日|本日の営業)(?:の|は|に)?(?:出勤|休業|お休み|定休)', compact):
+        return 'unconfirmed_empty'
+    if _DATE_CLOSED.search(compact) or _NO_LIST.search(compact) or re.search(
+            r'\bno\s+(?:shifts|staff scheduled|scheduled shifts)\b', visible, re.I):
+        return 'confirmed_empty'
+    return 'unconfirmed_empty'
+
+
+def _source_shape(result):
+    """Fixed labels/counts only: no raw HTML, URLs, text excerpts or identities."""
+    body = result.get('text') or ''
+    visible = _schedule_body(body)
+    compact = re.sub(r'\s+', '', visible)
+    markers = {
+        'today': '本日', 'schedule': '出勤', 'shift': 'シフト', 'notice': 'お知らせ',
+        'none': 'なし|無し|ありません|ございません|いません|おりません|未登録',
+        'wait': 'しばらく|お待ち|準備|未定|調整|更新|未掲載|登録され|随時',
+        'call': 'お電話|お問[い合]|要確認', 'closed': '休日|休業|お休み|定休日',
+        'date': '日付|指定日|選択日', 'times': _SHIFT_RANGE, 'ages': r'[（(]\d\d[）)]',
+        'days': r'\d{1,2}/\d{1,2}', 'none_now': '出勤.{0,12}(?:いません|おりません|ありません|ございません)',
+        'empty_set': '該当|見つかりません|データが|存在しません|ありませんでした|見つかりませんでした',
+        'no_work': '出勤.{0,8}(?:なし|無し|お休み|いない|未定|予定は|おりません)',
+        'inquiry': 'お問合せ|お問い合せ|お問い合わせ|ご確認|おたずね', 'soon': '準備中|調整中|更新中|未定|未掲載',
+        'hours': '営業時間|受付時間', 'no_info': '情報が|情報は|予定が|おりません|まだ',
+        'md_heading': 'GIRLS LIST|ランキング', 'md_stats': 'B[:：]',
+    }
+    markup = {
+        'md_card': r'\]\(https?://[^)\s]*/profile\?',
+        'h3': r'<h3\b', 'list': 'list__item', 'slot': 'timedata|__worktime|__time',
+        'room': r'<li[^>]*\broom', 'profiles': 'profile\\?|/therapist/\\d+',
+        'casts': 'cast-schedule-row', 'table': 'daily-row', 'blank': 'no[-_]?data|no[-_]?cast|empty',
+        'spa1': '皇SPA', 'spa2': '帝SPA',
+        'empty_list': r'<(?:ul|ol)[^>]+(?:list|schedule)[^>]*>\s*</(?:ul|ol)>',
+        'dated_link': r'(?:[?&](?:p|day)=\d+|/schedule/d\d/)', 'name': r'class="[^"]*name',
+        'time_label': r'label-pc', 'dash': r'>\s*[―ー–−-]\s*<', 'cards': 'card__|cards__',
+        'roster_row': r'<li\b', 'headings': r'<h[234]\b', 'h4': r'<h4\b',
+        'empty_text': r'>\s*(?:該当|現在|本日|この日|指定|選択|申し訳|ご覧|只今|ただいま|出勤)',
+        'mslinks': r'\]\(https://ranking-mensesthe\.jp/shop/\d+/\d+/',
+
+    }
+    counts = []
+    for content, rules in ((compact, markers), (body, markup)):
+        for key, pattern in rules.items():
+            number = len(re.findall(pattern, content))
+            if number:
+                counts.append(f'{key}:{number}')
+    return ','.join(counts) or 'other'
 
 
 def _source_key(task):
@@ -3064,7 +3248,8 @@ def main():
                     {nm: dict(open=s['open'], close=s['close'], state='出勤', soldout=False) for nm, s in sched.items()})
                 rep['parsed'] = len(sched)
             elif k == 'ms_cast':
-                ps = parse_ms_cast(txt, r['ms'])
+                ps = (parse_ms_cast_markdown(txt, r['ms']) if r.get('method') == 'jina'
+                      else parse_ms_cast(txt, r['ms']))
                 st = shop_status.setdefault(r['shop'], {})
                 st['ms_cast'] = len(ps)
                 for pid, p in ps.items():
@@ -3076,7 +3261,8 @@ def main():
                     rec['img_url'] = p.get('img')
                 rep['parsed'] = len(ps)
             elif k == 'ms_rank':
-                rk = parse_ms_ranking(txt, r['ms'])
+                rk = (parse_ms_ranking_markdown(txt, r['ms']) if r.get('method') == 'jina'
+                      else parse_ms_ranking(txt, r['ms']))
                 r['_snapshot'] = rk[:10]
                 st = shop_status.setdefault(r['shop'], {})
                 st['ms_rank'] = rk[:10]
@@ -3199,7 +3385,8 @@ def main():
                 r['_snapshot'] = sched
                 schedules.setdefault(r['shop'], {}).update(
                     {nm: dict(open=s['open'], close=s['close'], state=s.get('state', '出勤'),
-                              soldout='完売' in (s.get('state') or '')) for nm, s in sched.items()})
+                              soldout=bool(s.get('soldout') or '完売' in (s.get('state') or '')
+                                           or '受付終了' in (s.get('state') or ''))) for nm, s in sched.items()})
                 rep['parsed'] = len(sched)
             elif k == 'official_week':
                 # 공식 1페이지에 오늘~+6일이 다 있는 가게(천사의 손바닥·무후후) — 오늘 출근표 + 주간표를 함께 채운다
@@ -3275,9 +3462,10 @@ def main():
             try:
                 parse_one(r, rep)
                 if kind in SCHEDULE_KINDS and rep.get('parsed') == 0 and not r.get('_snapshot'):
-                    rep['confirmed_empty'] = _confirmed_empty_schedule(r['text'], kind)
+                    empty_status = _check_empty_schedule(r['text'], r, now0)
+                    rep['confirmed_empty'] = empty_status == 'confirmed_empty'
                     if not rep['confirmed_empty']:
-                        rep['reason'] = 'unconfirmed_empty'
+                        rep['reason'] = empty_status
                 if not _usable_source(r, rep):
                     reason = ('incomplete_page' if not r.get('complete', True) else
                               'incomplete_roster' if kind in ROSTER_KINDS else 'unrecognized')
@@ -3620,8 +3808,19 @@ def main():
           f"{len(people)} people, browser fallback: {len(rep_out['browser_fallback'])}")
     print(f"[secret_fetch] week {WEEK_DAYS}d: {len(week_stats)}/{len(cache['shops'])} shops, "
           f"people with week data {sum(1 for p in people.values() if p.get('week'))}/{len(people)}")
-    for t in report:
+    dated = [row for row in report if row['kind'] in SCHEDULE_KINDS]
+    empty = sum(row.get('confirmed_empty') is True and row['outcome'] == 'ok' for row in dated)
+    shifts = sum(row['outcome'] == 'ok' for row in dated) - empty
+    hidden = sum(row.get('reason') == 'unpublished' for row in dated)
+    print(f"SECRET_SCHEDULE planned={len(dated)} with_rows={shifts} confirmed_empty={empty} "
+          f"unpublished={hidden} unresolved={len(dated)-shifts-empty-hidden}")
+    for result, t in zip(results, report, strict=True):
         if t['outcome'] == 'failed':
+            if t['status'] == 200:
+                adapter = result.get('adapter')
+                fmt = adapter if adapter in OFFICIAL_PARSERS or adapter == 'brand' else 'generic'
+                print(f"SECRET_FORMAT kind={t['kind']} format={fmt} day={result.get('day', 0)} "
+                      f"reason={t.get('reason','unknown')} markers={_source_shape(result)}")
             print(f"  FAIL {t['kind']} reason={t.get('reason', 'unknown')} "
                   f"status={t['status']} bytes={t['bytes']} parsed={t.get('parsed', 0)}")
     for sh, st in shop_status.items():

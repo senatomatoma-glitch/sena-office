@@ -335,6 +335,59 @@ def safe_asset_path(url):
     return name
 
 
+# Run in the unlocked page while the queue tab is active. Check layout, including
+# scrollable rows below the fold, without opening cards or exporting any content.
+# Grouping changes display order, but each card keeps its original snapshot index.
+QUEUE_RENDER_MATCH = r"""() => {
+    const shown = el => {
+        if (!el || !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+    };
+    const compact = value => String(value || '').replace(/\s+/g, ' ').trim();
+    const matches = (el, text) => shown(el) && compact(el.innerText) === compact(text);
+    const queue = document.querySelector('#tab-queue.active #queue-wrap');
+    if (!shown(queue) || typeof DATA === 'undefined' || !Array.isArray(DATA?.tickets)) return false;
+    const tickets = DATA.tickets;
+    const count = '총 ' + tickets.length + '건';
+    const total = queue.querySelector('#queue-summary .qs-top b');
+    const list = queue.querySelector('#queue-list');
+    if (!shown(total) || !compact(total.innerText).endsWith(count) ||
+        !matches(queue.querySelector('#queue-list-count'), count) || !shown(list)) return false;
+    const cards = list.querySelectorAll('.card');
+    const empty = list.querySelector('.empty-card');
+    if (cards.length !== tickets.length) return false;
+    if (!cards.length) return shown(empty) && !!compact(empty.innerText);
+    if (empty) return false;
+    const seen = new Set();
+    for (const card of cards) {
+        const action = /^openTicket\((\d+)\)$/.exec(card.getAttribute('onclick') || '');
+        if (!action || !shown(card)) return false;
+        const i = Number(action[1]);
+        const t = tickets[i];
+        if (!t || seen.has(i) || !compact(t.title)) return false;
+        seen.add(i);
+        // The queue admits titled rows without assigned IDs. The UI displays
+        // a dash in that case, so compare the title and index as well.
+        const heading = [t.ticket || '-', t.area || '', t.type || ''].join(' · ');
+        if (!matches(card.querySelector('.card-head > strong'), heading) ||
+            !matches(card.querySelector('.t-title'), t.title)) return false;
+    }
+    return true;
+}"""
+
+
+def verify_queue_render(page):
+    """Check the current in-memory snapshot against rendered rows only."""
+    try:
+        # The queue wrapper fades in when changing tabs. Wait for visible rows.
+        page.wait_for_function(QUEUE_RENDER_MATCH, timeout=5000)
+    except Exception:
+        # Playwright exception text can include data from the unlocked page.
+        print("DEPLOY_QUEUE_RENDER failed snapshot=unverified")
+        raise RuntimeError("QUEUE_TICKET_RENDER_MISMATCH") from None
+
+
 def browser_smoke(run, assets, pin, secret_pin):
     from playwright.sync_api import sync_playwright
     sha = run["head_sha"]
@@ -393,13 +446,12 @@ def browser_smoke(run, assets, pin, secret_pin):
                 for tab, selector in tabs.items():
                     page.locator('button[data-tab="' + tab + '"]').click(timeout=10000)
                     page.locator("#tab-" + tab).wait_for(state="visible", timeout=10000)
-                    if not page.locator(selector).inner_text().strip():
+                    if tab == "queue":
+                        verify_queue_render(page)
+                        print("DEPLOY_QUEUE_RENDER verified viewport=%sx%s snapshot=match sheet=not_checked" %
+                              (viewport["width"], viewport["height"]))
+                    elif not page.locator(selector).inner_text().strip():
                         raise RuntimeError("BUSINESS_CARD_NOT_RENDERED_" + tab)
-                if not page.evaluate("""() => {
-                    const total = document.querySelector('#queue-summary .qs-top b');
-                    return Boolean(total && total.textContent.includes('총 ' + DATA.tickets.length + '건'));
-                }"""):
-                    raise RuntimeError("QUEUE_PROJECTION_UI_MISMATCH")
                 if page.locator("#precision-audit-panel").count():
                     if not page.locator("#precision-audit-body").text_content().strip():
                         raise RuntimeError("PRECISION_PANEL_EMPTY")
@@ -465,6 +517,8 @@ def main(argv=None):
                 raise
         verify_final_anchor(target_sha, target_run, assets)
         write_output("verified", "true")
+        if args.assets_only:
+            print("DEPLOY_QUEUE_RENDER not_run mode=assets_recheck")
         print("DEPLOY_EXACT_VERIFIED commit=%s run=%s mode=%s" %
               (target_sha, target_run, "assets_recheck" if args.assets_only else "browser"))
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -473,9 +527,12 @@ def main(argv=None):
                 handle.write("## Exact deployed revision verification\n")
                 handle.write("- Pages run: %s\n- Commit: %s\n" % (target_run, target_sha))
                 handle.write("- Published bytes: exact match\n")
-                handle.write("- Isolated Chromium: %s\n" %
-                             ("previous exact revision marker; asset recheck passed" if args.assets_only
-                              else "new mobile + desktop + both unlock paths passed"))
+                if args.assets_only:
+                    handle.write("- Asset recheck only. Browser and queue checks were not rerun.\n")
+                else:
+                    handle.write("- Isolated Chromium passed on mobile and desktop with both unlock paths.\n")
+                    handle.write("- Visible queue rows matched the loaded snapshot on both screens. "
+                                 "This check does not compare the source spreadsheet.\n")
         return 0
     except DeploymentPending as pending:
         write_output("ready", "false")
