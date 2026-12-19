@@ -2329,7 +2329,7 @@
   </footer>
 </div>
 <script src="game/team-care.js?v=11"></script>
-<script src="assets/sync-status.js?v=2"></script>
+<script src="assets/sync-status.js?v=3"></script>
 <script src="assets/mint-privacy.js?v=2"></script>
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
@@ -2500,7 +2500,7 @@ async function unlock(autoPw) {
     }
     try {
       window.OfficeSyncStatus?.watch('office', DATA.updated);
-      if (SEC_DATA) window.OfficeSyncStatus?.watch('secret', SEC_DATA.updated);
+      if (SEC_DATA) window.OfficeSyncStatus?.watch('secret', SEC_DATA.updated, SEC_DATA.collection_quality);
     } catch (e) {}
     applyTod(todOverride || todForNow());
     renderSourceHealth();
@@ -2522,6 +2522,7 @@ async function unlock(autoPw) {
 }
 
 function lockNow() {
+  lockSecret();
   try { window.OfficeSyncStatus?.stop(); } catch (e) {}
   localStorage.removeItem('sena_office_pin');
   document.getElementById('pin-input').value = '';
@@ -5899,9 +5900,11 @@ function mochiHearts(n, host) {
 }
 
 let SEC_DATA = null, curSecFilter = '전체';
+let secretRequest = 0;
 async function unlockSecret() {
   const pw = document.getElementById('sec-pin').value.trim();
   if (!pw) return;
+  const request = ++secretRequest;
   try {
     const res = await fetch('secret_enc.json?t=' + Date.now());
     const encObj = await res.json();
@@ -5912,19 +5915,27 @@ async function unlockSecret() {
       km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
     );
     const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(encObj.i) }, key, b64ToBytes(encObj.c));
+    if (request !== secretRequest) return;
     SEC_DATA = JSON.parse(new TextDecoder().decode(dec));
     document.getElementById('secret-lock').style.display = 'none';
     document.getElementById('secret-view').style.display = 'block';
     document.getElementById('sec-title').innerText = `🤫 데이터 갱신 ${SEC_DATA.updated} (🟢${SEC_DATA.counts.green} · 🟡${SEC_DATA.counts.yellow})`;
-    try { window.OfficeSyncStatus?.watch('secret', SEC_DATA.updated); } catch (e) {}
+    try { window.OfficeSyncStatus?.watch('secret', SEC_DATA.updated, SEC_DATA.collection_quality); } catch (e) {}
     renderSecret();
   } catch (e) {
-    document.getElementById('sec-err').innerText = '비밀번호가 맞지 않아!';
+    if (request === secretRequest) document.getElementById('sec-err').innerText = '비밀번호가 맞지 않아!';
   }
 }
 function lockSecret() {
+  ++secretRequest;
   try { window.OfficeSyncStatus?.stop('secret'); } catch (e) {}
   SEC_DATA = null;
+  document.getElementById('secret-list').replaceChildren();
+  document.getElementById('sec-title').textContent = '🤫 비밀놀이';
+  document.getElementById('sec-err').textContent = '';
+  document.getElementById('s-search').value = '';
+  document.getElementById('sec-week-hint').textContent = '';
+  updateSecRegBtn();
   document.getElementById('sec-pin').value = '';
   document.getElementById('secret-view').style.display = 'none';
   document.getElementById('secret-lock').style.display = 'block';

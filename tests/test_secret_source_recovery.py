@@ -59,6 +59,8 @@ class SourceRecoveryTests(unittest.TestCase):
     def test_valid_empty_schedule_does_not_reinstate_previous_shift(self):
         self.collect()
         self.run_data.schedule.clear()
+        self.run_data.get.side_effect = lambda url, timeout=20: fx.response(
+            url, text='<p>本日の出勤はありません</p>' if url == self.today else 'healthy')
         live, quality = self.collect(5)
         self.assertIsNone(live['people'][0]['today'])
         self.assertEqual(quality['retained'], 0)
@@ -136,6 +138,23 @@ class SourceRecoveryTests(unittest.TestCase):
         for _ in range(2):
             _, quality = self.collect(5)
             self.assertEqual(quality['failed'], 1)
+
+    def test_failed_runs_hold_retry_counters_without_advancing_the_good_snapshot(self):
+        first, _ = self.collect()
+        key = fx.fetch._source_key(self.rank)
+        stamp = fx.fetch._jst_stamp(fx.NOW + timedelta(minutes=15))
+        checkpoint = dict(collected_at=stamp, entries={key: dict(failures=3, attempted_at=stamp)})
+        before_probe = fx.NOW + timedelta(minutes=44)
+        history = fx.fetch._source_history(first, before_probe, checkpoint)
+        self.assertTrue(fx.fetch._cooling(history[key], before_probe))
+        self.assertFalse(fx.fetch._cooling(history[key], before_probe + timedelta(minutes=1)))
+        self.assertEqual(history[key]['last_success_at'], fx.fetch._jst_stamp(fx.NOW))
+        self.assertEqual(history[key]['snapshot'][0]['rank'], 1)
+        cold = fx.fetch._source_history(None, before_probe, checkpoint)
+        self.assertTrue(fx.fetch._cooling(cold[key], before_probe))
+        self.assertNotIn('snapshot', cold[key])
+        first['meta']['last_collected_at'] = fx.fetch._jst_stamp(before_probe)
+        self.assertEqual(fx.fetch._source_history(first, before_probe, checkpoint)[key]['failures'], 0)
 
     def test_midnight_drops_same_day_history_and_cooldown(self):
         self.run_data.now = fx.NOW.replace(hour=23, minute=40)

@@ -2246,12 +2246,35 @@ def profile_base_record(person):
 
 def _profile_response_ok(result, report):
     minimum = 5 if result['kind'] in ('official', 'official_brand') else 1
-    return (report['status'] == 200 and report.get('parsed', 0) >= minimum
+    return (report['status'] == 200 and not report.get('reason') and report.get('parsed', 0) >= minimum
             and result.get('complete', True))
 
 
 ROSTER_KINDS = {'official', 'official_brand', 'brand_list_json', 'estama_shop', 'ms_cast', 'estama_alias'}
 RANK_KINDS = {'official_rank', 'ms_rank', 'brand_rank'}
+SCHEDULE_KINDS = {'official_schedule', 'estama_schedule', 'brand_schedule', 'brand_schedule_day',
+                  'week_day', 'official_week', 'estama_week'}
+ERROR_PAGE = re.compile(
+    r'メンテナンス中|ただいま混み合|サービスを一時停止|(?:scheduled|under) maintenance|'
+    r'service (?:temporarily )?unavailable|temporarily unavailable|too many requests|'
+    r'access denied|just a moment\.\.\.|verify (?:that )?you are human|'
+    r'<title[^>]*>\s*(?:maintenance|403|404|429|50[0234])\b', re.I)
+EMPTY_DAY = re.compile(
+    r'(?:出勤|出勤予定|出勤情報|出勤者|出勤スタッフ|出勤セラピスト|出勤予定のセラピスト|'
+    r'スケジュール|本日の営業)(?:は|が|の)?(?:ありません|ございません|いません|おりません|なし|無し|0名|お休み)'
+    r'|(?:本日|当日|この日)(?:は|の)?(?:休業日|定休日|お休み)'
+    r'|no\s+(?:shifts|staff scheduled|scheduled shifts)\b', re.I)
+
+
+def _confirmed_empty_schedule(text, kind):
+    # Never infer a cancellation just from a parser returning zero rows.
+    visible = re.sub(r'<(?:script|style)\b.*?</(?:script|style)>', '', text, flags=re.I | re.S)
+    visible = re.sub(r'<[^>]+>', ' ', visible)
+    if re.search(r'\d{1,2}:\d{2}\s*[~～〜−-]\s*\d{1,2}:\d{2}', visible):
+        return False
+    if kind in ('official_week', 'estama_week'):
+        return bool(re.search(r'(?:今週|週間)(?:の)?(?:出勤予定|スケジュール)は(?:ありません|ございません)', visible))
+    return bool(EMPTY_DAY.search(re.sub(r'\s+', '', visible)) or EMPTY_DAY.search(visible))
 
 
 def _source_key(task):
@@ -2260,7 +2283,7 @@ def _source_key(task):
     return profile_task_key({k: v for k, v in task.items() if k != 'age'})
 
 
-def _source_history(previous, now):
+def _source_history(previous, now, failure_doc=None):
     """Only consume same-day records from the already validated runner cache."""
     saved = ((previous or {}).get('meta') or {}).get('source_history')
     entries = {}
@@ -2276,6 +2299,19 @@ def _source_history(previous, now):
                 not success or success.date() != now.date() or success > attempted):
             continue
         entries[key] = entry
+    # Failed publications leave the last usable snapshot intact. A newer
+    # authenticated checkpoint can change retry state only, never payload data.
+    if isinstance(failure_doc, dict):
+        stamp = _cached_time(failure_doc.get('collected_at'))
+        last = _cached_time(((previous or {}).get('meta') or {}).get('last_collected_at'))
+        if stamp and stamp.date() == now.date() and stamp <= now and (not last or stamp >= last):
+            failures = failure_doc['entries']
+            for key, entry in entries.items():
+                if entry['failures'] and key not in failures:
+                    entries[key] = dict(entry, failures=0)
+            for key, failed in failures.items():
+                entry = entries.get(key, {})
+                entries[key] = dict(entry, failures=failed['failures'], attempted_at=failed['attempted_at'])
     return entries
 
 
@@ -2285,12 +2321,13 @@ def _cooling(entry, now):
 
 
 def _usable_source(result, rep):
-    if rep['status'] != 200 or not result.get('complete', True) or 'parsed' not in rep:
+    if rep['status'] != 200 or rep.get('reason') or not result.get('complete', True) or 'parsed' not in rep:
         return False
     if result['kind'] in ROSTER_KINDS:
         return _profile_response_ok(result, rep)
-    # A real schedule can be empty. Retiring its previous shifts matters.
-    return result['kind'] not in RANK_KINDS or rep['parsed'] > 0
+    if result['kind'] in SCHEDULE_KINDS:
+        return rep['parsed'] > 0 or bool(result.get('_snapshot')) or rep.get('confirmed_empty') is True
+    return rep['parsed'] > 0
 
 
 def record_source_outcomes(history, results, report, now):
@@ -2662,6 +2699,10 @@ def _parse_week_day(text, r):
         return parse_kimiiro_schedule(text)
     if ad == 'cream':
         return parse_cream_schedule(text)
+    if ad == 'gal':
+        return parse_gal_schedule(text)
+    if ad == 'suke':
+        return parse_suke_schedule(text, _host_of(r['url']))
     if ad == 'belle':
         return parse_belle_schedule(text)
     if ad == 'spa2':
@@ -2672,7 +2713,7 @@ def _parse_week_day(text, r):
         return parse_genkaya_schedule(text)
     if ad == 'hihouden':
         return parse_hihouden_schedule(text)
-    return {}
+    raise ValueError('unsupported weekly schedule format')
 
 
 def week_spec(shop, now=None):
@@ -2801,6 +2842,7 @@ def plan_week_tasks(cache, wc, now):
 
 def main():
     args = sys.argv[1:]
+    failure_doc = None
     no_images = '--no-images' in args
     want_quick = '--quick' in args
     workers = 18
@@ -2813,6 +2855,8 @@ def main():
             max_age = float(args[i + 1])
         if a == '--out':
             out_path = args[i + 1]
+        if a == '--failure-history':
+            failure_doc = json.loads(args[i + 1])
     out_abs = os.path.join(BASE, out_path) if not os.path.isabs(out_path) else out_path
     prev_live = None
     if want_quick and os.path.exists(out_abs):
@@ -2838,7 +2882,7 @@ def main():
     fingerprint = live_source_fingerprint(cache)
     if not valid_live_cache(prev_live, fingerprint, now0):
         prev_live = None
-    history = _source_history(prev_live, now0)
+    history = _source_history(prev_live, now0, failure_doc)
     all_tasks = build_tasks(cache)
     current_day_shops = {t['shop'] for t in all_tasks if _quick_task(t) and t['kind'] not in RANK_KINDS}
     tasks, refresh_shops, full = plan_collection(all_tasks, prev_live, now0, want_quick)
@@ -2977,15 +3021,8 @@ def main():
     def week_slot(shop):
         return week_maps.setdefault(shop, {})
 
-    def parse_results(batch):
-        parsed_report = []
-        for r in batch:
-            rep = dict(url=r['url'], kind=r.get('kind'), shop=r.get('shop'), area=r.get('area'),
-                       period=r.get('period'), method=r['method'], status=r['status'],
-                       bytes=r['bytes'], seconds=round(r['seconds'], 2), error=r.get('error'))
-            parsed_report.append(rep)
-            if r['status'] != 200:
-                continue
+    def parse_one(r, rep):
+        if r['status'] == 200:
             txt = r['text']
             k = r.get('kind')
             if k == 'estama_shop':
@@ -3062,7 +3099,7 @@ def main():
                 if len(ops) < 5:
                     st['official_note'] = 'too few names (kept portal)'
                     rep['parsed'] = len(ops)
-                    continue
+                    return
                 for nm, p in ops.items():
                     key = f"{r['shop']}|{nm}"
                     rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
@@ -3113,7 +3150,7 @@ def main():
                 if len(ops) < 5:
                     st['official_note'] = 'too few names (kept portal)'
                     rep['parsed'] = len(ops)
-                    continue
+                    return
                 for nm, p in ops.items():
                     key = f"{r['shop']}|{nm}"
                     rec = people.setdefault(key, dict(shop=r['shop'], name=p['name'], sources=[], today=None))
@@ -3139,7 +3176,7 @@ def main():
                     host = re.sub(r'^https?://', '', r['url']).split('/')[0]
                     sched = parse_spa2_schedule(txt, host)
                 elif fn is None:
-                    continue
+                    return
                 else:
                     sched = fn(txt)
                 r['_snapshot'] = sched
@@ -3192,6 +3229,58 @@ def main():
                         week_cached.setdefault(r['shop'], {}).setdefault('days', {})[r['day']] = pm
                 rep['parsed'] = len(sched or {})
 
+    def parse_results(batch):
+        """Isolate malformed source data without committing half a shop on error."""
+        parsed_report = []
+        for r in batch:
+            shop, kind = r['shop'], r['kind']
+            rep = dict(url=r['url'], kind=kind, shop=shop, area=r.get('area'),
+                       period=r.get('period'), method=r['method'], status=r['status'],
+                       bytes=r['bytes'], seconds=round(r['seconds'], 2))
+            parsed_report.append(rep)
+            r.pop('_snapshot', None)
+            if r['status'] != 200:
+                rep['reason'] = r.get('_skipped') or 'transport'
+                continue
+            if ERROR_PAGE.search(r['text'][:8192]):
+                rep['reason'] = 'error_page'
+                continue
+            # Only copy entries this single parser can write. Never take a
+            # full copy of all rosters or the seven-day cache per request.
+            targets = [(mapping, shop) for mapping in (shop_status, schedules, day_schedules,
+                                                       week_maps, alias_map, week_cached)]
+            if r.get('ck'):
+                targets.append((wc['items'], r['ck']))
+            saved = [(mapping, key, copy.deepcopy(mapping.get(key))) for mapping, key in targets]
+            roster = None
+            if kind in ROSTER_KINDS:
+                roster = {key: copy.deepcopy(p) for key, p in people.items() if p['shop'] == shop}
+            try:
+                parse_one(r, rep)
+                if kind in SCHEDULE_KINDS and rep.get('parsed') == 0 and not r.get('_snapshot'):
+                    rep['confirmed_empty'] = _confirmed_empty_schedule(r['text'], kind)
+                    if not rep['confirmed_empty']:
+                        rep['reason'] = 'unconfirmed_empty'
+                if not _usable_source(r, rep):
+                    reason = ('incomplete_page' if not r.get('complete', True) else
+                              'incomplete_roster' if kind in ROSTER_KINDS else 'unrecognized')
+                    rep.setdefault('reason', reason)
+            except (ValueError, TypeError, LookupError, AttributeError, OverflowError, re.error):
+                # Malformed rows may contain private fields. Report the
+                # category only, never the exception, body, or URL in CI.
+                rep['reason'] = 'parse_error'
+                rep.pop('parsed', None)
+            if rep.get('reason'):
+                for mapping, key, value in saved:
+                    if value is None:
+                        mapping.pop(key, None)
+                    else:
+                        mapping[key] = value
+                if roster is not None:
+                    for key in [k for k, p in people.items() if p['shop'] == shop]:
+                        del people[key]
+                    people.update(roster)
+                r.pop('_snapshot', None)
         return parsed_report
 
     report = parse_results(results)
@@ -3513,7 +3602,8 @@ def main():
           f"people with week data {sum(1 for p in people.values() if p.get('week'))}/{len(people)}")
     for t in report:
         if t['outcome'] == 'failed':
-            print(f"  FAIL {t['kind']} status={t['status']} bytes={t['bytes']} parsed={t.get('parsed', 0)}")
+            print(f"  FAIL {t['kind']} reason={t.get('reason', 'unknown')} "
+                  f"status={t['status']} bytes={t['bytes']} parsed={t.get('parsed', 0)}")
     for sh, st in shop_status.items():
         print(f"  {sh}: ms={st.get('ms_cast')} rank={len(st.get('ms_rank') or [])} "
               f"official={st.get('official')} estama={st.get('estama_cast')} {st.get('official_note','')}")
