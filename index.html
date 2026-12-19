@@ -2371,7 +2371,7 @@ function renderPrecisionAudit() {
   const panel = document.getElementById('precision-audit-panel');
   const body = document.getElementById('precision-audit-body');
   if (!panel || !body || !DATA) return;
-  body.replaceChildren();
+  body.textContent = '';
   const line = (text) => {
     const div = document.createElement('div');
     div.textContent = text;
@@ -2432,7 +2432,7 @@ function renderSourceHealth() {
   if (!panel) return;
   const h = DATA && DATA.source_health;
   if (!h) { panel.style.display = 'none'; return; }
-  panel.replaceChildren();
+  panel.textContent = '';
   const heading = document.createElement('strong');
   heading.textContent = '원본 확인';
   heading.style.cssText = 'color:#3B5F53;flex:none;margin-right:3px;font-size:11px;';
