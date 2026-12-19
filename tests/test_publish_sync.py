@@ -278,6 +278,140 @@ class PublishRegressionTests(unittest.TestCase):
         self.assertIsNone(publisher.publish(self.repo, "office"))
         self.assertEqual(self.head(), self.base)
 
+    def prepare_notified_office(self, *, data_changed=True):
+        self.old_html = (
+            '<main>original</main>\n<script src="assets/office-enc.js?v=' + 'a' * 20 + '"></script>\n'
+            '<script>\nconst ENC = window.MINT_OFFICE_ENC;\n'
+            'const LAST_CHECKED = "2026-12-19 09:00 JST";\n</script>\n')
+        self.new_html = self.old_html.replace("a" * 20, "b" * 20).replace("09:00", "09:05")
+        self.ui_html = self.old_html.replace("original", "new UI")
+        self.write(self.repo, "index.html", self.old_html)
+        self.write(self.repo, ".office_sync_hash", "a" * 64)
+        self.write(self.repo, "assets/office-enc.js", 'window.MINT_OFFICE_ENC = {"c":"old"};\n')
+        self.write(self.repo, ".office_sync_state.json", '{"sent":false}')
+        self.write(self.repo, "data/revenue_state.json", '{"version":1}')
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "split bundle")
+        git(self.repo, "push", "origin", "main")
+        git(self.other, "pull", "--ff-only", "origin", "main")
+        if data_changed:
+            self.write(self.repo, "index.html", self.new_html)
+            self.write(self.repo, ".office_sync_hash", "b" * 64)
+            self.write(self.repo, "assets/office-enc.js", 'window.MINT_OFFICE_ENC = {"c":"new"};\n')
+        self.write(self.repo, ".office_sync_state.json", '{"sent":true}')
+        self.write(self.repo, "data/revenue_state.json", '{"version":2}')
+        self.marker = self.root / "notification-attempted"
+        self.marker.write_text("attempted\n")
+        marker = patch.dict(os.environ, {"SYNC_NOTIFY_ATTEMPT_MARKER": str(self.marker)})
+        marker.start()
+        self.addCleanup(marker.stop)
+
+    def publish_without_replay(self):
+        with patch.object(publisher, "_regenerate", side_effect=AssertionError("notification replay")), \
+             patch.object(publisher, "_sync_to_upstream", side_effect=AssertionError("discarded generation")):
+            return publisher.publish(self.repo, "office", regenerate="unused")
+
+    def test_notified_office_preserves_upstream_ui_and_publishes_generated_state_atomically(self):
+        self.prepare_notified_office()
+        self.upstream_change("assets/mint-ux.js", "// latest UI\n")
+        before = self.upstream_change("index.html", self.ui_html)
+        self.assertEqual(self.publish_without_replay(), self.head())
+        self.assertEqual(git(self.remote, "rev-parse", "main^"), before)
+        self.assertEqual(self.remote_file("index.html"), self.new_html.replace("original", "new UI").strip())
+        self.assertEqual(self.remote_file("assets/mint-ux.js"), "// latest UI")
+        self.assertEqual(self.remote_file("assets/office-enc.js"), 'window.MINT_OFFICE_ENC = {"c":"new"};')
+        self.assertEqual(self.remote_file(".office_sync_hash"), "b" * 64)
+        self.assertEqual(self.remote_file(".office_sync_state.json"), '{"sent":true}')
+        self.assertEqual(self.remote_file("data/revenue_state.json"), '{"version":2}')
+        self.assertEqual((self.repo / "index.html").read_text(), self.new_html)
+        self.assertEqual(git(self.repo, "diff", "--cached"), "")
+        self.assertTrue(self.marker.exists())
+
+    def test_notified_state_only_update_carries_forward_new_ui(self):
+        self.prepare_notified_office(data_changed=False)
+        self.upstream_change("index.html", self.ui_html)
+        self.publish_without_replay()
+        self.assertEqual(self.remote_file("index.html"), self.ui_html.strip())
+        self.assertEqual(self.remote_file(".office_sync_hash"), "a" * 64)
+        self.assertEqual(self.remote_file(".office_sync_state.json"), '{"sent":true}')
+
+    def test_notified_office_blocks_upstream_bundle_changes_or_ambiguous_fields(self):
+        self.prepare_notified_office()
+        for html in (self.ui_html.replace("09:00", "09:01"), self.ui_html.replace("a" * 20, "c" * 20),
+                     self.ui_html + self.ui_html, self.ui_html.replace("const ENC", "const OLD_ENC")):
+            with self.subTest():
+                before = self.upstream_change("index.html", html)
+                with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+                    self.publish_without_replay()
+                self.assertEqual(self.head(), before)
+        self.assertEqual(self.remote_file(".office_sync_state.json"), '{"sent":false}')
+
+    def test_notified_office_blocks_local_drift_and_missing_or_mismatched_bundle(self):
+        self.prepare_notified_office()
+        before = self.upstream_change("index.html", self.ui_html)
+        for path, invalid in (("index.html", self.new_html + "<p>unrelated change</p>"),
+                              ("index.html", self.new_html.replace("09:05", "08:55")),
+                              (".office_sync_hash", "c" * 64),
+                              ("assets/office-enc.js", ""),
+                              ("assets/office-enc.js", 'window.MINT_OFFICE_ENC = {"c":"old"};\n')):
+            with self.subTest(path=path):
+                original = (self.repo / path).read_text()
+                self.write(self.repo, path, invalid)
+                with self.assertRaisesRegex(RuntimeError, "fresh run required"):
+                    self.publish_without_replay()
+                self.write(self.repo, path, original)
+                self.assertEqual(self.head(), before)
+        (self.repo / "assets/office-enc.js").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Generated file is missing"):
+            self.publish_without_replay()
+        self.assertEqual(self.head(), before)
+
+    def test_notified_office_rerenders_over_each_new_ui_without_replaying_generator(self):
+        self.prepare_notified_office()
+        self.upstream_change("index.html", self.ui_html)
+        original = publisher._git
+        raced = []
+
+        def racing_git(repo, *args, **kwargs):
+            if args[0] == "push" and not raced:
+                newest = self.ui_html.replace("new UI", "second UI")
+                raced.append(self.upstream_change("index.html", newest))
+            return original(repo, *args, **kwargs)
+
+        with patch.object(publisher, "_git", side_effect=racing_git):
+            self.assertEqual(self.publish_without_replay(), self.head())
+        self.assertEqual(raced, [git(self.remote, "rev-parse", "main^")])
+        self.assertEqual(self.remote_file("index.html"), self.new_html.replace("original", "second UI").strip())
+        self.assertEqual(self.remote_file(".office_sync_state.json"), '{"sent":true}')
+        self.assertEqual(self.output.getvalue().count("SYNC_PUBLISH retry"), 1)
+
+    def test_notified_office_rechecks_inputs_and_state_after_push_race(self):
+        self.prepare_notified_office()
+        self.upstream_change("index.html", self.ui_html)
+        original = publisher._git
+        pushes = []
+
+        def racing_git(repo, *args, **kwargs):
+            if args[0] == "push":
+                pushes.append(self.upstream_change(".office_sync_state.json", '{"newer":true}'))
+            return original(repo, *args, **kwargs)
+
+        with patch.object(publisher, "_git", side_effect=racing_git):
+            with self.assertRaisesRegex(RuntimeError, "fresh run required.*office_sync_state"):
+                self.publish_without_replay()
+        self.assertEqual(pushes, [self.head()])
+        self.assertEqual(self.remote_file(".office_sync_state.json"), '{"newer":true}')
+        self.assertEqual(self.remote_file("index.html"), self.ui_html.strip())
+        self.assertIn("blocked_notification_replay", self.output.getvalue())
+
+    def test_notified_office_refuses_concurrent_generator_change_with_ui(self):
+        self.prepare_notified_office()
+        self.upstream_change("index.html", self.ui_html)
+        before = self.upstream_change("scripts/run_office_sync.py", "# changed generator\n")
+        with self.assertRaisesRegex(RuntimeError, "fresh run required.*run_office_sync"):
+            self.publish_without_replay()
+        self.assertEqual(self.head(), before)
+
     def test_stalled_fetch_stops_only_its_transport_group(self):
         with patch.object(publisher.subprocess, "Popen") as start, \
              patch.object(publisher.os, "killpg") as stop, patch.object(publisher.time, "sleep"):

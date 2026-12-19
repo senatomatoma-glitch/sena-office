@@ -216,6 +216,7 @@ class DeploymentPrecision(unittest.TestCase):
     def test_same_target_asset_mismatch_is_failure_not_superseded(self):
         target="a"*40
         with patch.object(deploy,"latest_pages",return_value={"id":1,"head_sha":target}), \
+             patch.object(deploy,"successful_pages",return_value=[]), \
              patch.object(deploy,"live_asset",return_value=b"wrong"):
             with self.assertRaisesRegex(RuntimeError,"FINAL_DEPLOY_ASSET_MISMATCH"):
                 deploy.verify_final_anchor(target,1,{"index.html":b"right"})
