@@ -111,7 +111,7 @@ class SourceRecoveryTests(unittest.TestCase):
                      json.dumps({'html': ('x' * 550) + '{"page":2}'}).encode(), b'']
         with patch.object(fx.fetch.time, 'sleep'), patch.object(
                 fx.fetch.subprocess, 'run', side_effect=[
-                    SimpleNamespace(stdout=body, returncode=0) for body in responses]):
+                    SimpleNamespace(stdout=body, stderr=b'WEEK_HTTP=200\n', returncode=0) for body in responses]):
             result = fx.fetch.fetch_estama_week('synthetic')
         self.assertEqual(result['status'], 0)
         self.assertEqual(result['error'], 'incomplete week page')

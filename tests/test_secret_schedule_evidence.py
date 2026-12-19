@@ -99,6 +99,21 @@ class StructuredEvidenceTests(unittest.TestCase):
         self.assertFalse(self.check_list(blank, sibling='b'))
         self.assertFalse(self.check_list(blank, reason='unpublished'))
 
+    def test_nested_card_and_commented_markup_only_count_with_verified_sibling(self):
+        blank = self.week + self.links + self.schedule.format(' ') + '<!-- <li class="list__item"> -->'
+        self.populated = self.populated.replace('<h3>', '<ul class="tags"><li>tag</li></ul><h3>')
+        self.assertTrue(self.check_list(blank))
+        for bad in [
+                blank + '<li class="list__item">Real</li>', blank + '13:00～19:30',
+                blank + self.schedule.format(' '), blank + '<ul class="schedule__list">',
+                blank + '出勤情報についてはお電話にてご確認ください。',
+                blank.replace('href="?p=3', 'href="https://different.test/?p=3'),
+                blank.replace(' </ul>', '<div hidden>Real</div></ul>'),
+                blank.replace(' </ul>', '<li class="list__item">Real</li></ul>')]:
+            self.assertFalse(self.check_list(bad))
+        self.populated = self.populated.replace('12:00-18:00', 'unknown')
+        self.assertFalse(self.check_list(blank))
+
     def test_all_dated_cells_must_be_blank_for_every_member(self):
         grid = ('<div class="cast-schedule-row"><span class="cast-name">Example</span>' +
                 ''.join(f'<div class="daily-row"><span class="label-pc">{n}日</span>-</div>'
@@ -107,7 +122,8 @@ class StructuredEvidenceTests(unittest.TestCase):
         self.assertEqual(fetch._check_empty_schedule(grid*2, task, fx.NOW), 'confirmed_empty')
         for text in [grid.replace('19日','18日'), grid.replace('19日','20日'), grid+'13:00',
                      grid.replace('>-<', '>未定<'), grid.replace('>-<','>Unknown<'),
-                     grid.replace('label-pc', 'old-format'), '<p>出勤表</p>']:
+                     grid.replace('Example', ''), grid.replace('>-<','>123456<'),
+                     grid.replace('19日', '19日調整中'), grid.replace('label-pc', 'old-format'), '<p>出勤表</p>']:
             self.assertFalse(fetch._blank_week_grid(text, fx.NOW))
 
     def test_shared_branch_never_takes_another_branches_shift(self):
@@ -125,3 +141,55 @@ class StructuredEvidenceTests(unittest.TestCase):
         self.assertEqual(fetch.coverage_target(0,0), 'below')
         self.assertEqual(fetch.coverage_target(318,322), 'below')
         self.assertEqual(fetch.coverage_target(319,322), 'met')
+
+
+class FutureSupplementTests(unittest.TestCase):
+    def setUp(self):
+        self.shops = {'a': dict(adapter='gcms', estama='123', schedule_url='https://example.test/s')}
+        self.rows = [dict(kind='week_day', adapter='gcms', shop='a', day=n,
+                          url=f'https://example.test/s?day={n}', text=StructuredEvidenceTests.week)
+                     for n in [5,6]]
+        self.reports = [dict(status=200, parsed=0, reason='unpublished') for _ in self.rows]
+        self.wc = {'items': {}}
+
+    def plan(self):
+        return fetch._future_checks(self.rows, self.reports, self.shops, self.wc, fx.NOW)
+
+    def test_one_secondary_request_for_two_days_and_no_other_shop_or_day(self):
+        wanted, cache, requests = self.plan()
+        self.assertEqual(wanted, {'a': {5,6}})
+        self.assertEqual(len(requests), 1)
+        slots = ['12:00~16:00'] * 7
+        supplemental = dict(requests[0], _snapshot={'Test': slots, 'Unknown': slots})
+        valid = dict(status=200, parsed=2)
+        out = {'a': {5: {'Test': '09:00~14:00'}}}
+        counts = fetch._apply_future_checks(wanted, cache, self.rows+[supplemental],
+                                             self.reports+[valid], {'a|Test': {}}, out)
+        self.assertEqual(counts, {'fresh': 1, 'cached': 0})
+        self.assertEqual(out, {'a': {5: {'Test': '09:00~14:00'}, 6: {'Test': '12:00~16:00'}}})
+        self.assertEqual([rep['reason'] for rep in self.reports], ['unpublished']*2)
+        self.assertEqual(fetch._apply_future_checks(wanted, {}, [supplemental], [valid],
+                                                     {'b|Test': {}}, {}), {'fresh': 0, 'cached': 0})
+
+    def test_never_request_for_explicit_closure_wrong_dates_or_undeclared_source(self):
+        import copy
+        for change in (dict(complete=False), dict(day=0), dict(text='12/20'), dict(url='https://wrong.test')):
+            old = copy.deepcopy(self.rows)
+            for r in self.rows:
+                r.update(change)
+            self.assertEqual(self.plan(), ({}, {}, []))
+            self.rows = old
+        self.shops['a']['fetch_estama'] = False
+        self.assertEqual(self.plan(), ({}, {}, []))
+        self.shops['a'].pop('fetch_estama')
+        self.reports = [dict(status=200, parsed=0, confirmed_empty=True) for _ in self.rows]
+        self.assertEqual(self.plan(), ({}, {}, []))
+
+    def test_cached_matches_are_never_called_fresh(self):
+        import time
+        _, _, requests = self.plan()
+        self.wc['items'][requests[0]['ck']] = dict(ts=time.time(), w={'Test': ['']*6 + ['10:00~15:00']})
+        wanted, cached, requests = self.plan()
+        self.assertFalse(requests)
+        matches = fetch._apply_future_checks(wanted, cached, [], [], {'a|Test': {}}, {})
+        self.assertEqual(matches, dict(fresh=0, cached=1))
