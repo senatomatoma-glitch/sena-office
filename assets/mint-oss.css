@@ -52,7 +52,7 @@
 .oss-cal-hd b { font-size: 11.5px; font-weight: 900; color: #123B33; letter-spacing: -.35px; }
 .oss-seg { display: inline-flex; gap: 2px; padding: 2px; background: #F1F5F3; border-radius: 999px; }
 .oss-seg button {
-  font-family: inherit; font-size: 9.5px; font-weight: 900; letter-spacing: -.3px;
+  font-family: inherit; font-size: 10px; font-weight: 900; letter-spacing: -.3px;
   color: #5E7B71; background: transparent; border: 0; border-radius: 999px;
   padding: 3px 9px; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
@@ -60,7 +60,7 @@
 .oss-cal-fc { width: 100%; }
 .oss-cal-lg {
   display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 2px 1px;
-  font-size: 8.6px; font-weight: 800; color: #7E948C;
+  font-size: 10px; font-weight: 800; color: #7E948C;
 }
 .oss-cal-lg span { display: inline-flex; align-items: center; gap: 3px; }
 .oss-cal-lg i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
@@ -82,13 +82,13 @@
 .oss-cal .fc-button:hover, .oss-cal .fc-button:focus { background: #E7F1ED !important; }
 .oss-cal .fc-button-active { background: #0A8468 !important; border-color: #0A8468 !important; color: #fff !important; }
 .oss-cal .fc-button:disabled { opacity: .45; }
-.oss-cal .fc th { font-size: 9px; font-weight: 900; color: #7E948C; padding: 3px 0 !important; }
+.oss-cal .fc th { font-size: 10px; font-weight: 900; color: #7E948C; padding: 3px 0 !important; }
 .oss-cal .fc-theme-standard td, .oss-cal .fc-theme-standard th { border-color: #F0EEE7; }
 .oss-cal .fc-scrollgrid { border-color: #F0EEE7 !important; border-radius: 10px; overflow: hidden; }
-.oss-cal .fc-daygrid-day-number { font-size: 9.5px; font-weight: 800; color: #5E7B71; padding: 2px 4px !important; }
-.oss-cal .oss-daynum { font-size: 9.5px; font-weight: 800; }
+.oss-cal .fc-daygrid-day-number { font-size: 10px; font-weight: 800; color: #5E7B71; padding: 2px 4px !important; }
+.oss-cal .oss-daynum { font-size: 10px; font-weight: 800; }
 .oss-cal .oss-dayclean {
-  display: block; margin-top: 1px; font-size: 7.6px; font-weight: 900; letter-spacing: -.3px;
+  display: block; margin-top: 1px; font-size: 10px; font-weight: 900; letter-spacing: -.3px;
   color: #0B7A63; background: #E3F5EE; border-radius: 4px; padding: 0 2px;
   text-align: center; line-height: 1.25; white-space: nowrap; overflow: hidden;
 }
@@ -97,16 +97,16 @@
 .oss-cal .fc-day-sun .fc-daygrid-day-number { color: #C25B52; }
 .oss-cal .fc-day-sat .fc-daygrid-day-number { color: #4E7AA8; }
 .oss-cal .fc-event {
-  font-size: 8.4px; font-weight: 900; letter-spacing: -.3px;
+  font-size: 10px; font-weight: 900; letter-spacing: -.3px;
   padding: 0 3px !important; border-radius: 4px !important;
   margin: 1px 1px 0 !important; cursor: pointer; line-height: 1.35;
 }
 .oss-cal .fc-event-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oss-cal .fc-daygrid-more-link { font-size: 8.4px; font-weight: 900; color: #0B7A63; }
+.oss-cal .fc-daygrid-more-link { font-size: 10px; font-weight: 900; color: #0B7A63; }
 .oss-cal .fc-list { font-size: 10px; }
 .oss-cal .fc-list-day-cushion { background: #F5FAF7 !important; font-size: 10px; font-weight: 900; }
 .oss-cal .fc-list-event-title { font-size: 10px; font-weight: 800; }
-.oss-cal .fc-list-event-time { font-size: 9px; color: #7E948C; }
+.oss-cal .fc-list-event-time { font-size: 10px; color: #7E948C; }
 /* 월간 칸에서는 청소를 날짜 숫자 옆 🧹N 배지로 보여 주고, 막대는 예약만 남긴다(중복 없이) */
 .oss-cal .fc-dayGridMonth-view .oss-ev-clean { display: none; }
 .oss-cal .fc-popover { font-size: 10px; border-radius: 12px; }
@@ -121,7 +121,7 @@
 .oss-goal-pill {
   display: inline-flex; align-items: center; gap: 3px;
   margin-left: 4px; padding: 1px 7px; border-radius: 999px;
-  font-size: 8.6px; font-weight: 900; letter-spacing: -.2px;
+  font-size: 10px; font-weight: 900; letter-spacing: -.2px;
   color: #7A4A0B; background: #FDF1D6; border: 1px solid #F0DDAE;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }

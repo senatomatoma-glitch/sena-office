@@ -361,9 +361,11 @@
   }
 
   function tryXmasAutoplay() {
-    if (!xmasActive() || bgmOff()) return;
-    var h = bgmHowl();
-    if (!h || h.playing()) return;
+    /* BGM 음원은 🎄/🎷 버튼을 처음 누를 때만 받는다(2.9MB lazy).
+       아직 Howl 을 만들지 않았으면 내려받지 않고, 이미 켠 경우에만 이어 흐르게 한다. */
+    var h = A.bgm;
+    if (!h || !xmasActive() || bgmOff()) return;
+    if (h.playing()) return;
     try { h.volume(bgmLoud()); h.play(); } catch (e) { armUnlock(); }
   }
   function toggleBgm() {
@@ -382,7 +384,8 @@
     try { if (origSetChristmasUI) origSetChristmasUI(); } catch (e) {}
     /* 시즌이 바뀌면 BGM 트랙(캐롤 ↔ 재즈)도 같이 갈아 끼운다 */
     var src = bgmSrcNow();
-    if (src && A.bgmKey !== src) {
+    /* 아직 BGM 을 한 번도 켜지 않았으면(A.bgm 없음) 트랙을 만들지 않는다 — lazy */
+    if (src && A.bgm && A.bgmKey !== src) {
       var wasPlaying = !!(A.bgm && A.bgm.playing());
       if (A.bgm) { try { A.bgm.unload(); } catch (e) {} }
       A.bgm = null; A.bgmKey = '';
@@ -407,7 +410,8 @@
         if (window.Howler && window.Howler.ctx && window.Howler.ctx.state !== 'running') window.Howler.ctx.resume();
       } catch (e) {}
       if (xmasActive() && !bgmOff()) {
-        var h = bgmHowl();
+        /* 이미 켠 BGM(A.bgm)만 이어서 재생한다 — 새 Howl 을 만들면 큰 mp3 를 내려받게 되므로 만들지 않는다 */
+        var h = A.bgm;
         if (h && !h.playing()) { try { h.volume(bgmLoud()); h.play(); } catch (e) {} }
       }
     };
@@ -441,11 +445,11 @@
     window.bgmManuallyOff = bgmOff;
     window.setBgmManuallyOff = setBgmOff;
 
-    var h = bgmHowl();
-    if (h && wasPlaying) {
-      try { h.volume(bgmLoud()); var id = h.play(); if (pos > 0.4) h.seek(pos, id); } catch (e) {}
-    } else if (xmasActive() && !bgmOff()) {
-      tryXmasAutoplay();
+    /* BGM 은 버튼을 누를 때 만들고 받는다(lazy). 여기서는 <audio> 가 이미 흐르던 경우에만 Howler 로 넘겨받는다 */
+    var h = null;
+    if (wasPlaying) {
+      h = bgmHowl();
+      if (h) { try { h.volume(bgmLoud()); var id = h.play(); if (pos > 0.4) h.seek(pos, id); } catch (e) {} }
     }
     setBgmState(h ? h.playing() : false);
     try { document.querySelectorAll('[data-bgm]').forEach(function (b) { b.dataset.oss = '1'; }); } catch (e) {}

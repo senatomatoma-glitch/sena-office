@@ -788,10 +788,10 @@
       '<h4>' + c.ic + ' ' + c.label + '</h4><div class="who">' + name + ' · ' + ev.place + '</div>' +
       '<div class="line">' + esc(c.res) + '</div>' +
       '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
-      '<span class="tc-chip" style="height:22px;font-size:9px">기분 ' + (fx.mood ? '+' + fx.mood : '–') + '</span>' +
-      '<span class="tc-chip" style="height:22px;font-size:9px">친밀 ' + (fx.aff ? '+' + fx.aff : '–') + '</span>' +
-      '<span class="tc-chip" style="height:22px;font-size:9px">컨디션 ' + (fx.cond ? '+' + fx.cond : '–') + '</span>' +
-      (fx.stats ? Object.keys(fx.stats).map(k => '<span class="tc-chip" style="height:22px;font-size:9px">' + STAT_SHORT[k] + ' +' + fx.stats[k] + '</span>').join('') : '') +
+      '<span class="tc-chip" style="height:22px;font-size: 10px">기분 ' + (fx.mood ? '+' + fx.mood : '–') + '</span>' +
+      '<span class="tc-chip" style="height:22px;font-size: 10px">친밀 ' + (fx.aff ? '+' + fx.aff : '–') + '</span>' +
+      '<span class="tc-chip" style="height:22px;font-size: 10px">컨디션 ' + (fx.cond ? '+' + fx.cond : '–') + '</span>' +
+      (fx.stats ? Object.keys(fx.stats).map(k => '<span class="tc-chip" style="height:22px;font-size: 10px">' + STAT_SHORT[k] + ' +' + fx.stats[k] + '</span>').join('') : '') +
       '</div>' +
       '<button class="tc-choice" id="tc-ev-ok" style="margin-top:10px;justify-content:center"><span class="tx"><b>좋아, 계속 키우자</b></span></button>';
     body.querySelector('#tc-ev-ok').addEventListener('click', function () {
@@ -813,7 +813,7 @@
     const ov = document.createElement('div');
     ov.className = 'tc-jelly';
     ov.innerHTML =
-      '<div class="tc-jelly-top"><b>🍮 젤리 캐치</b><span style="font-size:9px;font-weight:900;color:#B2798B">' + name + '와 놀이</span>' +
+      '<div class="tc-jelly-top"><b>🍮 젤리 캐치</b><span style="font-size: 10px;font-weight:900;color:#B2798B">' + name + '와 놀이</span>' +
       '<div class="sc"><span id="tc-j-score">0</span><span id="tc-j-combo">COMBO 0</span></div>' +
       '<button class="tc-j-x" aria-label="그만두기">✕</button></div>' +
       '<div class="tc-jelly-stage"><canvas></canvas><div class="tc-jelly-hint" id="tc-j-hint">좌우로 움직여 젤리를 받아요! 20초</div><div class="tc-jelly-timer"><i id="tc-j-bar" style="width:100%"></i></div></div>' +
@@ -1150,7 +1150,7 @@
     if (!hud) return;
     const g = goalState();
     hud.innerHTML =
-      '<span class="tc-chip ap">🍮 <b>' + state.ap + '</b>' + (state.ap > state.apMax ? '<em style="font-style:normal;font-size:8px">+1</em>' : '/' + state.apMax) + '</span>' +
+      '<span class="tc-chip ap">🍮 <b>' + state.ap + '</b>' + (state.ap > state.apMax ? '<em style="font-style:normal;font-size: 10px">+1</em>' : '/' + state.apMax) + '</span>' +
       '<span class="tc-chip hot">🔥 <b>' + state.streak + '</b>일</span>' +
       '<span class="tc-chip' + (state.goalBonus ? ' ap' : '') + '" title="오늘 지시 ' + g.a + '/' + g.aMax + (state.goalBonus ? ' · 목표 달성' : '') + '">🎯 <b>' + (state.goalBonus ? '+1 완료' : g.a + '/' + g.aMax) + '</b></span>' +
       '<button class="tc-close" onclick="TeamCare.close()">✕</button>';
@@ -1194,7 +1194,7 @@
       '<div class="tc-mini">' + STAT_KEYS.map(k =>
         '<div class="tc-mini-i" data-mk="' + k + '"><div class="l">' + STAT_SHORT[k] + '<span class="v">' + Math.round(m.stats[k]) + '</span></div><div class="t"><i style="width:' + m.stats[k] + '%"></i></div></div>'
       ).join('') + '</div>' +
-      (d >= 0.4 ? '<div class="tc-delta" data-delta style="font-size:8px;font-weight:900;color:#2E9C7C;margin-top:3px;padding:0 1px">+전일 ' + d.toFixed(1) + '</div>' : '') +
+      (d >= 0.4 ? '<div class="tc-delta" data-delta style="font-size: 10px;font-weight:900;color:#2E9C7C;margin-top:3px;padding:0 1px">+전일 ' + d.toFixed(1) + '</div>' : '') +
       '</div>';
   }
 
@@ -1232,7 +1232,7 @@
       '<div class="tc-dname"><b>' + name + '</b><div>' + meta.emoji + ' ' + meta.dept + ' · Lv.' + m.lv + ' ' + st.ic + ' ' + st.n + '</div></div>' +
       '<div class="tc-dxp"><span data-xp>다음 Lv까지 ' + Math.floor(m.xp) + '/' + need + '</span><div class="bar"><i data-xpbar style="width:' + xpPct + '%"></i></div></div>' +
       '</div>' +
-      '<div style="font-size:8.5px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">' + (state.ap <= 0 ? '🌙 오늘 지시 포인트를 다 썼어요 — 내일 다시, 일과표는 계속 돌아가요' : '👑 세나의 지시 — 1회 AP 1 · 버튼을 눌러 ' + name + '에게 일을 맡기세요') + '</div>' +
+      '<div style="font-size: 10px;font-weight:900;color:#B08E98;letter-spacing:-.2px;margin:-2px 1px 7px">' + (state.ap <= 0 ? '🌙 오늘 지시 포인트를 다 썼어요 — 내일 다시, 일과표는 계속 돌아가요' : '👑 세나의 지시 — 1회 AP 1 · 버튼을 눌러 ' + name + '에게 일을 맡기세요') + '</div>' +
       '<div class="tc-stats">' + STAT_KEYS.map(k => {
         const dv = m.stats[k] - m.prev[k];
         return '<div class="tc-g" data-g="' + k + '"><div class="top"><span class="ic">' + STAT_ICON[k] + '</span>' + STAT_FULL[k] +

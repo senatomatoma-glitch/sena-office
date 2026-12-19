@@ -2198,22 +2198,22 @@
         var rt = dp.rate_pct;
         if (rv > 0) {
           var clr = rt < 60 ? '#DC2626' : (rt < 80 ? '#D97706' : '#6B7280');
-          inSub = '<div style="font-size:8px;color:' + clr + ';font-weight:700;">返戻 −¥' + rv.toLocaleString('en-US') + ' · 回収 ' + (rt != null ? rt + '%' : '') + '</div>';
+          inSub = '<div style="font-size: 10px;color:' + clr + ';font-weight:700;">返戻 −¥' + rv.toLocaleString('en-US') + ' · 回収 ' + (rt != null ? rt + '%' : '') + '</div>';
         } else if (rv < 0) {
-          inSub = '<div style="font-size:8px;color:#2563EB;font-weight:700;">追加入金 +¥' + (-rv).toLocaleString('en-US') + '</div>';
+          inSub = '<div style="font-size: 10px;color:#2563EB;font-weight:700;">追加入金 +¥' + (-rv).toLocaleString('en-US') + '</div>';
         } else {
-          inSub = '<div style="font-size:8px;color:#059669;font-weight:700;">全額回収</div>';
+          inSub = '<div style="font-size: 10px;color:#059669;font-weight:700;">全額回収</div>';
         }
       } else if (dp.status === '입금 전') {
         var dStr = String(dp.date || '');
         var dTxt = dStr ? (dStr.slice(5, 7) + '/' + dStr.slice(8, 10)) : '入金待ち';
-        inMain = '<span style="color:#B45309;font-weight:700;font-size:9px;">' + dTxt + ' 入金予定</span>';
+        inMain = '<span style="color:#B45309;font-weight:700;font-size: 10px;">' + dTxt + ' 入金予定</span>';
       }
       var cTxt = m.count != null ? (m.count + '件') : '';
       var uTxt = m.users != null ? (m.users + '名') : '';
       var cu = (cTxt && uTxt) ? (cTxt + '·' + uTxt) : (cTxt || uTxt);
       return '<tr>'
-        + '<td style="padding:4px;border-bottom:1px solid #EEF2EF;"><div style="font-weight:800;color:#0E4D3F;">' + yy + '.' + mm + '</div><div style="font-size:8px;color:#6B857C;">' + cu + '</div></td>'
+        + '<td style="padding:4px;border-bottom:1px solid #EEF2EF;"><div style="font-weight:800;color:#0E4D3F;">' + yy + '.' + mm + '</div><div style="font-size: 10px;color:#6B857C;">' + cu + '</div></td>'
         + '<td style="padding:4px;border-bottom:1px solid #EEF2EF;text-align:right;">' + (m.total_cost != null ? Number(m.total_cost).toLocaleString('en-US') : '–') + '</td>'
         + '<td style="padding:4px;border-bottom:1px solid #EEF2EF;text-align:right;color:#1E6B58;font-weight:700;">' + (m.copay != null ? Number(m.copay).toLocaleString('en-US') : '–') + '</td>'
         + '<td style="padding:4px;border-bottom:1px solid #EEF2EF;text-align:right;">' + (m.benefit != null ? Number(m.benefit).toLocaleString('en-US') : '–') + '</td>'
@@ -2230,17 +2230,17 @@
       + '.hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0F9B7F; padding-bottom: 6px; margin-bottom: 8px; }'
       + '.hd h1 { margin: 0; font-size: 14px; color: #0B4F41; }'
       + '.chips { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }'
-      + '.chip { background: #EFF8F5; border: 1px solid #CBE7DD; border-radius: 99px; padding: 2px 8px; font-size: 9px; font-weight: 700; color: #245144; }'
+      + '.chip { background: #EFF8F5; border: 1px solid #CBE7DD; border-radius: 99px; padding: 2px 8px; font-size: 10px; font-weight: 700; color: #245144; }'
       + '.chip.ret { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }'
       + '.chip.up { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }'
-      + 'table { width: 100%; border-collapse: collapse; font-size: 9.5px; }'
-      + 'th { text-align: left; font-size: 8.5px; color: #5B796F; border-bottom: 1.5px solid #D3DFDA; padding: 4px; background: #F5F9F7; }'
+      + 'table { width: 100%; border-collapse: collapse; font-size: 10px; }'
+      + 'th { text-align: left; font-size: 10px; color: #5B796F; border-bottom: 1.5px solid #D3DFDA; padding: 4px; background: #F5F9F7; }'
       + 'th.r { text-align: right; }'
       + 'tr.tot td { background: #EEF7F4; border-top: 1.5px solid #0F9B7F; font-weight: 800; color: #0B4F41; padding: 5px 4px; text-align: right; }'
       + 'tr.tot td:first-child { text-align: left; }'
-      + '.foot { margin-top: 6px; font-size: 8px; color: #6D857D; }'
+      + '.foot { margin-top: 6px; font-size: 10px; color: #6D857D; }'
       + '</style></head><body>'
-      + '<div class="hd"><h1>🏥 介護事業 · 請求・入金推移レポート（' + perTitle + '）</h1><div style="font-size:9px;color:#4F6B61;font-weight:700;">株式会社ワ / ミント介護</div></div>'
+      + '<div class="hd"><h1>🏥 介護事業 · 請求・入金推移レポート（' + perTitle + '）</h1><div style="font-size: 10px;color:#4F6B61;font-weight:700;">株式会社ワ / ミント介護</div></div>'
       + '<div class="chips">'
       + '<span class="chip">月平均 ¥' + avgApply.toLocaleString('en-US') + '</span>'
       + '<span class="chip ret">返戻未回収 ¥' + sumRet.toLocaleString('en-US') + '（' + retN + 'ヶ月）</span>'
@@ -2249,7 +2249,7 @@
       + '</div>'
       + chartImg
       + '<table><thead><tr>'
-      + '<th>利用月</th><th class="r">請求額 <span style="font-size:7px;color:#87A097;">総費用</span></th><th class="r">負担額 <span style="font-size:7px;color:#87A097;">利用者負担</span></th><th class="r">入金予定 <span style="font-size:7px;color:#87A097;">給付費請求額</span></th><th class="r">実入金額 <span style="font-size:7px;color:#87A097;">2ヶ月後入金</span></th>'
+      + '<th>利用月</th><th class="r">請求額 <span style="font-size: 10px;color:#87A097;">総費用</span></th><th class="r">負担額 <span style="font-size: 10px;color:#87A097;">利用者負担</span></th><th class="r">入金予定 <span style="font-size: 10px;color:#87A097;">給付費請求額</span></th><th class="r">実入金額 <span style="font-size: 10px;color:#87A097;">2ヶ月後入金</span></th>'
       + '</tr></thead><tbody>' + trs
       + '<tr class="tot"><td>合計 (' + filtered.length + 'ヶ月·' + totCnt + '件·' + uCnt + '名)</td><td>¥' + sumApply.toLocaleString('en-US') + '</td><td style="color:#1E6B58;">¥' + sumCopay.toLocaleString('en-US') + '</td><td>¥' + sumDue.toLocaleString('en-US') + '</td><td>¥' + sumIn.toLocaleString('en-US') + '</td></tr>'
       + '</tbody></table>'
@@ -3098,7 +3098,7 @@
       '</div>' +
       ((day.staff || []).map(function (st) {
         return '<div class="cl-row">' +
-          '<div class="cl-who">' + (st.name === UNASSIGNED_NAME ? '<span style="color:#B45309;">🕓 미배정</span>' : esc(st.name)) + (st.warn ? ' ⚠️' : '') + (st.status ? '<div style="font-size:9px;color:#8AA096;font-weight:800;">' + esc(st.status) + '</div>' : '') + '</div>' +
+          '<div class="cl-who">' + (st.name === UNASSIGNED_NAME ? '<span style="color:#B45309;">🕓 미배정</span>' : esc(st.name)) + (st.warn ? ' ⚠️' : '') + (st.status ? '<div style="font-size: 10px;color:#8AA096;font-weight:800;">' + esc(st.status) + '</div>' : '') + '</div>' +
           '<div class="cl-cnt">' + (st.count || 0) + '방</div>' +
           '<div class="cl-rooms">' + ((st.rooms || []).map(function (r) { return '<span class="rm-tag">' + esc(r) + '</span>'; }).join('') || '<span class="t-meta">호실 미기재</span>') + '</div>' +
         '</div>';
