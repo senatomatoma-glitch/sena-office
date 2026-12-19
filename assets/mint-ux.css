@@ -277,7 +277,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 #mx-clean-pay .mcp-sub { color: #6C877E; }
 #mx-clean-pay .mcp-tot { font-weight: 900; color: #0B3A30; }
 #mx-clean-pay .mcp-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
-#mx-clean-pay .mcp-note { font-size: 10px; font-weight: 700; color: #9AA9A3; line-height: 1.5; margin-top: 6px; }
+#mx-clean-pay .mcp-note { font-size: 10px; font-weight: 700; color: #5B7269; line-height: 1.5; margin-top: 6px; }
 
 /* ── 청소 매출·비용: 정산 기간 클라이언트별 요약 (매출=파랑 · 비용=빨강 · 차액=초록) ── */
 #mx-clean-revenue {
@@ -393,7 +393,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 #mx-clean-revenue .mcr-diff b.neg { color: #B91C1C; }
-#mx-clean-revenue .mcr-note { font-size: 10px; font-weight: 700; color: #9AA9A3; line-height: 1.5; margin-top: 7px; }
+#mx-clean-revenue .mcr-note { font-size: 10px; font-weight: 700; color: #5B7269; line-height: 1.5; margin-top: 7px; }
 #mx-clean-revenue .mcr-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 4px 0 2px; }
 
 /* 달력 상세(모달 안) */

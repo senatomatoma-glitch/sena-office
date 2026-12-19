@@ -821,6 +821,10 @@
   .t-memo-preview {
     font-size: 11.5px; color: #4B655C; background: #F8F6F0; border: 1px solid var(--border-soft); border-radius: 10px;
     padding: 7px 10px; margin-top: 7px; line-height: 1.45;
+  }
+  /* 2줄 클램프는 패딩 없는 안쪽 상자에 건다 — 클램프 상자에 패딩을 주면 overflow 클립이 패딩 경계에서
+     잘려 아래 패딩 자리에 3번째 줄 윗부분이 비치던 것 수정(F10, Chromium 390 실측: 3번째 줄 5px 노출 → 0). */
+  .t-memo-preview > .t-memo-clamp {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .op-text { font-size: 12px; line-height: 1.55; white-space: pre-line; color: #33534A; margin-top: 6px; }
@@ -1429,6 +1433,7 @@
   details.foot-more[open] > summary::before { content: '▾'; }
   details.foot-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   details.foot-more .cv-foot, details.foot-more .abi-note { margin-top: 4px; }
+  details.foot-more .mx-note, details.foot-more .rm-note, details.foot-more .mcr-note, details.foot-more .mcp-note { margin-top: 2px; }
   /* 호실 선택 칩 (전체 · 702 · 705 …) */
   .abi-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
   .abi-chip { font-family: inherit; font-size: 10px; font-weight: 900; padding: 2px 8px; line-height: 15px;
@@ -1687,6 +1692,8 @@
   .cmp-delta.up { background: #E7F8F1; color: #0E8F6E; }
   .cmp-delta.down { background: #FDF0EC; color: #C2673A; }
   .cmp-delta.flat { background: #F1F5F3; color: #7E948C; }
+  /* 건수 증감은 이익/손실이 아니라 중립 지표 — 빨강/초록 대신 회색(F11, ui-ux-pro-max color-not-only) */
+  .cmp-delta.neutral { background: #F1F5F3; color: #4F6B61; }
   .cmp-sub { font-size: 10px; font-weight: 800; color: #8A9C93; line-height: 1.3; letter-spacing: -.4px; margin-top: 3px; }
   /* 넓은 화면에서는 여유 있게 키운다 */
   @media (min-width: 640px) {
@@ -1933,6 +1940,12 @@
     #source-health-panel > * { white-space: normal; }
   }
 
+  /* 태블릿(680–899px): 560px 좁은 칼럼 대신 720px로 넓혀 화면 폭을 더 쓴다(F9).
+     390px 폰과 ≥900px 데스크톱 레이아웃은 그대로. */
+  @media (min-width: 680px) and (max-width: 899px) {
+    body { max-width: 720px; }
+  }
+
   /* ───────────── 데스크톱 레이아웃 (900px 이상) ─────────────
      폰에서는 지금 그대로. 넓은 화면에서는 왼쪽에 탭 사이드바를 세우고
      본문이 남는 폭을 전부 쓴다. */
@@ -2014,7 +2027,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=7">
-<link rel="stylesheet" href="assets/mint-ux.css?v=54">
+<link rel="stylesheet" href="assets/mint-ux.css?v=55">
 <link rel="stylesheet" href="assets/mint-oss.css?v=5">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -2625,7 +2638,7 @@ function ticketCardHtml(t, idx) {
     <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;align-items:center;">${chkBadge}${statusBadge(t.status)}${t.ticket?`<button class="tk-copy" data-copy="${esc(t.ticket)}" title="티켓 번호 복사">📋</button>`:''}</span></div>
     <div class="t-title">${esc(t.title)}</div>
     <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}${typeof MINTUX!=='undefined'&&MINTUX.duePill?MINTUX.duePill(t.deadline,/완료/.test(t.status||''),t.status):''}</div>
-    ${m ? `<div class="t-memo-preview">${m}</div>` : ''}
+    ${m ? `<div class="t-memo-preview"><div class="t-memo-clamp">${m}</div></div>` : ''}
   </div>`;
 }
 function ticketSortRank(t) {
@@ -5231,6 +5244,7 @@ function renderMembers() {
       .sort((a, b) => String(a.key || '').localeCompare(String(b.key || '')));
     const futureTone = ['m1', 'm2'];
     const futureWord = ['다음 달', '다다음 달'];
+    const futureBasis = [];   // 1·2월 예상 기준 — 아래 '기준 보기' 한 곳에 모아 접는다(F12)
     const futureSec = (bm, i) => {
       const tone = futureTone[i] || 'm2';
       const word = futureWord[i] || '다다음 달';
@@ -5263,6 +5277,7 @@ function renderMembers() {
         </div>
       </div>`;
       const fRoomRows = fRooms.map(r => abRoomGroup(pre, r, fRoomGoal)).join('');
+      futureBasis.push(`${esc(word)}(${esc(lbl)}) 예상 = 호스트 캘린더·예약 원장 기준` + (fHasRev && fRoomSum && Math.abs(fRoomSum - fTotal) >= 1000 ? ` · 호실별 합 ${abYen(fRoomSum)}` : ''));
       return `<div class="rm-next-wrap ${tone}">
         <div class="rm-sec">
           <div class="rm-sec-hd"><span class="t">📅 ${esc(lbl)} 예상</span><span class="m">목표 ${abYen(target)} · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></div>
@@ -5272,7 +5287,6 @@ function renderMembers() {
           <div class="rm-sec-hd"><span class="t">🏠 ${esc(lbl)} 호실별</span><span class="m">목표 ${abYen(fRoomGoal)}/호실</span></div>
           ${fRoomRows ? `<details class="rm-more"><summary>호실별 상세 보기<span class="rm-more-m">${fRooms.length || 5}개 호실 · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></summary><div class="rm-rows">${fRoomRows}</div></details>` : '<div style="font-size: 10px;font-weight:800;color:var(--muted);">호실별 집계 대기</div>'}
         </div>
-        <div class="rm-note">${esc(word)}(${esc(lbl)}) = 호스트 캘린더·예약 원장 기준 · 목표 = 호실당 ${abYen(fRoomGoal)}(총 ${abYen(target)} ÷ ${fRooms.length || 5}실)${fHasRev && fRoomSum && Math.abs(fRoomSum - fTotal) >= 1000 ? ` · 호실별 합 ${abYen(fRoomSum)}` : ''}</div>
       </div>`;
     };
     const futureHtml = futureBoards.map(futureSec).join('');
@@ -5304,6 +5318,7 @@ function renderMembers() {
         <div class="rm-note">목표 = 호실당 ${abYen(roomGoal)}(총 ${abYen(target)} ÷ ${roomList.length || 5}실) · 805 + 805(2) 합산</div>
       </div>
       ${futureHtml}
+      ${futureBasis.length ? `<details class="foot-more"><summary>기준 보기</summary><div class="rm-note">${futureBasis.join(' · ')}</div></details>` : ''}
     </div>`;
   }
   const reb = document.getElementById('real-estate-board');
@@ -5314,11 +5329,11 @@ function renderMembers() {
     const fmtN = n => Number(n || 0).toLocaleString('en-US');
     const cmpDelta = (delta, pct) => {
       const d = Number(delta || 0);
-      const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'flat');
       const icon = d > 0 ? '▲' : (d < 0 ? '▼' : '–');
       const sign = d > 0 ? '+' : '';
       const pctTxt = (pct === null || pct === undefined || pct === '') ? (d > 0 ? '신규' : (d === 0 ? '0%' : '—')) : `${sign}${pct}%`;
-      return `<span class="cmp-delta ${cls}">${icon} ${sign}${d}건 (${pctTxt})</span>`;
+      // 설문 건수 증감은 이익/손실이 아니라 중립 지표 — ▲▼·값은 그대로, 색은 빨강/초록 대신 회색으로(F11)
+      return `<span class="cmp-delta neutral">${icon} ${sign}${d}건 (${pctTxt})</span>`;
     };
     const cmpCard = (label, num, unit, deltaHtml, subs) => `<div class="cmp-card">
       <div class="cmp-lbl">${label}</div>
@@ -5506,7 +5521,7 @@ function renderMembers() {
           <span style="color:#0F9B7F;">🕒 ${esc(d3.base_label)} 대비</span> ${totalTxt}${items.length ? `<span style="color:#6B7F78;"> · ${items.join(' · ')}</span>` : ''}
         </div>`;
       })()}
-      <div style="margin-top:8px;font-size: 10px;font-weight:800;color:#6E837A;line-height:1.35;">※ 매출은 FY24관리용시트의 '모시코미 들어간 달' 기준 · 매출 칸이 비어 있는 행은 제외 · 미수금은 AB2 · 월·분기·연도는 24/12 이후(FY2025~) · 회계연도 12/1~익년 11/30 · 분기 Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)</div>`;
+      <details class="foot-more"><summary>기준 보기</summary><div class="cv-foot">※ 매출은 FY24관리용시트의 '모시코미 들어간 달' 기준 · 매출 칸이 비어 있는 행은 제외 · 미수금은 AB2 · 월·분기·연도는 24/12 이후(FY2025~) · 회계연도 12/1~익년 11/30 · 분기 Q1(12~2월)·Q2(3~5월)·Q3(6~8월)·Q4(9~11월)</div></details>`;
     }
 
     // ── ③ 멤버별 성약률 (FY24관리용시트 · 담당자별 연/월/지역) ──
@@ -6596,7 +6611,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=95"></script>
+<script src="assets/mint-ux.js?v=96"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=12"></script>
 </body>

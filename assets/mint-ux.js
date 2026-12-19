@@ -1950,9 +1950,9 @@
       }).join('');
     }
 
-    html += '<div class="mx-note">※ 介護グループ　管理シート의 統計照合(月별 売上)·請求データ(利用者×サービス)·月別集計(입금·返戻)를 5분마다 읽어요. '
+    html += '<details class="foot-more"><summary>기준 보기</summary><div class="mx-note">※ 介護グループ　管理シート의 統計照合(月별 売上)·請求データ(利用者×サービス)·月別集計(입금·返戻)를 5분마다 읽어요. '
       + '매출은 利用月(이용한 달) 기준 하나로 통일하고, 입금은 신청 2개월 뒤 정산이라 같은 달 매출에 더하지 않아요. '
-      + '읽지 못한 값은 0이 아니라 확인 불가로 남겨요.</div>';
+      + '읽지 못한 값은 0이 아니라 확인 불가로 남겨요.</div></details>';
     box.innerHTML = html;
 
     /* 차트: 탭이 보일 때만 그린다(숨은 탭에서 그리면 폭이 0px 로 굳음) */
@@ -2757,20 +2757,23 @@
         }).join('');
     }
 
-    var notes = [];
+    var notes = [];   // 늘 보이는 상태 줄
+    var more = [];    // 접어 두는 기준 각주(F12)
     if (payData.ok === false) {
       notes.push('⚠️ 교통비 시트를 못 읽어 방 급여·리더 수당만 보여줘요' + (payData.error ? ' (' + esc(String(payData.error).slice(0, 40)) + ')' : ''));
     } else if (payData.last_date) {
       var ld = String(payData.last_date);
       notes.push('교통비는 급여 계산 시트 입력분(' + ld.slice(5).replace('-', '/') + '까지)');
     }
-    notes.push('shiwa 방만 · 별도 청구(F=0) 제외 · Two room 2실 계산');
-    notes.push('EVELYN 주급(방당 ¥600)은 위 매출·비용 요약의 shiwa 비용에 포함 · mari 비용 ¥0(무료 협조) — 이 표는 월말 성과급 정산용이라 둘 다 빠져요');
+    more.push('shiwa 방만 · 별도 청구(F=0) 제외 · Two room 2실 계산');
+    more.push('EVELYN 주급(방당 ¥600)은 위 매출·비용 요약의 shiwa 비용에 포함 · mari 비용 ¥0(무료 협조) — 이 표는 월말 성과급 정산용이라 둘 다 빠져요');
     if (period.lastIso >= isoOfDate(new Date())) {
       notes.unshift('진행 중인 정산월 — 지금까지 배정된 방까지만 반영');
     }
 
-    box.innerHTML = head + body + '<div class="mcp-note">' + notes.map(esc).join('<br>') + '</div>';
+    box.innerHTML = head + body
+      + (notes.length ? '<div class="mcp-note">' + notes.map(esc).join('<br>') + '</div>' : '')
+      + '<details class="foot-more"><summary>기준 보기</summary><div class="mcp-note">' + more.map(esc).join('<br>') + '</div></details>';
     return true;
   }
 
@@ -2988,7 +2991,8 @@
     var safeHtml = clientBlock('safe', r.f, r.fn + '건', safeC, '교통·세탁 포함');
     var kokHtml = clientBlock('OOKINI', r.o, r.on + '건', kokC, '교통 포함');
 
-    var notes = [];
+    var notes = [];   // 늘 보이는 상태·경고 줄
+    var more = [];    // 접어 두는 기준 각주(F12)
     /* 영업이익률 = 차액 ÷ 총 매출 (총 매출이 0이면 '-') */
     var margin = totalRev > 0 ? (net / totalRev) * 100 : null;
     var marginTxt = margin === null ? '-'
@@ -3008,21 +3012,21 @@
     if (missing.length) {
       notes.push('⚠️ ' + missing.join('·') + ' 지급 비용이 아직 입력되지 않았어요 — 그 몫의 차액은 매출만 반영돼 있어요');
     }
-    notes.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
+    more.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
-    notes.push('mari 청소 비용 ¥0(무료 협조) · EVELYN 주급(방당 ¥600 · 별도 청구 F=0 방 제외)은 위 shiwa 비용에 포함 — 아래 월말 정산 표에서는 빠져요');
+    more.push('mari 청소 비용 ¥0(무료 협조) · EVELYN 주급(방당 ¥600 · 별도 청구 F=0 방 제외)은 위 shiwa 비용에 포함 — 아래 월말 정산 표에서는 빠져요');
     if (shiwaTrOther > 0) {
-      notes.push('shiwa 교통비 실비 중 mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도(비용 ¥0) — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');
+      more.push('shiwa 교통비 실비 중 mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도(비용 ¥0) — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');
     }
-    notes.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
+    more.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
     if (r.fe > 0 || r.oe > 0) {
-      notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
+      more.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
         ' (safe ' + yen(r.fe) + ' · OOKINI ' + yen(r.oe) + ')');
     } else {
-      notes.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음');
+      more.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음');
     }
     if (r.ol > 0) {
-      notes.push('OOKINI 청구식은 세탁비(L열)를 빼고 계산돼요 — 이번 기간 ' + yen(r.ol) + '은 청구서에서 빠져 있어요');
+      more.push('OOKINI 청구식은 세탁비(L열)를 빼고 계산돼요 — 이번 기간 ' + yen(r.ol) + '은 청구서에서 빠져 있어요');
     }
 
     box.innerHTML = head +
@@ -3036,7 +3040,8 @@
       '<div class="mcr-block">' + shiwa + '</div>' +
       '<div class="mcr-block">' + safeHtml + '</div>' +
       '<div class="mcr-block">' + kokHtml + '</div>' +
-      '<div class="mcr-note">' + notes.map(esc).join('<br>') + '</div>';
+      (notes.length ? '<div class="mcr-note">' + notes.map(esc).join('<br>') + '</div>' : '') +
+      '<details class="foot-more"><summary>기준 보기</summary><div class="mcr-note">' + more.map(esc).join('<br>') + '</div></details>';
     return true;
   }
 
