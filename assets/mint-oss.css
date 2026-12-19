@@ -30,7 +30,7 @@
   transition: transform .16s, background .2s, color .2s, border-color .2s;
 }
 .oss-chip:active { transform: scale(.96); }
-.oss-chip.on { background: linear-gradient(135deg, #0F9B7F, #0B7A63); border-color: #0B7A63; color: #fff; }
+.oss-chip.on { background: linear-gradient(135deg, #0A8468, #076B58); border-color: #0B7A63; color: #fff; }
 .oss-chip-goal {
   color: #7A4A0B; background: linear-gradient(135deg, #FFF7E6, #FBEBC7);
   border-color: #EFD9A7;
@@ -80,7 +80,7 @@
   box-shadow: none !important; text-transform: none;
 }
 .oss-cal .fc-button:hover, .oss-cal .fc-button:focus { background: #E7F1ED !important; }
-.oss-cal .fc-button-active { background: #0F9B7F !important; border-color: #0F9B7F !important; color: #fff !important; }
+.oss-cal .fc-button-active { background: #0A8468 !important; border-color: #0A8468 !important; color: #fff !important; }
 .oss-cal .fc-button:disabled { opacity: .45; }
 .oss-cal .fc th { font-size: 9px; font-weight: 900; color: #7E948C; padding: 3px 0 !important; }
 .oss-cal .fc-theme-standard td, .oss-cal .fc-theme-standard th { border-color: #F0EEE7; }

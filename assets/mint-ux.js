@@ -96,7 +96,7 @@
         duration: 2300, ripple: false, dismissible: false,
         position: { x: 'center', y: 'bottom' },
         types: [
-          { type: 'success', background: '#0F9B7F' },
+          { type: 'success', background: '#0A8468' },
           { type: 'error', background: '#C7382F' },
           { type: 'info', background: '#123B33' }
         ]
@@ -205,6 +205,43 @@
   MX.mdBlock = mdBlock;
 
   /* ───────── ECharts 차트 ───────── */
+  /* 차트 래퍼에 role="img"와 요약 라벨을 붙여 캔버스만으로 남지 않게 한다(접근성). */
+  function chartAriaLabel(node, opt) {
+    var parts = [];
+    try {
+      if (opt && opt.title) {
+        var ttl = Array.isArray(opt.title) ? opt.title[0] : opt.title;
+        if (ttl && ttl.text) parts.push(String(ttl.text));
+      }
+      var card = node && node.closest ? node.closest('.mx-chart-card, .mx-gauge-card, .fcard, .cv-card, .hc-chart-card, .fregcard') : null;
+      if (card) {
+        var hd = card.querySelector('.mx-chart-hd b, .oss-cmp-hd b, .fcard-hd .t, .cv-hd .cv-nm, .g-lbl, h3');
+        if (hd) parts.push((hd.textContent || '').replace(/\s+/g, ' ').trim());
+        var rng = card.querySelector('.mx-chart-hd span, .fcard-hd .m');
+        if (rng) parts.push((rng.textContent || '').replace(/\s+/g, ' ').trim());
+        var val = card.querySelector('.g-val');
+        if (val) parts.push((val.textContent || '').replace(/\s+/g, ' ').trim());
+        var sub = card.querySelector('.g-sub');
+        if (sub) parts.push((sub.textContent || '').replace(/\s+/g, ' ').trim());
+      }
+      var room = node && node.closest ? node.closest('.rm-roomgroup') : null;
+      if (room) {
+        var rb = room.querySelector('.rm-roomhd .rb');
+        if (rb) parts.unshift((rb.textContent || '').replace(/\s+/g, ' ').trim());
+      }
+      var wrap = node && node.closest ? node.closest('.rm-next-wrap') : null;
+      if (wrap) {
+        var wt = wrap.querySelector('.rm-sec-hd .t');
+        if (wt) parts.unshift((wt.textContent || '').replace(/\s+/g, ' ').trim());
+      }
+      var srs = opt && opt.series ? (Array.isArray(opt.series) ? opt.series : [opt.series]) : [];
+      var names = [];
+      srs.forEach(function (s) { if (s && s.name) names.push(String(s.name)); });
+      if (names.length) parts.push(names.join(', '));
+    } catch (e) {}
+    var out = parts.filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim();
+    return out || '차트';
+  }
   /* 모든 ECharts 차트에 공통 생동감: 등장 애니메이션(막대가 차례로), 호버 시 살짝 떠오름.
      echarts.init 을 감싸서 이 파일·index.html 어디서 만든 차트든 똑같이 적용된다. */
   function installChartMotion() {
@@ -212,9 +249,14 @@
     window.echarts.__mxMotion = true;
     var origInit = window.echarts.init;
     window.echarts.init = function () {
+      var dom = arguments[0];
       var inst = origInit.apply(this, arguments);
       if (!inst || inst.__mxPatched) return inst;
       inst.__mxPatched = true;
+      if (dom && dom.setAttribute) {
+        dom.setAttribute('role', 'img');
+        if (!dom.getAttribute('aria-label')) dom.setAttribute('aria-label', chartAriaLabel(dom, null));
+      }
       var origSet = inst.setOption;
       inst.setOption = function (opt, notMerge) {
         opt = opt || {};
@@ -231,6 +273,12 @@
           if (sr.cursor === undefined) sr.cursor = 'pointer';
           if (sr.emphasis === undefined) sr.emphasis = { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(15,155,127,.35)' } };
         });
+        try {
+          if (dom && dom.setAttribute) {
+            dom.setAttribute('role', 'img');
+            dom.setAttribute('aria-label', chartAriaLabel(dom, opt));
+          }
+        } catch (e) {}
         return origSet.call(inst, opt, notMerge);
       };
       return inst;
@@ -264,7 +312,7 @@
   }
   MX.resizeCharts = resizeCharts;
 
-  var AXIS = { axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false }, axisLabel: { fontSize: 8.6, fontWeight: 800, color: '#607E74' } };
+  var AXIS = { axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false }, axisLabel: { fontSize: 8.6, fontWeight: 800, color: '#4F6B61' } };
   var TOOLTIP = {
     backgroundColor: 'rgba(18,59,51,.94)', borderWidth: 0, padding: [6, 9],
     textStyle: { color: '#F4FBF8', fontSize: 10, fontWeight: 700 }, confine: true
@@ -472,7 +520,7 @@
               '<br><b>총 ' + yen(r.total) + '</b>' + (r.rate ? ('<br>예약률 ' + esc(r.rate)) : '');
           }
         }),
-        legend: { show: true, top: 0, right: 0, itemWidth: 8, itemHeight: 8, itemGap: 8, textStyle: { fontSize: 8.6, fontWeight: 800, color: '#607E74' } },
+        legend: { show: true, top: 0, right: 0, itemWidth: 8, itemHeight: 8, itemGap: 8, textStyle: { fontSize: 8.6, fontWeight: 800, color: '#4F6B61' } },
         xAxis: Object.assign({ type: 'category', data: labels }, AXIS),
         yAxis: {
           type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
@@ -1396,7 +1444,7 @@
           grid: { left: 6, right: 10, top: 40, bottom: 6, containLabel: true },
           legend: {
             show: sm.length > 1, top: 0, left: 'center', itemWidth: 9, itemHeight: 8, itemGap: 12,
-            textStyle: { fontSize: 9, fontWeight: 800, color: '#607E74' }
+            textStyle: { fontSize: 9, fontWeight: 800, color: '#4F6B61' }
           },
           tooltip: Object.assign({}, TOOLTIP, {
             trigger: 'axis', axisPointer: { type: 'shadow' },
@@ -2048,7 +2096,7 @@
             return String(m.key || m.label || '').slice(-2);
           }),
           axisLine: { lineStyle: { color: '#E7E1D4' } }, axisTick: { show: false },
-          axisLabel: { fontSize: chartAsc.length > 12 ? 7.8 : 8.8, fontWeight: 800, color: '#607E74', interval: 0, hideOverlap: true }
+          axisLabel: { fontSize: chartAsc.length > 12 ? 7.8 : 8.8, fontWeight: 800, color: '#4F6B61', interval: 0, hideOverlap: true }
         },
         yAxis: {
           type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
@@ -2192,7 +2240,7 @@
       + 'tr.tot td:first-child { text-align: left; }'
       + '.foot { margin-top: 6px; font-size: 8px; color: #6D857D; }'
       + '</style></head><body>'
-      + '<div class="hd"><h1>🏥 介護事業 · 請求・入金推移レポート（' + perTitle + '）</h1><div style="font-size:9px;color:#607E74;font-weight:700;">株式会社ワ / ミント介護</div></div>'
+      + '<div class="hd"><h1>🏥 介護事業 · 請求・入金推移レポート（' + perTitle + '）</h1><div style="font-size:9px;color:#4F6B61;font-weight:700;">株式会社ワ / ミント介護</div></div>'
       + '<div class="chips">'
       + '<span class="chip">月平均 ¥' + avgApply.toLocaleString('en-US') + '</span>'
       + '<span class="chip ret">返戻未回収 ¥' + sumRet.toLocaleString('en-US') + '（' + retN + 'ヶ月）</span>'

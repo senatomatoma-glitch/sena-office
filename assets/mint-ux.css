@@ -3,7 +3,7 @@
 
 /* ── 공통 유틸 ── */
 .mx-hide { display: none !important; }
-.mx-note { font-size: 8.6px; font-weight: 800; color: #A3B4AC; line-height: 1.4; margin-top: 6px; }
+.mx-note { font-size: 8.6px; font-weight: 800; color: #6E837A; line-height: 1.4; margin-top: 6px; }
 .mx-chart { width: 100%; }
 .mx-chart-card {
   background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
@@ -435,7 +435,7 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
 .notyf__message { font-size: 12.5px !important; font-weight: 800 !important; line-height: 1.35 !important; padding: 0 !important; margin: 0 !important; }
 .notyf__icon { display: none !important; }
 .notyf__dismiss { display: none !important; }
-.notyf__toast--success { background: #0F9B7F !important; }
+.notyf__toast--success { background: #0A8468 !important; }
 .notyf__toast--error { background: #C7382F !important; }
 .notyf__toast--info { background: #123B33 !important; }
 
@@ -544,7 +544,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
 .rm-room-chart { height: 112px; }
 .rm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10.5px; font-weight: 900; color: #33564D; margin: 0 0 6px; }
 .rm-head b { font-size: 9.5px; font-weight: 900; color: var(--muted); text-align: right; }
-.rm-note { font-size: 8.6px; font-weight: 800; color: #A3B4AC; line-height: 1.4; margin-top: 7px; word-break: keep-all; }
+.rm-note { font-size: 8.6px; font-weight: 800; color: #6E837A; line-height: 1.4; margin-top: 7px; word-break: keep-all; }
 .rm-note-i { display: inline-block; }
 
 /* 섹션 헤더: 왼쪽 제목 · 오른쪽 요약 */
@@ -694,7 +694,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   font-size: 8.6px; font-weight: 900; border-radius: 9px; padding: 6px 7px; margin-top: 7px;
   cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
 }
-.fnote { font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; margin-top: 3px; }
+.fnote { font-size: 8.2px; font-weight: 800; color: #6E837A; line-height: 1.35; margin-top: 3px; }
 .fnote b { font-weight: 900; }
 
 /* ───────── 설문 지역 카드: 5대 지역 + 기타, 지역별 은은한 틴트 ───────── */
@@ -758,7 +758,7 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   background: rgba(255, 255, 255, .96); color: var(--cv-ink, #0A6F5B);
   box-shadow: 0 1px 2px rgba(18, 59, 51, .14);
 }
-.cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #A3B4AC; line-height: 1.35; word-break: keep-all; }
+.cv-foot { margin-top: 7px; font-size: 8.2px; font-weight: 800; color: #6E837A; line-height: 1.35; word-break: keep-all; }
 
 /* ── 멤버별 매출 (2026-12-18): 머리의 누적 매출 줄 + 막대 아래 탭별 매출 칸 ──
    390px 폭에서 금액이 …로 잘리지 않도록 줄바꿈(flex-wrap)을 열어 두고,

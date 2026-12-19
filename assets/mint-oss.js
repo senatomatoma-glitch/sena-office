@@ -525,13 +525,13 @@
         })
       };
     });
-    var axisLbl = { fontSize: 8.4, fontWeight: 800, color: '#607E74' };
+    var axisLbl = { fontSize: 8.4, fontWeight: 800, color: '#4F6B61' };
     var opt = {
       animationDuration: 700,
       grid: { left: 38, right: 6, top: 24, bottom: 22 },
       legend: {
         show: true, top: 0, right: 0, itemWidth: 8, itemHeight: 8, itemGap: 7,
-        textStyle: { fontSize: 8.6, fontWeight: 800, color: '#607E74' }
+        textStyle: { fontSize: 8.6, fontWeight: 800, color: '#4F6B61' }
       },
       tooltip: {
         trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true,
@@ -570,12 +570,16 @@
       },
       series: series
     };
-    try { S.chart.setOption(opt, true); } catch (e) { note('cmp chart', e); }
+    try {
+      S.chart.setOption(opt, true);
+      node.setAttribute('role', 'img');
+      node.setAttribute('aria-label', '📊 호실별 3개월 비교 · ' + (occ ? '가동률' : '매출') + ' · ' + model.rooms.join(', ') + '호 · ' + model.months.map(function (m) { return m.label; }).join(', '));
+    } catch (e) { note('cmp chart', e); }
   }
 
   /* ───────── 5) FullCalendar — 예약·청소 통합 달력 ───────── */
   function cleanColor(total) {
-    if (total >= 20) return { bg: '#0F9B7F', fg: '#FFFFFF' };
+    if (total >= 20) return { bg: '#0A8468', fg: '#FFFFFF' };
     if (total >= 11) return { bg: '#9BD9C6', fg: '#0B3A30' };
     return { bg: '#F0DFB6', fg: '#6B4A12' };
   }
