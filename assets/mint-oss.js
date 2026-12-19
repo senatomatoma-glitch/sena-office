@@ -129,7 +129,8 @@
       if (!container) return;
       S.snow = container;
       var cv = box.querySelector('canvas');
-      if (cv) cv.style.pointerEvents = 'none';
+      // 장식 눈 캔버스 — 접근성 트리에서 숨긴다(ui-ux-pro-max icon-context).
+      if (cv) { cv.style.pointerEvents = 'none'; cv.setAttribute('aria-hidden', 'true'); }
       // 두 겹으로 눈이 내리지 않게 기존 CSS 눈은 잠시 쉰다(라이브러리 실패 시 그대로 남는다)
       if (cssSnow) cssSnow.classList.add('oss-css-off');
       note('snow ready');

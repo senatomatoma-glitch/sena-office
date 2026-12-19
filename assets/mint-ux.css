@@ -588,6 +588,54 @@ header .lock-mini { padding: 6px 8px; font-size: 13.5px; line-height: 1; border-
   .rm-mini .rm-room-chart { height: 80px; }
 }
 
+/* ───────────── 숙박사업 · 호실별 컴팩트 행(불릿) — 반원 게이지 2개를 대신한다 ─────────────
+   한 줄: [호실] 매출 / 목표 (달성률) · 숙박일 → 목표(100%)에 빨간 눈금을 세운 진행 막대 → 평균/박 · 공실.
+   근거: ui-ux-pro-max charts.csv “3+ KPI는 게이지 대신 Bullet grid”. */
+.rm-roomgroup.rm-crow { padding: 6px 9px 7px; border-radius: 13px; }
+.rm-crow-hd { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.rm-crow-hd .rb {
+  display: inline-flex; align-items: center; white-space: nowrap; flex: 0 0 auto;
+  font-size: 10.5px; font-weight: 900; color: #0A6F5B; letter-spacing: -.3px;
+  background: #E7F8F1; border: 1px solid #C9EADF; border-radius: 999px; padding: 0 7px 1px;
+}
+.rm-crow-v { font-size: 12.5px; font-weight: 900; color: #123B33; letter-spacing: -.45px; font-variant-numeric: tabular-nums; }
+.rm-crow-m { font-size: 10px; font-weight: 800; color: #6E837A; letter-spacing: -.25px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rm-crow-n { margin-left: auto; flex: 0 0 auto; font-size: 10px; font-weight: 900; color: #33564D; font-variant-numeric: tabular-nums; }
+.rm-crow-bar { position: relative; height: 5px; margin: 5px 0 4px; border-radius: 99px; background: #EAF0EC; }
+.rm-crow-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #7FD9BE 0%, #0F9B7F 100%); }
+.rm-crow-tick { position: absolute; top: -2px; width: 2px; height: 9px; margin-left: -1px; border-radius: 2px; background: #C7382F; opacity: .75; }
+.rm-crow-sub { font-size: 10px; font-weight: 800; color: #8AA096; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rm-next-wrap.m1 .rm-crow-hd .rb { color: #45568C; background: #EEF1FB; border-color: #DCE3F6; }
+.rm-next-wrap.m1 .rm-crow-sub { color: #95A0BE; }
+.rm-next-wrap.m1 .rm-crow-n { color: #45568C; }
+.rm-next-wrap.m2 .rm-crow-hd .rb { color: #8A5A38; background: #FBEFE2; border-color: #F0DCC6; }
+.rm-next-wrap.m2 .rm-crow-sub { color: #B89C82; }
+.rm-next-wrap.m2 .rm-crow-n { color: #8A5A38; }
+
+/* 익월·다다음달 호실별 상세 — 기본 닫힘 <details> (호실별 상세 보기) */
+.rm-more > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 7px 10px; border-radius: 11px;
+  background: rgba(255,255,255,.72); border: 1px solid rgba(18,59,51,.08);
+  font-size: 11px; font-weight: 900; color: #33564D; letter-spacing: -.3px;
+}
+.rm-more > summary::-webkit-details-marker { display: none; }
+.rm-more > summary::before { content: '▸'; font-size: 11px; }
+.rm-more[open] > summary::before { content: '▾'; }
+.rm-more > summary .rm-more-m { margin-left: auto; font-size: 10px; font-weight: 900; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.rm-more[open] > summary { margin-bottom: 8px; }
+.rm-next-wrap.m1 .rm-more > summary { color: #3A4A78; }
+.rm-next-wrap.m1 .rm-more > summary .rm-more-m { color: #7E8BB0; }
+.rm-next-wrap.m2 .rm-more > summary { color: #7A5233; }
+.rm-next-wrap.m2 .rm-more > summary .rm-more-m { color: #B08A67; }
+
+/* 예상 월 합계 히어로 카드 — 게이지 캔버스 대신 CSS 진행 막대 */
+.rm-hero-css > .mx-gauge-card { padding: 9px 9px 10px; border-radius: 16px; }
+.rm-hero-css > .mx-gauge-card .rm-hbar { position: relative; height: 5px; margin: 7px 2px 0; border-radius: 99px; background: #EAF0EC; }
+.rm-hero-css .rm-hbar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #7FD9BE 0%, #0F9B7F 100%); }
+.rm-hero-css .rm-hbar.gold > span { background: linear-gradient(90deg, #F1D49A 0%, #C89A4B 100%); }
+.rm-hero-css .rm-hbar > i { position: absolute; top: -2px; width: 2px; height: 9px; margin-left: -1px; border-radius: 2px; background: #C7382F; opacity: .75; }
+
 /* ───────────── 숙박사업 · 익월·다다음달 섹션 = 달마다 다른 톤의 배경 박스 ───────────── */
 /* 당월은 민트/화이트 그대로, 다음 달은 쿨 라벤더(.m1), 다다음달은 웜 피치/샌드(.m2)로
    한 번에 구분한다. 안의 호실별 그룹 카드·게이지 카드는 흰 카드 그대로 두어

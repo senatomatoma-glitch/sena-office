@@ -454,57 +454,9 @@
     var occTop = chart('mx-occ-top');
     if (occTop) occTop.setOption(gaugeOption(occNum > 0 ? Math.min(100, occNum) : 0, '#C89A4B', occNum > 0 ? occNum : 0), true);
 
-    /* 호실별: 한 행에 [왼쪽 매출 게이지 | 오른쪽 가동률 게이지] — 위쪽 두 카드와 같은 양식·같은 색 기준.
-       매출은 방당 목표 ¥200,000(총 ¥1,000,000 ÷ 5실) 대비 달성률, 게이지는 100%에서 멈추고 숫자는 실제 %로. */
-    var roomGoal = 200000;
-    ((bmCur && bmCur.rooms) || []).forEach(function (r) {
-      var rid = String(r.room == null ? '' : r.room);
-      var rev = Number(r.revenue) || 0;
-      var achRaw = rev * 100 / roomGoal;
-      var revCh = chart('mx-rm-' + rid + '-rev');
-      if (revCh) revCh.setOption(gaugeOption(Math.max(0, Math.min(100, achRaw)), '#0F9B7F', achRaw, null, null, { fontSize: 20 }), true);
-
-      var days = Number(r.available) || 0;
-      var nights = Number(r.nights) || 0;
-      var occ = days ? Math.max(0, Math.min(100, nights * 100 / days)) : 0;
-      var vac = Number(r.vac);
-      var occCol = (isFinite(vac) && vac <= 5) ? '#0F9B7F' : ((isFinite(vac) && vac <= 15) ? '#22B598' : '#D99B26');
-      var occCh = chart('mx-rm-' + rid + '-occ');
-      if (occCh) occCh.setOption(gaugeOption(occ, occCol, occ, null, null, { fmt: pctTxt, fontSize: 20 }), true);
-    });
-
-    /* 📅 익월·다다음달 예상(3개월 롤링): 달마다 [전체 매출 | 전체 가동률] 쌍 → 호실별 5행 2열 쌍.
-       당월 카드와 같은 gaugeOption·같은 색 기준을 쓴다. 게이지는 100%에서 멈추고 숫자는 실제 값으로.
-       섹션 DOM 은 index.html(renderMembers) 이 그리고, 여기서는 게이지만 그린다. */
-    var fwd = (bd.months || []).filter(function (m) {
-      return m.role === '익월' || m.role === '다다음달';
-    }).sort(function (a, b) { return String(a.key || '').localeCompare(String(b.key || '')); });
-    fwd.forEach(function (bm, i) {
-      var pre = i === 0 ? 'mx-nx' : 'mx-nx' + (i + 1);
-      var fTotal = Number(bm.total) || 0;
-      var fPctRaw = fTotal * 100 / target;
-      var fRevCh = chart(pre + '-rev');
-      if (fRevCh && fTotal > 0) fRevCh.setOption(gaugeOption(Math.max(0, Math.min(100, fPctRaw)), '#0F9B7F', fPctRaw), true);
-      var fAvail = Number(bm.available) || 0;
-      var fNights = Number(bm.nights) || 0;
-      var fOcc = fAvail ? Math.max(0, Math.min(100, fNights * 100 / fAvail)) : 0;
-      var fOccCh = chart(pre + '-occ');
-      if (fOccCh && fAvail) fOccCh.setOption(gaugeOption(fOcc, '#C89A4B', fOcc, null, null, { fmt: pctTxt }), true);
-      (bm.rooms || []).forEach(function (r) {
-        var frid = String(r.room == null ? '' : r.room);
-        var frev = Number(r.revenue) || 0;
-        var fachRaw = frev * 100 / roomGoal;
-        var frevCh = chart(pre + '-' + frid + '-rev');
-        if (frevCh) frevCh.setOption(gaugeOption(Math.max(0, Math.min(100, fachRaw)), '#0F9B7F', fachRaw, null, null, { fontSize: 20 }), true);
-        var fdays = Number(r.available) || 0;
-        var fnights = Number(r.nights) || 0;
-        var focc = fdays ? Math.max(0, Math.min(100, fnights * 100 / fdays)) : 0;
-        var fvac = Number(r.vac);
-        var fcol = (isFinite(fvac) && fvac <= 5) ? '#0F9B7F' : ((isFinite(fvac) && fvac <= 15) ? '#22B598' : '#D99B26');
-        var foccCh = chart(pre + '-' + frid + '-occ');
-        if (foccCh) foccCh.setOption(gaugeOption(focc, fcol, focc, null, null, { fmt: pctTxt, fontSize: 20 }), true);
-      });
-    });
+    /* 호실별·익월/다다음달 요약은 이제 게이지 캔버스가 아니라 index.html 의 CSS 컴팩트 행(불릿 막대)이다.
+       (ui-ux-pro-max charts.csv: 3개 이상 KPI 는 게이지 대신 Bullet grid · 2026-12-19)
+       게이지 캔버스는 맨 위 당월 히어로 2개(mx-gauge · mx-occ-top)만 남긴다. */
 
     var barsCh = chart('mx-ab-months');
     if (barsCh) {

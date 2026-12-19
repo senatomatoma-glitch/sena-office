@@ -53,6 +53,10 @@
     overflow-x: hidden;
   }
   ::selection { background: rgba(15,155,127,.18); }
+  /* 키보드 포커스가 보이도록 전역 링 — 접근성(ui-ux-pro-max focus-states) */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 웹 포인터 타깃 최소 24×24px(WCAG 2.2 AA) — 모든 <summary> */
+  summary { min-height: 24px; }
 
   /* ───────────── 잠금화면 ───────────── */
   .lock-screen {
@@ -157,6 +161,7 @@
     padding: 8px 11px; border-radius: 13px; font-size: 11.5px; font-weight: 800; cursor: pointer;
     box-shadow: var(--sh-1); transition: transform .16s;
     white-space: nowrap;
+    min-height: 32px; min-width: 32px;
   }
   .lock-mini:active { transform: scale(.96); }
   /* 헤더 우측 🌿 · 🔄 슬림 버튼 */
@@ -348,7 +353,7 @@
   html[data-map-video="1"] .ch-sena .rx,
   html[data-map-video="1"] .ch-miyu .rx { display: none; }
   @media (max-width: 470px) {
-    .pin { font-size: 10px; padding: 3px 7px; }
+    .pin { font-size: 10px; padding: 4px 7px; min-height: 32px; }
     .head-bubble { font-size: 10px; }
     .ch-mihyang { left: 17.5%; }
     .ch-miyu { left: 84%; }
@@ -550,7 +555,7 @@
     background: rgba(255,255,255,.96); border: 1.5px solid var(--accent);
     border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 900;
     box-shadow: 0 6px 14px -8px rgba(18,59,51,.9); white-space: nowrap;
-    display: flex; align-items: center; gap: 3px;
+    display: flex; align-items: center; gap: 3px; min-height: 24px;
     animation: walkBounce 1.4s ease-in-out infinite;
     color: #0E3B33;
   }
@@ -1073,8 +1078,9 @@
     .wx-tmr { font-size: 10px; }
   }
   /* 정리된 이름 핀: 상태 점 + 이름 + (대표승인 배지) */  .pin-mini {
-    font-size: 10px; padding: 3px 8px; gap: 4px; letter-spacing: -.2px;
+    font-size: 10px; padding: 4px 8px; gap: 4px; letter-spacing: -.2px;
     border-color: rgba(15,155,127,.30); box-shadow: 0 5px 12px -8px rgba(18,59,51,.8);
+    min-height: 32px;
   }
   .pin-mini .pulse { width: 5px; height: 5px; box-shadow: 0 0 0 2.5px rgba(20,184,146,.14); transition: background .3s; }
   .pin-mini .pin-app {
@@ -1142,7 +1148,7 @@
   @keyframes rxBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -2.5px); } }
   @keyframes rxPop { 0% { transform: translateX(-50%) scale(.86); } 55% { transform: translateX(-50%) scale(1.04); } 100% { transform: translateX(-50%) scale(1); } }
   @media (max-width: 470px) {
-    .rx { width: 22px; height: 22px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
+    .rx { width: 24px; height: 24px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
     .rx .rx-ico { width: 20px; height: 20px; font-size: 12.5px; }
     .rx .rx-txt { display: none; }
     .rx.open { width: auto; height: auto; padding: 2px 9px 2px 2px; gap: 4px; border-radius: 999px; }
@@ -1231,6 +1237,9 @@
   .bz-row .bz-sub { flex: 1 1 auto; min-width: 0; font-size: 10px; font-weight: 800; color: #A6B6B3; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bz-row .bz-v { flex: 0 0 auto; font-size: 13.2px; font-weight: 900; color: #1D4636; letter-spacing: -.6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .bz-row.warn .bz-v { font-size: 10.5px; color: #97701F; }
+  /* 값 옆 기준 태그(예: ¥865,055 확정) — 라벨을 부제에서 값 옆으로 옮긴다 */
+  .bz-row .bz-tag { font-style: normal; margin-left: 1px; padding: 1px 4px 2px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: -.2px; color: #0A6F5B; background: #E4F6EE; border: 1px solid #C9EADF; vertical-align: 1.5px; }
+  .bz-row .bz-sub.bz-sub-wrap { white-space: normal; line-height: 1.25; text-overflow: clip; }
   .bz-total {
     display: flex; align-items: baseline; gap: 6px; margin-top: 6px; padding: 7px 10px 8px;
     border-radius: 12px; background: linear-gradient(135deg, #12967C 0%, #0C8288 100%);
@@ -1414,7 +1423,7 @@
   .abi-note { margin-top: 7px; font-size: 10px; font-weight: 800; color: #AC9A91; line-height: 1.45; }
   /* 긴 기준 각주 — 기본은 접어 두고 '기준 보기'를 누르면 펼친다 */
   details.foot-more { margin-top: 8px; }
-  details.foot-more > summary { display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 800; color: #6E837A; cursor: pointer; list-style: none; padding: 2px 0; }
+  details.foot-more > summary { display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 800; color: #6E837A; cursor: pointer; list-style: none; padding: 6px 0; min-height: 24px; }
   details.foot-more > summary::-webkit-details-marker { display: none; }
   details.foot-more > summary::before { content: '▸'; font-size: 10px; }
   details.foot-more[open] > summary::before { content: '▾'; }
@@ -1473,6 +1482,7 @@
     flex: 0 0 auto; margin-left: 5px; font-family: inherit; font-size: 10px; font-weight: 900;
     color: #6E8B82; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.06);
     border-radius: 999px; padding: 0 7px; line-height: 17px; cursor: pointer; letter-spacing: -.2px;
+    min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center;
   }
   .bd-go:active { transform: scale(.94); }
   /* 숙박 사업부 · 오늘/내일 체크인·체크아웃 줄 (호실 번호 포함 · 2줄) */
@@ -1730,7 +1740,7 @@
   .dept-hub .subhead .sh-right { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
   /* 🎮 팀 육성 진입 버튼 — 부서별 현황 헤더 우측 */
   .tc-open {
-    display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; min-height: 24px;
     font-family: inherit; font-size: 10px; font-weight: 900; letter-spacing: -.35px;
     color: #0A6F5B; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
     border: 1px solid #BFE9D9; border-radius: 999px; padding: 4px 9px;
@@ -1776,7 +1786,7 @@
   .dc-stress .bar { flex: 0 1 auto; width: 56px; min-width: 0; max-width: 56px; height: 4px; border-radius: 99px; background: #EAF0EC; overflow: hidden; }
   .dc-stress .bar span { display: block; height: 100%; border-radius: 99px; }
   .dc-acts { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
-  .dc-acts button { width: 20px; height: 18px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--border); background: #FBF8F1; color: var(--brown); font-size: 10px; line-height: 1; font-family: inherit; cursor: pointer; -webkit-appearance: none; }
+  .dc-acts button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--border); background: #FBF8F1; color: var(--brown); font-size: 10px; line-height: 1; font-family: inherit; cursor: pointer; -webkit-appearance: none; }
   .dc-acts button.on { background: linear-gradient(180deg,#FCEBC4,#F8DEA4); border-color: #E8C783; box-shadow: 0 2px 5px -4px rgba(184,134,40,.9); }
   .dc-acts button:active { transform: scale(.92); }
 
@@ -1916,6 +1926,13 @@
   .hc-ym-sub b.up { color: #16936B; font-weight: 800; }
   .hc-ym-sub b.down { color: #D4473A; font-weight: 800; }
 
+  /* 원본 확인 스트립: 폰·태블릿(≤899px)에서는 옆 스크롤 대신 줄바꿈(ui-ux-pro-max chip-collection-reflow).
+     인라인 style(nowrap·overflow-x:auto)이 우선하므로 !important로 덮는다. 데스크톱(≥900px)은 그대로 한 줄. */
+  @media (max-width: 899px) {
+    #source-health-panel { flex-wrap: wrap !important; white-space: normal !important; overflow-x: visible !important; row-gap: 4px !important; }
+    #source-health-panel > * { white-space: normal; }
+  }
+
   /* ───────────── 데스크톱 레이아웃 (900px 이상) ─────────────
      폰에서는 지금 그대로. 넓은 화면에서는 왼쪽에 탭 사이드바를 세우고
      본문이 남는 폭을 전부 쓴다. */
@@ -1928,7 +1945,7 @@
       column-gap: 26px;
       align-items: start;
     }
-    header { grid-column: 1 / -1; grid-row: 1; padding: 16px 2px 12px; }
+    header { grid-column: 1 / -1; grid-row: 1; padding: 14px 2px 10px; }
     /* 원본 확인 · 정밀 대조 · 시스템 상태 패널은 헤더 바로 아래 전체 폭으로 놓는다 */
     #source-health-panel { grid-column: 1 / -1; grid-row: 2; border-radius: 10px; }
     #precision-audit-panel { grid-column: 1 / -1; grid-row: 3; }
@@ -1997,7 +2014,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=7">
-<link rel="stylesheet" href="assets/mint-ux.css?v=53">
+<link rel="stylesheet" href="assets/mint-ux.css?v=54">
 <link rel="stylesheet" href="assets/mint-oss.css?v=5">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -3597,10 +3614,10 @@ function renderBizSummary() {
   const included = [reRev, abRev, clConf, hcRev].filter(Number.isFinite).length;
   const sumConf = (reRev || 0) + (abRev || 0) + (clConf || 0) + hcRev;
   const sumExp = (reRev || 0) + (abRev || 0) + (clExp || 0) + hcRev;
-  const rowHtml = (tab, ico, name, sub, val, tip, nullTxt) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
+  const rowHtml = (tab, ico, name, sub, val, tip, nullTxt, valTag, subWrap) => `<button class="bz-row${val === null ? ' warn' : ''}" onclick="goTab('${tab}')" title="${esc(tip)}">`
     + `<span class="bz-ico">${ico}</span><span class="bz-k">${esc(name)}</span>`
-    + `<span class="bz-sub">${esc(sub)}</span>`
-    + `<span class="bz-v">${val === null ? esc(nullTxt || '집계 전') : bzYen(val)}</span></button>`;
+    + `<span class="bz-sub${subWrap ? ' bz-sub-wrap' : ''}">${esc(sub)}</span>`
+    + `<span class="bz-v">${val === null ? esc(nullTxt || '집계 전') : bzYen(val) + (valTag ? ` <i class="bz-tag">${esc(valTag)}</i>` : '')}</span></button>`;
   const rows = ''
     + rowHtml('realestate', '🏘️', '부동산', `${reCases}건 · ${mon}월`, reRev,
       `부동산사업 · ${mon}월 매출 입력 ${reCases}건 · ${reRev === null ? '집계 전' : bzYen(reRev)} | 탭 열기`)
@@ -3609,8 +3626,9 @@ function renderBizSummary() {
       `숙박사업 · ${mon}월 ${abRev === null ? '집계 전' : bzYen(abRev)}`
       + (abCur ? ` (수령 완료 ${bzYen(abCur.confirmed)} + 수령 예정 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
     + rowHtml('clean', '🧹', '청소',
-      cvOk ? `확정 · ${clSpan} · 예상 ${bzYen(clExp)}` : `${mon}월`, clConf,
-      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전')
+      cvOk ? `정산월 ${clSpan} · 예상 포함 ${bzYen(clExp)}` : `${mon}월`, clConf,
+      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전',
+      undefined, cvOk ? '확정' : '', true)
     + rowHtml('homecare', '🏥', '개호',
       hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : (hcD.status === '입금 전' ? ' 입금예정' : ' 입금 확인 불가')) : ''}`
            : (hcB.error ? '집계 불가' : '집계 전'), hcRev,
@@ -3619,10 +3637,16 @@ function renderBizSummary() {
              + (hcD.isActual ? ` · 반려 ${bzYen(hcD.returned || 0)} · 회수 ${hcD.rate_pct}%` : '')
              + ` | 탭 열기`
            : `개호사업 · 확인 불가${hcB.error ? ' — ' + hcB.error : ''}`, '확인 불가');
-  // 청소 예상 포함 합계는 카드 아래 설명 줄을 없애고 합계 줄 툴팁으로만 남긴다(카드가 깔끔히 끝나게)
-  const totalTip = (clExp !== null && clExp > clConf)
-    ? ` title="청소 예상 포함 시 합계 ${bzYen(sumExp)} (+${bzYen(sumExp - sumConf)})"`
-    : '';
+  // 합계는 서로 다른 기준 4개의 합이다 — 툴팁에 기준 4줄을 그대로 적는다(청소 예상 포함 합계는 마지막 줄).
+  const totalLines = [
+    `합계 ${included ? bzYen(sumConf) : '확인 대기'} = ${included === 4 ? '4개 사업부 합' : `${included}/4개 사업부 포함`}`,
+    `· 부동산 = ${mon}월 매출 입력분 (${reCases}건)`,
+    `· 숙박 = ${mon}월 확정+예상 (숙박 공식)`,
+    `· 청소 = 정산월 확정${cvOk ? ' ' + cv.confFrom + '~' + cv.confTo : ''}`,
+    `· 개호 = ${hcOk && hcCur ? hcCur.key : '확인 불가'} ${hcD && hcD.isActual ? '실입금' : '입금예정'}`,
+  ];
+  if (clExp !== null && clExp > clConf) totalLines.push(`청소 예상 포함 시 합계 ${bzYen(sumExp)} (+${bzYen(sumExp - sumConf)})`);
+  const totalTip = ` title="${esc(totalLines.join('\n'))}"`;
   box.style.display = 'block';
   box.innerHTML = `<div class="bz-head"><b>💰 ${mon}월 사업부별 매출</b><span>${upd ? esc(upd) + ' 기준' : '동기화 기준'}</span></div>`
     + rows
@@ -5168,35 +5192,33 @@ function renderMembers() {
     // 호실당 1행에 [왼쪽: 매출 게이지 | 오른쪽: 가동률 게이지] 두 장을 상단 '에어비앤비 12월'·'12월 가동률' 카드와 같은 양식으로 놓는다.
     const roomList = (curBoard && curBoard.rooms) || [];
     const roomGoal = Math.round(target / (roomList.length || 5)); // 방당 목표 = ¥1,000,000 ÷ 5실 = ¥200,000
-    // 호실 1개 = 독립된 그룹 박스(호실 헤더 바 + [매출 | 가동률] 2열 미니 카드).
-    // 방과 방 사이가 또렷하게 끊기고, 카드 제목은 호실명을 빼고 '매출 · 가동률'만 남긴다.
+    // 🏠 호실별 1행 = 컴팩트 행(불릿): 반원 게이지 2개 대신
+    // [호실 · 매출 / 목표 (달성률) · 숙박일] 한 줄 + 목표 눈금이 있는 진행 막대 + [평균/박 · 공실].
+    // 근거: ui-ux-pro-max charts.csv(3+ KPI는 게이지 대신 Bullet grid).
     const abRoomGroup = (prefix, r, goal) => {
       const days = Number(r.available) || 0;
       const n = Number(r.nights) || 0;
       const vac = Number(r.vac);
       const rev = Number(r.revenue) || 0;
-      const ach = Math.round(rev * 100 / goal);
+      const ach = goal ? Math.round(rev * 100 / goal) : 0;
       const adr = n ? Math.round(rev / n) : null; // 1박 평균 단가(ADR) = 매출 ÷ 숙박일
       const rid = String(r.room);
-      return `<div class="rm-roomgroup">
-        <div class="rm-roomhd">
-          <span class="rb">🏠 ${esc(rid)}호</span>
-          <span class="rs"><span class="rs-d">${abYen(rev)} · ${n}/${days}박</span><span class="rs-adr">평균 ${adr === null ? '—' : abYen(adr) + '/박'}</span></span>
+      // 진행 막대: 목표(100%)에 빨간 눈금을 세우고, 달성률이 100%를 넘으면 막대도 목표를 넘어간다.
+      const scale = Math.max(100, ach) * 1.08;
+      const fillPct = Math.max(0, Math.min(100, (ach / scale) * 100));
+      const tickPct = Math.max(0, Math.min(100, (100 / scale) * 100));
+      const occ = days ? Math.round(n * 100 / days) : 0;
+      const aria = `${rid}호 · 매출 ${abYen(rev)} · 목표 ${abYen(goal)} 대비 ${ach}% · ${n}/${days}박 가동률 ${occ}%`
+        + (adr === null ? '' : ` · 평균 ${abYen(adr)}/박`) + (isFinite(vac) ? ` · 공실 ${abPct(vac)}` : '');
+      return `<div class="rm-roomgroup rm-crow" role="img" aria-label="${esc(aria)}">
+        <div class="rm-crow-hd">
+          <span class="rb">${esc(rid)}호</span>
+          <span class="rm-crow-v">${abYen(rev)}</span>
+          <span class="rm-crow-m">/ 목표 ${abYen(goal)} (${ach}%)</span>
+          <span class="rm-crow-n">${n}/${days}박</span>
         </div>
-        <div class="mx-gauges rm-mini rm-roomrow">
-          <div class="mx-gauge-card">
-            <div id="${prefix}-${esc(rid)}-rev" class="mx-chart rm-room-chart"></div>
-            <div class="g-lbl">🔑 매출</div>
-            <div class="g-val">${abYen(rev)}</div>
-            <div class="g-sub">목표 ${abYen(goal)} · ${ach}%</div>
-          </div>
-          <div class="mx-gauge-card mx-gold">
-            <div id="${prefix}-${esc(rid)}-occ" class="mx-chart rm-room-chart"></div>
-            <div class="g-lbl">📅 가동률</div>
-            <div class="g-val">${n}/${days}박</div>
-            <div class="g-sub">${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
-          </div>
-        </div>
+        <div class="rm-crow-bar" aria-hidden="true"><span class="rm-crow-fill" style="width:${fillPct.toFixed(1)}%"></span><span class="rm-crow-tick" style="left:${tickPct.toFixed(1)}%"></span></div>
+        <div class="rm-crow-sub">평균 ${adr === null ? '—' : abYen(adr) + '/박'} · ${isFinite(vac) ? '공실 ' + abPct(vac) : '공실 집계 전'}</div>
       </div>`;
     };
     const roomRows = roomList.map(r => abRoomGroup('mx-rm', r, roomGoal)).join('');
@@ -5223,19 +5245,21 @@ function renderMembers() {
       const fPct = fTotal * 100 / target;
       const fRoomGoal = Math.round(target / (fRooms.length || 5));
       const fRoomSum = fRooms.reduce((a, r) => a + (Number(r.revenue) || 0), 0);
-      // 예상 전체: 당월 최상단 주인공 카드와 같은 112px 게이지·같은 양식의 2열 카드.
-      const fPair = `<div class="mx-gauges rm-hero">
+      // 예상 전체: 월 합계 히어로 카드(게이지 캔버스 없이 CSS 진행 막대) — 당월 히어로와 같은 위계.
+      const fOccPct = fAvail ? Math.max(0, Math.min(100, Math.round(fNights * 100 / fAvail))) : 0;
+      const fBarPct = fHasRev ? Math.max(0, Math.min(100, Math.round(fPct))) : 0;
+      const fPair = `<div class="mx-gauges rm-hero rm-hero-css">
         <div class="mx-gauge-card">
-          <div id="${pre}-rev" class="mx-chart rm-room-chart"></div>
           <div class="g-lbl">🔑 ${esc(lbl)} 예상 매출</div>
           <div class="g-val">${fHasRev ? abYen(fTotal) : '집계 전'}</div>
           <div class="g-sub">${fHasRev ? `목표 ${abYen(target)} · ${Math.round(fPct)}% 달성` : '월 요약 집계 전'}</div>
+          <div class="rm-hbar" aria-hidden="true"><span style="width:${fBarPct}%"></span><i style="left:100%"></i></div>
         </div>
         <div class="mx-gauge-card mx-gold">
-          <div id="${pre}-occ" class="mx-chart rm-room-chart"></div>
           <div class="g-lbl">📅 ${esc(lbl)} 예상 가동률</div>
           <div class="g-val">${fAvail ? `${fNights}/${fAvail}박` : '집계 전'}</div>
           <div class="g-sub">${[fAvail ? '' : '호스트 캘린더 집계 전', isFinite(fVac) && fVac >= 0 ? `공실 ${abPct(fVac)}` : '', (bm && bm.bookings) ? `예약 ${bm.bookings}건` : ''].filter(Boolean).join(' · ')}</div>
+          <div class="rm-hbar gold" aria-hidden="true"><span style="width:${fOccPct}%"></span></div>
         </div>
       </div>`;
       const fRoomRows = fRooms.map(r => abRoomGroup(pre, r, fRoomGoal)).join('');
@@ -5245,8 +5269,8 @@ function renderMembers() {
           ${fPair}
         </div>
         <div class="rm-sec">
-          <div class="rm-sec-hd"><span class="t">🏠 ${esc(lbl)} 호실별</span><span class="m">${fRooms.length || 5}개 호실 · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></div>
-          ${fRoomRows ? `<div class="rm-rows">${fRoomRows}</div>` : '<div style="font-size: 10px;font-weight:800;color:var(--muted);">호실별 집계 대기</div>'}
+          <div class="rm-sec-hd"><span class="t">🏠 ${esc(lbl)} 호실별</span><span class="m">목표 ${abYen(fRoomGoal)}/호실</span></div>
+          ${fRoomRows ? `<details class="rm-more"><summary>호실별 상세 보기<span class="rm-more-m">${fRooms.length || 5}개 호실 · 합계 ${fHasRev ? abYen(fTotal) : '집계 전'}</span></summary><div class="rm-rows">${fRoomRows}</div></details>` : '<div style="font-size: 10px;font-weight:800;color:var(--muted);">호실별 집계 대기</div>'}
         </div>
         <div class="rm-note">${esc(word)}(${esc(lbl)}) = 호스트 캘린더·예약 원장 기준 · 목표 = 호실당 ${abYen(fRoomGoal)}(총 ${abYen(target)} ÷ ${fRooms.length || 5}실)${fHasRev && fRoomSum && Math.abs(fRoomSum - fTotal) >= 1000 ? ` · 호실별 합 ${abYen(fRoomSum)}` : ''}</div>
       </div>`;
@@ -6572,8 +6596,8 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=94"></script>
+<script src="assets/mint-ux.js?v=95"></script>
 <script src="assets/clean-copy.js?v=3"></script>
-<script src="assets/mint-oss.js?v=11"></script>
+<script src="assets/mint-oss.js?v=12"></script>
 </body>
 </html>
