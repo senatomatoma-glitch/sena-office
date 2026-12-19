@@ -1,6 +1,6 @@
 """Protected runner cache and content-aware output for Secret Sync.
 
-Only the encrypted cache file is eligible for Actions cache storage. Restored
+Only encrypted cache files are eligible for Actions cache storage. Restored
 plaintext belongs to ignored runner-local files; it is never a published output.
 """
 from __future__ import annotations
@@ -21,6 +21,9 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 CACHE_SCHEMA = 2
 CACHE_PATH = "work/secret_sync_cache.enc.json"
 CACHE_AAD = b"mint-office-secret-runner-cache-v2"
+FAILURE_CACHE_PATH = "work/secret_sync_failures.enc.json"
+FAILURE_CACHE_AAD = b"mint-office-secret-source-failures-v1"
+JST = timezone(timedelta(hours=9))
 CACHE_MAX_AGE = timedelta(days=7)
 CLOCK_SKEW = timedelta(minutes=5)
 SOURCE_FILES = (
@@ -103,18 +106,18 @@ def _disabled_key_status(value):
     return "disabled_missing_key" if value in (None, "") else "disabled_invalid_key"
 
 
-def encrypt_cache_document(document, cache_key):
+def encrypt_cache_document(document, cache_key, *, aad=CACHE_AAD):
     key = validated_cache_key(cache_key)
     if key is None:
         raise ValueError("Invalid dedicated cache key")
     iv = os.urandom(12)
     raw = json.dumps(document, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    encrypted = AESGCM(key).encrypt(iv, raw, CACHE_AAD)
+    encrypted = AESGCM(key).encrypt(iv, raw, aad)
     return {"v": CACHE_SCHEMA, "i": base64.b64encode(iv).decode("ascii"),
             "c": base64.b64encode(encrypted).decode("ascii")}
 
 
-def decrypt_cache_document(envelope, cache_key):
+def decrypt_cache_document(envelope, cache_key, *, aad=CACHE_AAD):
     key = validated_cache_key(cache_key)
     if key is None or not isinstance(envelope, dict) or envelope.get("v") != CACHE_SCHEMA:
         raise ValueError("Invalid dedicated cache document")
@@ -122,7 +125,7 @@ def decrypt_cache_document(envelope, cache_key):
     encrypted = base64.b64decode(envelope["c"], validate=True)
     if len(iv) != 12:
         raise ValueError("Invalid cache IV")
-    return json.loads(AESGCM(key).decrypt(iv, encrypted, CACHE_AAD).decode("utf-8"))
+    return json.loads(AESGCM(key).decrypt(iv, encrypted, aad).decode("utf-8"))
 
 
 def _write_json(path, value):
@@ -134,6 +137,70 @@ def _write_json(path, value):
         json.dump(value, handle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         handle.write("\n")
     os.replace(temporary, path)
+
+
+def _failure_state(collected_at, history, now):
+    """Project only same-day failure counters, never responses or snapshots."""
+    today = now.astimezone(JST).date()
+    collected = _stamp(collected_at)
+    if collected > now or collected.astimezone(JST).date() != today:
+        raise ValueError("Stale failure history")
+    entries = {}
+    for key, row in history.items():
+        failures = row["failures"]
+        if (not isinstance(key, str) or len(key) != 64
+                or any(c not in "0123456789abcdef" for c in key)
+                or type(failures) is not int or not 0 <= failures <= 3):
+            raise ValueError("Invalid source counter")
+        if not failures:
+            continue
+        attempted = _stamp(row["attempted_at"])
+        if attempted > collected or attempted.astimezone(JST).date() != today:
+            raise ValueError("Invalid source attempt time")
+        entries[key] = {"failures": failures, "attempted_at": attempted.astimezone(JST).isoformat()}
+    # Bound the optional argument passed to the fetch subprocess.
+    if len(entries) > 768:
+        raise ValueError("Oversized failure history")
+    return {"collected_at": collected.astimezone(JST).isoformat(), "entries": entries}
+
+
+def restore_failure_cache(root, cache_key, fingerprint, now=None):
+    """None means unavailable. An empty entries mapping means recovery."""
+    if not fingerprint or validated_cache_key(cache_key) is None:
+        return None
+    try:
+        path = Path(root) / FAILURE_CACHE_PATH
+        envelope = json.loads(path.read_text(encoding="utf-8"))
+        document = decrypt_cache_document(envelope, cache_key, aad=FAILURE_CACHE_AAD)
+        if document["source_fingerprint"] != fingerprint:
+            return None
+        return _failure_state(document["collected_at"], document["entries"], _now(now))
+    except Exception:
+        return None
+
+
+def save_failure_cache(root, cache_key, fingerprint, live, now=None):
+    """Record attempts even when publication is blocked. Keep good raw data intact."""
+    if validated_cache_key(cache_key) is None:
+        return _disabled_key_status(cache_key)
+    if not fingerprint:
+        return "unavailable"
+    try:
+        meta = live["meta"]
+        document = _failure_state(meta["last_collected_at"], meta["source_history"], _now(now))
+        if document["collected_at"][:10] != meta["date_jst"]:
+            return "expired"
+        # Always write a fresh document after recovery to retire older failures.
+        document["source_fingerprint"] = fingerprint
+        envelope = encrypt_cache_document(document, cache_key, aad=FAILURE_CACHE_AAD)
+        _write_json(Path(root) / FAILURE_CACHE_PATH, envelope)
+        output = os.environ.get("GITHUB_OUTPUT")
+        if output:
+            with open(output, "a", encoding="utf-8") as handle:
+                handle.write("failure_cache_saved=true\n")
+    except Exception:
+        return "save_failed"
+    return "saved"
 
 
 def _validate_live(live, now, saved_at):

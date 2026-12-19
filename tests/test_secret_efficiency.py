@@ -408,6 +408,8 @@ class WrapperFlowTests(unittest.TestCase):
             self.assertEqual(arguments[arguments.index("--max-age") + 1], "0")
             self.calls.append(arguments)
             live = live_at(datetime.now(timezone.utc), counter=len(self.calls))
+            live["meta"]["collection_quality"] = dict(state="complete", planned=4, ok=4,
+                                                       failed=0, cooldown=0, deferred=0, retained=0)
             Path(arguments[arguments.index("--out") + 1]).write_text(json.dumps(live))
 
         def fake_build(live, seed, now):
@@ -538,6 +540,72 @@ class WrapperFlowTests(unittest.TestCase):
             self.assertFalse(self.public.exists())
             self.assertFalse(self.protected.exists())
             self.assertFalse(self.cache_saved())
+
+    def test_partial_quality_warning_and_total_failure_keeps_both_previous_files(self):
+        fetch = self.wrapper["subprocess"].run
+        summary = self.root / "summary.txt"
+        coverage = dict(state="partial", planned=15, ok=12, failed=1, cooldown=1, deferred=1, retained=1)
+
+        def collect(arguments, check):
+            fetch(arguments, check)
+            path = Path(arguments[arguments.index("--out") + 1])
+            live = json.loads(path.read_text())
+            live["meta"]["collection_quality"] = coverage
+            live["meta"]["source_history"] = {"digest": {"snapshot": "private marker"}}
+            path.write_text(json.dumps(live))
+
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), \
+             patch.object(self.wrapper["subprocess"], "run", side_effect=collect):
+            self.run_main()
+            self.assertIn("::warning::Secret Sync collection partial", self.logs.getvalue())
+            self.assertIn("ok=12 failed=1 cooldown=1 deferred=1", summary.read_text())
+            self.assertTrue(self.cache_saved())
+            public = self.public.read_bytes()
+            protected = self.protected.read_bytes()
+            self.assertNotIn("private marker", json.dumps(cache.decrypt_document(json.loads(public), PIN)))
+            self.assertIn("private marker", json.dumps(cache.decrypt_cache_document(json.loads(protected), CACHE_KEY)))
+            self.assertEqual(cache.decrypt_document(json.loads(public), PIN)["collection_quality"], coverage)
+            coverage.update(state="failed", ok=0, failed=13)
+            with self.assertRaises(SystemExit):
+                self.run_main()
+            self.assertFalse(self.cache_saved())
+            self.assertEqual(self.public.read_bytes(), public)
+            self.assertEqual(self.protected.read_bytes(), protected)
+            self.assertIn("::error::Secret Sync collection failed", self.logs.getvalue())
+            self.assertNotIn("private marker", summary.read_text() + self.logs.getvalue())
+
+    def test_low_coverage_cannot_replace_either_good_file(self):
+        self.run_main()
+        original = (self.public.read_bytes(), self.protected.read_bytes())
+        fetch = self.wrapper["subprocess"].run
+
+        def depleted(arguments, check):
+            fetch(arguments, check)
+            path = Path(arguments[arguments.index("--out") + 1])
+            live = json.loads(path.read_text())
+            live["meta"]["week_days"] = ["not for publication"]
+            live["meta"]["collection_quality"] = dict(state="partial", planned=259, ok=1,
+                                                       failed=258, cooldown=0, deferred=0, retained=0)
+            path.write_text(json.dumps(live))
+
+        with patch.object(self.wrapper["subprocess"], "run", side_effect=depleted):
+            with self.assertRaises(SystemExit):
+                self.run_main()
+        self.assertIn("publication=blocked", self.logs.getvalue())
+        self.assertEqual((self.public.read_bytes(), self.protected.read_bytes()), original)
+        self.assertFalse(self.cache_saved())
+
+    def test_coverage_gate_counts_all_pauses_and_rejects_bad_metadata(self):
+        check = self.wrapper["report_collection_quality"]
+        q = dict(state="partial", planned=100, ok=80, failed=0, deferred=10, cooldown=10, retained=1)
+        with redirect_stdout(self.logs):
+            self.assertEqual(check({"collection_quality": q}), q)
+            with self.assertRaises(SystemExit):
+                check({"collection_quality": dict(q, ok=79, cooldown=11)})
+            for bad in (None, dict(q, state="complete"), dict(q, ok=99), dict(q, ok=True),
+                        dict(q, failed=-1), dict(q, retained=21)):
+                with self.assertRaises(ValueError):
+                    check({"collection_quality": bad})
 
     def test_incomplete_profile_loss_preserves_ciphertext_and_fails_before_publication(self):
         previous = payload_at()

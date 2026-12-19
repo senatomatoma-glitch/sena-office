@@ -112,9 +112,44 @@
     return (now - Date.parse(s.successAt) > DELAY ? '동기화 지연 ' : '동기화 ') + jstTime(s.successAt, now);
   }
 
+  // Read only aggregate counts from the unlocked snapshot. The public workflow
+  // may already be newer and must never overwrite or inherit these figures.
+  function collectionText(q) {
+    if (!q || !['planned', 'ok', 'failed', 'cooldown', 'deferred', 'retained']
+      .every(key => Number.isSafeInteger(q[key]) && q[key] >= 0)) return '';
+    const missing = q.failed + q.cooldown + q.deferred;
+    if (!q.ok || q.ok + missing !== q.planned || q.retained > missing
+        || q.state !== (missing ? 'partial' : 'complete')) return '';
+    const summary = '갱신 당시 ' + (missing ? '부분 수집 ' : '전체 수집 ') + q.ok + '/' + q.planned + '건';
+    const details = [];
+    if (q.failed) details.push('실패 ' + q.failed + '건');
+    if (q.cooldown) details.push('재시도 대기 ' + q.cooldown + '건');
+    if (q.deferred) details.push('보류 ' + q.deferred + '건');
+    return summary + (missing ? '\n' + details.join(' · ') : '')
+      + (q.retained ? '\n이 중 이전 기록 보존 ' + q.retained + '건' : '');
+  }
+
   function install(win) {
     const active = new Map();
     let timer = null;
+    let coverage = null;
+
+    function setSecretHeader(quality) {
+      if (coverage) { coverage.remove(); coverage = null; }
+      const el = win.document.getElementById('sec-sync-status');
+      if (!el) return;
+      el.textContent = '동기화 확인 중';
+      el.title = '';
+      const text = collectionText(quality);
+      if (!text) return;
+      coverage = win.document.createElement('span');
+      coverage.className = 't-meta';
+      coverage.style.cssText = 'display:block;white-space:pre-line;word-break:keep-all;color:'
+        + (quality.state === 'partial' ? '#925600' : '#226F58');
+      coverage.textContent = text;
+      el.before(coverage);
+    }
+
     const read = createClient(async function () {
       const controller = new AbortController();
       const timeout = win.setTimeout(function () { controller.abort(); }, 8000);
@@ -159,14 +194,16 @@
     }
     win.document.addEventListener('visibilitychange', function () { if (!win.document.hidden) refresh(); });
     return {
-      watch: function (kind, updated) {
+      watch: function (kind, updated, quality) {
         if (!Object.prototype.hasOwnProperty.call(FILES, kind)) return;
+        if (kind === 'secret') setSecretHeader(quality);
         active.set(kind, updated);
         refresh();
         if (!timer) timer = win.setInterval(refresh, TTL);
       },
       stop: function (kind) {
         if (kind) active.delete(kind); else active.clear();
+        if (!kind || kind === 'secret') setSecretHeader();
         if (!active.size && timer) { win.clearInterval(timer); timer = null; }
         if (!active.has('office')) {
           const panel = win.document.getElementById('system-health-panel');

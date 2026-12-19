@@ -234,6 +234,42 @@ def missing_published_profiles(previous, live):
     return len(missing), len({shop for shop, name in missing})
 
 
+def report_collection_quality(meta):
+    """Report source coverage separately from Git publication and cache mode."""
+    quality = meta.get("collection_quality")
+    if not isinstance(quality, dict):
+        raise ValueError("Missing collection quality")
+    state = quality["state"]
+    counts = {key: quality[key] for key in
+              ("planned", "ok", "failed", "cooldown", "deferred", "retained")}
+    if any(type(v) is not int or v < 0 for v in counts.values()):
+        raise ValueError("Invalid source counts")
+    planned, ok = counts["planned"], counts["ok"]
+    missing = counts["failed"] + counts["cooldown"] + counts["deferred"]
+    expected = "failed" if not ok else "partial" if missing else "complete"
+    if state != expected or planned != ok + missing or counts["retained"] > missing:
+        raise ValueError("Inconsistent source coverage")
+    # Compare integer counts, including paused and deferred tasks, before
+    # writing either the published output or the good raw collection cache.
+    blocked = not ok or 100 * ok < 80 * planned
+    line = f"Secret Sync collection {state} " + " ".join(f"{k}={v}" for k, v in counts.items())
+    if blocked:
+        line += " publication=blocked minimum_coverage=80%"
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        try:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            print("SECRET_QUALITY summary=unavailable")
+    if blocked:
+        print("::error::" + line)
+        raise SystemExit(1)
+    if state == "partial":
+        print("::warning::" + line)
+    return {"state": state, **counts}
+
+
 def main():
     fetch_script = os.path.join(ROOT, "work", "secret_fetch.py")
     live_path = os.path.join(ROOT, "work", "secret_live.json")
@@ -280,9 +316,16 @@ def main():
     # incomplete restore. Legacy UI weekly/monthly fallback remains available.
     if cache_status == "restored":
         fetch_args.append("--quick")
+    failure_doc = sync_cache.restore_failure_cache(ROOT, cache_key, fingerprint)
+    if failure_doc is not None:
+        fetch_args.extend(["--failure-history", json.dumps(failure_doc, separators=(",", ":"))])
     subprocess.run(fetch_args, check=True)
     with open(live_path, encoding="utf-8") as handle:
         live = json.load(handle)
+    # Save counters separately even when the publication gate rejects this run.
+    failure_status = sync_cache.save_failure_cache(ROOT, cache_key, fingerprint, live)
+    print(f"SECRET_RETRY restore={failure_doc is not None} save={failure_status}")
+    quality = report_collection_quality(live.get("meta") or {})
     raw_live = deepcopy(live)  # Card building adds display-only fields in place.
     missing_count, affected_shops = missing_published_profiles(old, raw_live)
     if missing_count:
@@ -319,7 +362,7 @@ def main():
             "shop": sh_name,
             "area": sh.get("area") or "",
             "status": st,
-            "today": sbc.today_text(p) or "",
+            "today": " · ".join(filter(None, (sbc.today_text(p), p.get("last_known_note")))),
             "price": sbc.price_text(p) or (f"{sh.get('free_course','')} ¥{sh.get('price_free'):,}" if sh.get("price_free") else ""),
             "phone": sh.get("phone") or "",
             "url": p.get("url") or sh.get("official_url") or "",
@@ -373,6 +416,12 @@ def main():
     ]
 
     all_items = cards[7]["items"]  # card8 is full union
+    if not all_items and (old or {}).get("items"):
+        print("::error::SECRET_QUALITY blocked empty_display")
+        raise SystemExit(1)
+    if (live.get("meta") or {}).get("date_jst", now.date().isoformat()) != now.date().isoformat():
+        print("::error::SECRET_QUALITY blocked day_changed")
+        raise SystemExit(1)
     wc = read_week_cache() or {"v": 2, "items": {}}
     mon_out = monthly_state if isinstance(monthly_state, dict) else None
     if mon_out:
@@ -389,6 +438,7 @@ def main():
         "cards": cards,
         "items": all_items,
     }
+    payload_obj["collection_quality"] = quality
     if mon_out:
         payload_obj["_monthly_shops"] = mon_out
     out_path = os.path.join(ROOT, "secret_enc.json")
