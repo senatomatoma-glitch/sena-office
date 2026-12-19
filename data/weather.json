@@ -13,10 +13,10 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-20T03:43:07+09:00",
-  "updated_at_unix": 1797705787,
+  "updated_at": "2026-12-20T04:12:56+09:00",
+  "updated_at_unix": 1797707576,
   "current": {
-    "time": "2026-12-20T03:30",
+    "time": "2026-12-20T04:00",
     "temp": 8,
     "temp_raw": 8.3,
     "feels": 6,
@@ -28,7 +28,7 @@
     "label_ja": "霧雨",
     "icon": "🌦️",
     "precip": 0.08,
-    "precip_prob": 8,
+    "precip_prob": 33,
     "cloud": 100,
     "wind_speed": 6.7,
     "wind_dir_deg": 344.0,
@@ -41,7 +41,7 @@
     "max": 9,
     "min_raw": 6.1,
     "max_raw": 8.7,
-    "precip_prob_max": 8,
+    "precip_prob_max": 33,
     "sunrise": "07:00",
     "sunset": "16:50",
     "code": 53
