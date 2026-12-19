@@ -5930,7 +5930,7 @@ function lockSecret() {
   ++secretRequest;
   try { window.OfficeSyncStatus?.stop('secret'); } catch (e) {}
   SEC_DATA = null;
-  document.getElementById('secret-list').replaceChildren();
+  document.getElementById('secret-list').textContent = '';
   document.getElementById('sec-title').textContent = '🤫 비밀놀이';
   document.getElementById('sec-err').textContent = '';
   document.getElementById('s-search').value = '';
