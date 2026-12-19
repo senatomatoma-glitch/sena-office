@@ -139,8 +139,8 @@ def _write_json(path, value):
     os.replace(temporary, path)
 
 
-def _failure_state(collected_at, history, now):
-    """Project only same-day failure counters, never responses or snapshots."""
+def _failure_state(collected_at, history, now, *, retry_full=False, last_full_at=None):
+    """Project only same-day retry state, never responses or snapshots."""
     today = now.astimezone(JST).date()
     collected = _stamp(collected_at)
     if collected > now or collected.astimezone(JST).date() != today:
@@ -161,7 +161,15 @@ def _failure_state(collected_at, history, now):
     # Bound the optional argument passed to the fetch subprocess.
     if len(entries) > 768:
         raise ValueError("Oversized failure history")
-    return {"collected_at": collected.astimezone(JST).isoformat(), "entries": entries}
+    state = {"collected_at": collected.astimezone(JST).isoformat(), "entries": entries}
+    if last_full_at is not None:
+        full = _stamp(last_full_at)
+        if full > collected or full.astimezone(JST).date() != today:
+            raise ValueError("Invalid full refresh time")
+        state["last_full_at"] = full.astimezone(JST).isoformat()
+        if retry_full is True:
+            state["retry_full"] = True
+    return state
 
 
 def restore_failure_cache(root, cache_key, fingerprint, now=None):
@@ -174,12 +182,13 @@ def restore_failure_cache(root, cache_key, fingerprint, now=None):
         document = decrypt_cache_document(envelope, cache_key, aad=FAILURE_CACHE_AAD)
         if document["source_fingerprint"] != fingerprint:
             return None
-        return _failure_state(document["collected_at"], document["entries"], _now(now))
+        return _failure_state(document["collected_at"], document["entries"], _now(now),
+                              retry_full=document.get("retry_full"), last_full_at=document.get("last_full_at"))
     except Exception:
         return None
 
 
-def save_failure_cache(root, cache_key, fingerprint, live, now=None):
+def save_failure_cache(root, cache_key, fingerprint, live, now=None, *, previous=None, blocked=False):
     """Record attempts even when publication is blocked. Keep good raw data intact."""
     if validated_cache_key(cache_key) is None:
         return _disabled_key_status(cache_key)
@@ -187,7 +196,20 @@ def save_failure_cache(root, cache_key, fingerprint, live, now=None):
         return "unavailable"
     try:
         meta = live["meta"]
-        document = _failure_state(meta["last_collected_at"], meta["source_history"], _now(now))
+        mode = meta.get("collection_mode")
+        # An unsuccessful full refresh cannot update the good raw cache. Carry
+        # its finish time forward separately so the next quick pass respects it.
+        last_full = (previous or {}).get("last_full_at")
+        if mode == "full":
+            last_full = meta["last_collected_at"]
+        elif mode in ("quick", "partial") and meta.get("last_full_attempt_at"):
+            attempt = _stamp(meta["last_full_attempt_at"])
+            if attempt.astimezone(JST).date().isoformat() == meta["date_jst"]:
+                if not last_full or attempt > _stamp(last_full):
+                    last_full = attempt.isoformat()
+        document = _failure_state(meta["last_collected_at"], meta["source_history"], _now(now),
+                                  retry_full=blocked and mode in ("quick", "partial"),
+                                  last_full_at=last_full)
         if document["collected_at"][:10] != meta["date_jst"]:
             return "expired"
         # Always write a fresh document after recovery to retire older failures.
