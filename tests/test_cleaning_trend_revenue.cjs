@@ -90,8 +90,9 @@ test('하단 합계 줄에 방 수 요약과 매출 합계가 함께 있고 좁�
 test('매출 숫자 스타일(파랑)과 좁은 화면 축소 규칙이 있다', () => {
   assert.match(CSS, /\.mct-rev \{[^}]*font-variant-numeric: tabular-nums;[^}]*white-space: nowrap;[^}]*\}/);
   assert.match(CSS, /\.mct-frev b \{ color: #3E6FA6; \}/);
-  assert.match(CSS, /@media \(max-width: 390px\) \{[\s\S]*#mx-clean-trend \.mct-val, #mx-clean-trend \.mct-rev, #mx-clean-trend \.mct-m \{ font-size: 8px; \}/);
-  assert.match(CSS, /@media \(max-width: 340px\) \{[\s\S]*#mx-clean-trend \.mct-val, #mx-clean-trend \.mct-rev, #mx-clean-trend \.mct-m \{ font-size: 7\.4px; \}/);
+  // 2026-12-19 P2: 모바일 최소 글씨 10px (좁은 화면 축소 규칙도 10px 밑으로 내리지 않는다)
+  assert.match(CSS, /@media \(max-width: 390px\) \{[\s\S]*#mx-clean-trend \.mct-val, #mx-clean-trend \.mct-rev, #mx-clean-trend \.mct-m \{ font-size: 10px; \}/);
+  assert.match(CSS, /@media \(max-width: 340px\) \{[\s\S]*#mx-clean-trend \.mct-val, #mx-clean-trend \.mct-rev, #mx-clean-trend \.mct-m \{ font-size: 10px; \}/);
 });
 
 test('추이 카드 제목에 매출이 함께 적혀 있고 캐시 버전이 올라가 있다', () => {
