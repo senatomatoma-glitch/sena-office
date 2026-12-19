@@ -30,13 +30,17 @@ def _jina_curl(url, timeout=45):
     if not _JINA_SEM.acquire(timeout=timeout):
         return '', timeout, -1
     try:
-        with _JINA_LOCK:
-            wait = _JINA_LAST[0] + _JINA_GAP - time.time()
+        if not _JINA_LOCK.acquire(timeout=max(0, deadline - time.monotonic())):
+            return '', timeout, -1
+        try:
+            wait = _JINA_LAST[0] + _JINA_GAP - time.monotonic()
             if wait >= deadline - time.monotonic():
                 return '', timeout, -1
             if wait > 0:
                 time.sleep(wait)
-            _JINA_LAST[0] = time.time()
+            _JINA_LAST[0] = time.monotonic()
+        finally:
+            _JINA_LOCK.release()
         remaining = int(deadline - time.monotonic())
         return _curl(JINA + url, remaining) if remaining > 0 else ('', timeout, -1)
     finally:
@@ -163,6 +167,23 @@ def _busy_body(host, txt):
     return ('Server Too Busy' in txt) or ('Error 900' in txt) or ('混み合' in txt)
 
 
+def _verified_short_schedule(text, url):
+    """A compact reader result still needs exact route and schedule evidence."""
+    from urllib.parse import urlsplit
+    if urlsplit(url).path.rstrip('/') not in ('/schedule', '/s/schedule') or 'Markdown Content:' not in text:
+        return False
+    source = re.search(r'(?mi)^URL Source:[ \t]*(\S+)', text)
+    if not source or source.group(1) != url:
+        return False
+    visible = text.split('Markdown Content:', 1)[1]
+    if ERROR_PAGE.search(text) or not re.search('出勤|スケジュール|SCHEDULE', visible, re.I):
+        return False
+    compact = re.sub(r'\s+', '', visible)
+    return bool(_DATE_CLOSED.search(compact) or _NO_LIST.search(compact)
+                or _CALL_ONLY.search(compact)
+                or (re.search(r'/profile(?:\?|/)', visible) and _SHIFT_RANGE.search(visible)))
+
+
 def http_get(url, timeout=20):
     """직접 → curl → r.jina.ai 순 폴백. dict(method, status, text, bytes, seconds, error)"""
     host = re.sub(r'^https?://', '', url).split('/')[0]
@@ -226,9 +247,14 @@ def http_get(url, timeout=20):
                             break
                         txt, sec, rc = _jina_curl(url, min(remaining, max(timeout, 45)))
                         head = (txt or '')[:400]
+                        if rc == 403 or 'OperationNotAllowed' in head:
+                            return _failed_response(url, 'reader_denied', time.time() - t0)
+                        if rc == 0 and 'Markdown Content' in txt and len(txt) <= 3000:
+                            out['error'] = 'short_reader_page'
                         limited = (rc == 429 or '429 Too Many Requests' in head
-                                   or 'Consecutive error' in head or 'OperationNotAllowed' in head)
-                        if not limited and rc == 0 and len(txt) > 3000 and 'Markdown Content' in txt:
+                                   or 'Consecutive error' in head)
+                        if (not limited and rc == 0 and 'Markdown Content' in txt
+                                and (len(txt) > 3000 or _verified_short_schedule(txt, url))):
                             out.update(method='jina', status=200, text=txt, bytes=len(txt.encode('utf-8')),
                                        seconds=time.time() - t0)
                             return out
@@ -236,7 +262,7 @@ def http_get(url, timeout=20):
                         if limited:
                             out['error'] += ' (rate-limited)'
                             if jtry or deadline - time.monotonic() <= 6:
-                                break
+                                return _failed_response(url, 'reader_limited', time.time() - t0)
                             time.sleep(6)
                             continue
                         break
@@ -737,15 +763,23 @@ def merge_monthly_shops(cache, state):
 
 
 def parse_estama_schedule_today(text):
-    """出勤表(오늘) — 이름(나이) + 17:00～29:00 형태의 오늘 출근 시프트."""
+    """Read one name/age/time group. Never pair a name with another row."""
     out = {}
-    lines = [re.sub(r'<[^>]+>', '', x).strip() for x in re.split(r'<[^>]+>', text)]
-    lines = [x for x in lines if x]
-    for i, l in enumerate(lines):
-        m = re.match(r'^(.+?)[（(](\d+)[)）]$', l)
-        if m and i + 3 < len(lines) and re.match(r'^\d{1,2}:\d{2}$', lines[i + 1]) \
-                and lines[i + 2] in ('～', '~', '-') and re.match(r'^\d{1,2}:\d{2}$', lines[i + 3]):
-            out[norm_name(m.group(1))] = dict(open=lines[i + 1], close=lines[i + 3])
+    pieces = [html.unescape(v).strip() for v in re.split(r'<[^>]+>', _INVISIBLE.sub('', text))]
+    pieces = [v for v in pieces if v]
+    person = re.compile(r'^([^()（）\n]{1,50}?)\s*[(（]\s*\d{1,2}\s*[）)]\s*(.*)$')
+    for i, token in enumerate(pieces):
+        m = person.match(token)
+        used = 1
+        if not m and i+1 < len(pieces) and re.fullmatch(r'[(（]\s*\d{1,2}\s*[）)]', pieces[i+1]):
+            m = person.match(token+pieces[i+1])
+            used = 2
+        if not m:
+            continue
+        tail = ' '.join([m.group(2)] + pieces[i+used:i+used+3]).strip()
+        pair = _POSTED_RANGE.match(tail)
+        if pair:
+            out[norm_name(m.group(1))] = dict(open=pair[1], close=pair[2])
     return out
 
 
@@ -1046,18 +1080,68 @@ def parse_orenoie_schedule(text):
 
 
 def parse_femmefatale(text):
+    """Today's room cards and the separate profile-linked /list/ roster."""
+    from urllib.parse import parse_qs, urljoin, urlsplit
+
+    def visible(fragment):
+        return ' '.join(html.unescape(re.sub(r'<[^>]+>', '', fragment)).split())
+
+    root = 'https://femmefatale-osaka.com/list/'
+    # A missing closing tag must never extend a card into a neighbour.
+    cards = re.compile(r'<li\b[^>]*>(?:(?!</?li\b).){0,6000}</li\s*>|'
+                       r'<a\b[^>]*>(?:(?!</?(?:a|li)\b).){0,6000}</a\s*>', re.I | re.S)
+    shift = re.compile(r'([0-2]?\d:[0-5]\d|3[0-5]:[0-5]\d)\s*[-~～〜−–]\s*翌?'
+                       r'([0-2]?\d:[0-5]\d|3[0-5]:[0-5]\d)(?!\d)')
+    text = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', text, flags=re.I | re.S)
     people = {}
-    for m in re.finditer(r'<li class="room[^"]*">(.*?)</li>', text, re.S):
-        b = m.group(1)
-        nm = re.search(r'<h3>\s*([^<>()]+?)\s*\((\d+)\)\s*</h3>', b)
+    for card in cards.finditer(text):
+        block = card.group()
+        room = re.match(r'<li\b[^>]*\sclass=["\']room', block, re.I)
+        pid = None
+        if not room:
+            links = re.findall(r'<a\b[^>]*?\shref\s*=\s*["\']([^"\']*profile\?[^"\']+)["\']', block, re.I)
+            if len(set(links)) != 1:
+                continue
+            url = urlsplit(urljoin(root, html.unescape(links[0])))
+            if url.netloc not in ('femmefatale-osaka.com', 'www.femmefatale-osaka.com') or (
+                    url.scheme not in ('http', 'https') or url.path not in ('/list/profile', '/profile')):
+                continue
+            query = parse_qs(url.query)
+            ids = query.get('uid', []) + query.get('id', [])
+            if len(ids) != 1 or not re.fullmatch(r'[0-9]+', ids[0]):
+                continue
+            pid = ids[0]
+        headings = re.findall(r'<h3\b[^>]*>(.*?)</h3\s*>', block, re.I | re.S)
+        if len(headings) != 1:
+            continue
+        nm = re.fullmatch(r'([^()（）]{1,40}?)\s*[(（]\s*(\d{2})\s*歳?\s*[)）]', visible(headings[0]))
         if not nm:
             continue
-        name = nm.group(1).replace('\u3000', ' ').strip()
-        ht = re.search(r'<p>T\.?(\d{2,3})', b)
-        tm = re.search(r'<h4>\s*(\d{1,2}:\d{2})\s*[～~-]\s*(\d{1,2}:\d{2})', b)
-        people[norm_name(name)] = dict(name=name, age=int(nm.group(2)), cup=None,
-                                       height=int(ht.group(1)) if ht else None,
-                                       today=dict(open=tm.group(1), close=tm.group(2)) if tm else None)
+        name, age = nm.group(1).strip(), int(nm.group(2))
+        key = norm_name(name)
+        if not key or age < 18:
+            continue
+        body = visible(re.sub(r'<[^>]+>', ' ', block))
+        ht = re.search(r'\bT\.?\s*(\d{2,3})(?!\d)', body, re.I)
+        if room:
+            # Room headers already identify today on the homepage.
+            label = re.search(r'<h4\b[^>]*>(.*?)</h4\s*>', block, re.I | re.S)
+            tm = shift.match(visible(label.group(1))) if label else None
+        else:
+            # A bare range, opening hours or a 次回 date is not live evidence.
+            marker = re.search(r'本日(?:の)?(?:出勤予定|出勤|予定)?\s*[:：]?\s*'
+                               r'(?:(?:受付終了|完売|予約満了)\s*)?', body)
+            tm = shift.match(body, marker.end()) if marker else None
+        today = None
+        if tm and to_min(tm.group(1)) != to_min(tm.group(2)):
+            today = dict(open=tm.group(1), close=tm.group(2))
+            if re.search('受付終了|完売|予約満了', body):
+                today['soldout'] = True
+        person = dict(name=name, age=age, cup=None, height=int(ht.group(1)) if ht else None, today=today)
+        if pid:
+            person.update(pid=pid, url=f'https://{url.netloc}{url.path}?{"uid" if "uid" in query else "id"}={pid}')
+        if key not in people or (today and not people[key]['today']):
+            people[key] = person
     return people
 
 
@@ -1558,7 +1642,7 @@ def parse_next_shift(text, now, days=None):
     """gal CMS /list/ 의 '次回 11/30(月) 12:00-18:00' → {normname: (week_index, 'HH:MM~HH:MM')}."""
     days = days or WEEK_DAYS
     out = {}
-    pat = re.compile(r'<h3>\s*([^<>]{1,20}?)\s*\(\s*(\d{2})\s*\)\s*</h3>(.{0,600}?)'
+    pat = re.compile(r'<h3>\s*([^<>]{1,20}?)\s*\(\s*(\d{2})\s*\)\s*</h3>((?:(?!</li\b|</a\b|<h3\b).){0,600}?)'
                      r'次回\s*(\d{1,2})/(\d{1,2})[^)]{0,6}\)\s*'
                      r'(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})', re.S)
     for m in pat.finditer(text):
@@ -1621,44 +1705,56 @@ def parse_estama_cast_alias(text):
     return out
 
 
+def _tag_class(tag, cls):
+    # Match a class token rather than requiring a particular attribute order.
+    return re.compile(r'<' + tag + r'\b[^>]*?\sclass\s*=\s*["\'](?:[^"\']*?\s)?' +
+                      re.escape(cls) + r'(?:\s[^"\']*)?["\'][^>]*>', re.I)
+
+
+_WEEK_MEMBER = _tag_class('div', 'cast-schedule-row')
+_WEEK_NAME = _tag_class('span', 'cast-name')
+_WEEK_DAY = _tag_class('div', 'daily-row')
+_WEEK_LABEL = _tag_class('[a-z]+', 'label-pc')
+
+
+def _week_column(row, dates):
+    label = _WEEK_LABEL.search(row)
+    if not label:
+        return None
+    first = _schedule_body(row[label.end():].split('</', 1)[0])
+    m = re.match(r'(?:(\d{1,2})\s*[/月]\s*)?(\d{1,2})(?![\d/月])', first)
+    if not m:
+        return None
+    return next((i for i, d in enumerate(dates) if d.day == int(m[2]) and
+                 (not m[1] or d.month == int(m[1]))), None)
+
+
 def parse_estama_week(text, now):
-    """에스타마 出勤表 'セラピスト別' 주간 뷰 → {normname: [7일치 'HH:MM~HH:MM' 또는 '']}."""
+    """Anchor each published slot to its own day, including month rollover."""
+    dates = [now.date() + datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
     out = {}
-    mstart = re.search(r'cast_sce_tgday">\s*<span[^>]*>\s*(\d{1,2})/(\d{1,2})', text)
-    start = now.date()
-    if mstart:
-        mm, dd = int(mstart.group(1)), int(mstart.group(2))
-        try:
-            year = now.year if mm >= now.month - 6 else now.year + 1
-            start = datetime.date(year, mm, dd)
-        except ValueError:
-            start = now.date()
-    # 기간 기준은 항상 오늘(now.date())~+6일. 자정~새벽 시간대에 에스타마가 전날을 첫 열로 내려주더라도
-    # 라벨의 '일(day)' 숫자로 오늘부터의 열 인덱스를 찾아 하루 밀림을 막는다.
-    today = now.date()
-    dates = [today + datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
-    day_to_idx = {}
-    for i, d in enumerate(dates):
-        day_to_idx.setdefault(d.day, i)
-    for block in re.split(r'<div class="cast-schedule-row">', text)[1:]:
-        nm = re.search(r'class="cast-name">\s*(.*?)\s*(?:\(\d+\))?\s*</span>', block, re.S)
-        if not nm:
+    for block in _WEEK_MEMBER.split(text)[1:]:
+        marker = _WEEK_NAME.search(block)
+        if not marker:
             continue
-        name = re.sub(r'<[^>]+>', '', nm.group(1)).strip()
-        name = re.sub(r'\(\d+\)', '', name).strip()
+        name = _schedule_body(block[marker.end():].split('</span>', 1)[0])
+        name = re.sub(r'[(（]\d+[)）]', '', name).strip()
         if not name:
             continue
         wk = [''] * WEEK_DAYS
-        rows = re.split(r'<div class="daily-row', block)[1:]
-        for ri, row in enumerate(rows[:WEEK_DAYS]):
-            tms = re.findall(r'>\s*(\d{1,2}:\d{2})\s*<', row)
-            dnum = re.search(r'label-pc">\s*(\d{1,2})', row)
-            if not dnum:
+        for row in _WEEK_DAY.split(block)[1:]:
+            idx = _week_column(row, dates)
+            if idx is None:
                 continue
-            idx = day_to_idx.get(int(dnum.group(1)))
-            if idx is None or idx < 0 or idx >= WEEK_DAYS or len(tms) < 2:
-                continue
-            wk[idx] = f"{tms[0].zfill(5) if len(tms[0]) == 4 else tms[0]}~{tms[1]}"
+            times = _POSTED_RANGE.search(_schedule_body(row))
+            if times:
+                start, end = times.groups()
+            else:
+                isolated = re.findall(r'>\s*((?:[0-2]?\d|3[0-5]):[0-5]\d)\s*<', row)
+                if len(isolated) != 2:
+                    continue
+                start, end = isolated
+            wk[idx] = f"{start.zfill(5)}~{end}"
         if any(wk):
             out[norm_name(name)] = wk
     return out
@@ -1724,10 +1820,10 @@ def fetch_estama_week(sid, timeout=25):
                     phtml = (json.loads(rp.stdout.decode('utf-8', errors='replace')) or {}).get('html') or ''
                 except Exception:
                     phtml = ''
-                pos = phtml.find('<div class="cast-schedule-row">')
-                if rp.returncode or pos == -1:
+                first_member = _WEEK_MEMBER.search(phtml)
+                if rp.returncode or not first_member:
                     return _failed_response(out['url'], 'incomplete week page', time.time() - t0)
-                extra_chunks.append(phtml[pos:])
+                extra_chunks.append(phtml[first_member.start():])
                 for np in re.findall(r'"page":(\d+)', phtml):
                     npi = int(np)
                     if npi > 1 and npi not in seen_pages and npi not in queue_pages:
@@ -2376,6 +2472,7 @@ _NO_LIST = re.compile(
 _CALL_ONLY = re.compile(
     r'出勤(?:セラピスト|情報|予定|状況|スタッフ|表|確認)?[^。]{0,24}(?:お電話|お問[い合]|店舗にご確認)'
     r'|出勤(?:情報|予定|表)?(?:は|が)?(?:未定|未公開|準備中|調整中|更新待ち)')
+_POSTED_RANGE = re.compile(r'(?<!\d)((?:[0-2]?\d|3[0-5]):[0-5]\d)\s*[~～〜−–—―ー-]\s*翌?((?:[0-2]?\d|3[0-5]):[0-5]\d)(?!\d)')
 _SHIFT_RANGE = re.compile(r'\d{1,2}:\d{2}\s*[~～〜−–—―ー-]\s*翌?\d{1,2}:\d{2}')
 
 
@@ -2387,12 +2484,108 @@ def _schedule_body(text):
     return re.sub(r'\s+', ' ', clean).strip()
 
 
+# Calendars sometimes publish a dated list with zero rows and no prose.
+# Require the actual calendar and an intact, known container. A missing
+# container, a skeleton or a shop's "call to confirm" cannot prove this.
+_LIST_BLOCK = re.compile(r'<(ul|ol)\b([^>]*)>(.*?)</\1\s*>', re.I | re.S)
+_CLASS_ATTR = re.compile(r'''\bclass\s*=\s*["']([^"']+)["']''', re.I)
+_NOT_READY = re.compile(r'準備中|調整中|未定|更新中|未公開|読み込み中|後日掲載|未掲載|'
+                        r'aria-busy\s*=\s*["\']true|class=["\'][^"\']*(?:loading|skeleton)', re.I)
+
+
+def _days_match(text, now):
+    dates = [(now.date()+datetime.timedelta(days=i)) for i in range(WEEK_DAYS)]
+    expected = [(d.month, d.day) for d in dates]
+    labels = [(int(m), int(d)) for m,d in re.findall(
+        r'(?<!\d)(\d{1,2})\s*[/月]\s*(\d{1,2})(?!\d)', _schedule_body(text))]
+    return any(labels[i:i+WEEK_DAYS] == expected for i in range(len(labels)-WEEK_DAYS+1))
+
+
+def _roster_lists(text):
+    for block in _LIST_BLOCK.finditer(_INVISIBLE.sub('', text)):
+        cls = _CLASS_ATTR.search(block[2])
+        if cls and re.search(r'list|schedule', cls[1], re.I):
+            yield (block[1], tuple(sorted(cls[1].split()))), block[3]
+
+
+def _confirm_sazae_lists(batch, reports, now):
+    """Match to a populated sibling in this very batch, not a historical template."""
+    templates = {}
+    for r, rep in zip(batch, reports, strict=True):
+        if (r.get('adapter') == 'sazae' and r['kind'] in ('week_day','official_schedule')
+                and _usable_source(r, rep) and rep.get('parsed')):
+            for signature, body in _roster_lists(r['text']):
+                if _RE_SAZAE_ITEM.search(body) and 'timedata' in body:
+                    key = (r['shop'], r['url'].split('?')[0].rstrip('/'))
+                    templates.setdefault(key, set()).add(signature)
+    for r, rep in zip(batch, reports, strict=True):
+        if (r.get('adapter') != 'sazae' or r['kind'] != 'week_day'
+                or rep.get('reason') != 'unconfirmed_empty' or not r.get('complete', True)):
+            continue
+        text = r['text']
+        root, _, query = r['url'].partition('?')
+        known = templates.get((r['shop'], root.rstrip('/')))
+        if (not known or query != 'p=' + str(r['day']) or not 0 <= r['day'] < WEEK_DAYS
+                or _NOT_READY.search(text) or ERROR_PAGE.search(text) or 'timedata' in text
+                or _RE_SAZAE_ITEM.search(text) or not _days_match(text, now)):
+            continue
+        links = set(int(n) for n in re.findall(r'[?&]p=([0-6])(?!\d)', text))
+        if len(links) < WEEK_DAYS-1:
+            continue
+        matches = [body for signature,body in _roster_lists(text) if signature in known]
+        if len(matches) == 1 and not matches[0].strip():
+            rep.pop('reason')
+            rep.update(confirmed_empty=True, empty_evidence='dated_list')
+
+
+def _blank_week_grid(text, now):
+    """All published members must have a dated cell for every day, without shifts."""
+    if _NOT_READY.search(text) or re.search(r'\d{1,2}[:：]\d\d|時間未定|出勤予定|電話確認', text):
+        return False
+    dates = [now.date()+datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
+    members = _WEEK_MEMBER.split(text)[1:]
+    for member in members:
+        if not _WEEK_NAME.search(member):
+            return False
+        columns = _WEEK_DAY.split(member)[1:]
+        if [_week_column(c, dates) for c in columns] != list(range(WEEK_DAYS)):
+            return False
+        # Reject unmapped content in a slot, even when it has no numeric hours.
+        for cell in columns:
+            label = _WEEK_LABEL.search(cell)
+            value = cell[label.end():].split('</div>', 1)[0]
+            value = re.sub(r'(?:[月火水木金土日祝曜休]|OFF|公休|休日|お休み|\d|[./()（）\s−―—ー–-])', '',
+                           _schedule_body(value))
+            if value:
+                return False
+    return bool(members)
+
+
+def _other_branch_only(text, task, now):
+    """A complete shared schedule may list shifts only for the other branch."""
+    branch = _spa2_label(_host_of(task.get('url','')))
+    if not branch or not _days_match(text, now) or _NOT_READY.search(text):
+        return False
+    rows = list(SPA2_COMPACT.finditer(text))
+    if not rows or any(m[1] == branch for m in rows):
+        return False
+    # One malformed or missing card prevents a zero count. Ignore generic
+    # navigation links but verify every age/height-bearing staff record.
+    age_tags = re.findall(r'[(（]\d\d[)）]', text)
+    return (len(age_tags) == len(rows) == len(re.findall(r'身長\s*\d{2,3}\s*cm', text))
+            and all(_POSTED_RANGE.fullmatch(m[6]+'-'+m[7]) for m in rows))
+
+
 def _check_empty_schedule(text, task, now):
     """Only accept a statement applying to this source's requested calendar day."""
     visible = _schedule_body(text)
     compact = re.sub(r'\s+', '', visible)
     if _CALL_ONLY.search(compact):
         return 'unpublished'
+    if task['kind'] == 'estama_week' and _blank_week_grid(text, now):
+        return 'confirmed_empty'
+    if task.get('adapter') == 'spa2' and _other_branch_only(text, task, now):
+        return 'confirmed_empty'
     # A body with a time range may instead be a row we failed to parse.
     # Business hours are the only labelled range we can discard safely.
     without_hours = re.sub(r'(?:営業時間|電話受付時間|受付時間)[：:]?' + _SHIFT_RANGE.pattern, '', compact)
@@ -2420,7 +2613,7 @@ def _check_empty_schedule(text, task, now):
     return 'unconfirmed_empty'
 
 
-def _source_shape(result):
+def _source_shape(result, now=None):
     """Fixed labels/counts only: no raw HTML, URLs, text excerpts or identities."""
     body = result.get('text') or ''
     visible = _schedule_body(body)
@@ -2458,6 +2651,20 @@ def _source_shape(result):
             number = len(re.findall(pattern, content))
             if number:
                 counts.append(f'{key}:{number}')
+    if now and result['kind'] == 'week_day':
+        if _days_match(body, now):
+            counts.append('week_match')
+        if _NOT_READY.search(body):
+            counts.append('not_ready')
+        if result.get('adapter') == 'spa2':
+            cards = list(SPA2_COMPACT.finditer(body))
+            counts.append('branch_cards:' + str(len(cards)))
+            counts.append('target_cards:' + str(sum(m[1] == _spa2_label(_host_of(result['url'])) for m in cards)))
+    if now and result['kind'] == 'estama_week':
+        dates = [now.date()+datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
+        rows = _WEEK_DAY.split(body)[1:]
+        counts.append('labelled:' + str(sum(_week_column(row, dates) is not None for row in rows)))
+        counts.append('clock:' + str(len(re.findall(r'\d{1,2}[:：]\d\d', body))))
     return ','.join(counts) or 'other'
 
 
@@ -2512,6 +2719,11 @@ def _usable_source(result, rep):
     if result['kind'] in SCHEDULE_KINDS:
         return rep['parsed'] > 0 or bool(result.get('_snapshot')) or rep.get('confirmed_empty') is True
     return rep['parsed'] > 0
+
+
+def coverage_target(confirmed, planned):
+    # Compare unrounded results. No credits for cached, paused or unpublished rows.
+    return 'met' if planned > 0 and 99 * planned <= 100 * confirmed <= 100 * planned else 'below'
 
 
 def record_source_outcomes(history, results, report, now):
@@ -3486,6 +3698,7 @@ def main():
                         del people[key]
                     people.update(roster)
                 r.pop('_snapshot', None)
+        _confirm_sazae_lists(batch, parsed_report, now0)
         return parsed_report
 
     report = parse_results(results)
@@ -3798,6 +4011,9 @@ def main():
     live_checks = [rep['outcome'] for task, rep in zip(results, report, strict=True)
                    if _quick_task(task) or task['kind'] in SCHEDULE_KINDS | RANK_KINDS]
     print(f"SECRET_LIVE_CHECKS planned={len(live_checks)} ok={live_checks.count('ok')}")
+    strict = coverage_target(quality['ok'], quality['planned'])
+    current = coverage_target(live_checks.count('ok'), len(live_checks))
+    print(f"SECRET_TARGET threshold=99% overall={strict} live={current}")
     print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
           f"discovery_refreshed_shops={len(discovered_shops)} "
@@ -3816,11 +4032,17 @@ def main():
           f"unpublished={hidden} unresolved={len(dated)-shifts-empty-hidden}")
     for result, t in zip(results, report, strict=True):
         if t['outcome'] == 'failed':
+            if t['status'] != 200:
+                reason = str(result.get('error') or '')
+                cause = next((category for category in ('reader_denied', 'reader_limited', 'short_reader_page',
+                            'jina rc=-1', 'jina rc=28', 'jina rc=429', 'short body', 'no ctk') if category in reason), 'other')
+                print(f"SECRET_TRANSPORT kind={t['kind']} cause={cause.replace(' ', '_')} "
+                      f"elapsed={int(result.get('seconds') or 0)}")
             if t['status'] == 200:
                 adapter = result.get('adapter')
                 fmt = adapter if adapter in OFFICIAL_PARSERS or adapter == 'brand' else 'generic'
                 print(f"SECRET_FORMAT kind={t['kind']} format={fmt} day={result.get('day', 0)} "
-                      f"reason={t.get('reason','unknown')} markers={_source_shape(result)}")
+                      f"reason={t.get('reason','unknown')} markers={_source_shape(result, now0)}")
             print(f"  FAIL {t['kind']} reason={t.get('reason', 'unknown')} "
                   f"status={t['status']} bytes={t['bytes']} parsed={t.get('parsed', 0)}")
     for sh, st in shop_status.items():
