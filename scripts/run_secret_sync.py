@@ -322,10 +322,18 @@ def main():
     subprocess.run(fetch_args, check=True)
     with open(live_path, encoding="utf-8") as handle:
         live = json.load(handle)
-    # Save counters separately even when the publication gate rejects this run.
-    failure_status = sync_cache.save_failure_cache(ROOT, cache_key, fingerprint, live)
-    print(f"SECRET_RETRY restore={failure_doc is not None} save={failure_status}")
-    quality = report_collection_quality(live.get("meta") or {})
+    # Only a real coverage rejection can request a later full refresh. Neither
+    # the rejected collection nor its successful rows are reused as fresh data.
+    blocked = False
+    try:
+        quality = report_collection_quality(live.get("meta") or {})
+    except SystemExit:
+        blocked = True
+        raise
+    finally:
+        failure_status = sync_cache.save_failure_cache(
+            ROOT, cache_key, fingerprint, live, previous=failure_doc, blocked=blocked)
+        print(f"SECRET_RETRY restore={failure_doc is not None} save={failure_status}")
     raw_live = deepcopy(live)  # Card building adds display-only fields in place.
     missing_count, affected_shops = missing_published_profiles(old, raw_live)
     if missing_count:

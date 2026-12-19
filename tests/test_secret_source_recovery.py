@@ -156,6 +156,54 @@ class SourceRecoveryTests(unittest.TestCase):
         first['meta']['last_collected_at'] = fx.fetch._jst_stamp(before_probe)
         self.assertEqual(fx.fetch._source_history(first, before_probe, checkpoint)[key]['failures'], 0)
 
+    def recover(self, now_min, checkpoint_min, last_full_min, cool_rank=False):
+        def stamp(minutes):
+            return fx.fetch._jst_stamp(fx.NOW + timedelta(minutes=minutes))
+
+        checkpoint = dict(collected_at=stamp(checkpoint_min), entries={},
+                          retry_full=True, last_full_at=stamp(last_full_min))
+        if cool_rank:
+            checkpoint['entries'][fx.fetch._source_key(self.rank)] = dict(
+                failures=3, attempted_at=stamp(checkpoint_min))
+        self.run_data.now = fx.NOW + timedelta(minutes=now_min)
+        self.run_data.get.reset_mock()
+        args = ['secret_fetch.py', '--quick', '--no-images', '--max-age', '0',
+                '--failure-history', json.dumps(checkpoint)]
+        with patch.object(fx.fetch.sys, 'argv', args), patch('builtins.print'):
+            fx.fetch.main()
+        return json.loads(self.run_data.live.read_text())
+
+    def test_recovery_at_thirty_minutes_refreshes_profiles_but_respects_source_cooldown(self):
+        first, _ = self.collect()
+        profile = fx.TASKS[0]['url']
+        self.run_data.get.side_effect = lambda url, timeout=20: fx.response(
+            url, status=0 if url == profile else 200)
+        self.run_data.schedule['SyntheticA']['open'] = '13:00'
+        live = self.recover(now_min=30, checkpoint_min=25, last_full_min=0, cool_rank=True)
+        meta = live['meta']
+        self.assertEqual(meta['collection_mode'], 'full')
+        self.assertEqual((self.calls(profile), self.calls(self.rank['url'])), (1, 0))
+        self.assertEqual(meta['collection_quality']['cooldown'], 1)
+        self.assertEqual(meta['last_full_fetch_at'], first['meta']['last_full_fetch_at'])
+        self.assertEqual(meta['profile_fallback_people'], 1)
+        self.assertEqual([p['name'] for p in live['people']], ['Synthetic A'])
+        self.assertEqual(live['people'][0]['today']['open'], '13:00')
+        self.assertNotIn('official_rank', live['shop_status'].get('a', {}))
+
+    def test_recent_failed_full_attempt_delays_next_full_recovery(self):
+        self.collect()
+        live = self.recover(now_min=39, checkpoint_min=35, last_full_min=10)
+        self.assertEqual(live['meta']['collection_mode'], 'quick')
+        self.assertEqual((self.calls(fx.TASKS[0]['url']), self.calls(self.today)), (0, 1))
+
+    def test_newer_live_snapshot_supersedes_full_retry_and_cooldown(self):
+        self.collect()
+        self.collect(40)
+        live = self.recover(now_min=45, checkpoint_min=39, last_full_min=0, cool_rank=True)
+        self.assertEqual(live['meta']['collection_mode'], 'quick')
+        self.assertEqual((self.calls(fx.TASKS[0]['url']), self.calls(self.rank['url'])), (0, 1))
+        self.assertEqual(live['meta']['collection_quality']['cooldown'], 0)
+
     def test_midnight_drops_same_day_history_and_cooldown(self):
         self.run_data.now = fx.NOW.replace(hour=23, minute=40)
         self.collect()

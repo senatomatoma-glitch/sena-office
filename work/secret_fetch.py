@@ -2412,6 +2412,20 @@ def incomplete_profile_shops(results, report):
                    and result['shop'] and not _profile_response_ok(result, parsed)})
 
 
+def recovery_full_due(previous, failure_doc, now):
+    """Permit a single new full plan after a blocked incremental check."""
+    if not previous or not failure_doc or failure_doc.get('retry_full') is not True:
+        return False
+    checkpoint = _cached_time(failure_doc.get('collected_at'))
+    last_full = _cached_time(failure_doc.get('last_full_at'))
+    published = _cached_time(previous['meta'].get('last_collected_at'))
+    if not (published and checkpoint and last_full
+            and published <= checkpoint <= now and last_full <= checkpoint
+            and last_full.date() == checkpoint.date() == now.date()):
+        return False
+    return (now - last_full).total_seconds() >= 30 * 60
+
+
 def plan_collection(tasks, previous, now, want_quick):
     """Refresh all profiles at least every six hours; retry failed shops separately.
 
@@ -2885,7 +2899,10 @@ def main():
     history = _source_history(prev_live, now0, failure_doc)
     all_tasks = build_tasks(cache)
     current_day_shops = {t['shop'] for t in all_tasks if _quick_task(t) and t['kind'] not in RANK_KINDS}
-    tasks, refresh_shops, full = plan_collection(all_tasks, prev_live, now0, want_quick)
+    recovery = want_quick and recovery_full_due(prev_live, failure_doc, now0)
+    if recovery:
+        print('SECRET_RECOVERY full_refresh_after_blocked_incremental')
+    tasks, refresh_shops, full = plan_collection(all_tasks, prev_live, now0, want_quick and not recovery)
     if max_age is not None and max_age > 0 and prev_live is not None and not full and not refresh_shops:
         age_min = (now0 - _cached_time(prev_live['meta']['last_collected_at'])).total_seconds() / 60.0
         if 0 <= age_min < max_age:
@@ -3590,6 +3607,9 @@ def main():
     ok = rep_out['ok']
     save_week_cache(wc)
     print("SECRET_COLLECTION " + ' '.join(f"{k}={v}" for k, v in quality.items()))
+    live_checks = [rep['outcome'] for task, rep in zip(results, report, strict=True)
+                   if _quick_task(task) or task['kind'] in SCHEDULE_KINDS | RANK_KINDS]
+    print(f"SECRET_LIVE_CHECKS planned={len(live_checks)} ok={live_checks.count('ok')}")
     print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
           f"discovery_refreshed_shops={len(discovered_shops)} "

@@ -141,3 +141,60 @@ class FailureCacheTests(unittest.TestCase):
             self.assertNotIn("private snapshot", json.dumps(observed[1]))
             flow.run_main()
             self.assertEqual(observed[2]["entries"], {})
+
+    def test_failed_full_attempt_is_rate_limited_even_after_another_rejection(self):
+        def record(mode, age, blocked, previous):
+            now = NOW - timedelta(minutes=age)
+            live = sample(0)
+            live["meta"].update(collection_mode=mode, last_collected_at=now.isoformat(),
+                                last_full_attempt_at=(NOW - timedelta(hours=2)).isoformat())
+            self.assertEqual(cache.save_failure_cache(
+                self.root, fx.CACHE_KEY, FINGERPRINT, live, now=now,
+                previous=previous, blocked=blocked), "saved")
+            return self.restore(now=now)
+
+        rejected = record("quick", 45, True, None)
+        self.assertTrue(rejected["retry_full"])
+        failed_full = record("full", 35, True, rejected)
+        self.assertNotIn("retry_full", failed_full)
+        self.assertEqual(failed_full["last_full_at"], "2026-12-17T23:24:00+09:00")
+        again = record("partial", 31, True, failed_full)
+        self.assertTrue(again["retry_full"])
+        self.assertEqual(again["last_full_at"], failed_full["last_full_at"])
+        recovered = record("quick", 29, False, again)
+        self.assertNotIn("retry_full", recovered)
+        self.assertEqual(recovered["last_full_at"], failed_full["last_full_at"])
+
+    def test_blocked_incremental_does_not_replace_snapshot_or_add_work_to_same_run(self):
+        flow = fx.WrapperFlowTests()
+        self.addCleanup(flow.doCleanups)
+        flow.setUp()
+        fetch = flow.wrapper["subprocess"].run
+
+        def collect(arguments, check):
+            fetch(arguments, check)
+            path = Path(arguments[arguments.index("--out") + 1])
+            live = json.loads(path.read_text())
+            meta = live["meta"]
+            stamp = meta["last_collected_at"]
+            meta.update(date_jst=datetime.fromisoformat(stamp).astimezone(cache.JST).date().isoformat(),
+                        source_history={}, collection_mode="quick" if "--quick" in arguments else "full")
+            if len(flow.calls) == 2:
+                meta["collection_quality"] = dict(state="partial", planned=127, ok=95,
+                                                   failed=32, cooldown=0, deferred=0, retained=0)
+            path.write_text(json.dumps(live))
+
+        with patch.object(flow.wrapper["subprocess"], "run", side_effect=collect):
+            flow.run_main()
+            before = flow.public.read_bytes(), flow.protected.read_bytes()
+            with self.assertRaises(SystemExit):
+                flow.run_main()
+            self.assertEqual(len(flow.calls), 2)
+            self.assertEqual(before, (flow.public.read_bytes(), flow.protected.read_bytes()))
+            flow.run_main()
+            args = flow.calls[-1]
+            self.assertIn("--quick", args)
+            self.assertTrue(json.loads(args[args.index("--failure-history") + 1])["retry_full"])
+            flow.run_main()
+            args = flow.calls[-1]
+            self.assertNotIn("retry_full", json.loads(args[args.index("--failure-history") + 1]))
