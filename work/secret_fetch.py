@@ -24,27 +24,59 @@ _JINA_LOCK = threading.Lock()
 _JINA_LAST = [0.0]
 
 
+_READER_PAUSE_UNTIL = [0.0]
+_READER_QUEUE, _READER_PAUSED = -2, -3
+
+
 def _jina_curl(url, timeout=45):
-    """Include time queued for the shared reader in this attempt's budget."""
-    deadline = time.monotonic() + timeout
+    """Queue time, provider cooldown and the HTTP request share one deadline."""
+    started = time.monotonic()
+    deadline = started + timeout
     if not _JINA_SEM.acquire(timeout=timeout):
-        return '', timeout, -1
+        return '', timeout, _READER_QUEUE
     try:
-        if not _JINA_LOCK.acquire(timeout=max(0, deadline - time.monotonic())):
-            return '', timeout, -1
-        try:
-            wait = _JINA_LAST[0] + _JINA_GAP - time.monotonic()
-            if wait >= deadline - time.monotonic():
-                return '', timeout, -1
-            if wait > 0:
-                time.sleep(wait)
-            _JINA_LAST[0] = time.monotonic()
-        finally:
-            _JINA_LOCK.release()
+        while True:
+            if not _JINA_LOCK.acquire(timeout=max(0, deadline - time.monotonic())):
+                return '', timeout, _READER_QUEUE
+            try:
+                now = time.monotonic()
+                if _READER_PAUSE_UNTIL[0] > now:
+                    return '', now - started, _READER_PAUSED
+                wait = _JINA_LAST[0] + _JINA_GAP - now
+                if now + max(0, wait) + 1 > deadline:
+                    return '', now - started, _READER_QUEUE
+                if wait <= 0:
+                    _JINA_LAST[0] = now
+                    break
+            finally:
+                _JINA_LOCK.release()
+            # Let a concurrent response publish its rate limit during this gap.
+            time.sleep(wait)
         remaining = int(deadline - time.monotonic())
-        return _curl(JINA + url, remaining) if remaining > 0 else ('', timeout, -1)
+        if remaining <= 0:
+            return '', timeout, _READER_QUEUE
+        result = _curl(JINA + url, remaining)
+        text, _, rc = result
+        if rc == 429 or '429 Too Many Requests' in text[:400] or 'Consecutive error' in text[:400]:
+            with _JINA_LOCK:
+                _READER_PAUSE_UNTIL[0] = max(_READER_PAUSE_UNTIL[0], time.monotonic() + 60)
+        return result
     finally:
         _JINA_SEM.release()
+
+
+def _reader_error(rc, text):
+    if rc == _READER_PAUSED:
+        return 'reader_paused'
+    if rc == _READER_QUEUE:
+        return 'reader_queue'
+    if rc == 0:
+        return 'short_reader_page' if 'Markdown Content' in text else 'reader_invalid_body'
+    if 400 <= rc < 600:
+        return 'reader_http_' + str(rc)
+    return {6: 'reader_dns', 28: 'reader_timeout', 35: 'reader_tls',
+            60: 'reader_tls', -1: 'reader_process'}.get(rc, 'reader_transport')
+
 
 UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 '
       '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
@@ -241,35 +273,37 @@ def http_get(url, timeout=20):
                     else:
                         out['error'] = (out.get('error') or '') + f' | curl rc={rc}' + (' Could not resolve' if rc == 6 else '')
                 elif m == 'jina':
-                    for jtry in range(2):
-                        remaining = int(deadline - time.monotonic())
-                        if remaining <= 0:
-                            break
-                        txt, sec, rc = _jina_curl(url, min(remaining, max(timeout, 45)))
-                        head = (txt or '')[:400]
-                        if rc == 403 or 'OperationNotAllowed' in head:
-                            return _failed_response(url, 'reader_denied', time.time() - t0)
-                        if rc == 0 and 'Markdown Content' in txt and len(txt) <= 3000:
-                            out['error'] = 'short_reader_page'
-                        limited = (rc == 429 or '429 Too Many Requests' in head
-                                   or 'Consecutive error' in head)
-                        if (not limited and rc == 0 and 'Markdown Content' in txt
-                                and (len(txt) > 3000 or _verified_short_schedule(txt, url))):
-                            out.update(method='jina', status=200, text=txt, bytes=len(txt.encode('utf-8')),
-                                       seconds=time.time() - t0)
-                            return out
-                        out['error'] = (out.get('error') or '') + f' | jina rc={rc}'
-                        if limited:
-                            out['error'] += ' (rate-limited)'
-                            if jtry or deadline - time.monotonic() <= 6:
-                                return _failed_response(url, 'reader_limited', time.time() - t0)
-                            time.sleep(6)
-                            continue
-                        break
+                    # One attempt per outer pass, at most two per URL. Never
+                    # retry denial or a rate limit. Other hosts keep running.
+                    if attempt >= 2:
+                        continue
+                    txt, sec, rc = _jina_curl(url, min(remaining, max(timeout, 45)))
+                    head = (txt or '')[:400]
+                    if rc == 403 or 'OperationNotAllowed' in head:
+                        return _failed_response(url, 'reader_denied', time.time() - t0)
+                    if rc == 429 or '429 Too Many Requests' in head or 'Consecutive error' in head:
+                        return _failed_response(url, 'reader_limited', time.time() - t0)
+                    if (rc == 0 and 'Markdown Content' in txt
+                            and (len(txt) > 3000 or _verified_short_schedule(txt, url))):
+                        out.update(method='jina', status=200, text=txt, bytes=len(txt.encode('utf-8')),
+                                   seconds=time.time() - t0, error=None)
+                        return out
+                    out['error'] = _reader_error(rc, txt)
+                    if rc in (_READER_QUEUE, _READER_PAUSED) or (400 <= rc < 500 and rc != 408):
+                        result = _failed_response(url, out['error'], time.time() - t0)
+                        if not attempt and order == ['jina'] and rc in (_READER_QUEUE, _READER_PAUSED):
+                            result['_skipped'] = 'deferred'
+                        return result
                 if m != 'jina' and ('name resolution' in (out.get('error') or '') or 'Could not resolve' in (out.get('error') or '')):
                     continue  # DNS가 죽어도 jina 프록시로는 읽히는 호스트가 있으므로 jina는 계속 시도
         finally:
             _HOST_SEM[host].release()
+        if (not attempt and host != 'estama.jp' and out.get('error') in
+                ('reader_http_500', 'reader_http_502', 'reader_http_503', 'reader_http_504')):
+            delay = 3.0 + (hash(url) % 5) * 0.25
+            if time.monotonic() + delay + 1 >= deadline:
+                break
+            time.sleep(delay)
         if host == 'estama.jp' and out.get('error') and attempt + 1 < attempts:
             time.sleep(min(5.0 + attempt * 3.0, max(0, deadline - time.monotonic())))
     out['seconds'] = time.time() - t0
@@ -1765,6 +1799,8 @@ def _transport_cause(error):
     value = str(error or '')
     if re.fullmatch(r'week_(?:get|post|page)_(?:http_[1-5]\d\d|http_unknown|timeout|curl|invalid_json|missing_html|empty_body)', value):
         return value
+    if re.fullmatch(r'reader_(?:http_[45]\d\d|invalid_body|dns|timeout|tls|process|transport|queue|paused)', value):
+        return value
     labels = {'incomplete week page': 'week_page_incomplete', 'week page limit': 'week_page_limit',
               'week_no_token': 'week_no_token', 'week_busy': 'week_busy',
               'week_unverified_short': 'week_unverified_short', 'week_internal': 'week_internal'}
@@ -2599,8 +2635,7 @@ def _sazae_evidence(r, known, now):
     # A script or HTML comment can contain an example card. A real card,
     # including one hidden with CSS, must never become evidence of zero rows.
     markup = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', text, flags=re.I|re.S)
-    if ('timedata' in markup or _tag_class('li', 'list__item').search(markup)
-            or _SHIFT_RANGE.search(_schedule_body(text))):
+    if 'timedata' in markup or _tag_class('li', 'list__item').search(markup):
         return 'extra_card'
     links = set()
     for path in re.findall(r'''<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']''', visible, re.I):
@@ -2612,9 +2647,14 @@ def _sazae_evidence(r, known, now):
     # Compare with the original markup too: filtering hidden elements cannot
     # turn an occupied list into an empty one or erase a second copy.
     for source in (visible, re.sub(r'<!--.*?-->', '', text, flags=re.S)):
-        matches = [body for signature,body in _roster_lists(source) if signature in known]
-        if len(matches) != 1 or matches[0].strip():
+        matches = [(signature, body) for signature,body in _roster_lists(source) if signature in known]
+        if len(matches) != 1 or matches[0][1].strip():
             return 'list_mismatch'
+    # Some templates repeat opening hours outside the roster. Only allow
+    # ranges also present, in order, outside a populated same-run roster.
+    hours = tuple(_SHIFT_RANGE.findall(_schedule_body(text)))
+    if hours and hours not in known[matches[0][0]]:
+        return 'unmatched_hours'
     return 'dated_list'
 
 
@@ -2624,10 +2664,13 @@ def _confirm_sazae_lists(batch, reports, now):
     for r, rep in zip(batch, reports, strict=True):
         if (r.get('adapter') == 'sazae' and r['kind'] in ('week_day','official_schedule')
                 and _usable_source(r, rep) and rep.get('parsed')):
-            for signature, body in _roster_lists(_INVISIBLE.sub('', r['text'])):
+            visible = _INVISIBLE.sub('', r['text'])
+            for signature, body in _roster_lists(visible):
                 if 'timedata' in body and _parse_sazae_schedule_map(body):
                     key = (r['shop'], r['url'].split('?')[0].rstrip('/'))
-                    templates.setdefault(key, set()).add(signature)
+                    surrounding = visible.replace(body, ' ', 1)
+                    hours = tuple(_SHIFT_RANGE.findall(_schedule_body(surrounding)))
+                    templates.setdefault(key, {}).setdefault(signature, set()).add(hours)
     for r, rep in zip(batch, reports, strict=True):
         if (r.get('adapter') != 'sazae' or r['kind'] != 'week_day' or rep.get('status') != 200
                 or rep.get('reason') != 'unconfirmed_empty' or not r.get('complete', True)):
@@ -2641,19 +2684,19 @@ def _confirm_sazae_lists(batch, reports, now):
             r['_list_check'] = evidence
 
 
-def _blank_week_grid(text, now):
+def _week_grid_evidence(text, now):
     """All published members must have a dated cell for every day, without shifts."""
     if _NOT_READY.search(text) or re.search(r'\d{1,2}[:：]\d\d|時間未定|出勤予定|電話確認', text):
-        return False
+        return 'notice_or_clock'
     dates = [now.date()+datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
     members = _WEEK_MEMBER.split(text)[1:]
     for member in members:
         name = _WEEK_NAME.search(member)
         if not name or not norm_name(_schedule_body(member[name.end():].split('</span>', 1)[0])):
-            return False
+            return 'missing_name'
         columns = _WEEK_DAY.split(member)[1:]
         if [_week_column(c, dates) for c in columns] != list(range(WEEK_DAYS)):
-            return False
+            return 'wrong_dates'
         # Reject unmapped content in a slot, even when it has no numeric hours.
         for cell in columns:
             label = _WEEK_LABEL.search(cell)
@@ -2661,11 +2704,15 @@ def _blank_week_grid(text, now):
             if not label_end or not re.fullmatch(
                     r'(?:\d{1,2}\s*[/月]\s*)?\d{1,2}日?\s*(?:[（(]?[月火水木金土日祝](?:曜(?:日)?)?[)）]?)?',
                     _schedule_body(label_end[0])):
-                return False
+                return 'label_format'
             value, closing, _ = cell[label.end()+label_end.end():].partition('</div>')
             if not closing or not re.fullmatch(r'(?:OFF|公休|休日|お休み|休|[−―—ー–-]+)?', _schedule_body(value)):
-                return False
-    return bool(members)
+                return 'unknown_cell'
+    return 'blank' if members else 'no_rows'
+
+
+def _blank_week_grid(text, now):
+    return _week_grid_evidence(text, now) == 'blank'
 
 
 def _other_branch_only(text, task, now):
@@ -2772,6 +2819,7 @@ def _source_shape(result, now=None):
     if now and result['kind'] == 'estama_week':
         dates = [now.date()+datetime.timedelta(days=i) for i in range(WEEK_DAYS)]
         rows = _WEEK_DAY.split(body)[1:]
+        counts.append('grid:' + _week_grid_evidence(body, now))
         counts.append('labelled:' + str(sum(_week_column(row, dates) is not None for row in rows)))
         counts.append('clock:' + str(len(re.findall(r'\d{1,2}[:：]\d\d', body))))
     return ','.join(counts) or 'other'
