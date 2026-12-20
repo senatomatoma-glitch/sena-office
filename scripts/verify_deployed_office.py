@@ -388,8 +388,61 @@ def verify_queue_render(page):
         raise RuntimeError("QUEUE_TICKET_RENDER_MISMATCH") from None
 
 
+# Keep both the loaded ticket values and all computed row data inside the
+# isolated page. Only a fixed result code leaves Chromium.
+QUEUE_SHEET_MATCH = r"""async proof => {
+    const fields = ['time','area','type','director','owner','status','started',
+                    'finished','verifier','ver_started','final_owner','final_time',
+                    'priority','deadline','title','memo','ticket'];
+    const tickets = DATA.tickets;
+    const compact = s => String(s || '').replace(/\s+/g, ' ').trim();
+    const shown = el => !!el && el.checkVisibility({opacityProperty: true, visibilityProperty: true})
+        && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
+    const matches = (el, text) => shown(el) && compact(el.innerText) === compact(text);
+    const cards = document.querySelectorAll('#tab-queue.active #queue-list .card');
+    if (cards.length !== tickets.length) return 'render_mismatch';
+    for (const card of cards) {
+        const action = /^openTicket\((\d+)\)$/.exec(card.getAttribute('onclick') || '');
+        const t = action && tickets[Number(action[1])];
+        const badges = card.querySelectorAll('.card-head .badge');
+        const people = card.querySelectorAll('.t-meta > b');
+        const meta = card.querySelector('.t-meta');
+        // A separate optional due pill may follow the deadline text node.
+        if (!t || !matches(badges[badges.length - 1], t.status || '접수')
+            || people.length !== 2 || !matches(people[0], t.owner || '-')
+            || !matches(people[1], t.verifier || '-') || !shown(meta)
+            || compact(people[1].nextSibling?.textContent) !== compact('· 마감: ' + (t.deadline || '-')))
+            return 'render_mismatch';
+    }
+    if (!DATA._queue_source_sha256 || !DATA._queue_fields_sha256) return 'partial_unanchored';
+    const rows = tickets.map(t => fields.map(k => t[k]));
+    const bytes = new TextEncoder().encode(JSON.stringify(rows));
+    const sum = await crypto.subtle.digest('SHA-256', bytes);
+    const actual = Array.from(new Uint8Array(sum), x => x.toString(16).padStart(2,'0')).join('');
+    if (actual !== DATA._queue_fields_sha256) return 'snapshot_mismatch';
+    if (!proof) return 'not_checked';
+    if (proof.source !== DATA._queue_source_sha256) return 'partial_source_changed';
+    return proof.tickets === actual ? 'verified' : 'source_mismatch';
+}"""
+
+
+def verify_queue_source(page, proof):
+    try:
+        result = page.evaluate(QUEUE_SHEET_MATCH, proof)
+    except Exception:
+        raise RuntimeError("QUEUE_SOURCE_CHECK_ERROR") from None
+    if result not in ("verified", "not_checked", "partial_unanchored", "partial_source_changed"):
+        reason = result if result in ("render_mismatch", "snapshot_mismatch", "source_mismatch") else "error"
+        print("DEPLOY_QUEUE_CHECK failed reason=" + reason)
+        raise RuntimeError("QUEUE_SOURCE_CHECK_FAILED")
+    return result
+
+
 def browser_smoke(run, assets, pin, secret_pin):
     from playwright.sync_api import sync_playwright
+    from office_queue_proof import take_proof
+    proof = take_proof()
+    checks = []
     sha = run["head_sha"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
@@ -448,8 +501,9 @@ def browser_smoke(run, assets, pin, secret_pin):
                     page.locator("#tab-" + tab).wait_for(state="visible", timeout=10000)
                     if tab == "queue":
                         verify_queue_render(page)
-                        print("DEPLOY_QUEUE_RENDER verified viewport=%sx%s snapshot=match sheet=not_checked" %
-                              (viewport["width"], viewport["height"]))
+                        checks.append(verify_queue_source(page, proof))
+                        print("DEPLOY_QUEUE_RENDER verified viewport=%sx%s snapshot=match sheet=%s" %
+                              (viewport["width"], viewport["height"], checks[-1]))
                     elif not page.locator(selector).inner_text().strip():
                         raise RuntimeError("BUSINESS_CARD_NOT_RENDERED_" + tab)
                 if page.locator("#precision-audit-panel").count():
@@ -475,6 +529,9 @@ def browser_smoke(run, assets, pin, secret_pin):
                 context.close()
         finally:
             browser.close()
+    if len(checks) != 2 or checks[0] != checks[1]:
+        raise RuntimeError("QUEUE_VIEWPORT_CHECK_DISAGREEMENT")
+    return checks[0]
 
 
 def main(argv=None):
@@ -505,22 +562,28 @@ def main(argv=None):
             write_output("verified", "false")
             print("DEPLOY_PREFLIGHT_READY commit=%s run=%s" % (target_sha, target_run))
             return 0
+        sheet = "not_run"
         if not args.assets_only:
             pin = os.environ.pop("OFFICE_PIN", "")
             secret_pin = os.environ.pop("SECRET_PIN", "")
             try:
-                browser_smoke(run, assets, pin, secret_pin)
+                sheet = browser_smoke(run, assets, pin, secret_pin)
             except Exception:
                 # A newer successful deployment during the browser test is
                 # supersession, not a renderer defect of the old target.
                 require_current_target(target_sha, target_run)
                 raise
         verify_final_anchor(target_sha, target_run, assets)
-        write_output("verified", "true")
+        # The cache is authoritative only when both viewports and the
+        # independent read match. A changed source will be checked again.
+        write_output("queue_sheet", sheet)
+        write_output("verified", "true" if sheet == "verified" else "false")
         if args.assets_only:
             print("DEPLOY_QUEUE_RENDER not_run mode=assets_recheck")
-        print("DEPLOY_EXACT_VERIFIED commit=%s run=%s mode=%s" %
-              (target_sha, target_run, "assets_recheck" if args.assets_only else "browser"))
+        elif sheet != "verified":
+            print("DEPLOY_QUEUE_PARTIAL sheet=%s no_verification_marker" % sheet)
+        print("DEPLOY_EXACT_VERIFIED commit=%s run=%s mode=%s queue_sheet=%s" %
+              (target_sha, target_run, "assets_recheck" if args.assets_only else "browser", sheet))
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as handle:
@@ -531,8 +594,14 @@ def main(argv=None):
                     handle.write("- Asset recheck only. Browser and queue checks were not rerun.\n")
                 else:
                     handle.write("- Isolated Chromium passed on mobile and desktop with both unlock paths.\n")
-                    handle.write("- Visible queue rows matched the loaded snapshot on both screens. "
-                                 "This check does not compare the source spreadsheet.\n")
+                    handle.write("- Visible queue IDs, categories, titles, status, owners, verifiers "
+                                 "and deadlines matched the loaded snapshot on both screens.\n")
+                    if sheet == "verified":
+                        handle.write("- Queue only: all 17 ticket fields matched a read-only Sheets "
+                                     "read of the same source contents on both screens.\n")
+                    else:
+                        handle.write("- Independent queue verification incomplete (%s). "
+                                     "No success marker recorded.\n" % sheet)
         return 0
     except DeploymentPending as pending:
         write_output("ready", "false")

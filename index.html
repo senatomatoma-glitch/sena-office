@@ -2534,6 +2534,23 @@ function renderPrecisionAudit() {
       + (Number(pay.warning_months) ? ' · 경고 ' + Math.trunc(Number(pay.warning_months)) + '개월' : ' · 경고 없음'));
     if (reviewCount) line('  원장이 정산보다 적은 차이는 분할 지급·환불 등일 수 있으나 지급행 증빙 대조 전에는 확정하지 않습니다.');
     if (!pay.ok) line('  원장 지급액 미확인. 공식 수입과 정산 월 요약은 원장과 독립적으로 대조합니다.');
+    (pay.months || []).forEach(m => {
+      const pending = m.pending_cancellation_match;
+      if (pending) {
+        line(m.month + ' · 원장 초과액 ¥' + pending.net.toLocaleString('ko-KR')
+          + '이 지급일이 남은 취소 건의 합계와 같습니다. 실제 지급 여부는 '
+          + pending.recheck_on + '부터 다시 확인하세요. 공식 수입은 그대로 유지합니다.');
+      } else if (m.result === 'ledger_exceeds_settlement' && m.difference_vs_paid < 0) {
+        line(m.month + ' · 원장이 월 정산보다 ¥' + (-m.difference_vs_paid).toLocaleString('ko-KR')
+          + ' 많습니다. 지급 내역 대조가 필요합니다.');
+      }
+      const diff = m.received_difference_at_equal_total;
+      if (Number.isSafeInteger(diff) && diff !== 0) {
+        line(m.month + ' · 공식 수입과 월 정산의 총액은 같습니다. 공식 수령 완료액이 월 정산보다 ¥'
+          + Math.abs(diff).toLocaleString('ko-KR') + (diff > 0 ? ' 많고' : ' 적고')
+          + ' 수령 예정액은 그만큼 ' + (diff > 0 ? '적습니다.' : '많습니다.'));
+      }
+    });
   }
   const history = DATA.historical_sources || {};
   const labels = {airbnb_board:'숙박',cleaning:'청소 일정',cleaning_pay:'청소 급여',

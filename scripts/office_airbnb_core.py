@@ -343,6 +343,7 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
     totals, cancelled, summaries = defaultdict(int), defaultdict(int), defaultdict(list)
     counts, ledger_issues = defaultdict(int), defaultdict(set)
     future_cancelled = defaultdict(int)
+    pending_net, next_pending_date = defaultdict(int), {}
     unknown_rows, seen = 0, set()
     for i, row in enumerate(rows[:header] if header is not None else rows, 1):
         key = str(at(row, 0) or "").strip()
@@ -379,6 +380,9 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
             # A future payout date on a cancelled reservation is not proof of receipt.
             if today is not None and paid > today:
                 future_cancelled[key] += 1
+                if amount:
+                    pending_net[key] += amount
+                    next_pending_date[key] = min(paid, next_pending_date.get(key, paid))
         else:
             totals[key] += amount
 
@@ -424,6 +428,19 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
             result = "ledger_shortfall_review"
         else:
             result = "ledger_exceeds_settlement"
+        # Evidence only. A matching amount does not prove settlement or justify
+        # removing a cancellation, even when the two reported totals agree.
+        pending_match = None
+        if (result == "ledger_exceeds_settlement" and official_difference == 0
+                and pending_net[key] == -delta_paid):
+            pending_match = {"net": pending_net[key],
+                             "recheck_on": next_pending_date[key].isoformat()}
+        split_difference = None
+        if (official_difference == 0 and type(entry.get("confirmed")) is int
+                and type(entry.get("expected")) is int
+                and entry["confirmed"] + entry["expected"] == official_total):
+            # Equal totals can hide differing received/expected classifications.
+            split_difference = entry["confirmed"] - received
         # An official mismatch must not suppress a concurrent unexplained shortfall.
         review = bool(complete and delta_paid > 0 and not (today_key is not None and key > today_key))
         months.append({"month": key, "summary_total": total if summary_valid else None,
@@ -433,6 +450,8 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                        "ledger_payment_row_count": counts[key],
                        "future_cancelled_payment_rows": future_cancelled[key], "difference": delta,
                        "difference_vs_paid": delta_paid, "official_total": official_total,
+                       "pending_cancellation_match": pending_match,
+                       "received_difference_at_equal_total": split_difference,
                        "difference_vs_official": (official_total - paid_total
                                                   if official_total is not None and paid_total is not None else None),
                        "official_summary_difference": official_difference, "complete": complete,
