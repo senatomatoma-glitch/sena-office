@@ -92,3 +92,14 @@ test('그래프 구현이 chart_months 를 읽고 비공개 모드·기준선·�
   // 다른 카드가 쓰는 4개월 목록(months·future_months)은 그래프 확장으로 바뀌지 않는다.
   assert.ok(!/months\s*=\s*\[[^\]]*3개월 후/.test(SRC));
 });
+
+test('월별 총매출 막대 색: 선명한 민트(확정) + 밝은 앰버 골드(예상) — 2026-12-20 세나님 선택', () => {
+  const chartBlock = SRC.slice(SRC.indexOf("var barsCh = chart('mx-ab-months');"), SRC.indexOf('runCountUp();'));
+  assert.ok(chartBlock.includes("{ name: '확정', type: 'bar'") && /name: '확정'[^\n]*itemStyle: \{ color: '#10B981' \}/.test(chartBlock));
+  assert.ok(/name: '예상'[^\n]*itemStyle: \{ color: '#FBBF24'/.test(chartBlock));
+  // 범례는 시리즈 색을 따라가므로 별도 legend 색 지정을 두지 않는다.
+  assert.ok(!/legend:\s*\{[^}]*itemStyle/.test(chartBlock));
+  // 칙칙한 기존 올리브·황토는 막대 시리즈에서 빠졌다.
+  assert.ok(!/name: '확정'[^\n]*#0F9B7F/.test(chartBlock));
+  assert.ok(!/name: '예상'[^\n]*#C89A4B/.test(chartBlock));
+});

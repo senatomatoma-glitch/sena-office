@@ -521,9 +521,11 @@
           type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
           axisLabel: { fontSize: 8, fontWeight: 800, color: '#8AA096', formatter: function (v) { return v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'; } }
         },
+        /* 막대 색(2026-12-20 세나님 선택): 선명한 민트(확정) + 밝은 앰버 골드(예상).
+           기존 올리브(#0F9B7F)·황토(#C89A4B)는 칙칙해 보여 교체. 범례 색은 ECharts 가 시리즈 색을 따라간다. */
         series: [
-          { name: '확정', type: 'bar', stack: 'rev', barWidth: rows.length > 5 ? '54%' : '46%', data: rows.map(function (r) { return r.confirmed; }), itemStyle: { color: '#0F9B7F' } },
-          { name: '예상', type: 'bar', stack: 'rev', data: rows.map(function (r) { return r.expected; }), itemStyle: { color: '#C89A4B', borderRadius: [6, 6, 0, 0] } },
+          { name: '확정', type: 'bar', stack: 'rev', barWidth: rows.length > 5 ? '54%' : '46%', data: rows.map(function (r) { return r.confirmed; }), itemStyle: { color: '#10B981' } },
+          { name: '예상', type: 'bar', stack: 'rev', data: rows.map(function (r) { return r.expected; }), itemStyle: { color: '#FBBF24', borderRadius: [6, 6, 0, 0] } },
           { name: '목표', type: 'line', data: labels.map(function () { return target; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .6 } },
           /* 최소 보더라인 ¥500,000 — 목표(빨간 점선)와 눈으로 구분되게 주황 점선으로. */
           { name: '최소 50만', type: 'line', data: labels.map(function () { return 500000; }), symbol: 'none', silent: true, color: '#E08A1E', lineStyle: { type: 'dotted', color: '#E08A1E', width: 1.4, opacity: .9 } }
