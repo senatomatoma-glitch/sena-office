@@ -1965,6 +1965,13 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
                 "archived_at": "",
             })
 
+    # 멤버별 완료 보관 누적 — done_recent 는 최근 15건만 잘라 담으므로 전체 목록에서 센다.
+    done_by_owner = {}
+    for d in done_recent:
+        owner = str(d.get("owner") or "").strip()
+        if owner:
+            done_by_owner[owner] = done_by_owner.get(owner, 0) + 1
+
     ceo_briefings = []
     for o in opinions:
         topic = (o.get("topic") or "").strip()
@@ -2070,6 +2077,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "opinions": list(reversed(opinions[-12:])),
         "done_recent": list(reversed(done_recent[-15:])),
         "done_total": len(done_recent),
+        "done_by_owner": done_by_owner,
         "archive_decision_total": archive_counts.get("decision_needed", 0),
         "_done_notification_aliases": done_notification_aliases,
         "ceo_briefings": list(reversed(ceo_briefings[-14:])),
@@ -2687,8 +2695,14 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
     done.extend({"ticket": t["ticket"], "area": t["area"], "owner": t["owner"],
                  "title": t["title"], "done_time": t["final_time"] or t["finished"] or "",
                  "archived_at": ""} for t in tickets if _archive_header(t["status"]) == "완료")
+    done_by_owner = {}
+    for d in done:
+        owner = str(d.get("owner") or "").strip()
+        if owner:
+            done_by_owner[owner] = done_by_owner.get(owner, 0) + 1
     if (payload.get("done_total") != len(done)
             or payload.get("done_recent") != list(reversed(done[-15:]))
+            or payload.get("done_by_owner") != done_by_owner
             or payload.get("archive_decision_total") != archive_counts.get("decision_needed", 0)):
         fail("archive_projection")
     print("OFFICE_PROJECTION verified queue=%d opinions=%d archive_total=%d lounge=%d"

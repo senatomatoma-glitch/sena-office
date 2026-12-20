@@ -199,6 +199,18 @@ class ArchiveParserTests(unittest.TestCase):
         self.assertEqual(len(payload["done_recent"]), 15)
         self.assertEqual(payload["done_recent"][0]["ticket"], "T-019")
         self.assertEqual(payload["done_recent"][-1]["ticket"], "T-005")
+        self.assertEqual(payload["done_by_owner"], {"tester": 20})
+
+    def test_done_by_owner_counts_full_archive_beyond_recent_window(self):
+        rows = []
+        for i in range(20):
+            record = row(ticket=f"T-{i:03d}", title=f"Task {i}", memo="")
+            record[4] = ["미유", "미카", "아카네", "미유"][i % 4]
+            rows.append(record)
+        with contextlib.redirect_stdout(io.StringIO()):
+            payload = sync.build_payload([], [], [HEADER] + rows)
+        self.assertEqual(len(payload["done_recent"]), 15)
+        self.assertEqual(payload["done_by_owner"], {"미유": 10, "미카": 5, "아카네": 5})
 
 
 class NotificationMigrationTests(unittest.TestCase):

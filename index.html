@@ -333,31 +333,31 @@
   .char-stack .head-bubble { animation: none; }
   .char-stack .head-bubble::after { display: none; }
   .char-stack > .pin:active, .floor-stack > .pin:active { transform: scale(.95); }
-  .ch-mihyang { left: 13.8%; top: 23.0%; }
-  .ch-sena    { left: 49.5%; top: 20.0%; }
-  .ch-miyu    { left: 85.0%; top: 23.9%; }
-  .ch-akane   { left: 25.5%; top: 50.7%; }
-  .ch-aimi    { left: 80.8%; top: 50.8%; }
-  .ch-mochi   { left: 36.7%; top: 76.2%; }
+  /* 2026-12-20: 이름표·상태 아이콘이 캐릭터 얼굴·책상을 가리지 않게 바깥/모서리로 옮긴 좌표.
+     left/top 은 char-stack(translate(-50%,-100%))의 밑면 중앙 — 이름 핀은 그 위로 그려진다. */
+  .ch-mihyang { left: 13.4%; top: 19.6%; }
+  .ch-sena    { left: 49.5%; top: 18.8%; }
+  .ch-miyu    { left: 85.6%; top: 19.6%; }
+  .ch-akane   { left: 11.0%; top: 98.4%; }
+  .ch-aimi    { left: 68.5%; top: 98.4%; }
+  .ch-mochi   { left: 32.0%; top: 98.4%; }
   /* 영상(16:9 크롭) 모드의 세로 좌표 — 4:3 원본의 y를 영상 구도로 환산한 값: y' = 1.3333·y − 16.67
-     (ffmpeg 프레임과 office-christmas.png를 SIFT로 맞춰 잰 배율 1.1312 · 위쪽 오프셋 135.7px 기준. 가로는 같다) */
+     (ffmpeg 프레임과 office-christmas.png를 SIFT로 맞춰 잰 배율 1.1312 · 위쪽 오프셋 135.7px 기준. 가로는 같다)
+     영상 모드는 아래 12.5%가 잘려 바닥 모서리에 핀을 둘 자리가 없으므로, 앞줄(아카네·아이미)은 머리 옆 빈 바닥 통로에 둔다. */
   html[data-map-video="1"] .ch-mihyang { top: 14.0%; }
   html[data-map-video="1"] .ch-sena    { top: 10.0%; }
   html[data-map-video="1"] .ch-miyu    { top: 15.2%; }
-  html[data-map-video="1"] .ch-akane   { top: 50.95%; }
-  html[data-map-video="1"] .ch-aimi    { top: 51.1%; }
-  html[data-map-video="1"] .ch-mochi   { top: 84.9%; }
+  html[data-map-video="1"] .ch-akane   { left: 36.5%; top: 51.2%; }
+  html[data-map-video="1"] .ch-aimi    { left: 70.5%; top: 51.2%; }
+  html[data-map-video="1"] .ch-mochi   { left: 36.7%; top: 85.0%; }
   /* 영상 구도에서는 뒷줄(미카·세나·미유) 머리가 그림 맨 위에 붙어 리액션 말풍선이 카드 밖으로 새어 나간다.
      영상 모드에서는 이름 핀만 남기고 그 줄의 말풍선은 숨긴다(핀은 그대로 눌러서 연다). */
   html[data-map-video="1"] .ch-mihyang .rx,
   html[data-map-video="1"] .ch-sena .rx,
   html[data-map-video="1"] .ch-miyu .rx { display: none; }
   @media (max-width: 470px) {
-    .pin { font-size: 10px; padding: 4px 7px; min-height: 32px; }
+    .pin { font-size: 10px; padding: 3px 7px; min-height: 28px; }
     .head-bubble { font-size: 10px; }
-    .ch-mihyang { left: 17.5%; }
-    .ch-miyu { left: 84%; }
-    .ch-aimi { left: 78%; }
     /* 폰 화면에서는 앞줄(아카네·아이미) 말풍선이 뒷줄 얼굴을 가려서 이름 핀만 남긴다 */
     .char-stack.ch-akane .head-bubble, .char-stack.ch-aimi .head-bubble { display: none; }
     /* 폰 화면에서도 산책 뱃지는 바닥 줄에만 서고, 말풍선은 그 위쪽에 붙는다 */
@@ -1082,9 +1082,9 @@
     .wx-tmr { font-size: 10px; }
   }
   /* 정리된 이름 핀: 상태 점 + 이름 + (대표승인 배지) */  .pin-mini {
-    font-size: 10px; padding: 4px 8px; gap: 4px; letter-spacing: -.2px;
-    border-color: rgba(15,155,127,.30); box-shadow: 0 5px 12px -8px rgba(18,59,51,.8);
-    min-height: 32px;
+    font-size: 10px; padding: 3px 8px; gap: 4px; letter-spacing: -.2px;
+    border-color: rgba(15,155,127,.28); box-shadow: 0 4px 10px -8px rgba(18,59,51,.72);
+    min-height: 28px;
   }
   .pin-mini .pulse { width: 5px; height: 5px; box-shadow: 0 0 0 2.5px rgba(20,184,146,.14); transition: background .3s; }
   .pin-mini .pin-app {
@@ -1093,7 +1093,8 @@
   }
   .pin-mini.boss { border-color: rgba(200,154,75,.55); background: rgba(255,251,240,.96); color: #7A5A18; }
   .pin-mini.boss .pulse { background: #D6A23F; box-shadow: 0 0 0 2.5px rgba(214,162,63,.16); }
-  .pin-mini .mvp-pin-tag { top: -7px; right: -5px; font-size: 10px; padding: 0 3px; }
+  /* MVP 태그는 이름표 왼쪽 위 모서리로 — 오른쪽 위는 폰에서 상태 아이콘 자리라 겹치지 않는다 */
+  .pin-mini .mvp-pin-tag { top: -7px; right: auto; left: -5px; font-size: 10px; padding: 0 3px; }
 
   /* ───────────── 오피스 마스코트 · 모찌(시바견) ───────────── */
   .pin-mini.mochi { border-color: rgba(224,142,58,.52); background: rgba(255,251,244,.96); color: #8A5A18; }
@@ -1151,14 +1152,36 @@
   .rx.poke .rx-ico { transform: scale(1.22); }
   @keyframes rxBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -2.5px); } }
   @keyframes rxPop { 0% { transform: translateX(-50%) scale(.86); } 55% { transform: translateX(-50%) scale(1.04); } 100% { transform: translateX(-50%) scale(1); } }
+  /* 폰에서는 상태 아이콘을 이름표 위에 따로 띄우지 않고, 이름표 오른쪽 위 모서리에 작게 붙인다.
+     (이름표 위 빈 공간을 차지하지 않아 캐릭터 얼굴·머리 위가 깔끔해진다) */
   @media (max-width: 470px) {
-    .rx { width: 24px; height: 24px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
-    .rx .rx-ico { width: 20px; height: 20px; font-size: 12.5px; }
-    .rx .rx-txt { display: none; }
-    .rx.open { width: auto; height: auto; padding: 2px 9px 2px 2px; gap: 4px; border-radius: 999px; }
-    .rx.open .rx-ico { width: 18px; height: 18px; font-size: 11.5px; }
-    .rx.open .rx-txt { display: inline; font-size: 10px; }
+    .char-stack .rx {
+      left: auto; right: -7px; top: -9px; bottom: auto; transform: none;
+      width: 24px; height: 24px; padding: 0; justify-content: center; gap: 0; border-radius: 50%;
+      box-shadow: 0 4px 10px -6px rgba(140,70,90,.75), inset 0 1px 0 #fff;
+      animation: rxBobM 3.6s ease-in-out infinite;
+    }
+    .char-stack .rx .rx-ico { width: 20px; height: 20px; font-size: 12.5px; }
+    .char-stack .rx .rx-txt { display: none; }
+    .char-stack .rx.poke { animation: rxPopM .42s ease-out, rxBobM 3.6s ease-in-out .42s infinite; }
+    /* 탭해서 펼치면(open) 예전처럼 이름표 위로 말풍선을 띄운다 — 가장자리 멤버는 화면 안으로 붙여 준다 */
+    .char-stack .rx.open {
+      left: 50%; right: auto; top: auto; bottom: calc(100% + 5px); transform: translateX(-50%);
+      width: auto; height: auto; padding: 2px 9px 2px 2px; gap: 4px; border-radius: 999px; animation: none;
+    }
+    .char-stack .rx.open .rx-ico { width: 18px; height: 18px; font-size: 11.5px; }
+    .char-stack .rx.open .rx-txt { display: inline; font-size: 10px; }
+    .char-stack.ch-mihyang .rx.open, .char-stack.ch-akane .rx.open, .char-stack.ch-mochi .rx.open { left: 0; transform: none; }
+    .char-stack.ch-miyu .rx.open, .char-stack.ch-aimi .rx.open { left: auto; right: 0; transform: none; }
+    /* 모찌 간식 말풍선: 폰에서는 이름표가 그림 아래쪽에 있어 말풍선을 이름표 위로 띄운다 */
+    .char-stack.ch-mochi .mochi-pop { left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 146px; }
+    .char-stack.ch-mochi .mochi-pop::after {
+      left: 50%; bottom: -6px; transform: translateX(-50%);
+      border-width: 6px 5px 0 5px; border-color: rgba(255,251,243,.98) transparent transparent transparent;
+    }
   }
+  @keyframes rxBobM { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes rxPopM { 0% { transform: scale(.86); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
 
   /* ───────────── 모찌 간식 말풍선 ───────────── */
   /* 모찌 인물을 가리지 않게 핀 오른쪽 아래로 띄운다 (아카네 얼굴 위를 덮지 않도록) */
@@ -1767,35 +1790,54 @@
     }
     .nav-tc:hover { background: linear-gradient(145deg, #E9F9F1, #D9F1E7); }
   }
-  .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .dept-card {
-    background: var(--card); border: 1px solid var(--border-soft); border-radius: 13px;
-    padding: 7px 8px 7px; cursor: pointer; box-shadow: var(--sh-1); min-width: 0;
+    background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
+    padding: 8px 9px 9px; cursor: pointer; box-shadow: var(--sh-1); min-width: 0;
     transition: transform .16s, box-shadow .16s, border-color .18s;
   }
   .dept-card:active { transform: scale(.985); box-shadow: var(--sh-2); }
   /* 1줄: 아이콘 + 이름 + Lv + MVP 배지 … 오른쪽에 실행·검증·대기(·지연) */
   .dc-top { display: flex; align-items: center; gap: 3px; min-width: 0; }
   .dc-ava { width: 17px; height: 17px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
-  .dc-name { font-size: 10.5px; font-weight: 900; letter-spacing: -.55px; line-height: 1.1; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .dc-lv { font-style: normal; font-size: 10px; font-weight: 900; color: #0E8F6E; background: #EAF7F2; border-radius: 999px; padding: 0 3.5px; margin-left: 2px; line-height: 1.45; vertical-align: 1px; letter-spacing: -.2px; }
-  .dc-mvp { font-style: normal; font-size: 10px; line-height: 1; margin-left: 1px; vertical-align: 1px; }
+  .dc-name { font-size: 10.5px; font-weight: 900; letter-spacing: -.55px; line-height: 1.15; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 1.5px; }
+  .dc-lv { font-style: normal; font-size: 10px; font-weight: 900; color: #0E8F6E; background: #EAF7F2; border-radius: 999px; padding: 0 4px; margin-left: 0; line-height: 1.5; letter-spacing: -.2px; }
+  .dc-mvp { font-style: normal; font-size: 10px; line-height: 1; margin-left: 0; }
   .dc-line { margin-left: auto; flex-shrink: 0; font-size: 10px; font-weight: 900; color: #9AAEA7; letter-spacing: -.45px; white-space: nowrap; }
-  .dc-line b { font-weight: 900; }
+  .dc-line b { font-weight: 900; margin-left: 3px; }
+  .dc-line b:first-child { margin-left: 0; }
   .dc-line .r { color: #1C5C99; }
   .dc-line .v { color: #96590A; }
   .dc-line .w { color: #5B6B65; }
   .dc-line .late { color: #DC2626; }
-  .dc-line i { font-style: normal; color: #CFDAD6; margin: 0 1.5px; font-weight: 800; }
-  /* 2줄: 스트레스 숫자 + 짧은 게이지 … 오른쪽에 🏆·☕ 미니 버튼 */
-  .dc-stress { display: flex; align-items: center; gap: 4px; margin-top: 6px; min-width: 0; font-size: 10px; font-weight: 900; color: var(--muted); letter-spacing: -.3px; }
+  /* 가운데 점 대신 짧은 간격으로 나눈다 — 숫자가 4개(지연 포함)인 카드도 390px에서 이름줄이 넘치지 않는다 */
+  .dc-line i { display: none; }
+  /* 2줄: 스트레스 숫자 + 유연한 게이지 … 오른쪽에 🏆·☕ 미니 버튼 */
+  .dc-stress { display: flex; align-items: center; gap: 5px; margin-top: 7px; min-width: 0; font-size: 10px; font-weight: 900; color: var(--muted); letter-spacing: -.3px; }
   .dc-stress > .lbl { flex-shrink: 0; white-space: nowrap; }
-  .dc-stress .bar { flex: 0 1 auto; width: 56px; min-width: 0; max-width: 56px; height: 4px; border-radius: 99px; background: #EAF0EC; overflow: hidden; }
+  .dc-stress .bar { flex: 1 1 auto; width: auto; min-width: 24px; max-width: 96px; height: 5px; border-radius: 99px; background: #EAF0EC; overflow: hidden; }
   .dc-stress .bar span { display: block; height: 100%; border-radius: 99px; }
-  .dc-acts { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
-  .dc-acts button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--border); background: #FBF8F1; color: var(--brown); font-size: 10px; line-height: 1; font-family: inherit; cursor: pointer; -webkit-appearance: none; }
+  .dc-acts { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
+  .dc-acts button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border); background: #FBF8F1; color: var(--brown); font-size: 10px; line-height: 1; font-family: inherit; cursor: pointer; -webkit-appearance: none; }
   .dc-acts button.on { background: linear-gradient(180deg,#FCEBC4,#F8DEA4); border-color: #E8C783; box-shadow: 0 2px 5px -4px rgba(184,134,40,.9); }
   .dc-acts button:active { transform: scale(.92); }
+  /* 좁은 폰(≤400px): 이름줄이 빽빽해지지 않게 살짝 줄이고, MVP 표시는 금색 🏆 버튼으로만 한다 */
+  @media (max-width: 400px) {
+    .dc-top { gap: 2px; }
+    .dc-ava { width: 16px; height: 16px; }
+    .dc-name { letter-spacing: -.65px; }
+    .dc-lv { padding: 0 3.5px; }
+    .dc-line b { margin-left: 2px; }
+    .dc-mvp { display: none; }
+    .dc-stress { gap: 4px; }
+    .dc-stress .bar { min-width: 18px; }
+  }
+  @media (max-width: 370px) {
+    .dc-ava { width: 15px; height: 15px; }
+    .dc-lv { padding: 0 3px; }
+    .dc-name { letter-spacing: -.75px; }
+    .dc-line { letter-spacing: -.6px; }
+  }
 
   /* ───────────── 접수큐 요약 · 그룹 ───────────── */
   .q-sum {
@@ -1936,8 +1978,36 @@
   /* 원본 확인 스트립: 폰·태블릿(≤899px)에서는 옆 스크롤 대신 줄바꿈(ui-ux-pro-max chip-collection-reflow).
      인라인 style(nowrap·overflow-x:auto)이 우선하므로 !important로 덮는다. 데스크톱(≥900px)은 그대로 한 줄. */
   @media (max-width: 899px) {
-    #source-health-panel { flex-wrap: wrap !important; white-space: normal !important; overflow-x: visible !important; row-gap: 4px !important; }
+    #source-health-panel { flex-wrap: wrap !important; white-space: normal !important; overflow-x: visible !important; row-gap: 3px !important; }
     #source-health-panel > * { white-space: normal; }
+  }
+
+  /* 정밀 대조 · 시스템 상태 두 접이식 줄을 한 줄 칩 바로 묶어 모바일 첫 화면을 위로 끌어올린다(2026-12-20).
+     둘 다 hidden 이면 바도 숨긴다. 펼치면 그 칩이 한 줄 전체 폭을 차지한다. */
+  #audit-fold-bar {
+    display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px;
+    margin: 0 12px 5px;
+  }
+  #audit-fold-bar:not(:has(> details:not([hidden]))) { display: none; }
+  #audit-fold-bar > details {
+    flex: 0 1 auto; min-width: 0;
+    background: #F3F9F5; border: 1px solid #D6E6DE; border-radius: 999px;
+    color: #33564D; font-size: 10.5px; line-height: 1.25; letter-spacing: -.3px;
+  }
+  #audit-fold-bar > details[open] { flex: 1 1 100%; border-radius: 12px; background: #F6FAF7; }
+  #audit-fold-bar > details > summary {
+    display: flex; align-items: center; gap: 4px;
+    min-height: 26px; padding: 3px 10px 3px 8px; cursor: pointer;
+    font-weight: 800; white-space: nowrap; list-style: none;
+  }
+  #audit-fold-bar > details > summary::-webkit-details-marker { display: none; }
+  #audit-fold-bar .afb-chev {
+    flex: none; display: inline-block; font-size: 10px; line-height: 1; color: #5E8176;
+    transform: translateY(-.5px); transition: transform .15s;
+  }
+  #audit-fold-bar > details[open] .afb-chev { transform: rotate(90deg); }
+  #audit-fold-bar > details > div {
+    padding: 1px 11px 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5;
   }
 
   /* 태블릿(680–899px): 560px 좁은 칼럼 대신 720px로 넓혀 화면 폭을 더 쓴다(F9).
@@ -1954,17 +2024,16 @@
     #app.unlocked {
       display: grid;
       grid-template-columns: 224px minmax(0, 1fr);
-      grid-template-rows: auto auto auto auto 1fr;
+      grid-template-rows: auto auto auto 1fr;
       column-gap: 26px;
       align-items: start;
     }
     header { grid-column: 1 / -1; grid-row: 1; padding: 14px 2px 10px; }
     /* 원본 확인 · 정밀 대조 · 시스템 상태 패널은 헤더 바로 아래 전체 폭으로 놓는다 */
     #source-health-panel { grid-column: 1 / -1; grid-row: 2; border-radius: 10px; }
-    #precision-audit-panel { grid-column: 1 / -1; grid-row: 3; }
-    #system-health-panel { grid-column: 1 / -1; grid-row: 4; }
+    #audit-fold-bar { grid-column: 1 / -1; grid-row: 3; margin: 0 0 5px; }
     nav {
-      grid-column: 1; grid-row: 5;
+      grid-column: 1; grid-row: 4;
       position: sticky; top: 14px;
       display: flex; flex-direction: column; gap: 4px;
       margin: 0; padding: 10px 9px; border-radius: 18px;
@@ -1978,7 +2047,7 @@
     }
     .tab-btn.active { box-shadow: 0 10px 20px -14px rgba(10,122,101,1), inset 0 1px 0 rgba(255,255,255,.25); }
     .section {
-      grid-column: 2; grid-row: 5;
+      grid-column: 2; grid-row: 4;
       padding: 0; min-width: 0;
     }
     .section.active { animation: none; }
@@ -2060,16 +2129,18 @@
     </div>
   </header>
   <div id="source-health-panel" role="status" aria-label="사업별 원본 신뢰도"
-       style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 10px;
+       style="display:none;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:4px 10px;
               background:#F6FAF7;border-bottom:1px solid #D6E6DE;font-size:11px;"></div>
-  <details id="precision-audit-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
-    <summary style="cursor:pointer;font-weight:650;">원본 정밀 대조 · 이전 데이터 보존</summary>
-    <div id="precision-audit-body" style="padding-top:5px;white-space:normal;"></div>
-  </details>
-  <details id="system-health-panel" hidden style="padding:7px 10px;border-bottom:1px solid #D6E6DE;font-size:11px;background:#F6FAF7;">
-    <summary style="cursor:pointer;font-weight:650;">시스템 상태 · 실행/배포</summary>
-    <div id="system-health-body" role="status" style="padding-top:5px;white-space:normal;">확인 중</div>
-  </details>
+  <div id="audit-fold-bar" aria-label="원본 정밀 대조와 시스템 상태 접이식 패널">
+    <details id="precision-audit-panel" hidden>
+      <summary title="원본 정밀 대조 · 이전 데이터 보존"><span class="afb-chev" aria-hidden="true">▸</span>원본 정밀 대조 · 이전 데이터 보존</summary>
+      <div id="precision-audit-body"></div>
+    </details>
+    <details id="system-health-panel" hidden>
+      <summary title="시스템 상태 · 실행/배포"><span class="afb-chev" aria-hidden="true">▸</span>시스템 상태 · 실행/배포</summary>
+      <div id="system-health-body" role="status">확인 중</div>
+    </details>
+  </div>
   <nav role="tablist" aria-label="사업부 탭">
     <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-map" data-tab="map" onclick="showTab('map', this)">🏢 사무실</button>
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-briefing" data-tab="briefing" onclick="showTab('briefing', this)">📰 브리핑</button>
@@ -4327,7 +4398,9 @@ function renderQueue() {
       const runMine = all.filter(t => t.owner === name && t.status === '실행 중');
       const verMine = all.filter(t => t.verifier === name && t.status === '검증 중');
       const waitMine = all.filter(t => t.owner === name && (t.status === '보류' || t.status === '결정 필요' || t.status === '접수'));
-      const doneC = (DATA.done_recent || []).filter(d => (d.owner || '').includes(name)).length;
+      const doneC = (DATA.done_by_owner && typeof DATA.done_by_owner[name] === 'number')
+        ? DATA.done_by_owner[name]
+        : (DATA.done_recent || []).filter(d => (d.owner || '').includes(name)).length;
       const spRow = (lbl2, arr, tone) => {
         const sang = arr.filter(t => t.type === '상시').length;
         const dan = arr.length - sang;
@@ -4341,7 +4414,7 @@ function renderQueue() {
       return `<div class="dash-card${curQOwner === name ? ' active' : ''}" onclick="setQOwner('${name}')">
         <div class="dash-top">
           <strong>${r.emoji} ${name}</strong>
-          <span class="dash-tot">${totC}건 <em>✅${doneC}</em></span>
+          <span class="dash-tot">${totC}건 <em title="완료 보관 누적 ${doneC}건">✅${doneC}</em></span>
         </div>
         <div class="dash-split3">
           ${spRow('실행', runMine, 'sp-run')}
