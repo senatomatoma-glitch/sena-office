@@ -355,6 +355,60 @@
      숨은 탭에서 차트를 만들면 폭이 0px로 굳어 버리므로, 탭이 보일 때만 그린다. */
   function tabOpen(name) { var n = el('tab-' + name); return !!(n && n.classList.contains('active')); }
 
+  /* 📈 월별 총매출 그래프 줄: 백엔드 `airbnb_board.chart_months`(전월 + 당월 + 향후 5개월 = 향후 6개월 포함 7개월)를
+     그대로 읽는다. 금액은 확정(수령 완료)과 예상(수령 예정)을 한 숫자에 섞지 않고 나눠 둔다.
+     chart_months 가 없는 예전 캐시는 전달·당월·익월·다다음달 4개월로, 그것도 없으면 월 요약 4줄로 되돌아간다. */
+  function abChartRows(bd, ab) {
+    bd = bd || {};
+    ab = ab || [];
+    var pctTxt = function (v) {
+      var n = Number(v);
+      if (!isFinite(n) || v === null || v === undefined || v === '' || n < 0) return '';
+      var r = Math.round(n * 10) / 10;
+      return (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1)) + '%';
+    };
+    var rateByLabel = {};
+    ab.forEach(function (m) {
+      var reg = /예약률\s*([^/\s]+)/.exec(String(m.detail || ''));
+      if (m.month) rateByLabel[String(m.month)] = reg ? reg[1] : '';
+    });
+    var chart = bd.chart_months || [];
+    if (chart.length) {
+      return chart.map(function (m) {
+        var has = m.has_rev !== false;
+        var lbl = String(m.label || '');
+        return {
+          key: String(m.key || ''), year: m.year || null, label: lbl, role: String(m.role || ''),
+          confirmed: has ? (Number(m.confirmed) || 0) : 0,
+          expected: has ? (Number(m.expected) || 0) : 0,
+          total: has ? (Number(m.total) || 0) : 0,
+          hasRev: has, rate: pctTxt(m.occ) || rateByLabel[lbl] || '', vacancy: m.vac,
+          source: String(m.revenue_source || '')
+        };
+      }).filter(function (r) { return !!r.label; });
+    }
+    var byRole = function (r) {
+      return (bd.months || []).find(function (m) { return m.role === r; }) || null;
+    };
+    var rowsFromBoard = ['전달', '당월', '익월', '다다음달'].map(function (r) {
+      var m = byRole(r);
+      if (!m) return null;
+      var lbl = String(m.label || '');
+      return {
+        key: String(m.key || ''), year: m.year || null, label: lbl, role: String(m.role || r),
+        confirmed: Number(m.confirmed) || 0, expected: Number(m.expected) || 0,
+        total: Number(m.total) || 0, hasRev: m.has_rev !== false,
+        rate: pctTxt(m.occ) || rateByLabel[lbl] || '', vacancy: m.vac, source: String(m.revenue_source || '')
+      };
+    }).filter(Boolean);
+    if (rowsFromBoard.length) return rowsFromBoard;
+    return [ab[0], ab[1], ab[2], ab[3]].filter(Boolean).map(function (m) {
+      var p = parseYen2(m.detail);
+      return { key: '', year: null, label: String(m.month || ''), role: '', confirmed: p.confirmed,
+               expected: p.expected, total: p.total, hasRev: true, rate: p.rate, vacancy: p.vacancy, source: '' };
+    });
+  }
+
   function paintAirbnb() {
     var d = D(); if (!d) return;
     if (!window.echarts || !tabOpen('airbnb')) { G.abDirty = true; return; }
@@ -365,29 +419,14 @@
       return (bd.months || []).find(function (m) { return m.role === r; }) || null;
     };
     var target = 1000000;
-    /* 달이 바뀌어도 굴러가도록: 4개월 줄은 고정 '12월/1월' 글자가 아니라 역할(전달·당월·익월·다다음달)로 고른다.
-       예약률 문구만 월 요약(airbnb_monthly)의 같은 달 라벨에서 가져와 덧붙인다. 역할 정보가 없을 때만 예전 순서로 대체. */
+    /* 달이 바뀌어도 굴러가도록: 그래프 줄은 백엔드 chart_months(전월~향후 5개월)를 읽고,
+       예약률 문구만 월 요약(airbnb_monthly)의 같은 달 라벨에서 가져와 덧붙인다. */
     var rateByLabel = {};
     ab.forEach(function (m) {
       var pp = parseYen2(m.detail);
       if (m.month) rateByLabel[String(m.month)] = pp.rate;
     });
-    var rowsFromBoard = ['전달', '당월', '익월', '다다음달'].map(function (r) {
-      var m = byRole(r);
-      if (!m) return null;
-      var lbl = String(m.label || '');
-      return {
-        label: lbl, confirmed: Number(m.confirmed) || 0, expected: Number(m.expected) || 0,
-        total: Number(m.total) || 0, rate: rateByLabel[lbl] || '', vacancy: m.vac
-      };
-    }).filter(Boolean);
-    var rows = rowsFromBoard.length ? rowsFromBoard : (function () {
-      var fallback = [ab[0], ab[1], ab[2], ab[3]].filter(Boolean);
-      return fallback.map(function (m) {
-        var p = parseYen2(m.detail);
-        return { label: String(m.month || ''), confirmed: p.confirmed, expected: p.expected, total: p.total, rate: p.rate, vacancy: p.vacancy };
-      });
-    })();
+    var rows = abChartRows(bd, ab);
     var curM = byRole('당월');
     var cur = curM
       ? { label: String(curM.label || ''), confirmed: Number(curM.confirmed) || 0, expected: Number(curM.expected) || 0, total: Number(curM.total) || 0, rate: rateByLabel[String(curM.label || '')] || '', vacancy: curM.vac }
@@ -468,18 +507,22 @@
           trigger: 'axis', axisPointer: { type: 'shadow' },
           formatter: function (ps) {
             var i = ps[0].dataIndex, r = rows[i];
-            return '<b>' + esc(r.label) + '</b><br>확정 ' + yen(r.confirmed) + '<br>예상 ' + yen(r.expected) +
+            return '<b>' + esc(r.label) + '</b>' + (r.year ? ' · ' + esc(r.year) + '년' : '') + (r.role ? ' · ' + esc(r.role) : '') +
+              '<br>확정 ' + yen(r.confirmed) + '<br>예상 ' + yen(r.expected) +
               '<br><b>총 ' + yen(r.total) + '</b>' + (r.rate ? ('<br>예약률 ' + esc(r.rate)) : '');
           }
         }),
         legend: { show: true, top: 0, right: 0, itemWidth: 8, itemHeight: 8, itemGap: 8, textStyle: { fontSize: 8.6, fontWeight: 800, color: '#4F6B61' } },
-        xAxis: Object.assign({ type: 'category', data: labels }, AXIS),
+        /* 향후 6개월(7개 막대)이 390px 폭에 들어가도 달 라벨을 하나씩 다 보여 준다(겹침은 폰트로 막는다). */
+        xAxis: Object.assign({ type: 'category', data: labels }, AXIS, {
+          axisLabel: Object.assign({}, AXIS.axisLabel, { interval: 0, fontSize: rows.length > 5 ? 8 : 8.6 })
+        }),
         yAxis: {
           type: 'value', splitLine: { lineStyle: { color: '#F2EEE5' } },
           axisLabel: { fontSize: 8, fontWeight: 800, color: '#8AA096', formatter: function (v) { return v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'; } }
         },
         series: [
-          { name: '확정', type: 'bar', stack: 'rev', barWidth: '46%', data: rows.map(function (r) { return r.confirmed; }), itemStyle: { color: '#0F9B7F' } },
+          { name: '확정', type: 'bar', stack: 'rev', barWidth: rows.length > 5 ? '54%' : '46%', data: rows.map(function (r) { return r.confirmed; }), itemStyle: { color: '#0F9B7F' } },
           { name: '예상', type: 'bar', stack: 'rev', data: rows.map(function (r) { return r.expected; }), itemStyle: { color: '#C89A4B', borderRadius: [6, 6, 0, 0] } },
           { name: '목표', type: 'line', data: labels.map(function () { return target; }), symbol: 'none', silent: true, color: '#C7382F', lineStyle: { type: 'dashed', color: '#C7382F', width: 1, opacity: .6 } },
           /* 최소 보더라인 ¥500,000 — 목표(빨간 점선)와 눈으로 구분되게 주황 점선으로. */

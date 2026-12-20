@@ -1010,6 +1010,9 @@ def build_airbnb_monthly(token: str, source_rows: list = None,
 
 
 HOSTING_GOAL = 1000000
+# 📈 월별 총매출 그래프: 전월(-1) + 당월(0) + 향후 5개월 = 향후 6개월(당월 포함) 7개 막대.
+AIRBNB_CHART_LAST_DELTA = 5
+AIRBNB_CHART_ROLES = {3: "3개월 후", 4: "4개월 후", 5: "5개월 후"}
 
 
 def _nook_reservations(token: str, source_rows: list = None,
@@ -1132,7 +1135,11 @@ def apply_official_airbnb_earnings(board, amounts, now):
     공식 줄이 없는 당월은 숫자를 지어내지 않고 '확인 대기'로 둔다(2026-12-13 정책 유지).
     그 밖의 달은 `build_airbnb_board` 가 붙인 정산(지급일) 기준 표시를 그대로 쓴다.
     """
-    for month in board.get("months", []):
+    months = board.get("months", [])
+    # 📈 그래프용 확장 월(+3..+5)도 같은 규칙을 받는다. -1..+2 는 months 와 같은 객체라 중복 적용하지 않는다.
+    shared = {id(m) for m in months}
+    targets = list(months) + [m for m in (board.get("chart_months") or []) if id(m) not in shared]
+    for month in targets:
         amount = amounts.get(month["key"])
         if amount:
             base = month.get("summary_revenue")
@@ -1156,7 +1163,7 @@ def apply_official_airbnb_earnings(board, amounts, now):
             month.setdefault("revenue_basis", "settlement")
             month["revenue_official"] = False
     # 화면이 매출 배지를 한 뜻으로 그릴 수 있게 달마다 상태를 붙인다.
-    for month in board.get("months", []):
+    for month in targets:
         month["revenue_state"] = lodging_revenue_state(month)
         month["revenue_source"] = _lodging_revenue_source(month)
     # Keep the independent next-month projection on the same final revenue source.
@@ -1174,6 +1181,61 @@ def _ledger_paid_month(payment_months, key: str):
         return None
     value = month.get("ledger_paid_total")
     return value if type(value) is int else None
+
+
+def _airbnb_future_chart_month(key, delta, summary, payment_months, reservations):
+    """📈 월별 총매출 그래프의 +3개월 이후 막대 한 달.
+
+    `build_airbnb_board` 의 4개월(전달~다다음달)과 같은 출처·같은 규칙을 쓴다:
+    시트 월 요약이 있으면 그 값(지급일 기준 정산), 없으면 원장 지급일 합계,
+    어느 쪽도 없으면 0원(집계 전)으로 둔다. 숫자를 지어내지 않는다.
+    """
+    s = summary.get(key)
+    pm = payment_months.get(key) or {}
+    split = _month_room_split(reservations, key) if reservations is not None else None
+    role = AIRBNB_CHART_ROLES.get(delta, f"{delta}개월 후")
+    if s:
+        month = {
+            "key": key, "label": f"{int(key[5:7])}월", "year": int(key[:4]), "role": role,
+            "confirmed": s["confirmed"], "expected": s["expected"], "total": s["total"],
+            "nights": s["nights"], "available": s["available"],
+            "occ": s["occ"], "vac": s["vac"], "bookings": s["bookings"],
+            "has_rev": True, "source": "시트 월 요약",
+            "revenue_source": "에어비앤비 정산(지급일 기준) · 공식 확인 전",
+            "revenue_basis": "settlement", "revenue_official": False,
+        }
+        # Never present an invalid or duplicated settlement row as revenue.
+        if pm and not pm.get("summary_valid"):
+            month.update(confirmed=None, expected=None, total=None, has_rev=False,
+                         source="시트 월 요약 미확인", revenue_source="정산 월 요약 확인 대기",
+                         revenue_basis="settlement_pending")
+    else:
+        base = split or {"nights": 0, "available": 0, "bookings": 0, "rooms": []}
+        available = base["available"] or (calendar.monthrange(int(key[:4]), int(key[5:7]))[1] * len(NOOK_ROOMS))
+        paid_total = _ledger_paid_month(payment_months, key)
+        month = {
+            "key": key, "label": f"{int(key[5:7])}월", "year": int(key[:4]), "role": role,
+            "confirmed": None, "expected": None,
+            "total": paid_total if paid_total is not None else 0,
+            "nights": base["nights"], "available": available,
+            "occ": round(base["nights"] * 100 / available, 1) if available else -1.0,
+            "vac": round((available - base["nights"]) * 100 / available, 1) if available else -1.0,
+            "bookings": base["bookings"], "has_rev": paid_total is not None,
+            "source": "원장 계산(매출 집계 전)",
+            "revenue_source": ("원장(지급일 기준) · 공식 확인 전" if paid_total is not None
+                               else "원장 미래 취소 지급 확인 대기" if pm.get("future_cancelled_payment_rows")
+                               else "원장 계산(매출 집계 전)"),
+            "revenue_basis": "ledger", "revenue_official": False,
+        }
+    if split:
+        month["nights"], month["available"] = split["nights"], split["available"]
+        month["occ"] = round(split["nights"] * 100 / split["available"], 1)
+        month["vac"] = round((split["available"] - split["nights"]) * 100 / split["available"], 1)
+    else:
+        month["nights"], month["occ"], month["vac"] = None, -1, -1
+    month["ledger_nights"] = split["nights"] if split else None
+    month["revenue_state"] = lodging_revenue_state(month)
+    return month
 
 
 def build_airbnb_board(token: str, source_rows: list = None,
@@ -1324,6 +1386,19 @@ def build_airbnb_board(token: str, source_rows: list = None,
     # 3개월 롤링(당월 M · 익월 M+1 · 다다음달 M+2) 예상 섹션용.
     # 길이 2 = [M+1, M+2]. 예약이 아직 없는 달도 0원/0박(available 은 그 달 일수×5실)로 내려간다.
     out["future_months"] = [m for m in out["months"] if m.get("role") in ("익월", "다다음달")]
+
+    # 📈 월별 총매출 그래프용 7개월: 전월(-1) + 당월(0) + 향후 5개월 = 향후 6개월(당월 포함).
+    # -1..+2 는 위 months 의 월 객체를 그대로 참조하고(공식 수입 반영이 함께 간다),
+    # +3..+5 는 같은 규칙(시트 월 요약 → 원장 → 0원)으로 새로 만든다.
+    by_key = {m["key"]: m for m in out["months"]}
+    chart_months = []
+    for delta in range(-1, AIRBNB_CHART_LAST_DELTA + 1):
+        key = _month_key_shift(now, delta)
+        month = by_key.get(key)
+        if month is None:
+            month = _airbnb_future_chart_month(key, delta, summary, payment_months, reservations)
+        chart_months.append(month)
+    out["chart_months"] = chart_months
 
     out["ok"] = bool(summary) or reservations is not None
     out["quality"] = {"summary": bool(summary), "ledger": reservations is not None}
@@ -2884,6 +2959,13 @@ def main():
         [{"k": m.get("key"), "label": m.get("label"), "total": m.get("total"), "nights": m.get("nights"),
           "available": m.get("available"), "has_rev": m.get("has_rev"), "rooms": len(m.get("rooms") or [])}
          for m in (airbnb_board.get("future_months") or [])],
+        ensure_ascii=False))
+    print("AIRBNB_CHART", json.dumps(
+        [{"k": m.get("key"), "label": m.get("label"), "confirmed": m.get("confirmed"),
+          "expected": m.get("expected"), "total": m.get("total"), "occ": m.get("occ"),
+          "has_rev": m.get("has_rev"), "state": m.get("revenue_state"),
+          "basis": m.get("revenue_basis"), "src": m.get("revenue_source")}
+         for m in (airbnb_board.get("chart_months") or [])],
         ensure_ascii=False))
 
     try:
