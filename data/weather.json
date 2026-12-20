@@ -13,12 +13,12 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-20T17:59:00+09:00",
-  "updated_at_unix": 1797757140,
+  "updated_at": "2026-12-20T18:13:01+09:00",
+  "updated_at_unix": 1797757981,
   "current": {
-    "time": "2026-12-20T17:45",
-    "temp": 7,
-    "temp_raw": 6.6,
+    "time": "2026-12-20T18:00",
+    "temp": 6,
+    "temp_raw": 6.5,
     "feels": 4,
     "humidity": 82,
     "code": 51,
@@ -28,11 +28,11 @@
     "label_ja": "霧雨",
     "icon": "🌦️",
     "precip": 0.07,
-    "precip_prob": 99,
+    "precip_prob": 98,
     "cloud": 100,
-    "wind_speed": 9.3,
-    "wind_dir_deg": 13.0,
-    "wind_dir": "북북동",
+    "wind_speed": 9.2,
+    "wind_dir_deg": 11.0,
+    "wind_dir": "북",
     "is_day": false
   },
   "today": {
@@ -41,7 +41,7 @@
     "max": 10,
     "min_raw": 6.2,
     "max_raw": 9.6,
-    "precip_prob_max": 99,
+    "precip_prob_max": 98,
     "sunrise": "07:00",
     "sunset": "16:50",
     "code": 53
