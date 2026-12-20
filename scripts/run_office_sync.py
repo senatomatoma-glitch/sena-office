@@ -19,6 +19,9 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
 from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches, ledger_room, ledger_status, audit_payment_totals
+from office_queue_proof import queue_proof, digest as queue_digest
+from office_source_audit import (IncompleteBatch, read_core_batch, core_row_counts,
+                                 archive_projection, briefing_projection)
 from office_source_health import summarize_source_health, retain_business_snapshots
 from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 from office_homecare_core import (_parse_num, _hc_key, _hc_shift_key, _hc_num, _hc_label,
@@ -170,9 +173,15 @@ def fetch_ranges(token: str, a1_ranges: list, sheet_id: str = SHEET_ID, render: 
         f"https://sheets.googleapis.com/v4/spreadsheets/{sheet_id}/values:batchGet?"
         + urllib.parse.urlencode(params)
     )
-    value_ranges = _sheets_get(url, token).get("valueRanges")
-    if not isinstance(value_ranges, list) or len(value_ranges) != len(a1_ranges):
-        raise RuntimeError("Incomplete Sheets batch response")
+    try:
+        batch = _sheets_get(url, token)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise IncompleteBatch("Invalid Sheets batch encoding") from None
+    value_ranges = batch.get("valueRanges") if isinstance(batch, dict) else None
+    if (not isinstance(value_ranges, list) or len(value_ranges) != len(a1_ranges)
+            or any(not isinstance(item, dict) or not isinstance(item.get("values", []), list)
+                   for item in value_ranges)):
+        raise IncompleteBatch("Incomplete Sheets batch response")
     return [checked_rows(item.get("values", [])) for item in value_ranges]
 
 
@@ -1981,7 +1990,7 @@ def build_completed_archive(rows: list, *, counts: dict = None) -> tuple:
     return records, aliases
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None) -> dict:
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None, *, archive_records=None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -2028,6 +2037,8 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
 
     archive_counts = {}
     done_recent, done_notification_aliases = build_completed_archive(d_rows, counts=archive_counts)
+    if archive_records is not None:
+        archive_records.extend(done_recent)
     # Also include tickets currently in queue with status == '완료'
     for t in tickets:
         if _archive_header(t.get("status") or "") == "완료":
@@ -2704,12 +2715,11 @@ def record_re_snapshot(real_estate, now_jst, persist=True):
 
 
 
-def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
+def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive_records=None):
     """Compare the actual source rows with their intended dashboard projection.
 
-    Queue, opinion and lounge mappings are checked independently of the builder.
-    The archive uses its existing mixed-layout parser to check output slicing
-    and totals; this is not an independent accounting audit of that parser.
+    Check the full archive before slicing, then the dashboard totals, ordering
+    and visible subsets. Never use the publishing parser as the reference.
     No source text, IDs, names, or low-entropy row hashes are logged.
     """
     def fail(section):
@@ -2741,6 +2751,12 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
                if len(row) >= 6 and str(at(row, 14)).strip()]
     if payload.get("tickets") != tickets:
         fail("queue_rows")
+    if any(len(r) > 16 and _archive_ticket(r[16]) and not str(r[14]).strip()
+           for r in q_rows[queue_header + 1:]):
+        fail("queue_missing_title")
+    proof = queue_proof(q_rows)
+    if proof["tickets"] != queue_digest([[t[k] for k in fields] for t in payload["tickets"]]):
+        fail("queue_fields")
 
     if not o_rows or normalized(at(o_rows[0], 1)) not in {"안건", "주제"}:
         fail("opinions_header")
@@ -2754,6 +2770,8 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
         opinions.append(op)
     if payload.get("opinions") != list(reversed(opinions[-12:])):
         fail("opinion_rows")
+    if payload.get("ceo_briefings") != briefing_projection(opinions, norm_stamp):
+        fail("briefings")
 
     if not l_rows or normalized(at(l_rows[0], 3)) not in {"내용", "메시지"}:
         fail("lounge_header")
@@ -2763,10 +2781,9 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
     if payload.get("lounge") != lounge[-40:]:
         fail("lounge_rows")
 
-    archive_counts = {}
-    if not d_rows:
-        fail("archive_header")
-    done, _ = build_completed_archive(d_rows, counts=archive_counts)
+    done, decisions = archive_projection(d_rows)
+    if archive_records is not None and done != archive_records:
+        fail("archive_records")
     done.extend({"ticket": t["ticket"], "area": t["area"], "owner": t["owner"],
                  "title": t["title"], "done_time": t["final_time"] or t["finished"] or "",
                  "archived_at": ""} for t in tickets if _archive_header(t["status"]) == "완료")
@@ -2778,10 +2795,11 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload):
     if (payload.get("done_total") != len(done)
             or payload.get("done_recent") != list(reversed(done[-15:]))
             or payload.get("done_by_owner") != done_by_owner
-            or payload.get("archive_decision_total") != archive_counts.get("decision_needed", 0)):
+            or payload.get("archive_decision_total") != decisions):
         fail("archive_projection")
     print("OFFICE_PROJECTION verified queue=%d opinions=%d archive_total=%d lounge=%d"
           % (len(tickets), len(opinions), len(done), len(lounge)))
+    return proof
 
 
 def office_core_hash(payload):
@@ -2828,6 +2846,9 @@ def report_office_check(status: str, payload: dict, core_hash: str):
     result = {
         "status": status,
         "checked_at": checked_at,
+        "source_projection": "verified",
+        "encrypted_readback": "verified",
+        "deployed_browser": "not_checked_in_sync",
         "payload_sha256": core_hash,
         "tickets": len(payload.get("tickets") or []),
         "completed_total": payload.get("done_total", 0),
@@ -2841,6 +2862,7 @@ def report_office_check(status: str, payload: dict, core_hash: str):
                 f.write(
                     "## Office sync\n\n"
                     f"- Result: `{status}`\n"
+                    "- 원본 4개 탭의 표시 데이터와 암호화 파일 재확인 완료. 배포 화면은 별도 검사합니다.\n"
                     f"- Checked at: {checked_at}\n"
                     f"- Tickets: {result['tickets']}; completed: {result['completed_total']}\n"
                     f"- Payload SHA-256: `{core_hash}`\n\n"
@@ -2857,13 +2879,16 @@ def main():
 
     sa_info = json.loads(sa_raw)
     token = get_google_token(sa_info)
-    # These four core tabs are one consistent read. On failure preserve
-    # the last published snapshot rather than silently replacing lounge
-    # content with an empty list.
-    q_rows, o_rows, d_rows, l_rows = fetch_ranges(token, [
-        "접수 큐!A5:Q", "의견 정리!A1:G", "완료 보관!A1:R",
-        "💬 라운지!A1:D",
-    ])
+    previous = {}
+    try:
+        previous = decrypt_office_payload(extract_published_envelope(ENC_JS_FILE, INDEX_HTML), pin)
+        with open(HASH_FILE, encoding="utf-8") as handle:
+            if office_core_hash(previous) != handle.read().strip():
+                previous = {}
+    except Exception:
+        # No unverified, plaintext or wrong-key snapshot is ever used.
+        previous = {}
+    q_rows, o_rows, d_rows, l_rows = read_core_batch(token, fetch_ranges, previous)
 
     now_jst = datetime.now(JST)
     try:
@@ -3020,20 +3045,17 @@ def main():
          "err": homecare_board.get("error")},
         ensure_ascii=False))
 
-    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate, airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue, homecare_board, airbnb_insights)
+    archive_records = []
+    payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate,
+                            airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue,
+                            homecare_board, airbnb_insights, archive_records=archive_records)
     payload["source_health"] = summarize_source_health(payload)
-    previous = {}
-    try:
-        previous = decrypt_office_payload(extract_published_envelope(ENC_JS_FILE, INDEX_HTML), pin)
-        with open(HASH_FILE, encoding="utf-8") as handle:
-            if office_core_hash(previous) != handle.read().strip():
-                previous = {}
-    except Exception:
-        # No unverified, plaintext or wrong-key snapshot is ever used.
-        previous = {}
     retain_business_snapshots(payload, previous)
     print("SOURCE_HEALTH", json.dumps(payload["source_health"], ensure_ascii=False, sort_keys=True))
-    validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload)
+    proof = validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, archive_records=archive_records)
+    payload["_core_row_counts"] = core_row_counts((q_rows, o_rows, d_rows, l_rows))
+    payload["_queue_source_sha256"] = proof["source"]
+    payload["_queue_fields_sha256"] = proof["tickets"]
     done_notification_aliases = payload.pop("_done_notification_aliases", {})
     core_hash = office_core_hash(payload)
 

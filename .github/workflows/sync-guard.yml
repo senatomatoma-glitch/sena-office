@@ -2,13 +2,13 @@ name: Sync Guard (30m)
 
 # MINT Office 대시보드가 조용히 낡는 것을 막는 감시자.
 # Apps Script가 5분마다 workflow_dispatch를 쏘지 못하면(권한 만료 등) 크론 지연 때문에
-# 1시간 넘게 갱신이 멈춘 채로 남는다. 이 워크플로가 30분마다 실행 시각을 확인해
-# 30분 이상 소식이 없으면 ntfy로 알린다. Office 완료 이벤트도 감시를 깨우고,
-# Secret 성공이 지연되면 중복 실행을 피하며 보완 실행을 요청한다.
+# 30분 경보와 별개로 Office의 마지막 성공 후 7분 30초가 지나면 보완 실행을 검토한다.
+# 추가 예약은 Office만 확인한다. 기존 감시·알림·Secret 복구 경로는 그대로 유지한다.
 
 on:
   schedule:
     - cron: '9,39 * * * *'
+    - cron: '1-59/5 * * * *'
   workflow_run:
     workflows: ['Office Sheet Sync']
     types: [completed]
@@ -40,7 +40,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Check Office recovery only
+        if: github.event.schedule == '1-59/5 * * * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OFFICE_RECOVERY_ONLY: '1'
+        run: python3 scripts/check_sync_freshness.py
+
       - name: Restore alert state
+        if: github.event.schedule != '1-59/5 * * * *'
         uses: actions/cache/restore@v4
         with:
           path: .sync-guard-state.json
@@ -48,6 +56,7 @@ jobs:
           restore-keys: sync-guard-state-
 
       - name: Check office sync freshness
+        if: github.event.schedule != '1-59/5 * * * *'
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +73,7 @@ jobs:
 
 
       - name: Check and recover stale Secret Sync
-        if: ${{ !cancelled() && !inputs.force }}
+        if: ${{ !cancelled() && !inputs.force && github.event.schedule != '1-59/5 * * * *' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/sync_recovery.py

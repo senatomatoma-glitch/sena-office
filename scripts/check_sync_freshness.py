@@ -7,9 +7,12 @@
   이 스크립트는 `office-sync.yml`의 실행 시각을 GitHub API로 확인해
   MAX_AGE_MIN(기본 30분) 넘게 소식이 없으면 ntfy로 즉시 알린다.
   같은 이상은 복구되거나 새 이상 유형이 추가될 때만 다시 알린다.
+  예약된 Guard에서만 main의 Office 실행이 450초 이상 비었는지 재확인하고
+  활성 실행·최근 요청이 없을 때 보완 실행을 한 번 요청한다.
 
 환경변수
-  GH_TOKEN        GitHub 토큰 (Actions의 GITHUB_TOKEN, permissions: actions: read)
+  GH_TOKEN        GitHub 토큰 (조회 actions: read, 보완 실행 actions: write)
+  OFFICE_RECOVERY_ONLY=1  추가 예약에서 알림·상태 변경 없이 Office만 점검
   NTFY_TOPIC      ntfy 토픽 (비어 있으면 로그만 남기고 발송 생략)
   REPO            기본 senatomatoma-glitch/sena-office
   WF              기본 office-sync.yml
@@ -33,6 +36,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
+OFFICE_WORKFLOW = "office-sync.yml"
+OFFICE_GAP_SECONDS = 450
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
 DASH_SCOPE = "https://script.google.com/home/projects/1j2ZZ3AaHiKlmOLhew1jIdPdFdR1urJO9RHdoMuWxMwUbbRli1yaXTN45/edit"
 
@@ -84,6 +89,8 @@ def _load_runs(repo: str, wf: str) -> list[dict]:
         f"https://api.github.com/repos/{repo}/actions/workflows/{urllib.parse.quote(wf)}"
         f"/runs?per_page=40&exclude_pull_requests=true"
     )
+    if wf == OFFICE_WORKFLOW:
+        url += "&branch=main"
     req = urllib.request.Request(
         url,
         headers={
@@ -95,7 +102,77 @@ def _load_runs(repo: str, wf: str) -> list[dict]:
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
-    return payload.get("workflow_runs") or []
+    if wf != OFFICE_WORKFLOW:
+        return payload.get("workflow_runs") or []
+    runs = payload.get("workflow_runs")
+    if not isinstance(runs, list):
+        raise RuntimeError("invalid workflow run list")
+    return runs
+
+
+def _is_bot_dispatch(run: dict) -> bool:
+    return (run.get("event") == "workflow_dispatch" and
+            (run.get("actor") or {}).get("login") == "github-actions[bot]")
+
+
+def office_recovery_plan(runs: list[dict], now: datetime) -> str:
+    """Only a known gap qualifies. Completion timestamps and requests have separate gates."""
+    main_runs = [r for r in runs if r.get("head_branch") == "main"]
+    if not main_runs:
+        return "unknown_history"
+    # Unknown statuses and queued, requested, waiting or active jobs all block dispatch.
+    if any(r.get("status") != "completed" for r in main_runs):
+        return "active_or_pending"
+    latest_success = None
+    latest_request = None
+    for run in main_runs:
+        created, finished = _parse(run.get("created_at")), _parse(run.get("updated_at"))
+        if not run.get("conclusion") or not created or not finished or not created <= finished <= now:
+            return "unknown_history"
+        latest_request = max(latest_request or created, created)
+        if run["conclusion"] == "success":
+            latest_success = max(latest_success or finished, finished)
+        elif _is_bot_dispatch(run) and (now - finished).total_seconds() < 1800:
+            # A failing recovery must not trigger a chain of retries.
+            return "failed_recovery_cooldown"
+    if latest_success is None:
+        return "unknown_history"
+    if (now - latest_success).total_seconds() < OFFICE_GAP_SECONDS:
+        return "fresh"
+    if (now - latest_request).total_seconds() < OFFICE_GAP_SECONDS:
+        return "recent_request"
+    return "dispatch"
+
+
+def _recover_office(repo: str, runs: list[dict], now: datetime) -> int:
+    """Recheck before a single POST. A timeout is ambiguous, so never retry the POST."""
+    try:
+        plan = office_recovery_plan(runs, now)
+        if plan == "dispatch":
+            url = f"https://api.github.com/repos/{repo}/actions/workflows/{OFFICE_WORKFLOW}"
+            headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                       "Accept": "application/vnd.github+json", "Content-Type": "application/json",
+                       "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "mint-office-sync-guard"}
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
+                enabled = json.load(resp).get("state") == "active"
+            if not enabled:
+                plan = "disabled_or_unknown"
+            else:
+                current = _load_runs(repo, OFFICE_WORKFLOW)
+                plan = office_recovery_plan(current, datetime.now(timezone.utc))
+        if plan == "dispatch":
+            req = urllib.request.Request(url + "/dispatches", data=b'{"ref":"main"}',
+                                         headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                if resp.status not in (200, 201, 204):
+                    raise RuntimeError("dispatch_not_accepted")
+            plan = "requested_completion_unverified"
+        _emit_output("OFFICE_RECOVERY " + plan.upper())
+        return 0
+    except Exception as exc:
+        _emit_output("OFFICE_RECOVERY API_ERROR " + type(exc).__name__)
+        return 1
+
 
 def _latest(runs: list[dict], predicate, timestamp: str = "created_at") -> datetime | None:
     stamps = []
@@ -190,7 +267,7 @@ def _set_output(name: str, value: str) -> None:
 
 def main() -> int:
     repo = os.environ.get("REPO", "senatomatoma-glitch/sena-office").strip()
-    wf = os.environ.get("WF", "office-sync.yml").strip()
+    wf = os.environ.get("WF", OFFICE_WORKFLOW).strip()
     max_age = _env_int("MAX_AGE_MIN", 30)
     state_file = os.environ.get("STATE_FILE", ".sync-guard-state.json").strip()
     force = os.environ.get("FORCE", "").strip() in ("1", "true", "True", "yes")
@@ -203,8 +280,19 @@ def main() -> int:
         return 1
 
     now = datetime.now(timezone.utc)
+    # Scheduled main guard only. Completion events must never dispatch recursively.
+    recovery_status = 0
+    if (not force and not os.environ.get("RUNS_JSON_FILE") and wf == OFFICE_WORKFLOW
+            and os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+            and repo == os.environ.get("GITHUB_REPOSITORY")
+            and os.environ.get("GITHUB_REF") == "refs/heads/main"):
+        recovery_status = _recover_office(repo, runs, now)
+    if os.environ.get("OFFICE_RECOVERY_ONLY") == "1":
+        return recovery_status
     any_last = _latest(runs, lambda r: True)
-    dispatch_last = _latest(runs, lambda r: r.get("event") == "workflow_dispatch")
+    # Bot fallback is not evidence that the external 5-minute trigger is healthy.
+    dispatch_last = _latest(runs, lambda r: r.get("event") == "workflow_dispatch"
+                            and not _is_bot_dispatch(r))
     # REST updated_at is the completion/update time, not the request time.
     success_last = _latest(runs, lambda r: r.get("conclusion") == "success"
                            and r.get("status") == "completed", "updated_at")
@@ -237,7 +325,7 @@ def main() -> int:
             _save_alerted(state_file, retained, now)
         _emit_output(f"### ✅ MINT Office 실행 기록 정상\n{summary} (기준 {max_age}분)\n")
         print(f"GUARD_OK {summary}")
-        return 0
+        return recovery_status
 
     new = active - alerted
     if not new:
@@ -245,7 +333,7 @@ def main() -> int:
             _save_alerted(state_file, retained, now)
         _emit_output(f"### ⚠️ 기존 실행 지연 유지 (중복 알림 억제)\n{summary}\n")
         print(f"GUARD_STALE_QUIET {summary}")
-        return 0
+        return recovery_status
 
     # A missing dispatch route is not a stale successful workflow.
     dispatch_only = active == {"dispatch"}
@@ -276,7 +364,7 @@ def main() -> int:
         _save_alerted(state_file, retained, now)
     _emit_output(f"### ⚠️ 실행 기록 지연 — 알림 결과 ({code})\n{summary}\n\n`{_fmt_jst(any_last)}` 기준 · 임계 {max_age}분\n")
     print(f"GUARD_ALERT {code} {summary}")
-    return 0
+    return recovery_status
 
 
 if __name__ == "__main__":

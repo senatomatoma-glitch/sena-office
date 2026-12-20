@@ -86,6 +86,12 @@ def summarize_source_health(payload: dict) -> dict:
                     "payment_review_month_keys": payment_audit.get("review_month_keys") or [],
                     "payment_warning_months": payment_audit.get("warning_months"),
                     "payment_warnings": payment_audit.get("warnings") or [],
+                    "pending_cancellation_match_months": [
+                        m["month"] for m in payment_audit.get("months") or []
+                        if m.get("pending_cancellation_match")],
+                    "payment_split_difference_months": [
+                        m["month"] for m in payment_audit.get("months") or []
+                        if m.get("received_difference_at_equal_total")],
                     "official_summary_difference_months": official_differences},
         "cleaning": {"status": clean, "failed_tabs": cleaning.get("failed_tabs") or [],
                      "pay_cost_complete": cost_complete},
