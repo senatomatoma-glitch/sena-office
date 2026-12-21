@@ -7,12 +7,12 @@
   이 스크립트는 `office-sync.yml`의 실행 시각을 GitHub API로 확인해
   MAX_AGE_MIN(기본 30분) 넘게 소식이 없으면 ntfy로 즉시 알린다.
   같은 이상은 복구되거나 새 이상 유형이 추가될 때만 다시 알린다.
-  예약된 Guard에서만 main의 Office 실행이 450초 이상 비었는지 재확인하고
-  활성 실행·최근 요청이 없을 때 보완 실행을 한 번 요청한다.
+  예약된 Guard 또는 같은 저장소 main의 Secret 성공 시 450초 이상 공백을 확인한다.
+  지연 요청이 하나라면 실제 작업이 배정되지 않았음을 두 번 확인해야 보완 실행한다.
 
 환경변수
   GH_TOKEN        GitHub 토큰 (조회 actions: read, 보완 실행 actions: write)
-  OFFICE_RECOVERY_ONLY=1  추가 예약에서 알림·상태 변경 없이 Office만 점검
+  OFFICE_RECOVERY_ONLY=1  추가 예약·Secret 완료 시 알림·상태 변경 없이 Office만 점검
   NTFY_TOPIC      ntfy 토픽 (비어 있으면 로그만 남기고 발송 생략)
   REPO            기본 senatomatoma-glitch/sena-office
   WF              기본 office-sync.yml
@@ -37,6 +37,8 @@ from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
 OFFICE_WORKFLOW = "office-sync.yml"
+OFFICE_PATH = ".github/workflows/office-sync.yml"
+SECRET_PATH = ".github/workflows/secret-sync.yml"
 OFFICE_GAP_SECONDS = 450
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
 DASH_SCOPE = "https://script.google.com/home/projects/1j2ZZ3AaHiKlmOLhew1jIdPdFdR1urJO9RHdoMuWxMwUbbRli1yaXTN45/edit"
@@ -100,13 +102,19 @@ def _load_runs(repo: str, wf: str) -> list[dict]:
             "User-Agent": "mint-office-sync-guard",
         },
     )
+    if wf == OFFICE_WORKFLOW:
+        req.add_header("Cache-Control", "no-cache")
     with urllib.request.urlopen(req, timeout=20) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
     if wf != OFFICE_WORKFLOW:
         return payload.get("workflow_runs") or []
     runs = payload.get("workflow_runs")
-    if not isinstance(runs, list):
-        raise RuntimeError("invalid workflow run list")
+    count = payload.get("total_count")
+    # History is intentionally bounded. A separate full live-status scan below
+    # catches older active publishers outside the newest 40 runs.
+    if (type(count) is not int or not isinstance(runs, list) or len(runs) != min(count, 40)
+            or any(r.get("head_branch") != "main" for r in runs)):
+        raise RuntimeError("invalid or incomplete Office run list")
     return runs
 
 
@@ -144,29 +152,101 @@ def office_recovery_plan(runs: list[dict], now: datetime) -> str:
     return "dispatch"
 
 
+def _recovery_target(repo, runs, now):
+    """Return a provisional plan and the sole jobless candidate ID, if any."""
+    plan = office_recovery_plan(runs, now)
+    unfinished = [r for r in runs if r.get("status") != "completed"]
+    if plan != "active_or_pending" or len(unfinished) != 1:
+        return plan, None
+    run = unfinished[0]
+    created, updated = _parse(run.get("created_at")), _parse(run.get("updated_at"))
+    # Workflow run_started_at can precede job allocation by tens of minutes.
+    # Reject holds, retries, bot requests and changes in the last 450 seconds.
+    if (run.get("status") not in {"requested", "queued", "in_progress"}
+            or run.get("event") not in {"workflow_dispatch", "schedule"}
+            or run.get("path") != OFFICE_PATH or run.get("head_branch") != "main"
+            or (run.get("head_repository") or {}).get("full_name") != repo
+            or not (run.get("actor") or {}).get("login") or _is_bot_dispatch(run)
+            or type(run.get("id")) is not int or run["id"] <= 0
+            or run.get("run_attempt") != 1 or run.get("conclusion") is not None
+            or not created or not updated or not created <= updated <= now
+            or (now - updated).total_seconds() < OFFICE_GAP_SECONDS):
+        return plan, None
+    others = [r for r in runs if r is not run]
+    # Any newer completion, including a previous fallback, retires this candidate.
+    if (office_recovery_plan(others, now) != "dispatch"
+            or any(_parse(r["updated_at"]) >= created for r in others)):
+        return plan, None
+    return "dispatch", run["id"]
+
+
+def _actions_get(repo, headers, path):
+    url = f"https://api.github.com/repos/{repo}/actions/{path}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as resp:
+        if resp.status != 200:
+            raise RuntimeError("unverified_actions_response")
+        return json.load(resp)
+
+
+def _no_jobs(repo, headers, run_id):
+    # An allocated but still queued job also vetoes a duplicate.
+    data = _actions_get(repo, headers, f"runs/{run_id}/jobs?filter=all&per_page=1")
+    return (type(data.get("total_count")) is int and data["total_count"] == 0
+            and data.get("jobs") == [])
+
+
+def _publishers_clear(repo, headers, candidate):
+    """Check all open statuses across both publishers, including older requests."""
+    seen = []
+    for status in ("requested", "waiting", "pending", "queued", "in_progress"):
+        data = _actions_get(repo, headers, f"runs?status={status}&per_page=100&exclude_pull_requests=true")
+        rows = data.get("workflow_runs")
+        if (type(data.get("total_count")) is not int or not isinstance(rows, list)
+                or len(rows) != data["total_count"]):
+            return False
+        for run in rows:
+            if not run.get("path") or run.get("status") != status:
+                return False
+            if run["path"] == SECRET_PATH:
+                return False
+            if run["path"] == OFFICE_PATH:
+                if not candidate or run.get("id") != candidate or status in {"waiting", "pending"}:
+                    return False
+                seen.append(candidate)
+    return seen == ([candidate] if candidate else [])
+
+
 def _recover_office(repo: str, runs: list[dict], now: datetime) -> int:
     """Recheck before a single POST. A timeout is ambiguous, so never retry the POST."""
     try:
-        plan = office_recovery_plan(runs, now)
+        plan, candidate = _recovery_target(repo, runs, now)
         if plan == "dispatch":
             url = f"https://api.github.com/repos/{repo}/actions/workflows/{OFFICE_WORKFLOW}"
             headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                        "Accept": "application/vnd.github+json", "Content-Type": "application/json",
-                       "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "mint-office-sync-guard"}
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
-                enabled = json.load(resp).get("state") == "active"
-            if not enabled:
+                       "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "mint-office-sync-guard",
+                       "Cache-Control": "no-cache"}
+            workflow = _actions_get(repo, headers, "workflows/" + OFFICE_WORKFLOW)
+            if workflow.get("state") != "active":
                 plan = "disabled_or_unknown"
+            elif candidate and not _no_jobs(repo, headers, candidate):
+                plan = "job_present_or_unknown"
+            elif not _publishers_clear(repo, headers, candidate):
+                plan = "publisher_busy_or_unknown"
             else:
                 current = _load_runs(repo, OFFICE_WORKFLOW)
-                plan = office_recovery_plan(current, datetime.now(timezone.utc))
+                plan, confirmed = _recovery_target(repo, current, datetime.now(timezone.utc))
+                if plan == "dispatch" and confirmed != candidate:
+                    plan = "request_changed"
+                elif plan == "dispatch" and candidate and not _no_jobs(repo, headers, candidate):
+                    plan = "job_present_or_unknown"
         if plan == "dispatch":
             req = urllib.request.Request(url + "/dispatches", data=b'{"ref":"main"}',
                                          headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=20) as resp:
                 if resp.status not in (200, 201, 204):
                     raise RuntimeError("dispatch_not_accepted")
-            plan = "requested_completion_unverified"
+            plan = "requested_completion_unverified" + (f" jobless_run={candidate}" if candidate else "")
         _emit_output("OFFICE_RECOVERY " + plan.upper())
         return 0
     except Exception as exc:
@@ -265,6 +345,21 @@ def _set_output(name: str, value: str) -> None:
         fh.write(f"{name}={value}\n")
 
 
+def _trusted_secret_wakeup(repo):
+    if os.environ.get("GITHUB_EVENT_NAME") != "workflow_run" or os.environ.get("OFFICE_RECOVERY_ONLY") != "1":
+        return False
+    try:
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
+            event = json.load(fh)
+        run = event["workflow_run"]
+        return (event["action"] == "completed" and run["status"] == "completed"
+                and run["conclusion"] == "success" and run["path"] == SECRET_PATH
+                and run["name"] == "Secret Sync (5m)" and run["head_branch"] == "main"
+                and run["head_repository"]["full_name"] == repo)
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+
+
 def main() -> int:
     repo = os.environ.get("REPO", "senatomatoma-glitch/sena-office").strip()
     wf = os.environ.get("WF", OFFICE_WORKFLOW).strip()
@@ -280,10 +375,10 @@ def main() -> int:
         return 1
 
     now = datetime.now(timezone.utc)
-    # Scheduled main guard only. Completion events must never dispatch recursively.
+    # Office completion events must never redispatch Office.
     recovery_status = 0
     if (not force and not os.environ.get("RUNS_JSON_FILE") and wf == OFFICE_WORKFLOW
-            and os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+            and (os.environ.get("GITHUB_EVENT_NAME") == "schedule" or _trusted_secret_wakeup(repo))
             and repo == os.environ.get("GITHUB_REPOSITORY")
             and os.environ.get("GITHUB_REF") == "refs/heads/main"):
         recovery_status = _recover_office(repo, runs, now)

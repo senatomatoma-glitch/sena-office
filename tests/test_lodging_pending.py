@@ -24,15 +24,55 @@ def audit(*payments, day=10, official=OFFICIAL):
     return audit_payment_totals(rows, str, {MONTH: official}, date(2025, 4, day))
 
 
-def health(pay):
+def health(pay, months=None):
     return summarize_source_health({
         "airbnb_board": {"ok": True, "quality": {"summary": True, "ledger": True},
+                         "months": months or [],
                          "ledger_reconciliation": {"ok": True, "complete": True, "payment_audit": pay}},
         "today_ops": {"airbnb": {"ok": True}},
     })["lodging"]
 
 
 class TestPendingCancellation(unittest.TestCase):
+    def test_pending_current_official_is_distinct_from_verified_zero(self):
+        rows = [[MONTH, 0, 0, 0], HEADER, row(1, 0, 1, "확정")]
+        empty = audit_payment_totals(rows, str, {}, date(2025, 4, 10))
+        current = {"role": "당월", "revenue_basis": "official_pending",
+                   "revenue_state": "waiting", "has_rev": False, "total": None}
+        self.assertEqual(health(empty, [current])["status"], "partial")
+        self.assertTrue(health(empty, [current])["current_official_pending"])
+        zero = audit_payment_totals(rows, str, {MONTH: {"confirmed": 0, "expected": 0, "total": 0}},
+                                    date(2025, 4, 10))
+        valid = {"role": "당월", "revenue_basis": "official",
+                 "revenue_state": "official", "has_rev": True, "total": 0}
+        self.assertEqual(health(zero, [valid])["status"], "verified")
+        self.assertFalse(health(zero, [valid])["current_official_pending"])
+        for role in ("전달", "익월"):
+            self.assertEqual(health(empty, [{"role": role, "has_rev": False}])["status"], "verified")
+
+    def test_balances_only_with_pending_cancellation_is_not_certified(self):
+        for amount in (50, -50):
+            rows = [[MONTH, 350, 150, 500], HEADER, row(0, 500 - amount, 1, "확정"),
+                    row(1, amount, 14)]
+            pay = audit_payment_totals(rows, str, {MONTH: OFFICIAL}, date(2025, 4, 10))
+            m = pay["months"][0]
+            self.assertEqual(m["result"], "cancellation_payment_pending")
+            self.assertEqual((m["difference_vs_paid"], m["ledger_paid_total"]), (0, 500))
+            self.assertEqual((pay["scope_difference_months"], pay["scope_difference_total"]), (0, 0))
+            self.assertEqual((pay["warning_months"], pay["review_months"]), (0, 0))
+            self.assertEqual(health(pay)["cancellation_payment_pending_months"], [MONTH])
+            self.assertEqual(health(pay)["status"], "partial")
+
+    def test_future_reference_and_zero_placeholder_stay_informational(self):
+        pay = audit(row(1, 0, 16))
+        self.assertEqual(pay["months"][0]["result"], "matches")
+        self.assertEqual(health(pay)["status"], "verified")
+        rows = [[MONTH, 0, 500, 500], HEADER, row(0, 450, 1, "확정"), row(1, 50, 14)]
+        future = audit_payment_totals(rows, str, {}, date(2025, 3, 31))
+        self.assertEqual(future["months"][0]["result"], "future_period")
+        self.assertEqual(health(future)["cancellation_payment_pending_months"], [])
+        self.assertEqual(health(future)["status"], "verified")
+
     def test_exact_match_is_still_warning_and_keeps_all_totals(self):
         pay = audit(row(1, 0, 11), row(2, 35, 17), row(3, 15, 14))
         m = pay["months"][0]
@@ -49,10 +89,22 @@ class TestPendingCancellation(unittest.TestCase):
 
     def test_recheck_on_and_after_date_does_not_waive_excess(self):
         for day in (14, 15):
-            pay = audit(row(1, 50, 14), day=day)
+            pay = audit(row(1, 50, 14), row(2, 0, 19), day=day)
             self.assertIsNone(pay["months"][0]["pending_cancellation_match"])
+            self.assertEqual(pay["months"][0]["due_cancellation_match"],
+                             {"net": 50, "latest_due": "2025-04-14"})
+            self.assertEqual(health(pay)["due_cancellation_match_months"], [MONTH])
+            self.assertEqual(pay["months"][0]["result"], "ledger_exceeds_settlement")
             self.assertEqual(pay["warnings"], [MONTH])
             self.assertEqual(health(pay)["status"], "partial")
+
+    def test_due_match_requires_complete_comparable_figures_and_all_nonzero_dates(self):
+        due = row(1, 50, 9)
+        for pay in (audit(due, row(2, 10, 14)), audit(due, row(2, 10, 2, "확정")),
+                    audit(due, official=None), audit(due, official={"total": 450}),
+                    audit(due, due), audit(due, row(3, None, 2))):
+            self.assertIsNone(pay["months"][0]["due_cancellation_match"])
+            self.assertEqual(health(pay)["due_cancellation_match_months"], [])
 
     def test_reconciled_source_drops_warning(self):
         pay = audit(row(1, 0, 14), day=14, official={"confirmed": 300, "expected": 200, "total": 500})

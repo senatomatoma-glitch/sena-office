@@ -343,7 +343,7 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
     totals, cancelled, summaries = defaultdict(int), defaultdict(int), defaultdict(list)
     counts, ledger_issues = defaultdict(int), defaultdict(set)
     future_cancelled = defaultdict(int)
-    pending_net, next_pending_date = defaultdict(int), {}
+    pending_net, next_pending_date, latest_due_date = defaultdict(int), {}, {}
     unknown_rows, seen = 0, set()
     for i, row in enumerate(rows[:header] if header is not None else rows, 1):
         key = str(at(row, 0) or "").strip()
@@ -383,6 +383,8 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                 if amount:
                     pending_net[key] += amount
                     next_pending_date[key] = min(paid, next_pending_date.get(key, paid))
+            elif today is not None and amount:
+                latest_due_date[key] = max(paid, latest_due_date.get(key, paid))
         else:
             totals[key] += amount
 
@@ -422,6 +424,10 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
             result = "unverified"
         elif today_key is not None and key > today_key:
             result = "future_period"
+        elif delta_paid == 0 and pending_net[key] != 0:
+            # The arithmetic balances only with future cancellation amounts.
+            # Keep the totals, but do not certify a scope difference or a loss.
+            result = "cancellation_payment_pending"
         elif delta_paid == 0:
             result = "matches"
         elif delta_paid > 0:
@@ -431,10 +437,15 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
         # Evidence only. A matching amount does not prove settlement or justify
         # removing a cancellation, even when the two reported totals agree.
         pending_match = None
-        if (result == "ledger_exceeds_settlement" and official_difference == 0
-                and pending_net[key] == -delta_paid):
-            pending_match = {"net": pending_net[key],
-                             "recheck_on": next_pending_date[key].isoformat()}
+        due_match = None
+        if result == "ledger_exceeds_settlement" and official_difference == 0:
+            if pending_net[key] == -delta_paid:
+                pending_match = {"net": pending_net[key],
+                                 "recheck_on": next_pending_date[key].isoformat()}
+            elif (key in latest_due_date and key not in next_pending_date
+                  and cancelled[key] == -delta_paid):
+                # A scheduled date passing does not prove receipt.
+                due_match = {"net": cancelled[key], "latest_due": latest_due_date[key].isoformat()}
         split_difference = None
         if (official_difference == 0 and type(entry.get("confirmed")) is int
                 and type(entry.get("expected")) is int
@@ -451,6 +462,7 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                        "future_cancelled_payment_rows": future_cancelled[key], "difference": delta,
                        "difference_vs_paid": delta_paid, "official_total": official_total,
                        "pending_cancellation_match": pending_match,
+                       "due_cancellation_match": due_match,
                        "received_difference_at_equal_total": split_difference,
                        "difference_vs_official": (official_total - paid_total
                                                   if official_total is not None and paid_total is not None else None),

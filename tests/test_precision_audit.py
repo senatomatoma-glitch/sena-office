@@ -205,6 +205,7 @@ class DeploymentPrecision(unittest.TestCase):
         with patch.object(deploy,"main_head",return_value=new), \
              patch.object(deploy,"latest_pages",side_effect=[{"id":1,"head_sha":old},{"id":2,"head_sha":new}]), \
              patch.object(deploy,"contains_revision",side_effect=lambda a,b:a==b), \
+             patch.object(deploy,"oldest_unpublished_age",return_value=20), \
              patch.object(deploy.time,"sleep"):
             self.assertEqual(deploy.plan_deployment(new)["id"],2)
 

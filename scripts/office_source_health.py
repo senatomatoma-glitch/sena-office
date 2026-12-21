@@ -21,11 +21,20 @@ def summarize_source_health(payload: dict) -> dict:
     official_mismatch_keys.update(m.get("month") for m in payment_audit.get("months") or []
                                   if m.get("official_summary_difference") not in (None, 0))
     official_differences = len(official_mismatch_keys)
+    current_official_pending = any(
+        m.get("role") == "당월" and (m.get("revenue_basis") == "official_pending"
+                                   or m.get("revenue_state") == "waiting"
+                                   or m.get("has_rev") is False)
+        for m in lodging.get("months") or [])
+    pending_payments = [m["month"] for m in payment_audit.get("months") or []
+                        if m.get("result") == "cancellation_payment_pending"]
     # A shortfall is a review item, not a proven financial loss or verified scope difference.
     payment_issues = bool(payment_audit and (not payment_audit.get("ok") or not payment_audit.get("complete")
                                             or payment_audit.get("warning_months")
                                             or payment_audit.get("review_months")))
-    if source.get("summary") and source.get("ledger") and ops.get("ok") and not night_differences and not overlaps and not audit_issues and not payment_issues and not official_differences:
+    if (source.get("summary") and source.get("ledger") and ops.get("ok")
+            and not night_differences and not overlaps and not audit_issues and not payment_issues
+            and not official_differences and not current_official_pending and not pending_payments):
         airbnb = "verified"
     elif lodging.get("ok") or ops.get("ok"):
         airbnb = "partial"
@@ -86,9 +95,14 @@ def summarize_source_health(payload: dict) -> dict:
                     "payment_review_month_keys": payment_audit.get("review_month_keys") or [],
                     "payment_warning_months": payment_audit.get("warning_months"),
                     "payment_warnings": payment_audit.get("warnings") or [],
+                    "current_official_pending": current_official_pending,
+                    "cancellation_payment_pending_months": pending_payments,
                     "pending_cancellation_match_months": [
                         m["month"] for m in payment_audit.get("months") or []
                         if m.get("pending_cancellation_match")],
+                    "due_cancellation_match_months": [
+                        m["month"] for m in payment_audit.get("months") or []
+                        if m.get("due_cancellation_match")],
                     "payment_split_difference_months": [
                         m["month"] for m in payment_audit.get("months") or []
                         if m.get("received_difference_at_equal_total")],
