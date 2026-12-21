@@ -11,6 +11,8 @@ on:
     paths:
       - 'scripts/verify_deployed_office.py'
       - 'scripts/office_queue_proof.py'
+      - 'scripts/office_panel_check.py'
+      - 'scripts/office_source_audit.py'
       - '.github/workflows/office-deploy-smoke.yml'
 permissions:
   contents: read
@@ -69,7 +71,7 @@ jobs:
         continue-on-error: true
         with:
           path: .office-browser-verified
-          key: office-browser-v3-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', 'scripts/office_queue_proof.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ needs.plan.outputs.sha }}-${{ needs.plan.outputs.run_id }}
+          key: office-browser-v3-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', 'scripts/office_queue_proof.py', 'scripts/office_panel_check.py', 'scripts/office_source_audit.py', 'scripts/run_office_sync.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ needs.plan.outputs.sha }}-${{ needs.plan.outputs.run_id }}
       - name: Check marker identity
         id: marker-check
         env:
@@ -98,7 +100,7 @@ jobs:
       - name: Install Chromium
         if: steps.preflight.outputs.ready == 'true'
         run: python3 -m playwright install chromium --with-deps
-      - name: Read the source queue separately from Chromium
+      - name: Read four Office tabs separately from Chromium
         if: steps.preflight.outputs.ready == 'true'
         env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
@@ -122,4 +124,4 @@ jobs:
         continue-on-error: true
         with:
           path: .office-browser-verified
-          key: office-browser-v3-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', 'scripts/office_queue_proof.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ needs.plan.outputs.sha }}-${{ needs.plan.outputs.run_id }}
+          key: office-browser-v3-${{ runner.os }}-${{ hashFiles('scripts/verify_deployed_office.py', 'scripts/office_queue_proof.py', 'scripts/office_panel_check.py', 'scripts/office_source_audit.py', 'scripts/run_office_sync.py', '.github/workflows/office-deploy-smoke.yml') }}-${{ needs.plan.outputs.sha }}-${{ needs.plan.outputs.run_id }}

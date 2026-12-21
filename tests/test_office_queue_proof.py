@@ -36,17 +36,24 @@ class QueueProofTests(unittest.TestCase):
 
     def test_single_use_private_file_and_no_source_text_in_logs(self):
         sync = Mock()
-        sync.fetch_range.return_value = ROWS
+        from test_office_efficiency import CORE_ROWS
+        from office_source_audit import CORE_RANGES
+        from run_office_sync import expected_core_projection
+        sync.fetch_ranges.return_value = CORE_ROWS
+        projection = expected_core_projection(*CORE_ROWS)
+        sync.expected_core_projection.return_value = projection
+        expected = proof.queue_proof(CORE_ROWS[0])
+        expected.update(proof.panel_proof(CORE_ROWS, projection[0]))
         with tempfile.TemporaryDirectory() as d, patch.dict(sys.modules, run_office_sync=sync), \
                 patch.dict(os.environ, RUNNER_TEMP=d, GOOGLE_SA_JSON="{}"), redirect_stdout(io.StringIO()) as log:
             proof.prepare_proof()
             self.assertNotIn("GOOGLE_SA_JSON", os.environ)
             self.assertEqual(proof.proof_file().stat().st_mode & 0o777, 0o600)
-            self.assertEqual(proof.take_proof(), proof.queue_proof(ROWS))
+            self.assertEqual(proof.take_proof(), expected)
             self.assertIsNone(proof.take_proof())
-            sync.fetch_range.assert_called_once_with(sync.get_google_token.return_value, "접수 큐!A5:Q")
+            sync.fetch_ranges.assert_called_once_with(sync.get_google_token.return_value, list(CORE_RANGES))
             os.environ["GOOGLE_SA_JSON"] = "{}"
-            sync.fetch_range.side_effect = ValueError("synthetic sensitive text")
+            sync.fetch_ranges.side_effect = ValueError("synthetic sensitive text")
             proof.prepare_proof()
             self.assertIsNone(proof.take_proof())
             self.assertEqual(log.getvalue().splitlines(),
@@ -94,7 +101,7 @@ const document = {querySelectorAll:()=>[card]};
                  patch.dict(os.environ, GITHUB_OUTPUT=d+"/out", GITHUB_STEP_SUMMARY=d+"/summary",
                             EXPECTED_DEPLOY_SHA="a"*40, EXPECTED_DEPLOY_RUN="1"), \
                  patch.object(deploy, "verify_assets", return_value=({}, {})), \
-                 patch.object(deploy, "verify_final_anchor"), patch.object(deploy, "browser_smoke", return_value=state):
+                 patch.object(deploy, "verify_final_anchor"), patch.object(deploy, "browser_smoke", return_value=(state, state)):
                 self.assertEqual(deploy.main([]), 0)
                 outputs = (Path(d) / "out").read_text()
                 self.assertIn("queue_sheet=" + state, outputs)

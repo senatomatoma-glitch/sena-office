@@ -129,15 +129,30 @@ def plan_deployment(required=None, attempts=12, prefer_event=False):
     # need not wait for an unrelated, newer main commit. Heartbeats and pushes
     # still enforce the oldest unpublished revision delay against current main.
     required = required if prefer_event and required else head
+    # Many Office/Secret completion events arrive before Pages is live.
+    # Wait only in the planner, without taking the browser concurrency slot.
+    # Never move the minimum target while a follow-up publish is in flight.
+    previous = None
+    deadline = time.monotonic() + 90
     for attempt in range(attempts):
         run = latest_pages()
-        if contains_revision(run["head_sha"], required):
+        if run["head_sha"] != previous and contains_revision(run["head_sha"], required):
             print("DEPLOY_PLAN required=%s target=%s pages_run=%s" %
                   (required, run["head_sha"], run["id"]))
             return run
-        print("DEPLOY_PLAN waiting_for_required_revision")
-        if attempt + 1 < attempts:
-            time.sleep(8)
+        previous = run["head_sha"]
+        if attempt + 1 >= attempts or time.monotonic() + 12 > deadline:
+            break
+        if attempt == 0:
+            age = oldest_unpublished_age(previous, required)
+            # Do not postpone alerts for an already overdue deployment.
+            if age >= DEPLOY_DELAY_SECONDS:
+                break
+            deadline = min(deadline, time.monotonic() + DEPLOY_DELAY_SECONDS - age)
+            if time.monotonic() + 12 > deadline:
+                break
+        print("DEPLOY_PLAN waiting_for_required_revision retry=%d" % (attempt + 1))
+        time.sleep(12)
     # A normal publication race is not a browser failure. Recheck the
     # latest completed deployment one last time, then classify the actual lag.
     run = latest_pages()
@@ -438,9 +453,48 @@ def verify_queue_source(page, proof):
     return result
 
 
+# Check the exact projected contents inside Chromium. No text leaves the page.
+# Object keys are compared by Unicode code point, matching Python sort_keys.
+PANEL_SHEET_MATCH = r"""async proof => {
+    if (!DATA._core_source_sha256 || !DATA._panel_fields_sha256) return 'partial_unanchored';
+    const values = [DATA.opinions, DATA.ceo_briefings, DATA.lounge, DATA.done_total,
+                    DATA.done_recent, DATA.done_by_owner, DATA.archive_decision_total];
+    const cmp = (a, b) => {
+        const x = Array.from(a), y = Array.from(b);
+        for (let i=0; i<Math.min(x.length,y.length); i++) {
+            if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0);
+        }
+        return x.length-y.length;
+    };
+    const canonical = x => {
+        if (Array.isArray(x)) return '[' + x.map(canonical).join(',') + ']';
+        if (!x || typeof x !== 'object') return JSON.stringify(x);
+        return '{' + Object.keys(x).sort(cmp).map(k => JSON.stringify(k)+':'+canonical(x[k])).join(',') + '}';
+    };
+    const bytes = new TextEncoder().encode(canonical(values));
+    const sum = await crypto.subtle.digest('SHA-256', bytes);
+    const actual = Array.from(new Uint8Array(sum), x => x.toString(16).padStart(2,'0')).join('');
+    if (actual !== DATA._panel_fields_sha256) return 'snapshot_mismatch';
+    if (!proof) return 'not_checked';
+    if (proof.core_source !== DATA._core_source_sha256) return 'partial_source_changed';
+    return actual === proof.panels ? 'verified' : 'source_mismatch';
+}"""
+
+
+def verify_panel_source(page, proof):
+    try:
+        state = page.evaluate(PANEL_SHEET_MATCH, proof)
+    except Exception:
+        raise RuntimeError("OFFICE_PANEL_CHECK_ERROR") from None
+    if state not in ("verified", "partial_unanchored", "not_checked", "partial_source_changed"):
+        raise RuntimeError("OFFICE_PANEL_SOURCE_MISMATCH")
+    return state
+
+
 def browser_smoke(run, assets, pin, secret_pin):
     from playwright.sync_api import sync_playwright
     from office_queue_proof import take_proof
+    from office_panel_check import verify_panels
     proof = take_proof()
     checks = []
     sha = run["head_sha"]
@@ -501,9 +555,14 @@ def browser_smoke(run, assets, pin, secret_pin):
                     page.locator("#tab-" + tab).wait_for(state="visible", timeout=10000)
                     if tab == "queue":
                         verify_queue_render(page)
-                        checks.append(verify_queue_source(page, proof))
+                        queue = verify_queue_source(page, proof)
+                        panels = verify_panel_source(page, proof)
+                        verify_panels(page)
+                        checks.append((queue, panels))
                         print("DEPLOY_QUEUE_RENDER verified viewport=%sx%s snapshot=match sheet=%s" %
-                              (viewport["width"], viewport["height"], checks[-1]))
+                              (viewport["width"], viewport["height"], queue))
+                        print("DEPLOY_PANELS viewport=%sx%s snapshot=match sheet=%s" %
+                              (viewport["width"], viewport["height"], panels))
                     elif not page.locator(selector).inner_text().strip():
                         raise RuntimeError("BUSINESS_CARD_NOT_RENDERED_" + tab)
                 if page.locator("#precision-audit-panel").count():
@@ -542,9 +601,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.plan:
-            # Light planner: one check plus final recheck, without occupying
-            # the expensive browser job while Pages is still publishing.
-            run = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None, attempts=1,
+            # Up to six waits of 12s, with a final check and no premature marker.
+            run = plan_deployment(os.environ.get("REQUIRED_EVENT_SHA") or None, attempts=7,
                                   prefer_event=os.environ.get("TRIGGER_WORKFLOW") == "pages build and deployment")
             write_output("sha", run["head_sha"])
             write_output("run_id", run["id"])
@@ -562,12 +620,12 @@ def main(argv=None):
             write_output("verified", "false")
             print("DEPLOY_PREFLIGHT_READY commit=%s run=%s" % (target_sha, target_run))
             return 0
-        sheet = "not_run"
+        sheet = panels = "not_run"
         if not args.assets_only:
             pin = os.environ.pop("OFFICE_PIN", "")
             secret_pin = os.environ.pop("SECRET_PIN", "")
             try:
-                sheet = browser_smoke(run, assets, pin, secret_pin)
+                sheet, panels = browser_smoke(run, assets, pin, secret_pin)
             except Exception:
                 # A newer successful deployment during the browser test is
                 # supersession, not a renderer defect of the old target.
@@ -577,13 +635,20 @@ def main(argv=None):
         # The cache is authoritative only when both viewports and the
         # independent read match. A changed source will be checked again.
         write_output("queue_sheet", sheet)
-        write_output("verified", "true" if sheet == "verified" else "false")
+        write_output("panel_sheet", panels)
+        verified = sheet == panels == "verified"
+        write_output("verified", "true" if verified else "false")
         if args.assets_only:
             print("DEPLOY_QUEUE_RENDER not_run mode=assets_recheck")
-        elif sheet != "verified":
-            print("DEPLOY_QUEUE_PARTIAL sheet=%s no_verification_marker" % sheet)
-        print("DEPLOY_EXACT_VERIFIED commit=%s run=%s mode=%s queue_sheet=%s" %
-              (target_sha, target_run, "assets_recheck" if args.assets_only else "browser", sheet))
+            result = "DEPLOY_ASSETS_RECHECKED"
+        elif not verified:
+            result = "DEPLOY_SOURCE_PARTIAL"
+            print("DEPLOY_SOURCE_UNCONFIRMED no_verification_marker")
+        else:
+            result = "DEPLOY_EXACT_VERIFIED"
+        print("%s commit=%s run=%s mode=%s queue_sheet=%s panel_sheet=%s" %
+              (result, target_sha, target_run, "assets_recheck" if args.assets_only else "browser",
+               sheet, panels))
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as handle:
@@ -596,12 +661,14 @@ def main(argv=None):
                     handle.write("- Isolated Chromium passed on mobile and desktop with both unlock paths.\n")
                     handle.write("- Visible queue IDs, categories, titles, status, owners, verifiers "
                                  "and deadlines matched the loaded snapshot on both screens.\n")
-                    if sheet == "verified":
-                        handle.write("- Queue only: all 17 ticket fields matched a read-only Sheets "
-                                     "read of the same source contents on both screens.\n")
+                    handle.write("- Both screens matched the opinion cards, lounge messages and "
+                                 "briefing headings. Archive totals and recent items were checked in the loaded data.\n")
+                    if verified:
+                        handle.write("- All 17 queue fields and the displayed projections of the four "
+                                     "Office tabs matched a separate read of the same source contents.\n")
                     else:
-                        handle.write("- Independent queue verification incomplete (%s). "
-                                     "No success marker recorded.\n" % sheet)
+                        handle.write("- Source comparison incomplete (queue %s, panels %s). "
+                                     "No success marker recorded.\n" % (sheet, panels))
         return 0
     except DeploymentPending as pending:
         write_output("ready", "false")

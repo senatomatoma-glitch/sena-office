@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from form_regions import REGION_META, classify as classify_form_region
 from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches, ledger_room, ledger_status, audit_payment_totals
-from office_queue_proof import queue_proof, digest as queue_digest
+from office_queue_proof import queue_proof, panel_proof, digest as queue_digest
 from office_source_audit import (IncompleteBatch, read_core_batch, core_row_counts,
                                  archive_projection, briefing_projection)
 from office_source_health import summarize_source_health, retain_business_snapshots
@@ -2715,7 +2715,7 @@ def record_re_snapshot(real_estate, now_jst, persist=True):
 
 
 
-def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive_records=None):
+def expected_core_projection(q_rows, o_rows, d_rows, l_rows, *, archive_records=None):
     """Compare the actual source rows with their intended dashboard projection.
 
     Check the full archive before slicing, then the dashboard totals, ordering
@@ -2749,15 +2749,9 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive
     tickets = [dict(zip(fields, [at(row, i) for i in range(17)]))
                for row in q_rows[queue_header + 1:]
                if len(row) >= 6 and str(at(row, 14)).strip()]
-    if payload.get("tickets") != tickets:
-        fail("queue_rows")
     if any(len(r) > 16 and _archive_ticket(r[16]) and not str(r[14]).strip()
            for r in q_rows[queue_header + 1:]):
         fail("queue_missing_title")
-    proof = queue_proof(q_rows)
-    if proof["tickets"] != queue_digest([[t[k] for k in fields] for t in payload["tickets"]]):
-        fail("queue_fields")
-
     if not o_rows or normalized(at(o_rows[0], 1)) not in {"안건", "주제"}:
         fail("opinions_header")
     op_fields = ("date", "topic", "author", "mihyang", "miyu", "aimi", "conclusion")
@@ -2768,19 +2762,11 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive
         op = dict(zip(op_fields, [at(row, i) for i in range(7)]))
         op["date"] = norm_stamp(op["date"])
         opinions.append(op)
-    if payload.get("opinions") != list(reversed(opinions[-12:])):
-        fail("opinion_rows")
-    if payload.get("ceo_briefings") != briefing_projection(opinions, norm_stamp):
-        fail("briefings")
-
     if not l_rows or normalized(at(l_rows[0], 3)) not in {"내용", "메시지"}:
         fail("lounge_header")
     lounge = [{"time": at(row, 0), "name": at(row, 1), "tag": at(row, 2),
                "text": at(row, 3)}
               for row in l_rows[1:] if len(row) >= 4 and str(at(row, 3)).strip()]
-    if payload.get("lounge") != lounge[-40:]:
-        fail("lounge_rows")
-
     done, decisions = archive_projection(d_rows)
     if archive_records is not None and done != archive_records:
         fail("archive_records")
@@ -2792,13 +2778,28 @@ def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive
         owner = str(d.get("owner") or "").strip()
         if owner:
             done_by_owner[owner] = done_by_owner.get(owner, 0) + 1
-    if (payload.get("done_total") != len(done)
-            or payload.get("done_recent") != list(reversed(done[-15:]))
-            or payload.get("done_by_owner") != done_by_owner
-            or payload.get("archive_decision_total") != decisions):
-        fail("archive_projection")
-    print("OFFICE_PROJECTION verified queue=%d opinions=%d archive_total=%d lounge=%d"
-          % (len(tickets), len(opinions), len(done), len(lounge)))
+    expected = {
+        "tickets": tickets, "opinions": list(reversed(opinions[-12:])),
+        "ceo_briefings": briefing_projection(opinions, norm_stamp), "lounge": lounge[-40:],
+        "done_total": len(done), "done_recent": list(reversed(done[-15:])),
+        "done_by_owner": done_by_owner, "archive_decision_total": decisions,
+    }
+    return expected, (len(tickets), len(opinions), len(done), len(lounge))
+
+
+def validate_core_projection(q_rows, o_rows, d_rows, l_rows, payload, *, archive_records=None):
+    expected, counts = expected_core_projection(
+        q_rows, o_rows, d_rows, l_rows, archive_records=archive_records)
+    sections = {"tickets": "queue_rows", "opinions": "opinion_rows",
+                "ceo_briefings": "briefings", "lounge": "lounge_rows"}
+    for key, value in expected.items():
+        if payload.get(key) != value:
+            raise RuntimeError("OFFICE_PROJECTION_MISMATCH " + sections.get(key, "archive_projection"))
+    proof = queue_proof(q_rows)
+    if proof["tickets"] != queue_digest([list(t.values()) for t in expected["tickets"]]):
+        raise RuntimeError("OFFICE_PROJECTION_MISMATCH queue_fields")
+    proof.update(panel_proof((q_rows, o_rows, d_rows, l_rows), expected))
+    print("OFFICE_PROJECTION verified queue=%d opinions=%d archive_total=%d lounge=%d" % counts)
     return proof
 
 
@@ -3056,6 +3057,8 @@ def main():
     payload["_core_row_counts"] = core_row_counts((q_rows, o_rows, d_rows, l_rows))
     payload["_queue_source_sha256"] = proof["source"]
     payload["_queue_fields_sha256"] = proof["tickets"]
+    payload["_core_source_sha256"] = proof["core_source"]
+    payload["_panel_fields_sha256"] = proof["panels"]
     done_notification_aliases = payload.pop("_done_notification_aliases", {})
     core_hash = office_core_hash(payload)
 

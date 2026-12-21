@@ -2528,7 +2528,8 @@ function renderPrecisionAudit() {
   const pay = (audit && audit.payment_audit) || null;
   if (pay) {
     const reviewCount = Number(pay.review_months) || 0;
-    line('지급일 대조 · ' + (pay.ok && pay.complete && !reviewCount && !Number(pay.warning_months) ? '확인 완료' : '일부 미확인')
+    const pendingPayment = (pay.months || []).some(m => m.result === 'cancellation_payment_pending');
+    line('지급일 대조 · ' + (pay.ok && pay.complete && !pendingPayment && !reviewCount && !Number(pay.warning_months) ? '확인 완료' : '일부 미확인')
       + ' · 원장 지급 차이 ' + (Number(pay.difference_months) || 0) + '개월'
       + ' · 추가 확인 ' + reviewCount + '개월'
       + (Number(pay.warning_months) ? ' · 경고 ' + Math.trunc(Number(pay.warning_months)) + '개월' : ' · 경고 없음'));
@@ -2540,6 +2541,13 @@ function renderPrecisionAudit() {
         line(m.month + ' · 원장 초과액 ¥' + pending.net.toLocaleString('ko-KR')
           + '이 지급일이 남은 취소 건의 합계와 같습니다. 실제 지급 여부는 '
           + pending.recheck_on + '부터 다시 확인하세요. 공식 수입은 그대로 유지합니다.');
+      } else if (m.due_cancellation_match) {
+        const due = m.due_cancellation_match;
+        line(m.month + ' · 원장 초과액 ¥' + due.net.toLocaleString('ko-KR')
+          + '이 지급일이 도래한 취소 건의 합계와 같습니다. 마지막 지급 예정일은 '
+          + due.latest_due + '입니다. 실제 지급 여부는 미확인입니다.');
+      } else if (m.result === 'cancellation_payment_pending') {
+        line(m.month + ' · 지급일이 남은 취소 금액을 포함해야 원장과 월 정산이 일치합니다. 실제 지급 여부는 미확인입니다.');
       } else if (m.result === 'ledger_exceeds_settlement' && m.difference_vs_paid < 0) {
         line(m.month + ' · 원장이 월 정산보다 ¥' + (-m.difference_vs_paid).toLocaleString('ko-KR')
           + ' 많습니다. 지급 내역 대조가 필요합니다.');
@@ -2594,6 +2602,12 @@ function renderSourceHealth() {
     if (item[0] === 'homecare' && status === 'partial'
         && Number(d.mismatches) > 0) {
       extra = ' · 대조 ' + Math.trunc(Number(d.mismatches)) + '건';
+    }
+    if (item[0] === 'lodging' && d.current_official_pending) {
+      extra += ' · 당월 공식 수입 확인 대기';
+    }
+    if (item[0] === 'lodging' && (d.cancellation_payment_pending_months || []).length) {
+      extra += ' · 취소 건 지급 확인 대기';
     }
     if (item[0] === 'lodging' && Number(d.payment_warning_months) > 0) {
       extra += ' · 지급 대조 경고 ' + Math.trunc(Number(d.payment_warning_months)) + '개월';

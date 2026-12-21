@@ -1,8 +1,7 @@
-"""Compare a dated deployment to the same contents of 접수 큐!A5:Q.
+"""Build one-use comparison data for the four Office tabs.
 
-The publisher stores both digests inside the encrypted snapshot only. The
-read-only verifier can produce the same two digests from an independent read,
-without passing a service credential or a sheet row into the browser.
+Only digests pass between the read-only source step and the browser. The
+publisher keeps the matching revision anchors inside the encrypted payload.
 """
 import hashlib
 import json
@@ -29,6 +28,17 @@ def queue_proof(rows):
     return {"source": digest(rows), "tickets": digest(tickets)}
 
 
+PANEL_KEYS = ("opinions", "ceo_briefings", "lounge", "done_total", "done_recent",
+              "done_by_owner", "archive_decision_total")
+
+
+def panel_proof(batch, projection):
+    # Stable ordering across Python and JS, including maps keyed by staff.
+    panels = [projection[k] for k in PANEL_KEYS]
+    canonical = json.dumps(panels, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {"core_source": digest(batch), "panels": hashlib.sha256(canonical.encode()).hexdigest()}
+
+
 def proof_file():
     return Path(os.environ["RUNNER_TEMP"]) / "office-queue-proof.json"
 
@@ -36,9 +46,13 @@ def proof_file():
 def prepare_proof():
     """Only the dedicated Sheets step gets the service account key."""
     try:
-        from run_office_sync import fetch_range, get_google_token
+        from run_office_sync import fetch_ranges, get_google_token, expected_core_projection
+        from office_source_audit import CORE_RANGES
         token = get_google_token(json.loads(os.environ.pop("GOOGLE_SA_JSON")))
-        proof = queue_proof(fetch_range(token, "접수 큐!A5:Q"))
+        batch = fetch_ranges(token, list(CORE_RANGES))
+        projection, _ = expected_core_projection(*batch)
+        proof = queue_proof(batch[0])
+        proof.update(panel_proof(batch, projection))
         with os.fdopen(os.open(proof_file(), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as f:
             json.dump(proof, f)
         print("DEPLOY_QUEUE_SOURCE read")
@@ -58,7 +72,7 @@ def take_proof():
         return None
     finally:
         path.unlink(missing_ok=True)
-    if (isinstance(proof, dict) and set(proof) == {"source", "tickets"}
+    if (isinstance(proof, dict) and set(proof) == {"source", "tickets", "core_source", "panels"}
             and all(isinstance(x, str) and re.fullmatch("[0-9a-f]{64}", x) for x in proof.values())):
         return proof
     return None
