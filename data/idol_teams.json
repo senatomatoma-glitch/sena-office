@@ -1,19 +1,19 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:54:12+09:00",
+ "generatedAt": "2026-12-22T11:56:45+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 535,
+  "teams": 536,
   "gender": {
    "male": 13,
    "female": 14,
    "mixed": 0,
-   "null": 508
+   "null": 509
   },
   "category": {
    "underground": 517,
    "major": 17,
-   "null": 1
+   "null": 2
   },
   "genres": {
    "ロック": 3,
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 535,
+   "idol": 536,
    "character": 0,
    "celebrity": 0
   },
@@ -102,18 +102,6 @@
    "evidence": ""
   },
   {
-   "name": "CRYZ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 9,
-   "evidence": ""
-  },
-  {
    "name": "W.ダブルヴィー",
    "gender": null,
    "category": "underground",
@@ -169,18 +157,6 @@
    "evidence": ""
   },
   {
-   "name": "ボクセカ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 9,
-   "evidence": ""
-  },
-  {
    "name": "AZ-ON",
    "gender": null,
    "category": "underground",
@@ -196,6 +172,18 @@
    ],
    "eventCount": 8,
    "evidence": "공식 사이트 GAME×ROCK×IDOL · 地下アイドル戦線: ゲームロックアイドル (성별 명시 없음→비움)"
+  },
+  {
+   "name": "CRYZ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 8,
+   "evidence": ""
   },
   {
    "name": "Fille mimi",
@@ -312,6 +300,18 @@
    "target_type": "idol",
    "sources": [
     "curated",
+    "portal"
+   ],
+   "eventCount": 8,
+   "evidence": ""
+  },
+  {
+   "name": "ボクセカ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
     "portal"
    ],
    "eventCount": 8,
@@ -736,18 +736,6 @@
    "evidence": ""
   },
   {
-   "name": "おちゃメンタル☆パーティー",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
    "name": "すーぱーぷーばぁー!!",
    "gender": null,
    "category": "underground",
@@ -980,6 +968,18 @@
   },
   {
    "name": "ЯiM:MiR",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 4,
+   "evidence": ""
+  },
+  {
+   "name": "おちゃメンタル☆パーティー",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -2429,6 +2429,18 @@
    "sources": [
     "livehouse",
     "portal"
+   ],
+   "eventCount": 2,
+   "evidence": ""
+  },
+  {
+   "name": "テストアイドルグループ",
+   "gender": null,
+   "category": null,
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated"
    ],
    "eventCount": 2,
    "evidence": ""

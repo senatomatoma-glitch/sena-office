@@ -1737,7 +1737,12 @@ def merge_all_events(curated: list, live_auto: list, portal_events: list):
             seen_short.add((e["start"], v, t[:12]))
     kept = 0
     dropped = 0
+    seen_portal_ids = set()
     for e in portal_events:
+        if e.get("id") in seen_portal_ids:
+            dropped += 1
+            continue
+        seen_portal_ids.add(e.get("id"))
         t = _norm_name(e.get("artist") or "")
         v = _venue_key(e.get("venue") or "")
         if not t:
