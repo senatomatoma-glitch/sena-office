@@ -1,14 +1,14 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T13:00:23+09:00",
+ "generatedAt": "2026-12-22T13:11:14+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 535,
   "gender": {
    "male": 13,
-   "female": 14,
+   "female": 21,
    "mixed": 0,
-   "null": 508
+   "null": 501
   },
   "category": {
    "underground": 517,
@@ -16,11 +16,11 @@
    "null": 1
   },
   "genres": {
-   "ロック": 3,
+   "ロック": 6,
    "ガールズロック": 0,
    "アイドルロック": 1,
-   "かわいい系": 1,
-   "王道系": 4,
+   "かわいい系": 4,
+   "王道系": 12,
    "エモ": 0,
    "ダンス": 15,
    "ボーカル": 5
@@ -30,14 +30,17 @@
    "character": 0,
    "celebrity": 0
   },
-  "with_genres": 21
+  "with_genres": 32
  },
  "teams": [
   {
    "name": "LuvHz",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "かわいい系",
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
@@ -45,20 +48,56 @@
     "portal"
    ],
    "eventCount": 14,
-   "evidence": ""
+   "evidence": "IDOL Watch·ゲンバイキタイ(女性アイドル, 2026-12-21)·공식 X 2026-12-19 게시물 멤버 4인·アイドル現場(かわいい・王道)",
+   "photo": "assets/teams/luvhz.webp",
+   "bio": "토끼굴과 원더랜드를 모티프로 한 오사카 아이돌",
+   "bioJa": "うさぎの穴／ワンダーランドをモチーフにした大阪アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "なぎ",
+    "うみ",
+    "小鞠もあ",
+    "恋羽すい"
+   ],
+   "links": {
+    "x": "https://x.com/7uvHz",
+    "link": "https://lit.link/luvhz0731",
+    "youtube": "https://www.youtube.com/@JPidol"
+   }
   },
   {
    "name": "宇宙∞プラネクシア",
    "gender": null,
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 11,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(7인·ひとことで言うと 王道系宇宙)",
+   "photo": "assets/teams/space-planexia.webp",
+   "bio": "‘왕도계 우주’를 내건 오사카 7인조 아이돌",
+   "bioJa": "「王道系宇宙」を掲げる大阪の7人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "ありす",
+    "のぞみ",
+    "てまり",
+    "ゆうあ",
+    "あかり",
+    "あず",
+    "さあや"
+   ],
+   "links": {
+    "x": "https://x.com/space_planexia",
+    "youtube": "https://www.youtube.com/@space_planexia"
+   }
   },
   {
    "name": "Chance Movement",
@@ -71,7 +110,25 @@
     "portal"
    ],
    "eventCount": 10,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(6인·2022年2月10日結成)",
+   "photo": "assets/teams/chance-movement.webp",
+   "bio": "2022년 결성, 오사카 6인조 아이돌",
+   "bioJa": "2022年結成、大阪を拠点に活動する6人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "二宮綾香",
+    "朝日奈心晴",
+    "今井美海",
+    "恋月なぎ",
+    "音瀬みくる",
+    "星雲麗奈"
+   ],
+   "links": {
+    "x": "https://x.com/_Chance_M_",
+    "official": "https://chancemovement.wixsite.com/my-site",
+    "youtube": "https://www.youtube.com/@chancemovement"
+   }
   },
   {
    "name": "ディノゾール",
@@ -85,7 +142,21 @@
     "portal"
    ],
    "eventCount": 10,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(3인)",
+   "photo": "assets/teams/dinosaurs.webp",
+   "bio": "오사카에서 활동하는 3인조 아이돌",
+   "bioJa": "大阪を拠点に活動する3人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "暦",
+    "冬子",
+    "凪那"
+   ],
+   "links": {
+    "x": "https://x.com/dino_saur_idol",
+    "youtube": "https://www.youtube.com/channel/UCnaD48C_lqfIyutl8Y_a-SA"
+   }
   },
   {
    "name": "妖狐繚乱",
@@ -99,13 +170,32 @@
     "portal"
    ],
    "eventCount": 10,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(4인)",
+   "photo": "assets/teams/yokoryoran.webp",
+   "bio": "오사카에서 활동하는 4인조 아이돌",
+   "bioJa": "大阪を拠点に活動する4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "園ノ姫なにゃ",
+    "紅葉まろ",
+    "神田莉緒",
+    "松本千歳"
+   ],
+   "links": {
+    "x": "https://x.com/yokoryoran_info",
+    "link": "https://lit.link/yokoryoran317",
+    "youtube": "https://www.youtube.com/channel/UCNX2xBJKvdzKmUVLa-Qiscw",
+    "instagram": "https://www.instagram.com/yokoryoran_info/"
+   }
   },
   {
    "name": "W.ダブルヴィー",
    "gender": null,
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
@@ -113,7 +203,27 @@
     "portal"
    ],
    "eventCount": 9,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(8인·2018年8月25日結成·ひとことで言うと 王道系)",
+   "photo": "assets/teams/w-double.webp",
+   "bio": "‘왕도계’를 내건 2018년 결성 오사카 8인조 아이돌",
+   "bioJa": "「王道系」を掲げる2018年結成の大阪8人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "さほ",
+    "らん",
+    "はるか",
+    "れな",
+    "せら",
+    "みのあ",
+    "りん",
+    "ゆな"
+   ],
+   "links": {
+    "x": "https://x.com/w__official",
+    "youtube": "https://www.youtube.com/@W.OfficialChannel",
+    "instagram": "https://www.instagram.com/w.__official/"
+   }
   },
   {
    "name": "むげんこんぜ",
@@ -127,7 +237,26 @@
     "portal"
    ],
    "eventCount": 9,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(7인·ひとことで言うと 行動派)",
+   "photo": "assets/teams/mugenkonze.webp",
+   "bio": "‘행동파’를 내건 오사카 7인조 아이돌",
+   "bioJa": "「行動派」を掲げる大阪の7人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "雛森翠",
+    "雪城葵",
+    "遥恋こはく",
+    "春乃愛音",
+    "桃瀬夢似",
+    "桜羽唯愛",
+    "日向美咲"
+   ],
+   "links": {
+    "x": "https://x.com/comze_FPE",
+    "youtube": "https://youtube.com/@fate_piece_entertainments",
+    "instagram": "https://www.instagram.com/comzekoshiki/"
+   }
   },
   {
    "name": "キラピュアップ",
@@ -154,7 +283,24 @@
     "portal"
    ],
    "eventCount": 9,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(7인)",
+   "photo": "assets/teams/neteldia.webp",
+   "bio": "오사카에서 활동하는 7인조 아이돌",
+   "bioJa": "大阪を拠点に活動する7人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "りるれらん",
+    "柚希紗良",
+    "山田あえら",
+    "香花",
+    "美琴",
+    "なこ",
+    "うい"
+   ],
+   "links": {
+    "x": "https://x.com/ndia_official"
+   }
   },
   {
    "name": "AZ-ON",
@@ -171,7 +317,14 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": "공식 사이트 GAME×ROCK×IDOL · 地下アイドル戦線: ゲームロックアイドル (성별 명시 없음→비움)"
+   "evidence": "공식 사이트 GAME×ROCK×IDOL · 地下アイドル戦線: ゲームロックアイドル (성별 명시 없음→비움)",
+   "bio": "GAME×ROCK×IDOL을 내건 오사카 게임 록 아이돌",
+   "bioJa": "GAME×ROCK×IDOLのゲームロックアイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "links": {
+    "x": "https://x.com/AZON_osaka"
+   }
   },
   {
    "name": "CRYZ",
@@ -189,7 +342,9 @@
    "name": "Fille mimi",
    "gender": null,
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
@@ -197,13 +352,32 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(5인·2024年10月19日結成·ひとことで言うと 王道系)",
+   "photo": "assets/teams/fille-mimi.webp",
+   "bio": "‘왕도계’를 내건 2024년 결성 오사카 5인조 아이돌",
+   "bioJa": "「王道系」を掲げる2024年結成の大阪5人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "涼宮めい",
+    "星川ひな",
+    "佐野萌心",
+    "音芽つぐみ",
+    "百衣あこ"
+   ],
+   "links": {
+    "x": "https://x.com/fillemimi_staff",
+    "youtube": "https://www.youtube.com/@fillemimi_official",
+    "instagram": "https://www.instagram.com/fillemimi_staff"
+   }
   },
   {
    "name": "KAMuRO",
    "gender": null,
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "ロック"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
@@ -211,7 +385,24 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(5인·2024年9月7日結成·ひとことで言うと 非現実ロック)",
+   "photo": "assets/teams/kamuro.webp",
+   "bio": "‘비현실 록’을 내건 2024년 결성 오사카 5인조 아이돌",
+   "bioJa": "「非現実ロック」を掲げる2024年結成の大阪5人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "雪城みこ",
+    "蒼魔カナデ",
+    "やまだ",
+    "念念コロリ",
+    "桜華るしあ"
+   ],
+   "links": {
+    "x": "https://x.com/KAMuRO_official",
+    "youtube": "https://www.youtube.com/@kamuroofficial",
+    "instagram": "https://www.instagram.com/kamuro_idol/"
+   }
   },
   {
    "name": "LyricalPopParadox",
@@ -225,7 +416,23 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(4인)",
+   "photo": "assets/teams/lpp.webp",
+   "bio": "오사카에서 활동하는 4인조 아이돌",
+   "bioJa": "大阪を拠点に活動する4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "ヒナタマミヤ",
+    "ケイト",
+    "うらら",
+    "れむにゃん"
+   ],
+   "links": {
+    "x": "https://x.com/lpp_info",
+    "youtube": "https://www.youtube.com/channel/UC31QUhumWuGUJAdDSmF3hNQ",
+    "instagram": "https://www.instagram.com/lpp_dsp"
+   }
   },
   {
    "name": "POLARiS",
@@ -238,7 +445,21 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(4인·2026年3月15日結成)",
+   "photo": "assets/teams/polaris.webp",
+   "bio": "2026년 3월 결성, 오사카 4인조 아이돌",
+   "bioJa": "2026年3月結成、大阪を拠点に活動する4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "空澄しえる",
+    "天音いちか",
+    "輝夜なぎさ",
+    "輝夜める"
+   ],
+   "links": {
+    "x": "https://x.com/POLARiS_Off"
+   }
   },
   {
    "name": "matatabi",
@@ -277,7 +498,24 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(5인·2022年7月7日結成·ひとことで言うと 正統派)",
+   "photo": "assets/teams/aozorawokimini.webp",
+   "bio": "‘정통파’를 내건 2022년 결성 오사카 5인조 아이돌",
+   "bioJa": "「正統派」を掲げる2022年結成の大阪5人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "ほのり",
+    "ひな",
+    "ゆうり",
+    "るな",
+    "つきの"
+   ],
+   "links": {
+    "x": "https://x.com/aozorawokimini",
+    "youtube": "https://www.youtube.com/channel/UC-hjri9spbD52cBe3ehBcRw",
+    "instagram": "https://www.instagram.com/aozorawokimini/"
+   }
   },
   {
    "name": "にゃんらゔ♡",
@@ -346,7 +584,7 @@
   },
   {
    "name": "Lumi Prima",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
    "genres": [],
    "target_type": "idol",
@@ -355,7 +593,22 @@
     "portal"
    ],
    "eventCount": 7,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(5인)·공식 X 바이오(『君の一番星になりたくて』)·ゲンバイキタイ(女性アイドルグループ, 2026-12-21)",
+   "photo": "assets/teams/lumi-prima.jpg",
+   "bio": "‘너의 첫 번째 별이 되고 싶어’를 내건 오사카 5인조 아이돌",
+   "bioJa": "『君の一番星になりたくて』を掲げる大阪の5人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "響音りら",
+    "桜姫にこ",
+    "るか×るか",
+    "輝風こはる",
+    "恋波みずき"
+   ],
+   "links": {
+    "x": "https://x.com/lumiprima0325"
+   }
   },
   {
    "name": "Merry Mellow",
@@ -386,9 +639,12 @@
   },
   {
    "name": "SANUGLOW",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "かわいい系",
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
@@ -396,7 +652,21 @@
     "portal"
    ],
    "eventCount": 7,
-   "evidence": ""
+   "evidence": "공식 X 바이오(4인)·ゲンバイキタイ(女性アイドルグループ, 2026-12-21)·アイドル現場(ジャンル かわいい・王道)",
+   "photo": "assets/teams/sanuglow.jpg",
+   "bio": "‘빛을, 반복한다’ · 오사카 4인조 아이돌",
+   "bioJa": "『輝きを、繰り返す。』大阪の4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "王様ゆう",
+    "琥翔なの",
+    "ねむりねむ",
+    "ふあめ"
+   ],
+   "links": {
+    "x": "https://x.com/SANUGLOW"
+   }
   },
   {
    "name": "SOCIAL×MATCH",
@@ -413,7 +683,7 @@
   },
   {
    "name": "SPRISE",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
    "genres": [],
    "target_type": "idol",
@@ -423,7 +693,24 @@
     "portal"
    ],
    "eventCount": 7,
-   "evidence": ""
+   "evidence": "공식 사이트 sprise.jp(京都のアイドルグループ·MEMBER 5人)·공식 X 바이오(『幸福をもたらすアイドル』)",
+   "photo": "assets/teams/sprise.jpg",
+   "bio": "‘행복을 가져다주는 아이돌’ · 교토발 5인조",
+   "bioJa": "『幸福をもたらすアイドル』京都発の5人組",
+   "base": "京都",
+   "baseKo": "교토",
+   "members": [
+    "笠宮えいる",
+    "白方美羽",
+    "佐藤愛佳",
+    "伊倉すい",
+    "横澤しらせ"
+   ],
+   "links": {
+    "x": "https://x.com/SPRISE_OFFICIAL",
+    "official": "https://sprise.jp/",
+    "youtube": "https://www.youtube.com/channel/UCkxxVK6lt1tDdysepotHS6Q"
+   }
   },
   {
    "name": "Squall Line",
@@ -477,29 +764,62 @@
   },
   {
    "name": "アブソプ",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "ロック"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 7,
-   "evidence": ""
+   "evidence": "공식 X 바이오(공식 4인)·IDOL Watch(ひとことで言うと 地雷系行動派精神)·Skream! 인터뷰(ロック・サウンド, 여성 그룹)",
+   "photo": "assets/teams/absop.jpg",
+   "bio": "‘모든 것을 끌어안고 앞으로 나아가는 힘’ · 지뢰계 행동파 록 아이돌",
+   "bioJa": "『全てを取り込み、前に進む力を』掲げる地雷系行動派ロックアイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "四宮来夢",
+    "夢白ゆまる",
+    "夢魅心愛",
+    "兎夢うた"
+   ],
+   "links": {
+    "x": "https://x.com/Absopetus_info",
+    "shop": "https://absopetus.theshop.jp/"
+   }
   },
   {
    "name": "リボンのないぷれぜんと",
    "gender": null,
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 7,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(2인·ひとことで言うと 清純派王道系)",
+   "photo": "assets/teams/ribononai.webp",
+   "bio": "‘청순파 왕도계’를 내건 오사카 2인조 아이돌",
+   "bioJa": "「清純派王道系」を掲げる大阪2人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "遥麗みく",
+    "音琴うゆ"
+   ],
+   "links": {
+    "x": "https://x.com/RiboNai_idol",
+    "youtube": "https://www.youtube.com/@100days_idolproject",
+    "instagram": "https://www.instagram.com/100days_idolproject/"
+   }
   },
   {
    "name": "CLANCROWN",
@@ -529,16 +849,35 @@
   },
   {
    "name": "PeterBack",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "ロック"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 6,
-   "evidence": ""
+   "evidence": "공식 사이트 peter-back.jp(関西発・5人組アイドル, コンセプト 大人になれない子供たち, 2026.12.13デビュー)·アイドル現場(ジャンル ロック・ラウド)",
+   "photo": "assets/teams/peter-back.jpg",
+   "bio": "‘어른이 될 수 없는 아이들’을 콘셉트로 2026년 12월 데뷔한 관서발 5인조",
+   "bioJa": "「大人になれない子供たち」をコンセプトに2026年12月デビューした関西発5人組",
+   "base": "関西",
+   "baseKo": "간사이",
+   "members": [
+    "雅ハル",
+    "他愛もある",
+    "響音りら",
+    "天羽ノア",
+    "仄邑かるた"
+   ],
+   "links": {
+    "x": "https://x.com/PeterBack_",
+    "official": "https://peter-back.jp/",
+    "shop": "https://peterback.base.shop/"
+   }
   },
   {
    "name": "caprice",
@@ -611,14 +950,30 @@
    "name": "ミケネコガールズ",
    "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 6,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(4인·2020年5月20日結成·ひとことで言うと 猫王道系)",
+   "photo": "assets/teams/mikeneko.webp",
+   "bio": "‘고양이 왕도계’를 내건 2020년 결성 오사카 4인조 아이돌",
+   "bioJa": "「猫王道系」を掲げる2020年結成の大阪4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "まう",
+    "あやか",
+    "づぴ",
+    "まる"
+   ],
+   "links": {
+    "x": "https://x.com/mikeneko_girls"
+   }
   },
   {
    "name": "月雲さくら",
@@ -642,7 +997,25 @@
     "portal"
    ],
    "eventCount": 6,
-   "evidence": ""
+   "evidence": "IDOL Watch 그룹 페이지(6인·2021年6月22日結成·ひとことで言うと 幸せ楽しいフレッシュ)",
+   "photo": "assets/teams/nounaipastel.webp",
+   "bio": "‘행복하고 즐거운 프레시’를 내건 2021년 결성 오사카 6인조 아이돌",
+   "bioJa": "「幸せ楽しいフレッシュ」を掲げる2021年結成の大阪6人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "あいな",
+    "りる",
+    "なの",
+    "ことこ",
+    "らら",
+    "あいり"
+   ],
+   "links": {
+    "x": "https://x.com/Nopas_Official",
+    "youtube": "https://www.youtube.com/@nounaipastel",
+    "instagram": "https://www.instagram.com/nounaipastel/"
+   }
   },
   {
    "name": "青春えたんせる",
@@ -683,16 +1056,33 @@
   },
   {
    "name": "GRINOAH",
-   "gender": null,
+   "gender": "female",
    "category": "underground",
-   "genres": [],
+   "genres": [
+    "かわいい系",
+    "王道系"
+   ],
    "target_type": "idol",
    "sources": [
     "curated",
     "portal"
    ],
    "eventCount": 5,
-   "evidence": ""
+   "evidence": "공식 X 바이오(공식 4인)·アイドル現場(ジャンル かわいい・王道)",
+   "photo": "assets/teams/grinoah.jpg",
+   "bio": "‘너에게 구원의 마법을’을 내건 오사카 아이돌 그룹",
+   "bioJa": "『救いの魔法をアナタに』を掲げる大阪のアイドルグループ",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "みゃの嬢",
+    "皇らんか",
+    "紫雅楽ひとり",
+    "神ゼウス"
+   ],
+   "links": {
+    "x": "https://x.com/grinoahofficial"
+   }
   },
   {
    "name": "NEO BREAK",
