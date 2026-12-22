@@ -3218,7 +3218,7 @@ def _run_board_sync():
 
     별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소와 같은 경로).
     파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
-    자체 게이트(BOARD_GATE_MINUTES, 기본 10분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    자체 게이트(BOARD_GATE_MINUTES, 기본 5분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
     """
     try:
         import sync_board
@@ -3262,8 +3262,9 @@ if __name__ == "__main__":
     finally:
         _run_weather_sync()
         _run_nook_availability()
-        _run_idol_stay_sync()
+        # 게시판(시트)이 먼저 data/idol_events_user.json 을 쓴 뒤 idol-stay 가 그걸 읽도록 순서를 지킨다.
         _run_board_sync()
+        _run_idol_stay_sync()
         _run_shop_sync()
         print("OFFICE_METRICS", json.dumps({
             **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),

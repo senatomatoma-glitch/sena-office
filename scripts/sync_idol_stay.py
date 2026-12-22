@@ -2566,7 +2566,7 @@ def _gate_age_minutes(now: datetime.datetime):
 def inputs_hash() -> str:
     """수동 일정·템플릿·방 설정이 바뀌었는지 가르는 짧은 지문(게이트 무시용)."""
     digest = hashlib.sha256()
-    for path in (EVENTS_PATH, TEMPLATE_PATH, CONFIG_PATH):
+    for path in (EVENTS_PATH, TEMPLATE_PATH, CONFIG_PATH, USER_EVENTS_PATH):
         try:
             with open(path, "rb") as handle:
                 digest.update(handle.read())
