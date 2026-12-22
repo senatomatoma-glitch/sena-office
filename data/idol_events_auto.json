@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T18:42:58+09:00",
+ "generatedAt": "2026-12-22T19:12:47+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -47,8 +47,8 @@
   "dropped_past": 89,
   "dropped_curated": 9,
   "dropped_same": 4,
-  "detail_cached": 89,
-  "detail_fetched": 0,
+  "detail_cached": 88,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 202,
   "skipped": [],
@@ -3444,7 +3444,7 @@
    }
   },
   {
-   "id": "auto-clubdrop-55439",
+   "id": "auto-clubdrop-58428",
    "cat": "chika",
    "catLabel": "지하아이돌",
    "region": "osaka",
@@ -3452,7 +3452,7 @@
    "nook": true,
    "auto": true,
    "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/55439",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/58428",
    "artist": "ZIYOLA再始動主催 「E.D.E.N」",
    "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
    "venue": "아메리카무라 DROP",
@@ -3470,11 +3470,13 @@
     "adults": 2
    },
    "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "ziyola再始動主催 「e.d.e.n」 아메리카무라 drop 아메무라 osaka 2027-01-29 지하아이돌 자동수집 ziyola last scream dayz subliminals 羅刹",
+   "search": "ziyola再始動主催 「e.d.e.n」 아메리카무라 drop 아메무라 osaka 2027-01-29 지하아이돌 자동수집 ziyola uzmk last scream dayz subliminals kinji 羅刹",
    "lineup": [
     "ZIYOLA",
+    "UZMK",
     "LAST SCREAM DAYZ",
     "SUBLIMINALS",
+    "KINJI",
     "羅刹"
    ],
    "openTime": "18:00",

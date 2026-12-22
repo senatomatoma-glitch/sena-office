@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T18:42:58+09:00",
+ "generatedAt": "2026-12-22T19:12:47+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 536,
+  "teams": 537,
   "gender": {
    "male": 13,
    "female": 21,
    "mixed": 0,
-   "null": 502
+   "null": 503
   },
   "category": {
-   "underground": 518,
+   "underground": 519,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 536,
+   "idol": 537,
    "character": 0,
    "celebrity": 0
   },
@@ -2547,6 +2547,18 @@
    "evidence": ""
   },
   {
+   "name": "KINJI",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 2,
+   "evidence": ""
+  },
+  {
    "name": "Little Rascal",
    "gender": null,
    "category": "underground",
@@ -4249,18 +4261,6 @@
    "evidence": ""
   },
   {
-   "name": "KINJI",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
    "name": "KOJI ZERO THREE",
    "gender": null,
    "category": "underground",
@@ -5251,6 +5251,18 @@
    "target_type": "idol",
    "sources": [
     "curated"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "UZMK",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
