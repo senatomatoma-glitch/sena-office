@@ -1,50 +1,23 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T12:13:33+09:00",
+ "generatedAt": "2026-12-22T12:16:12+09:00",
  "today": "2026-12-22",
  "inputHash": "9b4f55efcf43b36d",
  "summary": {
-  "orders": 2,
-  "ordersPickup": 1,
-  "ordersShipping": 1,
-  "cancelled": 0,
+  "orders": 0,
+  "ordersPickup": 0,
+  "ordersShipping": 0,
+  "cancelled": 2,
   "items": 0,
   "itemTeams": 0,
   "byStatus": {
-   "受付": 2,
+   "受付": 0,
    "確定": 0,
    "発送済": 0,
    "完了": 0,
-   "キャンセル": 0
+   "キャンセル": 2
   }
  },
  "items": [],
- "orders": [
-  {
-   "orderId": "OS-20261222-T002",
-   "kind": "통판체키",
-   "team": "TEST테스트팀",
-   "eventDate": "2027-01-15",
-   "venue": "DROP",
-   "item": "生チェキ 1枚",
-   "quantity": 2,
-   "amount": 2000,
-   "method": "配送",
-   "status": "受付",
-   "createdAt": "2026-12-22T11:32:01+09:00"
-  },
-  {
-   "orderId": "OS-20261222-002",
-   "kind": "체키사전",
-   "team": "TEST테스트팀",
-   "eventDate": "2027-01-27",
-   "venue": "DROP",
-   "item": "生チェキ 1枚",
-   "quantity": 1,
-   "amount": 1000,
-   "method": "会場受取",
-   "status": "受付",
-   "createdAt": "2026-12-22T02:30:13+09:00"
-  }
- ]
+ "orders": []
 }
