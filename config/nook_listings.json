@@ -39,7 +39,8 @@
    "listing_id": "1738348983031069227",
    "rooms_url": "https://www.airbnb.co.kr/rooms/1738348983031069227",
    "label": "누쿠하우스 4 · 달빛 테라스",
-   "extra_calendars": ["805_2"]
+   "extra_calendars": ["805_2"],
+   "extra_listings": [{"calendar": "805_2", "rooms_url": "https://www.airbnb.co.kr/rooms/1806245840550890923"}]
   },
   {
    "room": "702",

@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>아이돌 공연 × 숙소</title>
+  <style>
+    /*
+      Visual direction (own-look.md):
+      Three concepts considered:
+      1. Stadium LED stage seating chart in pitch black + laser lines
+      2. Collector's concert ticket-stub board on deep stage-plum night with perforated ivory ticket stubs and coral/cyan stage accents
+      3. Namba Station subway departure flip-board in steel gray + orange LED
+      Chosen: #2 — Deep stage-plum night ground (#14111F) with crisp perforated ticket stubs (#FFFDF9) and vibrant coral (#FF4F6E) / electric mint (#2ED8A3) accents. Opening it feels like flipping through live tour tickets, underground live-house flyers, and oshikatsu pop-up passes before a weekend trip.
+    */
+
+    :root {
+      --bg: #14111f;
+      --bg-elev: #1e1930;
+      --bg-soft: #26203d;
+      --stub-bg: #fffdf9;
+      --stub-ink: #1b1629;
+      --stub-muted: #675e78;
+      --stub-line: #e4ddec;
+      --ink: #f8f5ff;
+      --muted: #b8afd0;
+      --accent: #ff4f6e;
+      --accent-ink: #ffffff;
+      --mint: #2ed8a3;
+      --kpop-tag: #ff4f6e;
+      --jidol-tag: #8a5cff;
+      --chika-tag: #ff8a00;
+      --oshi-tag: #00a896;
+      --shadow: 0 12px 28px rgba(7, 4, 18, 0.42);
+      --radius: 18px;
+      --font-display: "Do Hyeon", "Pretendard", sans-serif;
+      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f1ebf8;
+        --bg-elev: #e6ddf2;
+        --bg-soft: #dbd0eb;
+        --stub-bg: #ffffff;
+        --stub-ink: #1b1629;
+        --stub-muted: #5d546e;
+        --stub-line: #e2d9ed;
+        --ink: #1b1629;
+        --muted: #5a4f70;
+        --shadow: 0 10px 24px rgba(38, 22, 68, 0.12);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100svh;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(600px 280px at 85% -40px, rgba(255, 79, 110, 0.24), transparent 70%),
+        radial-gradient(500px 260px at 0% 40px, rgba(46, 216, 163, 0.16), transparent 72%);
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 0;
+    }
+
+    .hero {
+      padding: 6px 2px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 6vw, 40px);
+      letter-spacing: -0.01em;
+      line-height: 1.08;
+    }
+
+    .hero-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 79, 110, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(255, 79, 110, 0.38);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 4px 0 14px;
+    }
+
+    .stat {
+      background: var(--bg-elev);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 8px;
+      min-width: 0;
+      text-align: center;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .stat { border-color: rgba(27, 22, 41, 0.08); }
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .stat-num.accent { color: var(--accent); }
+    .stat-num.mint { color: var(--mint); }
+    .stat-num.amber { color: #ff9f2e; }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 42px 10px 14px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      outline: none;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .search-box input { border-color: rgba(27, 22, 41, 0.14); }
+    }
+
+    .search-box input::placeholder { color: var(--muted); }
+    .search-box input:focus { border-color: var(--accent); }
+
+    .search-clear {
+      position: absolute;
+      right: 4px;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.show { display: flex; }
+
+    .filter-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 2px 0;
+    }
+
+    .filter-strip::-webkit-scrollbar { display: none; }
+
+    .chip {
+      min-height: 42px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .chip { border-color: rgba(27, 22, 41, 0.14); }
+    }
+
+    .chip:active { transform: scale(0.96); }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .chip.sub.active {
+      background: var(--mint);
+      border-color: var(--mint);
+      color: #0b2c20;
+    }
+
+    .list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .ticket {
+      background: var(--stub-bg);
+      color: var(--stub-ink);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .ticket[hidden] { display: none !important; }
+
+    .ticket-main {
+      padding: 15px 16px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 44px;
+    }
+
+    .ticket-main:active { background: rgba(27, 22, 41, 0.03); }
+
+    .ticket-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tags {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .dday {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #1b1629;
+      color: #fff;
+    }
+
+    .dday.soon { background: var(--accent); color: #fff; }
+    .dday.live { background: #009c6d; color: #fff; }
+    .dday.past { background: #9c95a8; color: #fff; }
+
+    .cat-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      color: #fff;
+    }
+    .cat-pill.kpop { background: var(--kpop-tag); }
+    .cat-pill.jidol { background: var(--jidol-tag); }
+    .cat-pill.chika { background: var(--chika-tag); }
+    .cat-pill.oshi { background: var(--oshi-tag); }
+
+    .region-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #eee8f6;
+      color: #3a304d;
+    }
+
+    .nook-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #e6fbf3;
+      color: #0b6e50;
+      border: 1px solid #a8ebd2;
+    }
+
+    .star-btn {
+      min-width: 44px;
+      min-height: 44px;
+      margin: -8px -10px -8px 0;
+      border: 0;
+      background: transparent;
+      color: #b5adc4;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .star-btn.on { color: #ff8c00; }
+    .star-btn:active { transform: scale(0.86); }
+
+    .artist {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.15;
+      color: var(--stub-ink);
+    }
+
+    .tour {
+      margin: -2px 0 0;
+      font-size: 13px;
+      color: var(--stub-muted);
+      font-weight: 500;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+      padding-top: 9px;
+      border-top: 1.5px dashed var(--stub-line);
+    }
+
+    .meta-item { min-width: 0; }
+
+    .meta-lbl {
+      font-size: 11px;
+      color: var(--stub-muted);
+      font-weight: 600;
+    }
+
+    .meta-val {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--stub-ink);
+      margin-top: 1px;
+    }
+
+    .meta-val.mono { font-family: var(--font-mono); font-size: 12.5px; }
+
+    .ticket-stub {
+      background: #f8f5fc;
+      border-top: 2px dashed var(--stub-line);
+      padding: 12px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ticket-detail {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--stub-ink);
+    }
+
+    .ticket.open .ticket-detail { display: flex; }
+
+    .access-box {
+      background: #ffffff;
+      border: 1px solid var(--stub-line);
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .access-box.namba {
+      background: #effcf7;
+      border-color: #9de8cc;
+    }
+
+    .access-title {
+      font-weight: 800;
+      font-size: 12px;
+      color: #0b6e50;
+      margin-bottom: 2px;
+    }
+
+    .stub-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-airbnb {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: #ff385c;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-airbnb.alt {
+      background: #1b1629;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .btn-airbnb:active { transform: scale(0.98); opacity: 0.92; }
+
+    .btn-detail {
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--stub-line);
+      background: #fff;
+      color: var(--stub-ink);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-detail:active { transform: scale(0.96); }
+
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 15px;
+      background: var(--bg-elev);
+      border-radius: var(--radius);
+    }
+
+    .empty[hidden] { display: none !important; }
+
+    .footer-card {
+      margin-top: 22px;
+      background: var(--bg-elev);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .footer-card { border-color: rgba(27, 22, 41, 0.1); }
+    }
+
+    .footer-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .footer-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-prompt {
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: 12px;
+      background: var(--mint);
+      color: #0b2c20;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-prompt.secondary {
+      background: var(--bg-soft);
+      color: var(--ink);
+    }
+
+    .note {
+      margin: 14px 4px 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .btn-airbnb.nook-direct {
+      background: #0b8a62;
+      color: #ffffff;
+      flex: 1.45;
+      font-size: 13px;
+      padding: 0 10px;
+    }
+    .btn-airbnb.sub-search {
+      background: #ff385c;
+      color: #ffffff;
+      flex: 0.75;
+      font-size: 12.5px;
+      padding: 0 8px;
+    }
+    .btn-airbnb.full-badge {
+      background: #dcd6e6;
+      color: #4b435a;
+      flex: 0.9;
+      font-size: 12.5px;
+      padding: 0 8px;
+      cursor: default;
+    }
+    .nook-status {
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .nook-status.open-room {
+      background: #e6fbf3;
+      border: 1px solid #8ae0bf;
+      color: #094d37;
+    }
+    .nook-status.full-room {
+      background: #f3eff8;
+      border: 1px solid #dfd7ea;
+      color: #534a63;
+    }
+    .nook-status.unknown-room {
+      background: #fff7e6;
+      border: 1px dashed #f0c36b;
+      color: #6b4e12;
+    }
+    .mini-room-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-room-chip, .mini-room-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: #0b8a62;
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .lang-btn {
+      min-width: 42px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    @media (prefers-color-scheme: light) {
+      .lang-btn { border-color: rgba(27, 22, 41, 0.2); }
+    }
+    .lang-btn:active { transform: scale(0.94); }
+    .overlap-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #fff0e5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+    .overlap-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #7c2d12;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .transit-box {
+      background: #f3f0f8;
+      border: 1px solid #ddd6eb;
+      color: #342c47;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+
+    .aff-card {
+      background: var(--bg-elev);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    @media (prefers-color-scheme: light) {
+      .aff-card { border-color: rgba(27, 22, 41, 0.12); }
+    }
+    .aff-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .aff-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--ink);
+    }
+    .aff-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .aff-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .aff-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: #ff5b00;
+    }
+    .aff-btn.esim { background: #1e6bff; }
+    .aff-btn.yesim { background: #6b4eff; }
+    .aff-btn:active { transform: scale(0.96); opacity: 0.9; }
+    .aff-break { flex-basis: 100%; height: 2px; }
+    .aff-note {
+      margin: 8px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+
+    /* Cute, rounded Japanese typography when JA mode is active */
+    html[data-lang="ja"] {
+      --font-body: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Regular", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", sans-serif;
+      --font-display: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Bold", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
+    }
+    html[data-lang="ja"] body {
+      font-family: var(--font-body);
+      letter-spacing: 0.015em;
+    }
+    html[data-lang="ja"] .hero h1,
+    html[data-lang="ja"] .artist,
+    html[data-lang="ja"] .aff-title,
+    html[data-lang="ja"] .btn-airbnb,
+    html[data-lang="ja"] .aff-btn,
+    html[data-lang="ja"] .chip {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <h1>아이돌 공연 × 숙소</h1>
+        <div class="hero-right">
+          <span class="hero-badge">__IDOL_SPAN__</span>
+          <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
+        </div>
+      </div>
+      <p class="hero-sub">K-POP · 일본 아이돌 · 지하아이돌 · 오시카츠 일정과 에어비앤비 체크인/아웃 날짜를 한 번에!</p>
+    </header>
+
+    <section class="stats" aria-label="요약">
+      <div class="stat">
+        <div class="stat-num" id="stat-total">__IDOL_TOTAL__</div>
+        <div class="stat-lbl">전체</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num mint" id="stat-osaka">__IDOL_OSAKA__</div>
+        <div class="stat-lbl">__IDOL_OSAKA_LABEL__</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num amber" id="stat-chika">__IDOL_CHIKA__</div>
+        <div class="stat-lbl">지하·오시카츠</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num accent" id="stat-fav">0</div>
+        <div class="stat-lbl">관심 찜</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="search-box">
+        <input id="search" type="search" placeholder="그룹·공연장·지역 검색 (예: 아메무라, 난바)" autocomplete="off">
+        <button id="clear-search" class="search-clear" type="button" aria-label="검색어 지우기">×</button>
+      </div>
+      <div class="filter-strip" id="cat-filters">
+        <button class="chip active" type="button" data-cat="all">전체</button>
+        <button class="chip" type="button" data-cat="kpop">K-POP</button>
+        <button class="chip" type="button" data-cat="jidol">일본 아이돌</button>
+        <button class="chip" type="button" data-cat="chika">지하아이돌</button>
+        <button class="chip" type="button" data-cat="oshi">오시카츠</button>
+        <button class="chip" type="button" data-cat="fav">★ 관심 찜</button>
+      </div>
+      <div class="filter-strip" id="region-filters">
+        <button class="chip sub" type="button" data-region="osaka">오사카</button>
+        <button class="chip sub" type="button" data-region="kobe">고베</button>
+        <button class="chip sub" type="button" data-region="tokyo">도쿄·요코하마</button>
+        <button class="chip sub" type="button" data-region="other">나고야·후쿠오카</button>
+      </div>
+    </section>
+
+    <section class="aff-card" id="aff-section" aria-label="원정 필수 준비">
+      <div class="aff-head">
+        <h2 class="aff-title" id="aff-title">✈️ 원정 필수템 · 호텔·교통·eSIM</h2>
+        <span class="aff-badge" id="aff-badge">제휴 링크</span>
+      </div>
+      <div class="aff-grid">
+        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka%2F" rel="sponsored nofollow noopener" data-aff="ohotel">Klook 오사카 호텔</a>
+        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo%2F" rel="sponsored nofollow noopener" data-aff="thotel">Klook 도쿄 호텔</a>
+        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fcity%2F28-osaka-things-to-do%2Fcate%2F1-transport%2F" rel="sponsored nofollow noopener" data-aff="otrans">Klook 오사카 교통·패스</a>
+        <a class="aff-btn" data-aff="rapit" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Factivity%2F599-kansai-airport-namba-train-ticket-osaka%2F" rel="sponsored nofollow noopener">Klook 라피트 (공항→난바)</a>
+        <a class="aff-btn" data-aff="haruka" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fjapan-rail%2Fkansai-airport-station%2F29-osaka%2F" rel="sponsored nofollow noopener">Klook 하루카 (공항→오사카)</a>
+        <div class="aff-break"></div>
+        <a class="aff-btn esim" href="https://airalo.tpx.lu/uiZa2jXY?u=https%3A%2F%2Fwww.airalo.com%2Fko%2Fjapan-esim" rel="sponsored nofollow noopener" data-aff="airalo">Airalo 일본 eSIM</a>
+        <a class="aff-btn yesim" href="https://yesim.tpx.lu/kVoUK8R2?u=https%3A%2F%2Fyesim.tech%2Fko%2Fcountry%2Fjapan%2F" rel="sponsored nofollow noopener" data-aff="yesim">Yesim 일본 eSIM</a>
+      </div>
+      <p class="aff-note" id="aff-note">제휴 링크를 통해 예약·구매 시 일정 수수료를 제공받습니다.</p>
+    </section>
+
+    <main class="list" id="list">
+      <!--IDOL_CARDS-->
+    </main>
+    <div class="empty" id="empty" hidden>조건에 맞는 일정이 없어.<br>카테고리나 지역 필터를 바꿔 볼래?</div>
+
+    <section class="footer-card">
+      <h2 class="footer-title">자동 갱신 안내</h2>
+      <p class="footer-desc">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__</p>
+      <div class="footer-links">
+        <a class="btn-prompt secondary" href="data/idol_availability.json">빈방 데이터 JSON 보기</a>
+      </div>
+    </section>
+
+    <p class="note">
+      기준일: __IDOL_DATE__ · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 __IDOL_UPDATED__)
+    </p>
+  </div>
+
+  <script>
+    const cards = Array.from(document.querySelectorAll("#list .ticket"));
+    const emptyEl = document.getElementById("empty");
+    const statFavEl = document.getElementById("stat-fav");
+    let activeCat = "all";
+    let activeRegion = "all";
+    let searchTerm = "";
+
+    function isFav(id) {
+      return localStorage.getItem("fav:" + id) === "1";
+    }
+
+    function syncFavsAndFilter() {
+      let favCount = 0;
+      let shown = 0;
+
+      cards.forEach(card => {
+        const id = card.dataset.id;
+        const fav = isFav(id);
+        if (fav) favCount += 1;
+
+        const star = card.querySelector("[data-fav]");
+        if (star) {
+          star.classList.toggle("on", fav);
+          star.textContent = fav ? "★" : "☆";
+        }
+
+        let ok = true;
+        if (activeCat === "fav") {
+          if (!fav) ok = false;
+        } else if (activeCat !== "all" && card.dataset.cat !== activeCat) {
+          ok = false;
+        }
+
+        if (ok && activeRegion === "nook" && card.dataset.nook !== "1") ok = false;
+        if (ok && activeRegion !== "all" && activeRegion !== "nook" && card.dataset.region !== activeRegion) ok = false;
+
+        if (ok && searchTerm && !card.dataset.search.includes(searchTerm)) ok = false;
+
+        card.hidden = !ok;
+        if (ok) shown += 1;
+      });
+
+      statFavEl.textContent = String(favCount);
+      emptyEl.hidden = shown > 0;
+    }
+
+    document.getElementById("list").addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-fav]");
+      if (favBtn) {
+        e.stopPropagation();
+        const id = favBtn.dataset.fav;
+        if (isFav(id)) localStorage.removeItem("fav:" + id);
+        else localStorage.setItem("fav:" + id, "1");
+        syncFavsAndFilter();
+        return;
+      }
+      const toggleEl = e.target.closest("[data-toggle]");
+      if (toggleEl) {
+        const card = toggleEl.closest(".ticket");
+        if (card) {
+          const open = card.classList.toggle("open");
+          const btn = card.querySelector(".btn-detail");
+          if (btn) btn.textContent = open ? "접기" : "상세 · 팁";
+        }
+      }
+    });
+
+    document.getElementById("cat-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-cat]");
+      if (!chip) return;
+      activeCat = chip.dataset.cat;
+      document.querySelectorAll("#cat-filters .chip").forEach(c => c.classList.toggle("active", c === chip));
+      syncFavsAndFilter();
+    });
+
+    document.getElementById("region-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-region]");
+      if (!chip) return;
+      const val = chip.dataset.region;
+      if (activeRegion === val) {
+        activeRegion = "all";
+        document.querySelectorAll("#region-filters .chip").forEach(c => c.classList.remove("active"));
+      } else {
+        activeRegion = val;
+        document.querySelectorAll("#region-filters .chip").forEach(c => c.classList.toggle("active", c === chip));
+      }
+      syncFavsAndFilter();
+    });
+
+    const searchInput = document.getElementById("search");
+    const clearBtn = document.getElementById("clear-search");
+    searchInput.addEventListener("input", () => {
+      searchTerm = searchInput.value.trim().toLowerCase();
+      clearBtn.classList.toggle("show", searchTerm.length > 0);
+      syncFavsAndFilter();
+    });
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchTerm = "";
+      clearBtn.classList.remove("show");
+      syncFavsAndFilter();
+    });
+
+    syncFavsAndFilter();
+  </script>
+  <script>
+    (function() {
+      const btn = document.getElementById("lang-toggle");
+      if (!btn) return;
+      const dict = {
+        ko: {
+          title: "아이돌 공연 × 숙소",
+          sub: "K-POP · 일본 아이돌 · 지하아이돌 · 오시카츠 일정과 에어비앤비 체크인/아웃 날짜를 한 번에!",
+          search: "그룹·공연장·지역 검색 (예: 아메무라, 난바)",
+          statAll: "전체",
+          statOsaka: "__IDOL_OSAKA_LABEL__",
+          statChika: "지하·오시카츠",
+          statFav: "관심 찜",
+          cats: { all: "전체", kpop: "K-POP", jidol: "일본 아이돌", chika: "지하아이돌", oshi: "오시카츠", fav: "★ 관심 찜" },
+          regs: { osaka: "오사카", kobe: "고베", tokyo: "도쿄·요코하마", other: "나고야·후쿠오카" },
+          affTitle: "✈️ 원정 필수템 · 호텔·공항철도·eSIM",
+          affBadge: "제휴 링크",
+          affNote: "제휴 링크를 통해 예약·구매 시 소정의 수수료를 제공받습니다.",
+          affs: {
+            ohotel: "Klook 오사카 호텔",
+            thotel: "Klook 도쿄 호텔",
+            otrans: "Klook 오사카 교통·패스",
+            rapit: "Klook 라피트 (공항→난바)",
+            haruka: "Klook 하루카 (공항→오사카)",
+            airalo: "Airalo 일본 eSIM",
+            yesim: "Yesim 일본 eSIM"
+          },
+          detailOpen: "상세 · 팁",
+          detailClose: "접기",
+          btnToggle: "JA",
+          note: "기준일: __IDOL_DATE__ · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 __IDOL_UPDATED__)"
+        },
+        ja: {
+          title: "アイドル公演 × 宿",
+          sub: "K-POP・日本アイドル・地下アイドル・推し活の日程からAirbnbのチェックイン日まで一発検索！",
+          search: "グループ・会場・地域で検索（例：アメ村・難波）",
+          statAll: "全イベント",
+          statOsaka: "__IDOL_OSAKA_LABEL_JA__",
+          statChika: "地下・推し活",
+          statFav: "お気に入り",
+          cats: { all: "すべて", kpop: "K-POP", jidol: "日本アイドル", chika: "地下アイドル", oshi: "推し活", fav: "★ お気に入り" },
+          regs: { osaka: "大阪", kobe: "神戸", tokyo: "東京・横浜", other: "名古屋・福岡" },
+          affTitle: "✈️ 遠征必須アイテム・ホテル・空港特急・eSIM",
+          affBadge: "PR / アフィリエイト",
+          affNote: "提携リンク経由のご予約・ご購入で一部報酬を受け取る場合があります（リンク先は韓国語/多言語ページ）。",
+          affs: {
+            ohotel: "Klook 大阪ホテル",
+            thotel: "Klook 東京ホテル",
+            otrans: "Klook 大阪交通・パス",
+            rapit: "Klook ラピート (関空→難波)",
+            haruka: "Klook はるか (関空→大阪)",
+            airalo: "Airalo 日本eSIM",
+            yesim: "Yesim 日本eSIM"
+          },
+          detailOpen: "詳細・ヒント",
+          detailClose: "閉じる",
+          btnToggle: "KO",
+          note: "更新基準日：__IDOL_DATE__ · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 __IDOL_UPDATED__)"
+        }
+      };
+
+      function applyLang(lang) {
+        const t = dict[lang] || dict.ko;
+        localStorage.setItem("pref:lang", lang);
+        document.documentElement.setAttribute("data-lang", lang);
+        const h1 = document.querySelector(".hero h1");
+        const sub = document.querySelector(".hero-sub");
+        const srch = document.getElementById("search");
+        const note = document.querySelector(".note");
+        if (h1) h1.textContent = t.title;
+        if (sub) sub.textContent = t.sub;
+        if (srch) srch.placeholder = t.search;
+        if (note) note.textContent = t.note;
+        const affT = document.getElementById("aff-title");
+        const affB = document.getElementById("aff-badge");
+        const affN = document.getElementById("aff-note");
+        if (affT && t.affTitle) affT.textContent = t.affTitle;
+        if (affB && t.affBadge) affB.textContent = t.affBadge;
+        if (affN && t.affNote) affN.textContent = t.affNote;
+        if (t.affs) {
+          document.querySelectorAll("[data-aff]").forEach(el => {
+            const k = el.dataset.aff;
+            if (t.affs[k]) el.textContent = t.affs[k];
+          });
+        }
+        const lbls = document.querySelectorAll(".stats .stat-lbl");
+        if (lbls.length >= 4) {
+          lbls[0].textContent = t.statAll;
+          lbls[1].textContent = t.statOsaka;
+          lbls[2].textContent = t.statChika;
+          lbls[3].textContent = t.statFav;
+        }
+        document.querySelectorAll("#cat-filters [data-cat]").forEach(el => {
+          const k = el.dataset.cat;
+          if (t.cats[k]) el.textContent = t.cats[k];
+        });
+        document.querySelectorAll("#region-filters [data-region]").forEach(el => {
+          const k = el.dataset.region;
+          if (t.regs[k]) el.textContent = t.regs[k];
+        });
+        document.querySelectorAll(".btn-detail").forEach(el => {
+          const open = el.closest(".ticket")?.classList.contains("open");
+          el.textContent = open ? t.detailClose : t.detailOpen;
+        });
+        btn.textContent = t.btnToggle;
+
+
+        // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)
+        const bodyPairs = [
+          ["아메리카무라 BEYOND", "アメリカ村 BEYOND"],
+          ["아메리카무라 DROP", "アメリカ村 DROP"],
+          ["우메다 스카이빌딩 공중정원 전망대", "梅田スカイビル 空中庭園展望台"],
+          ["시로구치 빌딩 1–2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
+          ["시로구치 빌딩 1-2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
+          ["우메다 HEP FIVE B1F FIVELAB", "梅田 HEP FIVE B1F FIVELAB"],
+          ["난바CITY 본관 B1F POP UP NEXT", "なんばCITY 本館B1F POP UP NEXT"],
+          ["난바 파크스", "なんばパークス"],
+          ["신사이바시", "心斎橋"],
+          ["아메무라", "アメ村"],
+          ["우메다", "梅田"],
+          ["교세라돔 오사카", "京セラドーム大阪"],
+          ["도쿄돔", "東京ドーム"],
+          ["지라이온 아레나 고베", "GLION ARENA KOBE"],
+          ["난바", "難波"],
+          ["크리스마스 라이브 2026 in 大阪 (9조+)", "クリスマスライブ 2026 in 大阪（9組+）"],
+          ["크리스마스 대밴 (8조+)", "クリスマス対バン（8組+）"],
+          ["DAY/NIGHT 13조+ (AIMIA·KAMuRO 외)", "DAY/NIGHT 13組+（AIMIA・KAMuRO ほか）"],
+          ["난바 숙소 → 우메다 미도스지선 약 10분! 크리스마스까지 진행되는 전망대 콜라보.", "難波宿→梅田まで御堂筋線で約10分！クリスマスまで開催中の展望台コラボ。"],
+          ["난바→우메다 미도스지선 약 10분! 크리스마스까지 진행.", "難波→梅田まで御堂筋線で約10分！クリスマスまで開催。"],
+          ["난바역 직결! 코지코지 팝업 종료 후 바로 이어지는 신상 팝업.", "なんば駅直結！コジコジ終了後に続く新着ポップアップ。"],
+          ["아메무라 숙소 도보권! 공식 LivePocket 예매 기준.", "アメ村宿から徒歩圏内！LivePocket公式販売基準。"],
+          ["크리스마스 당일 아메무라 DROP! 난바·신사이바시 도보 이동 최적.", "クリスマス当日アメ村DROP！難波・心斎橋から徒歩移動に最適。"],
+          ["주말 연말 대밴! 당일 신사이바시 숙박 시 이동 최소.", "週末年末対バン！心斎橋宿泊なら移動最小。"],
+          ["낮·밤 2부 구성 대형 아이돌 이벤트! 특전회 시간 미리 체크.", "昼夜2部構成の大型イベント！特典会時間を事前チェック。"],
+          ["영업시간 내 상시", "営業時間内常時"],
+          ["공식 일정 확인", "公式スケジュール確認"],
+          ["드레스코드 흑복·펜라이트 금지 공연", "黒服ドレスコード・ペンライト禁止公演"],
+          ["드링크 ¥700 별도 · TicketDive 예매", "1D ¥700別途・TicketDive販売"],
+          ["드링크 ¥700 별도 · TIGET 예매", "1D ¥700別途・TIGET販売"],
+          ["한국 발 캐릭터 크리스마스 팝업·포토존", "韓国発キャラのクリスマスPOP UP・フォトスポット"],
+          ["레트로 한정 아트 굿즈 · ¥3,000+ 스티커 뽑기", "レトロ限定アートグッズ・¥3,000+ステッカーガチャ"],
+          ["기간 한정 이벤트", "期間限定イベント"],
+          ["시간:", "時間："],
+          ["메모:", "メモ："],
+          ["연동 숙박:", "連携宿泊："],
+          ["(1박, 성인 2명 기본)", "（1泊・大人2名基本）"],
+          ["(월)", "（月）"], ["(화)", "（火）"], ["(수)", "（水）"], ["(목)", "（木）"], ["(금)", "（金）"], ["(토)", "（土）"], ["(일)", "（日）"],
+          ["(월)–", "（月）–"], ["(화)–", "（火）–"], ["(수)–", "（水）–"], ["(목)–", "（木）–"], ["(금)–", "（金）–"], ["(토)–", "（土）–"], ["(일)–", "（日）–"],
+          ["추천 숙소는 해당 날짜", "おすすめ宿は該当期間"],
+          ["에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.", "に満室です。隣のボタンから周辺宿を検索できます。"]
+        ];
+        document.querySelectorAll(".meta-val, .tour, .access-box, .nook-status, .transit-box").forEach(el => {
+          if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
+          if (lang === "ko") {
+            el.innerHTML = el.dataset.origHtml;
+          } else {
+            let h = el.dataset.origHtml;
+            bodyPairs.forEach(([ko, ja]) => {
+              if (h.includes(ko)) h = h.split(ko).join(ja);
+            });
+            el.innerHTML = h;
+          }
+        });
+
+        // Translate every ticket card UI label/badge/button between KO and JA
+        const exactMap = lang === "ja" ? {
+          "진행 중": "開催中",
+          "예정": "予定",
+          "마감": "終了",
+          "종료": "終了",
+          "K-POP": "K-POP",
+          "일본 아이돌": "日本アイドル",
+          "지하아이돌": "地下アイドル",
+          "오시카츠": "推し活",
+          "난바 연계": "難波連携",
+          "오사카": "大阪",
+          "고베": "神戸",
+          "우메다": "梅田",
+          "아메무라": "アメ村",
+          "신사이바시": "心斎橋",
+          "난바": "難波",
+          "도쿄": "東京",
+          "요코하마": "横浜",
+          "나고야": "名古屋",
+          "후쿠오카": "福岡",
+          "도쿄권": "東京圏",
+          "오사카·도쿄": "大阪・東京",
+          "우메다·신주쿠": "梅田・新宿",
+          "추천 숙소 · 이동 포인트": "おすすめ宿・アクセス",
+          "주변 숙소 검색": "周辺宿を検索",
+          "일정 최신화 요청": "日程更新をリクエスト",
+          "교토": "京都",
+          "사이타마": "埼玉",
+          "지바": "千葉",
+          "🔥 동시 개최": "🔥 同日開催",
+          "날짜 · 기간": "日程・期間",
+          "날짜": "日程",
+          "장소": "会場",
+          "추천 숙소 마감": "おすすめ宿 満室",
+          "에어비앤비 (1박)": "Airbnb（1泊）",
+          "에어비앤비 검색": "Airbnbで検索",
+          "첫날 1박": "初日1泊",
+          "첫날 1박 검색": "初日1泊を検索",
+          "추천 숙소": "おすすめ宿",
+          "관심 찜": "お気に入り",
+          "전체": "すべて",
+          "상세 · 팁": "詳細・ヒント",
+          "접기": "閉じる"
+        } : {
+          "開催中": "진행 중",
+          "予定": "예정",
+          "終了": "종료",
+          "日本アイドル": "일본 아이돌",
+          "地下アイドル": "지하아이돌",
+          "推し活": "오시카츠",
+          "難波連携": "난바 연계",
+          "大阪": "오사카",
+          "神戸": "고베",
+          "梅田": "우메다",
+          "アメ村": "아메무라",
+          "心斎橋": "신사이바시",
+          "難波": "난바",
+          "東京": "도쿄",
+          "横浜": "요코하마",
+          "名古屋": "나고야",
+          "후쿠오카": "후쿠오카",
+          "福岡": "후쿠오카",
+          "東京圏": "도쿄권",
+          "大阪・東京": "오사카·도쿄",
+          "梅田・新宿": "우메다·신주쿠",
+          "おすすめ宿・アクセス": "추천 숙소 · 이동 포인트",
+          "周辺宿を検索": "주변 숙소 검색",
+          "日程更新をリクエスト": "일정 최신화 요청",
+          "京都": "교토",
+          "埼玉": "사이타마",
+          "千葉": "지바",
+          "🔥 同日開催": "🔥 동시 개최",
+          "日程・期間": "날짜 · 기간",
+          "日程": "날짜",
+          "会場": "장소",
+          "おすすめ宿 満室": "추천 숙소 마감",
+          "Airbnb（1泊）": "에어비앤비 (1박)",
+          "Airbnbで検索": "에어비앤비 검색",
+          "初日1泊": "첫날 1박",
+          "初日1泊を検索": "첫날 1박 검색",
+          "おすすめ宿": "추천 숙소",
+          "詳細・ヒント": "상세 · 팁",
+          "閉じる": "접기"
+        };
+
+        document.querySelectorAll(".dday, .cat-pill, .region-pill, .nook-pill, .overlap-pill, .meta-lbl, .btn-airbnb, .btn-detail, .access-title, .hero-badge, .footer-title, .btn-prompt").forEach(el => {
+          const txt = (el.textContent || "").trim();
+          if (exactMap[txt]) {
+            el.textContent = exactMap[txt];
+          } else if (lang === "ja") {
+            let nt = txt
+              .replace(/^★ 추천 숙소 \((\d+)실 가능\)$/, "★ おすすめ宿（残り$1室）")
+              .replace(/^에어비앤비 \((\d+)박\)$/, "Airbnb（$1泊）")
+              .replace(/^에어비앤비 \((\d+)박 검색\)$/, "Airbnb（$1泊検索）")
+              .replace(/^(\d+)박 예약$/, "$1泊予約")
+              .replace(/^추천 숙소 (\d+)실 가능$/, "おすすめ宿（残$1室）");
+            if (nt !== txt) el.textContent = nt;
+          } else {
+            let nt = txt
+              .replace(/^★ おすすめ宿（残り(\d+)室）$/, "★ 추천 숙소 ($1실 가능)")
+              .replace(/^Airbnb（(\d+)泊）$/, "에어비앤비 ($1박)")
+              .replace(/^Airbnb（(\d+)泊検索）$/, "에어비앤비 ($1박 검색)")
+              .replace(/^(\d+)泊予約$/, "$1박 예약")
+              .replace(/^おすすめ宿（残(\d+)室）$/, "추천 숙소 $1실 가능");
+            if (nt !== txt) el.textContent = nt;
+          }
+        });
+      }
+
+      const saved = localStorage.getItem("pref:lang") || "ko";
+      if (saved === "ja") applyLang("ja");
+      btn.addEventListener("click", () => {
+        const cur = localStorage.getItem("pref:lang") || "ko";
+        applyLang(cur === "ko" ? "ja" : "ko");
+      });
+    })();
+  </script>
+</body>
+</html>
