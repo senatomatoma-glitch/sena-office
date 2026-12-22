@@ -26,7 +26,10 @@ import re
 import sys
 import urllib.error
 import urllib.parse
+import unicodedata
 import urllib.request
+
+from sync_board import contact_violation  # PII(전화·메일) 검사 공용 정규식(NFKC)
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -177,8 +180,17 @@ def _cell(row: list, idx) -> str:
 
 
 def _find_header(headers: list, needles: list):
-    """헤더에서 needles 중 하나를 포함하는 첫 열 위치. 없으면 None."""
+    """헤더에서 needles 와 정확히 같은 열을 먼저, 없으면 부분일치 첫 열 위치.
+
+    관리 열(status·team_key 등)이 질문 제목의 일부 문자열에 잘못 붙지 않게
+    정확 일치를 우선한다.
+    """
     lowered = [_s(h).lower() for h in headers]
+    for needle in needles:
+        needle_l = needle.lower()
+        for i, name in enumerate(lowered):
+            if name == needle_l:
+                return i
     for needle in needles:
         needle_l = needle.lower()
         for i, name in enumerate(lowered):
@@ -388,6 +400,15 @@ def build_orders(tabs: dict, today: datetime.date) -> tuple:
                 "status": status,
                 "createdAt": created,
             }
+            # 공개 자유 텍스트에 전화·메일이 적힌 행은 공개하지 않는다.
+            pii_bad = None
+            for field_name in ("team", "venue", "item"):
+                pii_bad = contact_violation(field_name, order[field_name])
+                if pii_bad:
+                    break
+            if pii_bad:
+                print("SHOP_REJECTED %s row=%d %s" % (tab_name, idx, pii_bad))
+                continue
             counts[status if status in counts else "受付"] = counts.get(status if status in counts else "受付", 0) + 1
             if status == "キャンセル":
                 cancelled += 1
@@ -418,7 +439,7 @@ def build_items(tabs: dict) -> list:
             continue  # 판매 OFF(또는 빈칸)는 사이트에 내보내지 않는다
         stock_raw = _cell(row, cols["stock"])
         stock = _int(stock_raw) if stock_raw != "" else None
-        items.append({
+        item = {
             "team": team,
             "teamKey": _cell(row, cols["teamKey"]),
             "kind": _cell(row, cols["kind"])[:20],
@@ -428,7 +449,16 @@ def build_items(tabs: dict) -> list:
             "inStock": None if stock is None else stock > 0,
             "eventDate": parse_date(_cell(row, cols["eventDate"])),
             "venue": _cell(row, cols["venue"])[:60],
-        })
+        }
+        pii_bad = None
+        for field_name in ("team", "name", "venue"):
+            pii_bad = contact_violation(field_name, item[field_name])
+            if pii_bad:
+                break
+        if pii_bad:
+            print("SHOP_REJECTED order_items %s" % pii_bad)
+            continue
+        items.append(item)
     return items
 
 
@@ -452,9 +482,14 @@ def _verify_badge(row: list, cols: dict) -> str:
     return ""
 
 
+def _norm_handle(text) -> str:
+    """핸들 정규화: NFKC → trim → 앞 '@' 제거 → 소문자."""
+    return unicodedata.normalize("NFKC", _s(text)).strip().lstrip("@").strip().lower()
+
+
 def verified_keys(tabs: dict) -> dict:
-    """게시판 시트 verifications 탭에서 'status=確認済 + 公式'인 팀의 키를 모은다."""
-    keys = {"teamKey": set(), "handle": set(), "team": set(), "verifiedAt": {}}
+    """게시판 시트 verifications 탭에서 'status=確認済·承認(정확 일치) + 公式'인 팀의 키를 모은다."""
+    keys = {"teamKey": set(), "handle": set(), "verifiedAt": {}}
     rows = tabs.get("verifications") or []
     if len(rows) < 2:
         return keys
@@ -463,17 +498,17 @@ def verified_keys(tabs: dict) -> dict:
         print("SHOP_WARN verifications tab has no status column; badges disabled")
         return keys
     for row in rows[1:]:
-        status = _cell(row, cols["status"])
+        status = _s(_cell(row, cols["status"]))
         if "解除" in status or "非表示" in status or "却下" in status:
             continue
-        if "確認済" not in status and "承認" not in status and "확인" not in status:
+        # 한국어 '확인' 부분일치(‘확인중’·‘확인 필요’ 등)를 승인으로 오인하지 않는다.
+        if status not in ("確認済", "承認"):
             continue
         badge = _verify_badge(row, cols)
         if badge != "公式":
             continue  # 本人 배지·미지정은 公式 배지가 아니다
-        tk = _cell(row, cols["teamKey"]).lower()
-        hd = _cell(row, cols["handle"]).lstrip("@").lower()
-        tm = _cell(row, cols["team"]).lower()
+        tk = _s(_cell(row, cols["teamKey"])).lower()
+        hd = _norm_handle(_cell(row, cols["handle"]))
         at = _cell(row, cols["verifiedAt"])
         if tk:
             keys["teamKey"].add(tk)
@@ -481,23 +516,20 @@ def verified_keys(tabs: dict) -> dict:
         if hd:
             keys["handle"].add(hd)
             keys["verifiedAt"].setdefault(("h", hd), at)
-        if tm:
-            keys["team"].add(tm)
-            keys["verifiedAt"].setdefault(("t", tm), at)
     return keys
 
 
-def _is_official(keys: dict, team_key: str, official_x: str, team: str) -> tuple:
-    """(공식 인증 여부, 확인일) — team_key·공식 X 핸들·팀명 중 하나라도 일치하면 公式."""
+def _is_official(keys: dict, team_key: str, official_x: str, team: str = "") -> tuple:
+    """(공식 인증 여부, 확인일) — team_key 또는 인증된 공식 X 핸들 일치로만 公式.
+
+    팀명 문자열 단독 일치는 인정하지 않는다(폼에 팀명만 베낀 위장 공동구매 배지 위조 차단).
+    """
     tk = _s(team_key).lower()
-    hd = _s(official_x).lstrip("@").lower()
-    tm = _s(team).lower()
+    hd = _norm_handle(official_x)
     if tk and tk in keys["teamKey"]:
         return True, keys["verifiedAt"].get(("k", tk), "")
     if hd and hd in keys["handle"]:
         return True, keys["verifiedAt"].get(("h", hd), "")
-    if tm and tm in keys["team"]:
-        return True, keys["verifiedAt"].get(("t", tm), "")
     return False, ""
 
 
@@ -507,7 +539,7 @@ def build_groupbuys(tabs: dict, today: datetime.date) -> tuple:
     rows = tabs.get("groupbuys") or []
     keys = verified_keys(tabs)
     active, settled, private = [], [], []
-    hidden = {"unverified": 0, "pending": 0, "hidden": 0, "cancelled": 0}
+    hidden = {"unverified": 0, "pending": 0, "hidden": 0, "cancelled": 0, "expired": 0, "pii": 0}
     if not rows:
         return active, settled, hidden, private
     cols = _colmap(rows[0], GROUPBUY_SPEC)
@@ -522,6 +554,7 @@ def build_groupbuys(tabs: dict, today: datetime.date) -> tuple:
             private.append(op_handle)
         status = norm_groupbuy_status(_cell(row, cols["status"]))
         official_x = _cell(row, cols["officialX"])
+        the_official_x = unicodedata.normalize("NFKC", official_x).strip().lstrip("@").strip()
         team_key = _cell(row, cols["teamKey"])
         if status == "非表示":
             hidden["hidden"] += 1
@@ -537,29 +570,50 @@ def build_groupbuys(tabs: dict, today: datetime.date) -> tuple:
         goal = _int(_cell(row, cols["goal"]))
         raised = _int(_cell(row, cols["raised"]))
         deadline = parse_date(_cell(row, cols["deadline"]))
+        if status == GROUPBUY_STATUS_SHOW and deadline and deadline < today.isoformat():
+            # 마감일이 지난 募集中 행은 입금 안내(paymentNote)가 계속 노출되지 않게 공개 목록에서 숨긴다.
+            hidden["expired"] += 1
+            continue
         days_left = (datetime.date.fromisoformat(deadline) - today).days if deadline else None
         progress = min(999, max(0, round(raised * 100 / goal))) if goal > 0 else 0
+        anniversary = _cell(row, cols["anniversary"])[:120]
+        payment_note = _cell(row, cols["paymentNote"])[:600]
+        pii_bad = None
+        for field_name, field_value in (("team", team), ("anniversary", anniversary),
+                                        ("paymentNote", payment_note)):
+            pii_bad = contact_violation(field_name, field_value)
+            if pii_bad:
+                break
+        if pii_bad:
+            print("SHOP_REJECTED groupbuys row=%d %s" % (idx, pii_bad))
+            hidden["pii"] += 1
+            continue
         entry = {
             "id": f"GB-{_compact_date(created)}-{idx:03d}",
             "team": team,
             "teamKey": team_key,
+            "official": True,
             "badge": "公式",
             "verifiedAt": verified_at,
-            "officialX": ("@" + official_x.lstrip("@")) if official_x else "",
-            "anniversary": _cell(row, cols["anniversary"])[:120],
+            "officialX": ("@" + the_official_x) if the_official_x else "",
+            "anniversary": anniversary,
             "goal": goal,
             "raised": raised,
             "progress": progress,
             "deadline": deadline,
             "daysLeft": days_left,
-            "paymentNote": _cell(row, cols["paymentNote"])[:600],
+            "paymentNote": payment_note,
             "status": status,
             "createdAt": created,
         }
         if status == GROUPBUY_STATUS_DONE:
             settled.append(entry)
-        else:  # 募集中
+        elif status == GROUPBUY_STATUS_SHOW:  # 募集中만
             active.append(entry)
+        else:
+            # 오타·미지정 상태(예: '募集終了')는 모집중으로 오인해 게시하지 않는다.
+            hidden["hidden"] += 1
+            print("SHOP_GROUPBUYS unknown status row=%d hidden" % idx)
     active.sort(key=lambda g: (g["deadline"] or "9999-99-99", g["id"]))
     settled.sort(key=lambda g: (g["deadline"] or "", g["id"]), reverse=True)
     return active, settled, hidden, private
@@ -567,11 +621,18 @@ def build_groupbuys(tabs: dict, today: datetime.date) -> tuple:
 
 # ---------------------------------------------------------------- 안전 검사
 def assert_no_private(text: str, private_values: list, label: str) -> None:
-    """공개 JSON 문자열에 비공개 값(핸들·이름·주소·전화·운영 핸들)이 없는지 확인한다."""
+    """공개 JSON 문자열에 비공개 값(핸들·이름·주소·전화·운영 핸들)이 없는지 확인한다.
+
+    NFKC 정규화한 텍스트에서 비교해 전각/호환문자 우회까지 잡는다.
+    """
+    norm_text = unicodedata.normalize("NFKC", text)
     for value in private_values:
-        needle = _s(value)
-        if len(needle) >= 3 and needle in text:
+        needle = unicodedata.normalize("NFKC", _s(value))
+        if len(needle) >= 3 and needle in norm_text:
             raise SourceError(f"private value leaked into {label} (value redacted)")
+    bad = contact_violation("public", norm_text)
+    if bad:
+        raise SourceError(f"contact pattern ({bad.split(':')[-1]}) leaked into {label}")
 
 
 # ---------------------------------------------------------------- 게이트
@@ -647,6 +708,8 @@ def build_documents(tabs: dict, now: datetime.datetime) -> tuple:
             "hiddenUnverified": hidden["unverified"],
             "hiddenPending": hidden["pending"],
             "hidden": hidden["hidden"],
+            "hiddenExpired": hidden["expired"],
+            "hiddenPII": hidden["pii"],
         },
         "groupbuys": active,
         "settled": settled,
@@ -680,10 +743,11 @@ def main(argv=None) -> int:
             shop_doc["summary"]["orders"], shop_doc["summary"]["ordersPickup"],
             shop_doc["summary"]["ordersShipping"], shop_doc["summary"]["cancelled"],
             shop_doc["summary"]["items"], shop_doc["summary"]["itemTeams"]))
-        print("SHOP_GROUPBUYS active=%d settled=%d hidden(unverified %d, pending %d, hidden %d)" % (
+        print("SHOP_GROUPBUYS active=%d settled=%d hidden(unverified %d, pending %d, hidden %d, expired %d, pii %d)" % (
             groupbuys_doc["summary"]["active"], groupbuys_doc["summary"]["settled"],
             groupbuys_doc["summary"]["hiddenUnverified"], groupbuys_doc["summary"]["hiddenPending"],
-            groupbuys_doc["summary"]["hidden"]))
+            groupbuys_doc["summary"]["hidden"], groupbuys_doc["summary"]["hiddenExpired"],
+            groupbuys_doc["summary"]["hiddenPII"]))
 
         if dry:
             print("DRY_RUN: files not written")

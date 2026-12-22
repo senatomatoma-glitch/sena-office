@@ -450,5 +450,43 @@ class VenueMapTests(unittest.TestCase):
         self.assertNotIn("google.com/maps", page2)
 
 
+class PreservedAvailabilityTests(unittest.TestCase):
+    """GOOGLE_SA_JSON 없는 수동 배포에서 csv 강등 없이 직전 빈방을 보존한다."""
+
+    def test_preserves_previous_room_status_and_marks_new_events_unknown(self):
+        prev_doc = {
+            "source": "ics",
+            "sourceWindow": {"from": "2026-12-22", "to": "2027-04-27"},
+            "events": [{
+                "id": "ev-1",
+                "stay": {"checkin": "2027-01-03", "checkout": "2027-01-04", "nights": 1},
+                "status": "open", "freeCount": 1,
+                "freeRooms": [{"slug": "balcony", "bookingUrl": "https://www.airbnb.co.kr/rooms/101?check_in=2027-01-03&check_out=2027-01-04&adults=2"}],
+                "bookingUrl": "https://www.airbnb.co.kr/rooms/101?check_in=2027-01-03&check_out=2027-01-04&adults=2",
+            }],
+        }
+        new_ev = dict(EV, id="ev-new")
+        moved_ev = dict(EV, id="ev-1-moved", stay={"mode": "fixed", "checkin": "2027-02-03",
+                                                       "checkout": "2027-02-04", "nights": 1, "adults": 2})
+        non_nook = dict(EV, id="ev-na", region="tokyo", nook=False)
+        avail = idol.build_availability_preserved([EV, new_ev, moved_ev, non_nook], ROOMS, TODAY, prev_doc)
+        by_id = {a["id"]: a for a in avail}
+        self.assertEqual(by_id["ev-1"]["status"], "open")
+        self.assertEqual(by_id["ev-1"]["freeCount"], 1)
+        self.assertEqual(by_id["ev-1"]["freeRooms"][0]["slug"], "balcony")
+        self.assertEqual(by_id["ev-new"]["status"], "unknown")
+        self.assertEqual(by_id["ev-1-moved"]["status"], "unknown")
+        self.assertEqual(by_id["ev-na"]["status"], "na")
+        self.assertTrue(by_id["ev-1"]["nearbySearchUrl"].startswith("https://www.airbnb.co.kr/s/"))
+
+    def test_stale_cached_record_for_changed_dates_is_not_reused(self):
+        prev_doc = {"events": [{"id": "ev-1",
+                              "stay": {"checkin": "2027-01-01", "checkout": "2027-01-02", "nights": 1},
+                              "status": "open", "freeCount": 2}]}
+        avail = idol.build_availability_preserved([EV], ROOMS, TODAY, prev_doc)
+        self.assertEqual(avail[0]["status"], "unknown")
+        self.assertNotIn("freeCount", avail[0])
+
+
 if __name__ == "__main__":
     unittest.main()

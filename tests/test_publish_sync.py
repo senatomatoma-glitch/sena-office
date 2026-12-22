@@ -543,6 +543,18 @@ class PublishRegressionTests(unittest.TestCase):
         self.assertEqual(self.head(), self.base)
 
 
+class OfficeOutputsTests(unittest.TestCase):
+    def test_oshiste_portal_and_teams_cache_are_published(self):
+        office = publisher.OUTPUTS["office"]
+        for path in ("data/idol_portal_events.json", "data/idol_teams.json",
+                     "data/board.json", "data/teams_user.json",
+                     "data/shop.json", "data/groupbuys.json"):
+            self.assertIn(path, office)
+        # 포털 12시간 캐시가 바뀌면 낡은 생성으로 보고 다시 생성한다.
+        self.assertTrue(publisher._affects_generation("office", "data/idol_portal_events.json"))
+        self.assertTrue(publisher._affects_generation("office", "data/idol_teams.json"))
+
+
 class HelperOwnershipTests(unittest.TestCase):
     def test_workflow_mode_prevents_both_helpers_from_committing(self):
         # Load only the actual publishing helper. Secret module imports a private

@@ -939,6 +939,42 @@ def build_availability(events: list, rooms: list, source: str, avail, today: dat
     return out
 
 
+def build_availability_preserved(events: list, rooms: list, today: datetime.date, prev_doc: dict) -> list:
+    """빈방 재계산 없이 직전 공개 JSON(data/idol_availability.json)의 빈방 상태를 보존한다.
+
+    ics 자격증명(GOOGLE_SA_JSON)이 없는 수동 배포에서 csv 모드로 강등해 라이브
+    빈방을 덮어쓰지 않도록 할 때 쓴다. 같은 이벤트 ID·같은 숙박 날짜면 직전
+    기록을 그대로 쓰고, 새 이벤트·날짜가 바뀐 이벤트는 unknown(대상 외는 na/ended).
+    """
+    prev_by_id = {}
+    for rec in (prev_doc.get("events") or []):
+        if isinstance(rec, dict) and rec.get("id"):
+            prev_by_id[rec["id"]] = rec
+    out = []
+    for ev in events:
+        ci, co, nights, ended = resolve_stay(ev, today)
+        adults = int((ev.get("stay") or {}).get("adults") or 2)
+        eligible = bool(ev.get("nook")) and ev.get("region") == "osaka"
+        stay = {"checkin": ci.isoformat(), "checkout": co.isoformat(), "nights": nights}
+        old = prev_by_id.get(ev["id"])
+        if (old and (old.get("stay") or {}).get("checkin") == stay["checkin"]
+                and (old.get("stay") or {}).get("checkout") == stay["checkout"]):
+            rec = dict(old)
+            rec["id"] = ev["id"]
+            rec["stay"] = stay
+        else:
+            rec = {"id": ev["id"], "stay": stay}
+            if not eligible:
+                rec["status"] = "na"
+            elif ended:
+                rec["status"] = "ended"
+            else:
+                rec["status"] = "unknown"
+        rec["nearbySearchUrl"] = search_url(ev.get("searchQuery") or ev["venue"], ci, co, adults)
+        out.append(rec)
+    return out
+
+
 def summarize(events: list, availability: list) -> dict:
     counts = {"events": len(events), "open": 0, "full": 0, "unknown": 0, "ended": 0, "na": 0}
     for rec in availability:
@@ -1971,6 +2007,7 @@ GENDER_NAME_RULES = (
     (re.compile(r"ボーイズ|(?<![a-z])boys?(?![a-z])|boyz|男子|少年", re.I), "male"),
 )
 TARGET_TYPES = ("idol", "character", "celebrity")
+TEAM_OPTIONAL_FIELDS = ("photo", "bio", "bioJa", "base", "baseKo", "members", "links")
 
 
 def _team_clean(name: str) -> str:
@@ -2065,6 +2102,18 @@ def build_teams_doc(events: list, profiles: dict, now: datetime.datetime):
             "eventCount": cur["events"],
             "evidence": prof.get("evidence", ""),
         }
+        # 프로필 카드용 선택 필드 — 수동 확인 프로필에 있는 값만 그대로 옮긴다.
+        for opt in TEAM_OPTIONAL_FIELDS:
+            val = prof.get(opt)
+            if opt == "links" and isinstance(val, dict):
+                val = {k: v.strip() for k, v in val.items()
+                       if isinstance(v, str) and v.strip().startswith(("https://", "http://"))}
+            if opt == "photo" and isinstance(val, str):
+                val = val.strip()
+                if not val.startswith(("assets/", "https://", "http://")):
+                    val = ""
+            if val not in (None, "", [], {}):
+                row[opt] = val
         teams.append(row)
         index[key] = row
     teams.sort(key=lambda r: (-r["eventCount"], r["name"]))
@@ -2236,7 +2285,9 @@ def render_event_info(ev: dict) -> str:
     lineup = [str(a).strip() for a in (ev.get("lineup") or []) if str(a).strip()]
     artist_chips = _artist_link_chips(ev.get("artistLinks"))
     if lineup or artist_chips:
-        acts_html = "".join('<span class="act-chip">%s</span>' % esc(a) for a in lineup)
+        acts_html = "".join(
+            '<button type="button" class="act-chip team-link" data-team="%s" aria-haspopup="dialog" title="%s">%s</button>'
+            % (esc(_team_clean(a) or a), esc(a), esc(a)) for a in lineup)
         if artist_chips:
             acts_html += '<span class="artist-links">%s</span>' % artist_chips
         rows.append(_ei_row("출연", "出演", acts_html))
@@ -2762,22 +2813,36 @@ def main(argv=None) -> int:
         print("IDOL_TEAMS teams=%d gender=%s category=%s genres=%s target=%s" % (
             tc["teams"], tc["gender"], tc["category"], tc["genres"], tc["target_type"]))
 
-        source = choose_source(os.environ.get("IDOL_SOURCE", "auto"))
-
-        stays = [resolve_stay(ev, today)[:2] for ev in events]
-        lo = min(ci for ci, _ in stays)
-        hi = max(co for _, co in stays) - datetime.timedelta(days=1)
-
-        if source == "ics":
-            avail = load_blocked_ics(rooms, lo, hi)
-            window = {"from": lo.isoformat(), "to": hi.isoformat()}
+        preserve_availability = os.environ.get("IDOL_PRESERVE_AVAILABILITY", "").strip() == "1"
+        if preserve_availability:
+            # 라이브 빈방 재계산을 건너뛰고 직전 공개 JSON(예: ics 기반)을 보존한다.
+            # GOOGLE_SA_JSON 없는 수동 배포(publish_idol.sh)에서 csv 로 강등되지 않게.
+            try:
+                prev_doc = load_json(OUT_JSON)
+            except Exception:
+                prev_doc = {}
+            source = prev_doc.get("source") or "ics"
+            window = prev_doc.get("sourceWindow") or {"from": None, "to": None}
+            availability = build_availability_preserved(events, rooms, today, prev_doc)
+            print("IDOL_AVAIL preserve=1 source=%s window=%s~%s" % (
+                source, window.get("from"), window.get("to")))
         else:
-            codes = load_sheet_codes(cfg)
-            avail = {"codes": codes}
-            days = sorted({d for table in codes.values() for d in table})
-            window = {"from": days[0] if days else None, "to": days[-1] if days else None}
+            source = choose_source(os.environ.get("IDOL_SOURCE", "auto"))
 
-        availability = build_availability(events, rooms, source, avail, today)
+            stays = [resolve_stay(ev, today)[:2] for ev in events]
+            lo = min(ci for ci, _ in stays)
+            hi = max(co for _, co in stays) - datetime.timedelta(days=1)
+
+            if source == "ics":
+                avail = load_blocked_ics(rooms, lo, hi)
+                window = {"from": lo.isoformat(), "to": hi.isoformat()}
+            else:
+                codes = load_sheet_codes(cfg)
+                avail = {"codes": codes}
+                days = sorted({d for table in codes.values() for d in table})
+                window = {"from": days[0] if days else None, "to": days[-1] if days else None}
+
+            availability = build_availability(events, rooms, source, avail, today)
         summary = summarize(events, availability)
         summary["auto"] = sum(1 for e in events if e.get("auto"))
         summary["portal"] = len(portal_events)

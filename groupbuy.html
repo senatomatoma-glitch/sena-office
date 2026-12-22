@@ -187,8 +187,10 @@
         var cls = g.daysLeft === null || g.daysLeft === undefined ? "" : (g.daysLeft < 0 ? " ended" : (g.daysLeft <= 3 ? " soon" : ""));
         var x = g.officialX ? ' <a class="xlink" href="https://x.com/' + encodeURIComponent(String(g.officialX).replace(/^@/, "")) + '" target="_blank" rel="noopener">' + esc(g.officialX) + ' ↗</a>' : '';
         var ver = g.verifiedAt ? ' title="' + esc(t("verifiedOn")) + " " + esc(g.verifiedAt) + '"' : "";
+        // 서버 JSON이 명시적으로 official === true 를 준 경우에만 公式 배지를 렌더한다.
+        var badge = g.official === true ? '<span class="badge-official"' + ver + '>✔ 公式</span>' : '';
         return '<article class="gb">' +
-          '<div class="gb-head"><span class="badge-official"' + ver + '>✔ 公式</span><span class="team">' + esc(g.team) + '</span>' + x + '</div>' +
+          '<div class="gb-head">' + badge + '<span class="team">' + esc(g.team) + '</span>' + x + '</div>' +
           '<div class="anniversary">' + esc(g.anniversary || "") + '</div>' +
           '<div class="progress-wrap">' +
             '<div class="bar"><span style="width:' + pct + '%"></span></div>' +
@@ -201,7 +203,8 @@
       }
 
       function settledRow(g) {
-        return '<div class="srow"><span class="badge-official">✔ 公式</span><b>' + esc(g.team) + '</b><span>' + esc(g.anniversary || "") + '</span>' +
+        var badge = g.official === true ? '<span class="badge-official">✔ 公式</span>' : '';
+        return '<div class="srow">' + badge + '<b>' + esc(g.team) + '</b><span>' + esc(g.anniversary || "") + '</span>' +
           '<span class="amt">' + esc(yen(g.raised)) + ' / ' + esc(yen(g.goal)) + '</span></div>';
       }
 

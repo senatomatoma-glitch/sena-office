@@ -151,21 +151,65 @@ class ExpiryAndStatusTests(unittest.TestCase):
         rows = [post_row(ts="2026. 12. 22 오전 11:00:00", concert="신고 대상")]
         pid = sb.post_id_for("2026. 12. 22 오전 11:00:00", "oshiste_test", "신고 대상")
         reports = [
-            ["2026. 12. 22 오후 12:00:00", pid, "通報 / 신고", "정가 초과예요", ""],
-            ["2026. 12. 22 오후 12:01:00", pid, "通報 / 신고", "반복", ""],
+            ["2026. 12. 22 오후 12:00:00", pid, "通報 / 신고", "정가 초과예요", "@reporter_a"],
+            ["2026. 12. 22 오후 12:01:00", pid, "通報 / 신고", "반복", "@reporter_b"],
         ]
         out = sb.build_all(workbook(posts=rows, reports=reports), today=TODAY)
         self.assertEqual(len(out["board_doc"]["posts"]), 1)
         self.assertEqual(out["board_doc"]["posts"][0]["reportCount"], 2)
-        # 3건째 → 자동 비표시
-        reports.append(["2026. 12. 22 오후 12:02:00", pid, "通報 / 신고", "세번째", ""])
+        # 3건째(서로 다른 검증된 신고자) → 자동 비표시
+        reports.append(["2026. 12. 22 오후 12:02:00", pid, "通報 / 신고", "세번째", "@reporter_c"])
         out2 = sb.build_all(workbook(posts=rows, reports=reports), today=TODAY)
         self.assertEqual(out2["board_doc"]["posts"], [])
         self.assertIn("hidden:reports", out2["stats"]["reasons"])
 
+        # 取引完了는 무인증 폼에서 오므로 즉시 종료하지 않고 운영자 확인 대기 플래그만 남긴다.
         done_reports = [["2026. 12. 22 오후 12:00:00", pid, "取引完了 / 거래 완료", "", ""]]
         out3 = sb.build_all(workbook(posts=rows, reports=done_reports), today=TODAY)
-        self.assertEqual(out3["board_doc"]["posts"][0]["status"], "closed")
+        post3 = out3["board_doc"]["posts"][0]
+        self.assertEqual(post3["status"], "active")
+        self.assertEqual(post3["pendingDoneCount"], 1)
+        # 운영자가 status=成立 로 바꿔야만 종료된다.
+        out4 = sb.build_all(workbook(posts=[post_row(ts="2026. 12. 22 오전 11:00:00", concert="신고 대상",
+                                                       status="成立")], reports=done_reports), today=TODAY)
+        self.assertEqual(out4["board_doc"]["posts"][0]["status"], "closed")
+
+    def test_report_requires_valid_distinct_reporter_and_dedupes(self):
+        rows = [post_row(ts="2026. 12. 22 오전 11:00:00", concert="신고 대상")]
+        pid = sb.post_id_for("2026. 12. 22 오전 11:00:00", "oshiste_test", "신고 대상")
+        # 같은 신고자의 반복 제출은 1건으로만 센다.
+        same = [["2026. 12. 22 오후 12:00:00", pid, "通報 / 신고", "도배", "@same_user"],
+                ["2026. 12. 22 오후 12:01:00", pid, "通報 / 신고", "도배2", "@same_user"],
+                ["2026. 12. 22 오후 12:02:00", pid, "通報 / 신고", "도배3", "@SAME_USER"]]
+        out = sb.build_all(workbook(posts=rows, reports=same), today=TODAY)
+        self.assertEqual(out["board_doc"]["posts"][0]["reportCount"], 1)
+        # 신고자 핸들이 비었거나 형식 오류면 미검증 카운트만 오르고 자동 숨김에 쓰이지 않는다.
+        invalid = [["2026. 12. 22 오후 12:00:00", pid, "通報 / 신고", "", ""],
+                   ["2026. 12. 22 오후 12:01:00", pid, "通報 / 신고", "", "not a handle!"],
+                   ["2026. 12. 22 오후 12:02:00", pid, "通報 / 신고", "", "mail@example.com"],
+                   ["2026. 12. 22 오후 12:03:00", pid, "通報 / 신고", "", "@"]]
+        out2 = sb.build_all(workbook(posts=rows, reports=invalid), today=TODAY)
+        post = out2["board_doc"]["posts"][0]
+        self.assertEqual(post["reportCount"], 0)
+        self.assertEqual(post["status"], "active")
+        idx = sb.build_report_index({"values": [REPORT_HEADER] + invalid})
+        self.assertEqual(idx[pid]["report"], 0)
+        self.assertEqual(idx[pid]["unverified"], 4)
+
+    def test_admin_status_allowlist_blocks_typos(self):
+        out = sb.build_all(workbook(posts=[
+            post_row(concert="오타 종료", status="募集終了"),
+            post_row(ts="2026. 12. 22 오전 11:05:00", concert="오타 완료", status="未完了"),
+            post_row(ts="2026. 12. 22 오전 11:10:00", concert="모집중", status="募集中"),
+            post_row(ts="2026. 12. 22 오전 11:15:00", concert="성립", status="成立"),
+            post_row(ts="2026. 12. 22 오전 11:20:00", concert="비표시", status="非表示"),
+        ]), today=TODAY)
+        posts = {p["concert"]: p for p in out["board_doc"]["posts"]}
+        self.assertEqual(set(posts), {"모집중", "성립"})
+        self.assertEqual(posts["모집중"]["status"], "active")
+        self.assertEqual(posts["성립"]["status"], "closed")
+        self.assertEqual(out["stats"]["reasons"].get("hidden:status:募集終了"), 1)
+        self.assertEqual(out["stats"]["reasons"].get("hidden:status:未完了"), 1)
 
 
 class PrivacyAndHandleTests(unittest.TestCase):
@@ -180,6 +224,43 @@ class PrivacyAndHandleTests(unittest.TestCase):
         self.assertIn("rejected:note:phone", reasons)
         self.assertIn("rejected:note:email", reasons)
         self.assertIn("rejected:note:url", reasons)
+
+    def test_pii_filter_blocks_fullwidth_and_mixed_separator_bypasses(self):
+        phone_cases = [
+            "090-1234-5678",
+            "０９０-１２３４-５６７８",
+            "０９０１２３４５６７８",
+            "０９０ １２３４ ５６７８",
+            "090 1234 5678",
+            "090.1234.5678",
+            "(090)1234-5678",
+            "０９０（１２３４）５６７８",
+            "090ー1234ー5678",
+            "090/1234/5678",
+            "090 - 1234 - 5678",
+            "+81 90-1234-5678",
+            "+81 90 1234 5678",
+            "03-1234-5678",
+        ]
+        for value in phone_cases:
+            self.assertEqual(sb.pii_violation("note", "連絡 " + value + " まで"), "note:phone", value)
+            out = sb.build_all(workbook(posts=[post_row(note="連絡 " + value + " まで")]), today=TODAY)
+            self.assertEqual(out["board_doc"]["posts"], [], value)
+            self.assertIn("rejected:note:phone", out["stats"]["reasons"], value)
+        email_cases = [
+            "test＠example.com",
+            "t.e.s.t @ gmail.com",
+            "ｔｅｓｔ＠ｅｘａｍｐｌｅ．ｃｏｍ",
+            "test @ example . com",
+        ]
+        for value in email_cases:
+            self.assertEqual(sb.pii_violation("note", "메일 " + value), "note:email", value)
+            out = sb.build_all(workbook(posts=[post_row(note="메일 " + value)]), today=TODAY)
+            self.assertEqual(out["board_doc"]["posts"], [], value)
+            self.assertIn("rejected:note:email", out["stats"]["reasons"], value)
+        # 일시·날짜·금액·평범한 문장은 전화번호로 오인하지 않는다.
+        for ok in ("2026-12-22 11:30 開催", "2027. 1. 15 19:00", "定価 3500円 / 2枚", "座席 A 200番台"):
+            self.assertIsNone(sb.pii_violation("note", ok), ok)
 
     def test_handle_must_be_sns_handle_or_x_instagram_url(self):
         ok1 = sb.build_all(workbook(posts=[post_row(handle="@Oshi_Fan")]), today=TODAY)["board_doc"]["posts"]
@@ -241,6 +322,52 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(out["board_doc"]["badges"][0]["badge"], "本人")
         # 배지의 확인 URL 은 폼의 '公式サイト' 열이 아니라 admin url 열에서 온다
         self.assertEqual(out["board_doc"]["badges"][0]["url"], "https://x.com/test_team/status/1")
+
+    def test_admin_url_column_missing_does_not_fall_back_to_form_url(self):
+        header = [h for h in VERIFY_HEADER if h != "url"]
+        self.assertIn("公式サイト / 公式XのURL", header)
+        ver = [
+            ["2026. 12. 21 오전 11:00:00", "TEST TEAM", "公式 / 팀 공식 계정・사무소", "@test_team",
+             "https://x.com/test_team", "", "同意", "", "OSHISTE-SRK8D", "確認済", "2026-12-21", "2026-12-22",
+             "X post", "https://x.com/test_team/status/1", ""],
+        ]
+        wb = workbook(posts=[post_row(handle="@test_team")], verifications=[ver[0][:13]])
+        wb["tabs"][3]["values"][0] = header
+        out = sb.build_all(wb, today=TODAY)
+        self.assertEqual(out["board_doc"]["posts"][0]["badge"], "公式")
+        # admin url 열이 없으면 폼의 公式サイト URL 을 url 로 쓰지 않는다.
+        self.assertEqual(out["board_doc"]["badges"][0]["url"], "")
+
+    def test_status_column_missing_means_no_approval(self):
+        header = [h for h in VERIFY_HEADER if h != "status"]
+        ver = [
+            ["2026. 12. 21 오전 11:00:00", "TEST TEAM", "公式 / 팀 공식 계정・사무소", "@test_team",
+             "https://x.com/test_team", "", "同意", "", "OSHISTE-SRK8D", "確認済", "2026-12-21", "2026-12-22",
+             "X post", "", ""],
+        ]
+        wb = workbook(posts=[post_row(handle="@test_team")], verifications=ver)
+        wb["tabs"][3]["values"][0] = header
+        out = sb.build_all(wb, today=TODAY)
+        self.assertIsNone(out["board_doc"]["posts"][0]["badge"])
+        self.assertEqual(out["board_doc"]["badges"], [])
+        self.assertEqual(len(out["board_doc"]["verifications"]), 1)
+
+    def test_verification_requires_exact_approved_status(self):
+        for raw_status in ("確認中", "確認", "確認済み", "確認済 (pending)"):
+            ver = [
+                ["2026. 12. 21 오전 11:00:00", "TEST TEAM", "公式 / 팀 공식 계정・사무소", "@test_team",
+                 "", "", "同意", "", "OSHISTE-SRK8D", raw_status, "2026-12-21", "2026-12-22", "X post", "", ""],
+            ]
+            out = sb.build_all(workbook(posts=[post_row(handle="@test_team")], verifications=ver), today=TODAY)
+            self.assertIsNone(out["board_doc"]["posts"][0]["badge"], raw_status)
+            self.assertEqual(out["board_doc"]["badges"], [], raw_status)
+        for raw_status in ("確認済", " 確認済 ", "承認"):
+            ver = [
+                ["2026. 12. 21 오전 11:00:00", "TEST TEAM", "公式 / 팀 공식 계정・사무소", "@test_team",
+                 "", "", "同意", "", "OSHISTE-SRK8D", raw_status, "2026-12-21", "2026-12-22", "X post", "", ""],
+            ]
+            out = sb.build_all(workbook(posts=[post_row(handle="@test_team")], verifications=ver), today=TODAY)
+            self.assertEqual(out["board_doc"]["posts"][0]["badge"], "公式", raw_status)
 
     def test_revoked_verification_removes_badge(self):
         ver = [

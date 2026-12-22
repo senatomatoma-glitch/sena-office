@@ -71,6 +71,10 @@ KIND_MAP = (
     ("求む", "wanted", "구함", "求む"),
 )
 
+# 게시글 관리 열 status 허용값(정확 일치). 그 밖의 값·오타는 안전하게 숨김 처리한다.
+ADMIN_STATUS_CLOSED = frozenset({"成立", "取引完了", "完了"})
+ADMIN_STATUS_ACTIVE = frozenset({"募集中", "募集"})
+
 REGION_LABELS = {
     "osaka": ("오사카", "大阪"),
     "kobe": ("고베", "神戸"),
@@ -95,10 +99,15 @@ _REGION_KEYWORDS = (
                "BANGBOO", "服部緑地", "桃谷", "堺筋本町", "日本橋", "難波", "万博", "吹田")),
 )
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+# PII 검사에 쓰는 구분자 집합 (NFKC 정규화 뒤 아스키 하이픈·전각 하이픈·장음표시·점·슬래시·괄호·공백).
+# 전각/공백/기호를 섞어 쓴 우회(예: ０９０ー１２３４ー５６７８, (090)1234-5678, 090/1234/5678)를 모두 잡는다.
+_PHONE_SEP = r"[\s\-‐‑‒–—―−ー－.．・·/／()（）\[\]【】]"
+EMAIL_RE = re.compile(
+    r"[A-Za-z0-9._%+\-]+\s*@\s*[A-Za-z0-9\-]+(?:\s*\.\s*[A-Za-z0-9\-]+)*\s*\.\s*[A-Za-z]{2,}"
+)
+# 일본 전화번호(휴대 070/080/090 포함 10~11자리, 0 또는 +81 시작, 구분자 임의)만 매칭한다.
 PHONE_RE = re.compile(
-    r"(?<!\d)(?:(?:\+?81[-\s－‐]?|0)\d{1,4}[-\s－‐]\d{1,4}[-\s－‐]\d{3,4})(?!\d)"
-    r"|(?<!\d)(?:0[789]0\d{8}|010\d{8}|0\d{9,10})(?!\d)"
+    r"(?<!\d)(?:\+?81" + _PHONE_SEP + r"*|0)(?:\d" + _PHONE_SEP + r"*){9,10}(?!\d)"
 )
 URL_RE = re.compile(r"https?://|www\.", re.I)
 HANDLE_RE = re.compile(r"^[A-Za-z0-9_.]{1,30}$")
@@ -377,15 +386,31 @@ def handle_links(handle_lower: str) -> dict:
     }
 
 
-def pii_violation(field: str, value: str, allow_url: bool = False):
-    """전화번호·메일주소·URL 검사. 위반이면 사유 문자열, 없으면 None."""
-    s = _clean(value)
+def _nfkc(value) -> str:
+    """PII 검사용 텍스트: 공백 정리 뒤 NFKC(전각→반각, 호환문자→기본문자)."""
+    return unicodedata.normalize("NFKC", _clean(value))
+
+
+def contact_violation(field: str, value: str):
+    """전화번호·메일주소만 검사(NFKC 정규화 후). 위반이면 사유 문자열, 없으면 None."""
+    s = _nfkc(value)
     if not s:
         return None
     if EMAIL_RE.search(s):
         return "%s:email" % field
     if PHONE_RE.search(s):
         return "%s:phone" % field
+    return None
+
+
+def pii_violation(field: str, value: str, allow_url: bool = False):
+    """전화번호·메일주소·URL 검사. 위반이면 사유 문자열, 없으면 None."""
+    bad = contact_violation(field, value)
+    if bad:
+        return bad
+    s = _nfkc(value)
+    if not s:
+        return None
     if not allow_url and URL_RE.search(s):
         return "%s:url" % field
     return None
@@ -468,14 +493,25 @@ VERIFY_COLS = {
 }
 
 
-def find_columns(header, spec: dict) -> dict:
+# 관리 열: 정확히 같은 헤더 이름만 허용한다(부분일치 금지).
+# 예: admin 'url' 열이 없을 때 폼 질문 '公式サイト / 公式XのURL' 에 잘못 붙지 않게 한다.
+ADMIN_EXACT_KEYS = frozenset({
+    "status", "admin_note", "team_key", "code", "requested_at", "verified_at",
+    "method", "url", "reviewed_at",
+})
+
+
+def find_columns(header, spec: dict, exact_only=None) -> dict:
     """헤더에서 열을 찾는다. {key: index}.
 
     관리 열(admin)은 응답 질문 제목과 헷갈리지 않게 **정확히 같은 이름**을 먼저 찾고,
-    없을 때만 부분 문자열로 찾는다. (예: 'url' 이 '公式サイト / 公式XのURL' 대신 admin url 열에 붙게)
+    없을 때만 부분 문자열로 찾는다. `exact_only`(기본: ADMIN_EXACT_KEYS)에 든 키는
+    정확 일치만 인정하며, 열이 없으면 매핑하지 않는다(안전한 미승인·빈 값 처리).
     """
     cols = {}
     heads = [str(h).strip() for h in (header or [])]
+    if exact_only is None:
+        exact_only = ADMIN_EXACT_KEYS
     for key, keywords in spec.items():
         found = None
         for kw in keywords:
@@ -485,7 +521,7 @@ def find_columns(header, spec: dict) -> dict:
                     break
             if found is not None:
                 break
-        if found is None:
+        if found is None and key not in exact_only:
             for kw in keywords:
                 for i, h in enumerate(heads):
                     if kw.lower() in h.lower():
@@ -508,13 +544,19 @@ def _cell(row, cols, key):
 # --------------------------------------------------------------------- reports
 
 def build_report_index(tab) -> dict:
-    """reports 탭 → {post_id: {"report": n, "done": n}}."""
+    """reports 탭 → {post_id: {"report": n, "done": n, "unverified": n}}.
+
+    - 通報는 (post_id, 신고자 핸들) 조합이 유일할 때만 1건으로 센다(같은 신고자 도배 무효).
+    - 신고자 핸들이 비었거나 형식이 틀리면 unverified 로만 세고 자동 숨김 트리거(report)에 넣지 않는다.
+    - 取引完了/成立 은 done 으로 세기만 한다. 자동 종료는 하지 않는다(운영자 status=成立 만 종료).
+    """
     out = {}
     if not tab or not tab.get("values"):
         return out
     cols = find_columns(tab["values"][0], REPORT_COLS)
     if "post_id" not in cols:
         return out
+    seen_reporters = {}
     for row in tab["values"][1:]:
         if not any(_clean(c) for c in row):
             continue
@@ -524,10 +566,20 @@ def build_report_index(tab) -> dict:
             continue
         pid = m.group(0).lower()
         action = _cell(row, cols, "action")
-        rec = out.setdefault(pid, {"report": 0, "done": 0})
+        rec = out.setdefault(pid, {"report": 0, "done": 0, "unverified": 0})
         if "取引完了" in action or "成立" in action:
             rec["done"] += 1
         elif "通報" in action or "通報" in _cell(row, cols, "reason"):
+            raw_reporter = _cell(row, cols, "reporter")
+            parsed = normalize_handle(raw_reporter) if raw_reporter else None
+            if not parsed:
+                rec["unverified"] += 1
+                continue
+            reporter = parsed[0]
+            seen = seen_reporters.setdefault(pid, set())
+            if reporter in seen:
+                continue  # 같은 신고자의 중복 제출은 1건으로
+            seen.add(reporter)
             rec["report"] += 1
     return out
 
@@ -543,6 +595,9 @@ def build_verifications(tab, today: date):
     if not tab or not tab.get("values"):
         return badges_by_handle, badges_by_teamkey, pending, verified
     cols = find_columns(tab["values"][0], VERIFY_COLS)
+    has_status = "status" in cols
+    if not has_status:
+        print("BOARD_VERIFY status column missing; no verification can be approved")
     for idx, row in enumerate(tab["values"][1:], start=2):
         if not any(_clean(c) for c in row):
             continue
@@ -556,7 +611,7 @@ def build_verifications(tab, today: date):
             print("BOARD_VERIFY skipped row=%d bad_fields=1" % idx)
             continue
         handle_lower = parsed[0]
-        status_raw = _cell(row, cols, "status")
+        status_raw = _cell(row, cols, "status")  # status 열이 없으면 "" → 전부 대기(미승인)
         code_raw = _cell(row, cols, "code")
         code = code_raw if re.fullmatch(r"OSHISTE-[0-9A-Z]{5}", code_raw) else verify_code_for_row(idx)
         requested_dt = parse_datetime_value(_cell(row, cols, "timestamp"))
@@ -569,7 +624,7 @@ def build_verifications(tab, today: date):
         }
         if "解除" in status_raw or "非表示" in status_raw or "却下" in status_raw:
             continue
-        if "確認済" in status_raw or "承認" in status_raw:
+        if status_raw in ("確認済", "承認"):  # 정확 일치만(공백 trim) — '確認中'·'確認' 부분일치 불인정
             verified_at = _cell(row, cols, "verified_at")
             method = _cell(row, cols, "method")
             url = _cell(row, cols, "url")
@@ -668,16 +723,19 @@ def evaluate_post_row(row, cols, *, cfg, today, reports, badges_by_handle, sheet
     pid = post_id_for(ts_raw, handle_lower, concert)
     rep = reports.get(pid) or {}
 
-    # 관리 열 status
+    # 관리 열 status — 허용 값을 명시한다(부분일치 금지: '募集終了' 같은 오타를 모집중으로 오인하지 않게).
     admin_status = _cell(row, cols, "status")
     closed = False
     if admin_status:
-        if "成立" in admin_status or "取引完了" in admin_status or "完了" in admin_status:
+        if admin_status in ADMIN_STATUS_CLOSED:
             closed = True
-        elif "募集" not in admin_status:
+        elif admin_status in ADMIN_STATUS_ACTIVE:
+            pass
+        else:
             return None, "hidden:status:" + admin_status[:20]
-    if rep.get("done", 0) > 0:
-        closed = True
+    # 取引完了 신고는 무인증 폼에서 들어오므로 즉시 종료하지 않는다.
+    # 운영자 확인 대기 플래그(pendingDoneCount)만 남기고, 종료는 운영자가 status=成立 로 바꿀 때만.
+    pending_done = rep.get("done", 0)
     if rep.get("report", 0) >= report_hide_threshold:
         return None, "hidden:reports"
 
@@ -714,6 +772,7 @@ def evaluate_post_row(row, cols, *, cfg, today, reports, badges_by_handle, sheet
         "note": note,
         "status": "closed" if closed else "active",
         "reportCount": rep.get("report", 0),
+        "pendingDoneCount": pending_done,
         "badge": badge["badge"] if badge else None,
         "badgeTeam": badge.get("team") if badge else None,
         "verifiedAt": badge.get("verifiedAt") if badge else None,

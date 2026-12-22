@@ -21,7 +21,15 @@ cp "$WS/mini-app-src/idol-stay/oshiste-mark.png" "$REPO/miniapp/idol-stay/oshist
 python3 "$REPO/scripts/idol_from_miniapp.py" >/dev/null
 
 cd "$REPO"
-IDOL_FORCE=1 python3 scripts/sync_idol_stay.py | grep -E "IDOL_STAY |IDOL_TEAMS |IDOL_PORTAL |FAIL" || true
+# GOOGLE_SA_JSON(비공개 ics 시트 자격증명)이 없는 로컬 수동 배포에서는
+# sync_idol_stay 가 csv 모드로 떨어져 라이브 ics 기반 빈방(open/unknown)을 덮어쓰지 않도록
+# 빈방 재계산을 건너뛰고 직전 data/idol_availability.json 을 보존한다.
+if [ -n "${GOOGLE_SA_JSON:-}" ]; then
+  IDOL_FORCE=1 python3 scripts/sync_idol_stay.py | grep -E "IDOL_STAY |IDOL_TEAMS |IDOL_PORTAL |FAIL" || true
+else
+  echo "publish_idol: GOOGLE_SA_JSON 없음 → 빈방 재계산 건너뛰고 직전 빈방 JSON 보존(IDOL_PRESERVE_AVAILABILITY=1)"
+  IDOL_FORCE=1 IDOL_PRESERVE_AVAILABILITY=1 python3 scripts/sync_idol_stay.py | grep -E "IDOL_STAY |IDOL_AVAIL |IDOL_TEAMS |IDOL_PORTAL |FAIL" || true
+fi
 
 git add miniapp data/idol_events.json data/idol_availability.json data/idol_events_auto.json \
         data/idol_portal_events.json data/idol_teams.json data/idol_team_profiles.json \

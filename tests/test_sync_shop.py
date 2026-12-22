@@ -159,6 +159,12 @@ class OrderTests(unittest.TestCase):
         with self.assertRaises(shop.SourceError):
             shop.assert_no_private('{"note":"@fan_runner"}', ["@fan_runner"], "data/groupbuys.json")
         shop.assert_no_private('{"note":"ok"}', ["@fan_runner"], "data/groupbuys.json")
+        # NFKC 정규화 후 비교: 전각으로 적은 비공개 값·연락처 패턴도 잡는다.
+        with self.assertRaises(shop.SourceError):
+            shop.assert_no_private('{"note":"＠fan_runner"}', ["@fan_runner"], "data/groupbuys.json")
+        for leaked in ("０９０-１２３４-５６７８", "090.1234.5678", "090ー1234ー5678", "test＠example.com"):
+            with self.assertRaises(shop.SourceError, msg=leaked):
+                shop.assert_no_private('{"note":"' + leaked + '"}', [], "data/groupbuys.json")
 
 
 class ItemTests(unittest.TestCase):
@@ -219,6 +225,7 @@ class GroupbuyTests(unittest.TestCase):
         self.assertEqual(gb_doc["summary"]["hidden"], 1)
         active = gb_doc["groupbuys"][0]
         self.assertEqual(active["team"], "星屑パレード")
+        self.assertIs(active["official"], True)
         self.assertEqual(active["badge"], "公式")
         self.assertEqual(active["verifiedAt"], "2026-12-21")
         self.assertEqual(active["goal"], 30000)
@@ -233,6 +240,96 @@ class GroupbuyTests(unittest.TestCase):
         # 운영 핸들(개인)은 공개 JSON에 없다
         self.assertNotIn("@fan_runner", gb_text)
         self.assertIn("@fan_runner", private)
+
+    def test_team_name_only_spoof_and_korean_partial_approval_rejected(self):
+        verifications = [
+            VERIFY_HEADER,
+            verify_row("星屑パレード", "公式 / 팀 공식 계정・사무소", "@hoshi_official", "hoshikuzu-parade",
+                       "確認済", "2026-12-21"),
+            # 한국어 '확인' 부분일치(확인중)·'確認済み' 같은 변형은 승인이 아니다.
+            verify_row("確認중팀", "公式 / 팀 공식 계정・사무소", "@korean_check", "korean-check",
+                       "확인중"),
+            verify_row("確認済팀", "公式 / 팀 공식 계정・사무소", "@checked_almost", "checked-almost",
+                       "確認済み"),
+            verify_row("承認팀", "公式 / 팀 공식 계정・사무소", "@approved_team", "approved-team",
+                       " 承認 ", "2026-12-21"),
+        ]
+        groupbuys = [
+            GROUPBUY_HEADER,
+            # 팀명만 인증팀과 똑같이 적은 위장 행(핸들·team_key 불일치) → 미인증
+            gb_row("星屑パレード", "@attacker_x", "募集中", "1000", "attacker-key"),
+            gb_row("確認중팀", "@korean_check", "募集中", "1000", "korean-check"),
+            gb_row("確認済팀", "@checked_almost", "募集中", "1000", "checked-almost"),
+            gb_row("承認팀", "@approved_team", "募集中", "1000", "approved-team"),
+        ]
+        _, gb_doc, _ = shop.build_documents(tabs(groupbuys=groupbuys, verifications=verifications), NOW)
+        self.assertEqual([g["team"] for g in gb_doc["groupbuys"]], ["承認팀"])
+        self.assertEqual(gb_doc["summary"]["hiddenUnverified"], 3)
+
+    def test_expired_active_groupbuy_is_hidden_with_payment_note(self):
+        verifications = [VERIFY_HEADER,
+                         verify_row("星屑パレード", "公式 / 팀 공식 계정・사무소", "@hoshi_official",
+                                    "hoshikuzu-parade", "確認済", "2026-12-21")]
+        expired = gb_row("星屑パレード", "@hoshi_official", "募集中", "1000", "hoshikuzu-parade",
+                         deadline="2026-12-21")  # 어제 마감 → 숨김
+        expired[6] = "만료된 모금의 입금 계좌 안내"
+        groupbuys = [
+            GROUPBUY_HEADER,
+            expired,
+            gb_row("星屑パレード", "@hoshi_official", "募集中", "2000", "hoshikuzu-parade",
+                   deadline="2026-12-22"),  # 오늘 마감 → 아직 표시
+            gb_row("星屑パレード", "@hoshi_official", "完了", "3000", "hoshikuzu-parade",
+                   deadline="2026-12-20"),  # 완료 정산 내역은 유지
+        ]
+        _, gb_doc, _ = shop.build_documents(tabs(groupbuys=groupbuys, verifications=verifications), NOW)
+        self.assertEqual([g["deadline"] for g in gb_doc["groupbuys"]], ["2026-12-22"])
+        self.assertEqual(gb_doc["summary"]["hiddenExpired"], 1)
+        self.assertEqual(len(gb_doc["settled"]), 1)
+        gb_text = json.dumps(gb_doc, ensure_ascii=False)
+        self.assertNotIn("만료된 모금의 입금 계좌 안내", gb_text)
+
+    def test_unknown_groupbuy_status_is_not_treated_as_active(self):
+        verifications = [VERIFY_HEADER,
+                         verify_row("星屑パレード", "公式 / 팀 공식 계정・사무소", "@hoshi_official",
+                                    "hoshikuzu-parade", "確認済", "2026-12-21")]
+        groupbuys = [GROUPBUY_HEADER,
+                     gb_row("星屑パレード", "@hoshi_official", "募集終了", "1000", "hoshikuzu-parade")]
+        _, gb_doc, _ = shop.build_documents(tabs(groupbuys=groupbuys, verifications=verifications), NOW)
+        self.assertEqual(gb_doc["groupbuys"], [])
+        self.assertEqual(gb_doc["summary"]["hidden"], 1)
+
+    def test_public_free_text_pii_is_rejected(self):
+        verifications = [VERIFY_HEADER,
+                         verify_row("星屑パレード", "公式 / 팀 공식 계정・사무소", "@hoshi_official",
+                                    "hoshikuzu-parade", "確認済", "2026-12-21")]
+        bypasses = ["090-1234-5678", "０９０-１２３４-５６７８", "090.1234.5678", "(090)1234-5678",
+                    "090ー1234ー5678", "090/1234/5678", "090 1234 5678", "+81 90-1234-5678",
+                    "test＠example.com", "t.e.s.t @ gmail.com"]
+        for value in bypasses:
+            groupbuys = [GROUPBUY_HEADER,
+                         gb_row("星屑パレード", "@hoshi_official", "募集中", "1000", "hoshikuzu-parade")]
+            groupbuys[1][6] = "入金先: " + value
+            _, gb_doc, _ = shop.build_documents(tabs(groupbuys=groupbuys, verifications=verifications), NOW)
+            self.assertEqual(gb_doc["groupbuys"], [], value)
+            self.assertEqual(gb_doc["summary"]["hiddenPII"], 1, value)
+        # 주문·아이템 공개 자유 텍스트(team·venue·item·name)도 검사한다.
+        data = tabs(
+            orders=[ORDERS_HEADER, pickup_row(team="星屑 090-1234-5678")],
+            orders_tomohan=[TOHOHAN_HEADER],
+        )
+        shop_doc, _, _ = shop.build_documents(data, NOW)
+        self.assertEqual(shop_doc["orders"], [])
+        data = tabs(
+            orders=[ORDERS_HEADER, pickup_row()],
+            orders_tomohan=[TOHOHAN_HEADER],
+            order_items=[ITEMS_HEADER,
+                         ["星屑パレード", "hoshikuzu-parade", "체키", "test＠example.com", "1000", "5", "ON",
+                          "2027. 1. 15", "DROP", "", "2026-12-22"],
+                         ["星屑パレード", "hoshikuzu-parade", "체키", "生チェキ 1枚", "1000", "5", "ON",
+                          "2027. 1. 15", "DROP 090ー1234ー5678", "", "2026-12-22"]],
+        )
+        shop_doc, _, _ = shop.build_documents(data, NOW)
+        self.assertEqual(shop_doc["items"], [])
 
     def test_no_verifications_tab_means_nothing_published(self):
         data = tabs(groupbuys=[GROUPBUY_HEADER,

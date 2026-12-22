@@ -3191,26 +3191,73 @@ def _run_weather_sync():
         print("WEATHER error", type(e).__name__, str(e)[:200])
 
 
+OSHISTE_HOOK_FAILURES = []
+
+
+def _record_oshiste_hook(name, rc, detail=""):
+    """오시스테 훅 실패를 모은다. 대시보드 게시는 계속하되 로그·요약에 분명히 남긴다."""
+    try:
+        rc_int = int(rc) if isinstance(rc, int) or (isinstance(rc, str) and rc.strip().isdigit()) else (0 if rc in (None, 0) else 3)
+    except Exception:
+        rc_int = 3
+    if rc_int == 0:
+        return 0
+    entry = {"hook": name, "rc": rc_int, "detail": str(detail)[:200]}
+    OSHISTE_HOOK_FAILURES.append(entry)
+    print("OSHISTE_HOOK_FAILURE " + json.dumps(entry, ensure_ascii=False, sort_keys=True))
+    return rc_int
+
+
+def _report_oshiste_hook_failures():
+    """실패한 오시스테 훅을 워크플로 요약·경고 주석으로 가시화한다(게시 단계는 막지 않음)."""
+    if not OSHISTE_HOOK_FAILURES:
+        print("OSHISTE_HOOKS all_ok")
+        return
+    print("OSHISTE_SYNC_FAILED " + json.dumps(OSHISTE_HOOK_FAILURES, ensure_ascii=False, sort_keys=True))
+    brief = " / ".join("%s rc=%s" % (f["hook"], f["rc"]) for f in OSHISTE_HOOK_FAILURES)
+    print("::warning title=Oshiste sync hook failed::" + brief +
+          " — Office 대시보드 동기화·게시는 계속 진행합니다.")
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if summary_path:
+        try:
+            with open(summary_path, "a", encoding="utf-8") as fp:
+                fp.write("\n### ⚠️ 오시스테 동기화 훅 실패 (Office 대시보드 동기화는 계속)\n")
+                fp.write("| 훅 | rc | 비고 |\n|---|---:|---|\n")
+                for f in OSHISTE_HOOK_FAILURES:
+                    fp.write("| %s | %s | %s |\n" % (f["hook"], f["rc"], f["detail"].replace("|", "/")))
+        except OSError:
+            print("OSHISTE_SUMMARY_WRITE_UNAVAILABLE")
+    if os.environ.get("OSHISTE_HOOKS_STRICT", "").strip() == "1":
+        raise SystemExit(1)
+
+
 def _run_idol_stay_sync():
     """아이돌 공연 × 숙소 정적 페이지(idol-stay.html) 빈방을 이 5분 크론에 얹어 갱신한다.
 
     별도 워크플로 파일을 못 만들어 Office 작업에 통합했다(날씨·Nook 달력과 같은 경로).
     파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
     실제 수집은 sync_idol_stay 의 자체 게이트(IDOL_GATE_MINUTES, 기본 25분)로 제한하며,
-    여기서 실패해도 사무실 동기화는 막지 않는다.
+    여기서 실패해도 사무실 동기화는 막지 않는다(대신 OSHISTE_SYNC_FAILED 로 가시화).
     """
     try:
         import sync_idol_stay
     except Exception as e:
         print("IDOL_STAY import_error", type(e).__name__)
-        return
+        return _record_oshiste_hook("idol_stay", 3, "import_error:%s" % type(e).__name__)
+    rc = 3
+    detail = ""
     try:
         rc = sync_idol_stay.main([])
         print("IDOL_STAY rc=%s" % rc)
     except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else 3
+        detail = "exit"
         print("IDOL_STAY exit", e)
     except Exception as e:
+        rc = 3
+        detail = "%s: %s" % (type(e).__name__, str(e)[:200])
         print("IDOL_STAY error", type(e).__name__, str(e)[:200])
+    return _record_oshiste_hook("idol_stay", rc, detail)
 
 
 def _run_board_sync():
@@ -3218,20 +3265,28 @@ def _run_board_sync():
 
     별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소와 같은 경로).
     파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
-    자체 게이트(BOARD_GATE_MINUTES, 기본 4분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    자체 게이트(BOARD_GATE_MINUTES, 기본 4분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다
+    (대신 OSHISTE_SYNC_FAILED 로 가시화).
     """
     try:
         import sync_board
     except Exception as e:
         print("BOARD import_error", type(e).__name__)
-        return
+        return _record_oshiste_hook("board", 3, "import_error:%s" % type(e).__name__)
+    rc = 3
+    detail = ""
     try:
         rc = sync_board.main([])
         print("BOARD rc=%s" % rc)
     except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else 3
+        detail = "exit"
         print("BOARD exit", e)
     except Exception as e:
+        rc = 3
+        detail = "%s: %s" % (type(e).__name__, str(e)[:200])
         print("BOARD error", type(e).__name__, str(e)[:200])
+    return _record_oshiste_hook("board", rc, detail)
 
 
 def _run_shop_sync():
@@ -3239,20 +3294,28 @@ def _run_shop_sync():
 
     별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소·게시판과 같은 경로).
     파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
-    자체 게이트(SHOP_GATE_MINUTES, 기본 25분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    자체 게이트(SHOP_GATE_MINUTES, 기본 25분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다
+    (대신 OSHISTE_SYNC_FAILED 로 가시화).
     """
     try:
         import sync_shop
     except Exception as e:
         print("SHOP import_error", type(e).__name__)
-        return
+        return _record_oshiste_hook("shop", 3, "import_error:%s" % type(e).__name__)
+    rc = 3
+    detail = ""
     try:
         rc = sync_shop.main([])
         print("SHOP rc=%s" % rc)
     except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else 3
+        detail = "exit"
         print("SHOP exit", e)
     except Exception as e:
+        rc = 3
+        detail = "%s: %s" % (type(e).__name__, str(e)[:200])
         print("SHOP error", type(e).__name__, str(e)[:200])
+    return _record_oshiste_hook("shop", rc, detail)
 
 
 if __name__ == "__main__":
@@ -3266,6 +3329,7 @@ if __name__ == "__main__":
         _run_board_sync()
         _run_idol_stay_sync()
         _run_shop_sync()
+        _report_oshiste_hook_failures()
         print("OFFICE_METRICS", json.dumps({
             **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),
         }, sort_keys=True))
