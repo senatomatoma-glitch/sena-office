@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T17:17:58+09:00",
+ "generatedAt": "2026-12-22T17:47:57+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 536,
@@ -2368,6 +2368,19 @@
    "eventCount": 3,
    "evidence": "",
    "nameKo": "하나자와유즈"
+  },
+  {
+   "name": "詳細画像をご確認下さい。",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "상세가조오고확인쿠다사이. "
   },
   {
    "name": "#PANnana",
@@ -7286,19 +7299,6 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "후지이비온"
-  },
-  {
-   "name": "詳細画像をご確認下さい。",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "상세가조오고확인쿠다사이. "
   },
   {
    "name": "超☆社会的サンダル",

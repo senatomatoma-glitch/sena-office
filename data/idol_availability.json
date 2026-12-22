@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T17:17:58+09:00",
+ "generatedAt": "2026-12-22T17:47:57+09:00",
  "today": "2026-12-22",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 370,
-  "open": 77,
+  "events": 372,
+  "open": 79,
   "full": 271,
   "unknown": 0,
   "ended": 0,
   "na": 22,
-  "auto": 318,
+  "auto": 320,
   "portal": 267,
   "user": 0
  },
@@ -4270,6 +4270,26 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-01-10&checkout=2027-01-11&adults=2"
   },
   {
+   "id": "auto-beyond-52742",
+   "stay": {
+    "checkin": "2027-01-10",
+    "checkout": "2027-01-11",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-10&check_out=2027-01-11&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-10&check_out=2027-01-11&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-10&checkout=2027-01-11&adults=2"
+  },
+  {
    "id": "auto-clubdrop-55008",
    "stay": {
     "checkin": "2027-01-10",
@@ -4291,6 +4311,26 @@
   },
   {
    "id": "chika-bigcat-20270111",
+   "stay": {
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-11&checkout=2027-01-12&adults=2"
+  },
+  {
+   "id": "auto-beyond-52743",
    "stay": {
     "checkin": "2027-01-11",
     "checkout": "2027-01-12",
