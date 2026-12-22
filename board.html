@@ -10,6 +10,14 @@
   <meta property="og:title" content="오시스테 掲示板 · 推しステ 掲示板">
   <meta property="og:description" content="アイドルのチケット定価譲渡・交換・同行募集と、ファン投稿のチーム・公演情報。">
   <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
+  <meta name="description" content="아이돌 티켓 정가양도·교환·同行 모집 게시판. 정가 이하만 등록되고, 팬 제보 공연 정보와 공식·본인 인증 배지를 함께 확인할 수 있습니다.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://senatomatoma-glitch.github.io/sena-office/board.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://senatomatoma-glitch.github.io/sena-office/board.html">
+  <meta property="og:site_name" content="오시스테 (推しステ)">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     :root {
       /* 오시스테(推しステ) 팔레트 — 파스텔 핑크·민트·크림 (idol-stay.html 과 동일) */
@@ -347,6 +355,9 @@
         <a class="link-chip site" href="idol-stay.html" data-i18n="navSite">공연 일정 →</a>
         <a class="link-chip" href="data/board.json" data-i18n="jsonLink">게시판 데이터 JSON</a>
         <a class="link-chip" href="#" id="footer-report" target="_blank" rel="noopener" data-i18n="footerReport">신고 · 거래 완료</a>
+        <a class="link-chip" href="legal.html#terms" data-i18n="legalTerms">이용약관</a>
+        <a class="link-chip" href="legal.html#privacy" data-i18n="legalPrivacy">개인정보</a>
+        <a class="link-chip" href="legal.html#tokushoho" data-i18n="legalTokushoho">특상법</a>
       </div>
     </section>
     <p class="note" id="foot-note"></p>
@@ -398,6 +409,7 @@
         footerTitle: "자동 갱신 안내",
         footerDesc: "이 페이지는 GitHub Actions가 시트의 게시판 응답을 읽어 자동으로 다시 만듭니다.",
         jsonLink: "게시판 데이터 JSON", footerReport: "신고 · 거래 완료",
+        legalTerms: "이용약관", legalPrivacy: "개인정보", legalTokushoho: "특상법",
         ddayToday: "오늘 마감", dday: "D-{n}", closedLabel: "成立 · 거래 완료",
         qty: "{n}매", seat: "좌석",
         face: "정가", price: "양도가", freeLabel: "무료", zeroLabel: "¥0",
@@ -458,6 +470,7 @@
         footerTitle: "自動更新のご案内",
         footerDesc: "このページは GitHub Actions がシートの掲示板回答を読み、自動で作り直しています。",
         jsonLink: "掲示板データ JSON", footerReport: "通報・取引完了",
+        legalTerms: "利用規約", legalPrivacy: "プライバシー", legalTokushoho: "特商法",
         ddayToday: "今日まで", dday: "あと{n}日", closedLabel: "成立・取引完了",
         qty: "{n}枚", seat: "席種",
         face: "定価", price: "譲渡価格", freeLabel: "無料", zeroLabel: "¥0",

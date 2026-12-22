@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDFB">
+  <title>오시스테 · 법적 표시 및 운영 안내 (이용약관·개인정보·특상법)</title>
+  <link rel="icon" type="image/png" href="assets/oshiste-mark.png">
+  <meta name="description" content="오시스테(推しステ) 이용약관, 개인정보처리방침, 특정상거래법 및 운영자 안내입니다. 정가 이하 양도·同行·사전주문 접수 창구로서의 서비스 성격과 개인정보 취급, 제휴 링크(PR) 고지를 안내합니다.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://senatomatoma-glitch.github.io/sena-office/legal.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="오시스테 (推しステ)">
+  <meta property="og:title" content="오시스테 · 법적 표시 및 운영 안내">
+  <meta property="og:description" content="오시스테(推しステ) 이용약관, 개인정보처리방침, 특정상거래법 및 운영자 안내입니다.">
+  <meta property="og:url" content="https://senatomatoma-glitch.github.io/sena-office/legal.html">
+  <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    /* 오시스테(推しステ) 팔레트 — 파스텔 핑크 #FFB8CE · 진한 핑크 #F2789B · 민트 #A8E6CF · 크림 #FFFDFB · 본문 #4A3F44 */
+    :root {
+      --bg: #FFFDFB; --bg-elev: #FFFFFF; --bg-soft: #FFF4F8; --line: #F3E4E9;
+      --ink: #4A3F44; --muted: #7A6B70;
+      --pink: #FFB8CE; --pink-soft: #FFE6EE; --accent: #F2789B; --accent-strong: #C43D68;
+      --mint: #A8E6CF; --mint-soft: #EAF9F3; --mint-strong: #2E7D64;
+      --shadow: 0 12px 26px rgba(242, 120, 155, 0.16); --shadow-sm: 0 4px 12px rgba(242, 120, 155, 0.12);
+      --radius: 20px;
+      --font-body: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "M PLUS Rounded 1c", "Malgun Gothic", sans-serif;
+      --font-display: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Pretendard", "M PLUS Rounded 1c", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.7; overflow-x: hidden; }
+    body {
+      min-height: 100svh; padding-bottom: calc(36px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(640px 300px at 100% -60px, rgba(255, 184, 206, 0.50), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.45), transparent 72%);
+      background-repeat: no-repeat;
+    }
+    .wrap { width: 100%; max-width: 900px; margin: 0 auto; padding: 20px clamp(14px, 4vw, 22px) 0; }
+    .hero { padding: 6px 2px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero h1 {
+      margin: 0; font-family: var(--font-display); font-size: clamp(22px, 5.2vw, 32px); letter-spacing: -0.01em; line-height: 1.2;
+      background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .lang-btn { border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: var(--shadow-sm); }
+    .lang-btn:active { transform: scale(0.97); }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .nav-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); background: var(--bg-elev); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-sm); }
+    .nav-btn.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .nav-btn.mint { color: var(--mint-strong); }
+    .notice { margin-top: 14px; border: 1px solid var(--pink); background: var(--pink-soft); border-radius: var(--radius); padding: 14px 16px; font-size: 13.5px; line-height: 1.65; }
+    .notice strong { color: var(--accent-strong); }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+    .toc a { text-decoration: none; color: var(--accent-strong); background: var(--bg-elev); border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-sm); }
+    .toc a.mint { color: var(--mint-strong); }
+    .updated { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    section.doc { margin-top: 18px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px; box-shadow: var(--shadow-sm); scroll-margin-top: 14px; }
+    section.doc h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: clamp(19px, 4.6vw, 24px); line-height: 1.3; color: var(--accent-strong); }
+    section.doc.mint h2 { color: var(--mint-strong); }
+    section.doc .lead { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+    section.doc h3 { margin: 16px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); display: flex; gap: 8px; align-items: baseline; }
+    section.doc h3 .no { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 22px; height: 22px; border-radius: 50%; background: var(--pink-soft); color: var(--accent-strong); font-size: 11.5px; font-weight: 800; }
+    section.doc.mint h3 .no { background: var(--mint-soft); color: var(--mint-strong); }
+    section.doc p, section.doc li { font-size: 13.5px; }
+    section.doc p { margin: 6px 0; }
+    section.doc ul { margin: 6px 0 6px; padding-left: 20px; }
+    section.doc li { margin: 3px 0; }
+    section.doc a { color: var(--accent-strong); font-weight: 700; }
+    .callout { margin: 10px 0 4px; border: 1px solid var(--mint); background: var(--mint-soft); border-radius: 14px; padding: 10px 12px; font-size: 13px; }
+    .callout strong { color: var(--mint-strong); }
+    .callout.warn { border-color: var(--pink); background: var(--pink-soft); }
+    .callout.warn strong { color: var(--accent-strong); }
+    table.tokushoho { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-size: 13px; }
+    table.tokushoho th, table.tokushoho td { border-top: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+    table.tokushoho tr:last-child th, table.tokushoho tr:last-child td { border-bottom: 1px solid var(--line); }
+    table.tokushoho th { width: 34%; white-space: normal; color: var(--muted); font-weight: 800; background: var(--bg-soft); border-radius: 8px 0 0 8px; }
+    @media (max-width: 560px) {
+      table.tokushoho, table.tokushoho tbody, table.tokushoho tr, table.tokushoho th, table.tokushoho td { display: block; width: 100%; }
+      table.tokushoho th { border-bottom: none; border-radius: 8px 8px 0 0; padding-bottom: 4px; }
+      table.tokushoho td { border-top: none; padding-top: 2px; }
+      table.tokushoho tr + tr th { border-top: 1px solid var(--line); }
+    }
+    .pending { display: inline-block; background: #FFF4D6; border: 1px solid #E9C46A; color: #8A5A00; border-radius: 8px; padding: 1px 7px; font-weight: 800; font-size: 12px; }
+    .backtop { display: block; margin: 14px 0 0; text-align: right; font-size: 12.5px; font-weight: 800; color: var(--accent-strong); text-decoration: none; }
+    footer.foot { margin-top: 24px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    footer.foot a { color: var(--accent-strong); font-weight: 700; text-decoration: none; }
+    .updated-foot { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: right; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body id="top">
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="hero-brand">
+          <img class="hero-logo" src="assets/oshiste-mark.png" alt="오시스테">
+          <h1 data-ko="법적 표시 · 운영 안내" data-ja="法的表示・運営案内">법적 표시 · 운영 안내</h1>
+        </div>
+        <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
+      </div>
+      <p class="hero-sub" data-ko="오시스테(推しステ) 이용약관 · 개인정보처리방침 · 특정상거래법 및 운영자 안내" data-ja="推しステ 利用規約・プライバシーポリシー・特定商取引法・運営者案内">오시스테(推しステ) 이용약관 · 개인정보처리방침 · 특정상거래법 및 운영자 안내</p>
+      <nav class="nav" aria-label="오시스테 메뉴">
+        <a class="nav-btn" href="idol-stay.html" data-ko="🎤 공연 일정·숙소" data-ja="🎤 公演日程・宿泊">🎤 공연 일정·숙소</a>
+        <a class="nav-btn" href="board.html" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
+        <a class="nav-btn mint" href="shop.html" data-ko="🛍 굿즈·체키 주문" data-ja="🛍 グッズ・チェキ注文">🛍 굿즈·체키 주문</a>
+        <a class="nav-btn mint" href="groupbuy.html" data-ko="🎂 공동구매" data-ja="🎂 共同購入">🎂 공동구매</a>
+      </nav>
+    </header>
+
+    <div class="notice">
+      <strong data-ko="오시스테는 정보·접수 창구입니다." data-ja="推しステは情報・受付の窓口です。">오시스테는 정보·접수 창구입니다.</strong>
+      <span data-ko=" 이 사이트는 결제를 받지 않으며, 굿즈·체키·티켓·공동구매의 판매·배송·환불의 당사자는 각 아이돌 팀·주최사입니다." data-ja=" 当サイトは決済を受け取らず、グッズ・チェキ・チケット・共同購入の販売・発送・返金の当事者は各アイドルチーム・主催者です。"> 이 사이트는 결제를 받지 않으며, 굿즈·체키·티켓·공동구매의 판매·배송·환불의 당사자는 각 아이돌 팀·주최사입니다.</span>
+    </div>
+
+    <nav class="toc" aria-label="목차">
+      <a href="#terms" data-ko="1. 이용약관" data-ja="1. 利用規約">1. 이용약관</a>
+      <a href="#privacy" class="mint" data-ko="2. 개인정보처리방침" data-ja="2. プライバシーポリシー">2. 개인정보처리방침</a>
+      <a href="#tokushoho" data-ko="3. 특상법·운영자 안내" data-ja="3. 特商法・運営者案内">3. 특상법·운영자 안내</a>
+    </nav>
+    <p class="updated" data-ko="최종 개정일: 2026-12-22 · 시행일: 2026-12-22" data-ja="最終改定日：2026-12-22・施行日：2026-12-22">최종 개정일: 2026-12-22 · 시행일: 2026-12-22</p>
+
+    <!-- ============================== 이용약관 ============================== -->
+    <section class="doc" id="terms" aria-labelledby="terms-title">
+      <h2 id="terms-title" data-ko="#terms 이용약관" data-ja="#terms 利用規約">#terms 이용약관</h2>
+      <p class="lead" data-ko="이 약관은 오시스테(推しステ)(이하 '운영자')가 제공하는 서비스의 이용 조건과 책임 범위를 정합니다." data-ja="この利用規約は、推しステ（以下「運営者」）が提供するサービスの利用条件と責任範囲を定めるものです。">이 약관은 오시스테(推しステ)(이하 '운영자')가 제공하는 서비스의 이용 조건과 책임 범위를 정합니다.</p>
+
+      <h3><span class="no">1</span><span data-ko="서비스의 성격" data-ja="サービスの性質">서비스의 성격</span></h3>
+      <p data-ko="오시스테는 아이돌 공연 일정·회장 정보, 정가 이하 티켓 양도·교환·同行 모집 게시판, 굿즈·체키 사전주문(공연장 픽업)과 통판 체키(배송), 생일·기념일 공동구매의 진행률 게시 등록을 제공하는 정보·접수 플랫폼입니다." data-ja="推しステは、アイドル公演の日程・会場情報、定価以下のチケット譲渡・交換・同行募集の掲示板、グッズ・チェキの事前注文（会場受け取り）と通販チェキ（お届け）、生誕祭・記念日の共同購入の進捗掲載などを行う情報・受付プラットフォームです。">오시스테는 아이돌 공연 일정·회장 정보, 정가 이하 티켓 양도·교환·同行 모집 게시판, 굿즈·체키 사전주문(공연장 픽업)과 통판 체키(배송), 생일·기념일 공동구매의 진행률 게시 등록을 제공하는 정보·접수 플랫폼입니다.</p>
+      <p data-ko="서비스는 결제를 직접 받지 않습니다. 상품의 판매·배송·환불과 티켓 거래의 당사자는 팬과 각 아이돌 팀·주최사이며, 운영자는 주문 접수 내용을 해당 팀과 운영자에게 전달하는 역할만 합니다." data-ja="当サービスは決済を受け取りません。商品の販売・発送・返金およびチケット取引の当事者はファンと各アイドルチーム・主催者であり、運営者は注文受付内容を該当チームおよび運営者へ共有する役割のみを担います。">서비스는 결제를 직접 받지 않습니다. 상품의 판매·배송·환불과 티켓 거래의 당사자는 팬과 각 아이돌 팀·주최사이며, 운영자는 주문 접수 내용을 해당 팀과 운영자에게 전달하는 역할만 합니다.</p>
+
+      <h3><span class="no">2</span><span data-ko="티켓 부정전매 금지법 준수" data-ja="チケット不正転売禁止法の遵守">티켓 부정전매 금지법 준수</span></h3>
+      <p data-ko="이용자는 일본 「티켓 부정전매 금지법(チケット不正転売禁止法)」을 비롯한 관계 법령과 공연 주최사·팀의 공식 규정(전매 금지·양도 방법 등)을 준수해야 합니다." data-ja="利用者は、日本の「チケット不正転売禁止法」をはじめとする関係法令および公演主催者・チームの公式ルール（転売禁止・譲渡方法など）を遵守しなければなりません。">이용자는 일본 「티켓 부정전매 금지법(チケット不正転売禁止法)」을 비롯한 관계 법령과 공연 주최사·팀의 공식 규정(전매 금지·양도 방법 등)을 준수해야 합니다.</p>
+      <p data-ko="정가(권면가격)를 초과하는 양도·교환·구입 목적의 게시는 금지됩니다. 운영자는 정가 초과, 특전·굿즈 일괄 강매, 좌석 지정 판매 등으로 의심되는 게시를 사전 통지 없이 숨김·삭제할 수 있습니다." data-ja="定価（額面価格）を超える譲渡・交換・購入目的の投稿は禁止されます。運営者は、定価超え、特典・グッズの抱き合わせ、座席指定販売などと疑われる投稿を予告なく非表示・削除することがあります。">정가(권면가격)를 초과하는 양도·교환·구입 목적의 게시는 금지됩니다. 운영자는 정가 초과, 특전·굿즈 일괄 강매, 좌석 지정 판매 등으로 의심되는 게시를 사전 통지 없이 숨김·삭제할 수 있습니다.</p>
+
+      <h3><span class="no">3</span><span data-ko="금지 행위" data-ja="禁止行為">금지 행위</span></h3>
+      <ul>
+        <li data-ko="위조·허위 정보: 가짜 티켓, 허위 공연·회장 정보, 팀·주최사·공식 계정 사칭, 公式 배지 사칭" data-ja="偽造・虚偽情報：偽チケット、虚偽の公演・会場情報、チーム・主催者・公式アカウントのなりすまし、公式バッジの偽装">위조·허위 정보: 가짜 티켓, 허위 공연·회장 정보, 팀·주최사·공식 계정 사칭, 公式 배지 사칭</li>
+        <li data-ko="무단 스크래핑·크롤링·봇 수집, 서버에 과도한 부하를 주는 행위, 서비스 운영 방해" data-ja="無断スクレイピング・クローリング・ボット収集、サーバーへの過度な負荷、サービス運営の妨害">무단 스크래핑·크롤링·봇 수집, 서버에 과도한 부하를 주는 행위, 서비스 운영 방해</li>
+        <li data-ko="타인의 개인정보(전화번호·주소·실명·메일주소·티켓 QR·좌석 정보 등)의 게시" data-ja="第三者の個人情報（電話番号・住所・本名・メールアドレス・チケットQR・座席情報など）の投稿">타인의 개인정보(전화번호·주소·실명·메일주소·티켓 QR·좌석 정보 등)의 게시</li>
+        <li data-ko="불법·음란·차별·명예훼손 내용, 스팸·광고, 제3자 계정 사칭, 거래 사기" data-ja="違法・わいせつ・差別・名誉毀損の内容、スパム・広告、第三者アカウントのなりすまし、詐欺取引">불법·음란·차별·명예훼손 내용, 스팸·광고, 제3자 계정 사칭, 거래 사기</li>
+        <li data-ko="게시글·댓글의 일괄 복제·재배포, 서비스 데이터를 허가 없이 상업적으로 이용하는 행위" data-ja="投稿・コメントの一括複製・再配布、サービスデータの無断商業利用">게시글·댓글의 일괄 복제·재배포, 서비스 데이터를 허가 없이 상업적으로 이용하는 행위</li>
+      </ul>
+
+      <h3><span class="no">4</span><span data-ko="게시물 및 거래의 책임" data-ja="投稿および取引の責任">게시물 및 거래의 책임</span></h3>
+      <p data-ko="게시글·공연 정보·공동구매 소개는 등록자가 작성한 내용이며, 운영자는 그 정확성·완전성·성실성을 보증하지 않습니다. 정가는 등록자의 신고에 따른 것이므로, 티켓 권면과 공연 공식 정보를 직접 확인해 주세요." data-ja="投稿・公演情報・共同購入の紹介は投稿者が記載した内容であり、運営者はその正確性・完全性・誠実性を保証しません。定価は投稿者の申告に基づくため、チケットの額面と公演の公式情報はご自身で確認してください。">게시글·공연 정보·공동구매 소개는 등록자가 작성한 내용이며, 운영자는 그 정확성·완전성·성실성을 보증하지 않습니다. 정가는 등록자의 신고에 따른 것이므로, 티켓 권면과 공연 공식 정보를 직접 확인해 주세요.</p>
+      <p data-ko="팬 간 거래(티켓 양도·교환·同行·굿즈 주문·송금)는 당사자 간의 책임으로 이루어지며, 운영자는 상대방 확인·결제·송금·환불·분쟁 해결에 개입하지 않습니다. 조금이라도 불안하면 거래하지 말고 게시판의 신고 기능으로 알려 주세요." data-ja="ファン同士の取引（チケット譲渡・交換・同行・グッズ注文・送金）は当事者間の責任で行われ、運営者は相手の確認・決済・送金・返金・トラブル解決に関与しません。少しでも不安な場合は取引せず、掲示板の通報機能でお知らせください。">팬 간 거래(티켓 양도·교환·同行·굿즈 주문·송금)는 당사자 간의 책임으로 이루어지며, 운영자는 상대방 확인·결제·송금·환불·분쟁 해결에 개입하지 않습니다. 조금이라도 불안하면 거래하지 말고 게시판의 신고 기능으로 알려 주세요.</p>
+
+      <h3><span class="no">5</span><span data-ko="운영자 면책의 한계" data-ja="運営者の免責の範囲">운영자 면책의 한계</span></h3>
+      <ul>
+        <li data-ko="외부 공연의 변경·연기·취소, 주최사 사정, 공연장 사정으로 생긴 손해에 대해서는 책임지지 않습니다." data-ja="外部公演の変更・延期・中止、主催者都合、会場都合による損害については責任を負いません。">외부 공연의 변경·연기·취소, 주최사 사정, 공연장 사정으로 생긴 손해에 대해서는 책임지지 않습니다.</li>
+        <li data-ko="팬 간 거래의 대금·티켓·상품·개인 간 약속에 대해서는 당사자 간에 해결하며, 운영자는 책임을 지지 않습니다." data-ja="ファン同士の取引の代金・チケット・商品・個人間の約束は当事者間で解決し、運営者は責任を負いません。">팬 간 거래의 대금·티켓·상품·개인 간 약속에 대해서는 당사자 간에 해결하며, 운영자는 책임을 지지 않습니다.</li>
+        <li data-ko="제3자가 개설한 모금·공동구매(생일 광고·화환·배너 등)의 모금액·집행·정산 내용은 운영자가 보증하거나 책임지지 않습니다. 공식 계정 인증(公式)이 확인된 팀이라도 송금·정산은 팀과 팬이 직접 처리합니다." data-ja="第三者が開設した募金・共同購入（生誕広告・花輪・バナーなど）の募金額・執行・精算内容につき、運営者は保証または責任を負いません。公式アカウント認証（公式）が確認されたチームでも、送金・精算はチームとファンが直接行います。">제3자가 개설한 모금·공동구매(생일 광고·화환·배너 등)의 모금액·집행·정산 내용은 운영자가 보증하거나 책임지지 않습니다. 공식 계정 인증(公式)이 확인된 팀이라도 송금·정산은 팀과 팬이 직접 처리합니다.</li>
+        <li data-ko="다만 운영자는 신고·문의가 있으면 내용을 확인하고 게시 중단·숨김 등 필요한 조치를 성실히 취할 수 있습니다." data-ja="ただし運営者は、通報・お問い合わせがあった場合、内容を確認し、掲載停止・非表示など必要な措置を誠実に行うことができます。">다만 운영자는 신고·문의가 있으면 내용을 확인하고 게시 중단·숨김 등 필요한 조치를 성실히 취할 수 있습니다.</li>
+      </ul>
+
+      <h3><span class="no">6</span><span data-ko="게시물 관리와 서비스 변경·중단" data-ja="投稿の管理とサービスの変更・中止">게시물 관리와 서비스 변경·중단</span></h3>
+      <p data-ko="운영자는 게시 규칙 위반, 허위·오해의 소지, 법령 위반 우려가 있는 게시물을 사전 통지 없이 숨김·삭제·수정할 수 있습니다. 서비스의 내용은 필요에 따라 변경·중단될 수 있으며, 중요한 변경은 이 페이지에 공지합니다." data-ja="運営者は、投稿ルール違反、虚偽・誤解のおそれ、法令違反のおそれがある投稿を予告なく非表示・削除・修正することができます。サービスの内容は必要に応じて変更・中止される場合があり、重要な変更はこのページでお知らせします。">운영자는 게시 규칙 위반, 허위·오해의 소지, 법령 위반 우려가 있는 게시물을 사전 통지 없이 숨김·삭제·수정할 수 있습니다. 서비스의 내용은 필요에 따라 변경·중단될 수 있으며, 중요한 변경은 이 페이지에 공지합니다.</p>
+
+      <h3><span class="no">7</span><span data-ko="준거법 및 관할" data-ja="準拠法および管轄">준거법 및 관할</span></h3>
+      <p data-ko="이 약관은 일본법을 준거법으로 합니다. 분쟁이 생기면 당사자는 성실히 협의하며, 법원의 전속적 관할이 필요한 경우 운영자의 소재지를 관할하는 법원을 제1심 관할 법원으로 합니다." data-ja="本規約は日本法を準拠法とします。紛争が生じた場合は当事者が誠実に協議し、裁判所の専属的管轄が必要な場合は運営者の所在地を管轄する裁判所を第一審の管轄裁判所とします。">이 약관은 일본법을 준거법으로 합니다. 분쟁이 생기면 당사자는 성실히 협의하며, 법원의 전속적 관할이 필요한 경우 운영자의 소재지를 관할하는 법원을 제1심 관할 법원으로 합니다.</p>
+      <p data-ko="이 약관에 정하지 않은 사항은 관계 법령과 운영자가 별도로 공지하는 안내에 따릅니다. 문의 창구는 아래 #tokushoho 운영자 안내를 참고해 주세요." data-ja="本規約に定めのない事項は関係法令および運営者が別途お知らせする案内に従います。お問い合わせ窓口は下の #tokushoho 運営者案内をご覧ください。">이 약관에 정하지 않은 사항은 관계 법령과 운영자가 별도로 공지하는 안내에 따릅니다. 문의 창구는 아래 #tokushoho 운영자 안내를 참고해 주세요.</p>
+      <a class="backtop" href="#top" data-ko="↑ 맨 위로" data-ja="↑ ページ上部へ">↑ 맨 위로</a>
+    </section>
+
+    <!-- ============================== 개인정보처리방침 ============================== -->
+    <section class="doc mint" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title" data-ko="#privacy 개인정보처리방침" data-ja="#privacy プライバシーポリシー">#privacy 개인정보처리방침</h2>
+      <p class="lead" data-ko="오시스테는 이용자의 개인정보를 「개인정보의 보호에 관한 법률(個人情報の保護に関する法律)」 등 관계 법령에 따라 아래와 같이 취급합니다." data-ja="推しステは、利用者の個人情報を「個人情報の保護に関する法律」等の関係法令に従い、以下のとおり取り扱います。">오시스테는 이용자의 개인정보를 「개인정보의 보호에 관한 법률(個人情報の保護に関する法律)」 등 관계 법령에 따라 아래와 같이 취급합니다.</p>
+
+      <h3><span class="no">1</span><span data-ko="수집하는 정보" data-ja="取得する情報">수집하는 정보</span></h3>
+      <p data-ko="오시스테는 아래의 경로와 폼을 통해 다음 정보를 수집할 수 있습니다." data-ja="推しステは、以下の経路・フォームを通じて次の情報を取得することがあります。">오시스테는 아래의 경로와 폼을 통해 다음 정보를 수집할 수 있습니다.</p>
+      <ul>
+        <li data-ko="굿즈·체키 사전주문(공연장 픽업) 및 통판 체키(배송) 폼: 이름, 주소, 우편번호, 전화번호, SNS 핸들, 주문 내용(팀·공연일·아이템·수량·수령 방법 등)" data-ja="グッズ・チェキ事前注文（会場受け取り）および通販チェキ（お届け）フォーム：氏名、住所、郵便番号、電話番号、SNSハンドル、注文内容（チーム・公演日・アイテム・数量・受け取り方法など）">굿즈·체키 사전주문(공연장 픽업) 및 통판 체키(배송) 폼: 이름, 주소, 우편번호, 전화번호, SNS 핸들, 주문 내용(팀·공연일·아이템·수량·수령 방법 등)</li>
+        <li data-ko="게시판 등록·팀 제보·인증 신청·신고·공동구매 등록 폼: 공개 SNS 핸들, 게시·제보 내용, 출처 URL, 인증 확인용 게시물 URL 등" data-ja="掲示板投稿・チーム情報提供・認証申請・通報・共同購入登録フォーム：公開SNSハンドル、投稿・提供内容、出典URL、認証確認用の投稿URLなど">게시판 등록·팀 제보·인증 신청·신고·공동구매 등록 폼: 공개 SNS 핸들, 게시·제보 내용, 출처 URL, 인증 확인용 게시물 URL 등</li>
+        <li data-ko="문의·요청 시 이용자가 직접 보내는 정보(이름·핸들·요청 내용 등)" data-ja="お問い合わせ・ご依頼の際に利用者が自ら送信する情報（氏名・ハンドル・ご依頼内容など）">문의·요청 시 이용자가 직접 보내는 정보(이름·핸들·요청 내용 등)</li>
+        <li data-ko="브라우저의 언어 설정·찜 목록 등 편의 기능을 위한 저장소(localStorage) 정보. 이는 서버로 전송되지 않습니다." data-ja="ブラウザの言語設定・お気に入り一覧など利便機能のための保存領域（localStorage）情報。サーバーには送信されません。">브라우저의 언어 설정·찜 목록 등 편의 기능을 위한 저장소(localStorage) 정보. 이는 서버로 전송되지 않습니다.</li>
+      </ul>
+
+      <h3><span class="no">2</span><span data-ko="이용 목적" data-ja="利用目的">이용 목적</span></h3>
+      <ul>
+        <li data-ko="주문 접수 및 해당 아이돌 팀·운영자에게 전달(굿즈 제작·공연장 픽업·통판 발송 안내)" data-ja="注文受付および該当アイドルチーム・運営者への共有（グッズ制作・会場受け取り・通販発送の案内）">주문 접수 및 해당 아이돌 팀·운영자에게 전달(굿즈 제작·공연장 픽업·통판 발송 안내)</li>
+        <li data-ko="게시판·제보·인증·신고·공동구매의 심사·게시·응대" data-ja="掲示板・情報提供・認証・通報・共同購入の審査・掲載・対応">게시판·제보·인증·신고·공동구매의 심사·게시·응대</li>
+        <li data-ko="허위 정보·사기·부정 게시 예방 및 이용 약관 위반 대응" data-ja="虚偽情報・詐欺・不正投稿の防止および利用規約違反への対応">허위 정보·사기·부정 게시 예방 및 이용 약관 위반 대응</li>
+        <li data-ko="문의·열람·정정·삭제 요청에 대한 응대" data-ja="お問い合わせ・閲覧・訂正・削除依頼への対応">문의·열람·정정·삭제 요청에 대한 응대</li>
+      </ul>
+      <p data-ko="위 목적 외에는 이용하지 않으며, 목적이 바뀌면 필요에 따라 이용자에게 알리거나 동의를 받습니다." data-ja="上記目的以外には利用せず、目的が変わる場合は必要に応じて利用者へ通知または同意を得ます。">위 목적 외에는 이용하지 않으며, 목적이 바뀌면 필요한 경우 이용자에게 알리거나 동의를 받습니다.</p>
+
+      <h3><span class="no">3</span><span data-ko="비공개 보관 및 공개 JSON 미노출 원칙" data-ja="非公開保管および公開JSON非露出の原則">비공개 보관 및 공개 JSON 미노출 원칙</span></h3>
+      <div class="callout">
+        <strong data-ko="개인정보는 비공개로 보관하며, 공개 JSON(data/*.json)·정적 페이지·게시판 등 공개 영역에 절대 노출하지 않습니다." data-ja="個人情報は非公開で保管し、公開JSON（data/*.json）・静的ページ・掲示板など公開領域には一切露出しません。">개인정보는 비공개로 보관하며, 공개 JSON(data/*.json)·정적 페이지·게시판 등 공개 영역에 절대 노출하지 않습니다.</strong>
+      </div>
+      <p data-ko="사이트에 공개되는 주문 현황은 주문번호·팀·아이템·수량·상태 등 비식별 항목에 한정되며, 이름·주소·전화번호·우편번호·SNS 핸들은 공개되지 않습니다. 게시판 글도 등록 단계에서 전화번호·메일주소·주소 등 개인정보가 포함된 글을 자동으로 거부합니다." data-ja="サイトに公開される注文状況は、注文番号・チーム・アイテム・数量・状態など個人を特定しない項目に限られ、氏名・住所・電話番号・郵便番号・SNSハンドルは公開されません。掲示板の投稿も、登録段階で電話番号・メールアドレス・住所などの個人情報を含む投稿を自動で拒否します。">사이트에 공개되는 주문 현황은 주문번호·팀·아이템·수량·상태 등 비식별 항목에 한정되며, 이름·주소·전화번호·우편번호·SNS 핸들은 공개되지 않습니다. 게시판 글도 등록 단계에서 전화번호·메일주소·주소 등 개인정보가 포함된 글을 자동으로 거부합니다.</p>
+
+      <h3><span class="no">4</span><span data-ko="제3자 제공의 범위" data-ja="第三者提供の範囲">제3자 제공의 범위</span></h3>
+      <p data-ko="수집한 개인정보는 원칙적으로 제3자에게 제공하지 않습니다. 다만 아래의 경우 필요한 범위에서만 제공합니다." data-ja="取得した個人情報は、原則として第三者へ提供しません。ただし、以下の場合に必要な範囲でのみ提供します。">수집한 개인정보는 원칙적으로 제3자에게 제공하지 않습니다. 다만 아래의 경우 필요한 범위에서만 제공합니다.</p>
+      <ul>
+        <li data-ko="이용자가 주문한 해당 아이돌 팀: 그 주문의 처리(굿즈 제작·공연장 픽업·통판 발송·문의 응대)를 위한 범위" data-ja="利用者が注文した該当アイドルチーム：その注文の処理（グッズ制作・会場受け取り・通販発送・お問い合わせ対応）のための範囲">이용자가 주문한 해당 아이돌 팀: 그 주문의 처리(굿즈 제작·공연장 픽업·통판 발송·문의 응대)를 위한 범위</li>
+        <li data-ko="운영자: 접수·전달·게시 심사·문의 응대를 위한 범위" data-ja="運営者：受付・共有・掲載審査・お問い合わせ対応のための範囲">운영자: 접수·전달·게시 심사·문의 응대를 위한 범위</li>
+        <li data-ko="법령에 근거한 요청이 있는 경우 등 법률상 허용되는 범위" data-ja="法令に基づく要請がある場合など、法律上認められる範囲">법령에 근거한 요청이 있는 경우 등 법률상 허용되는 범위</li>
+      </ul>
+      <p data-ko="제휴사·광고사 등 그 밖의 제3자에게 개인정보를 판매·제공하지 않습니다." data-ja="提携先・広告会社など、その他の第三者へ個人情報を販売・提供しません。">제휴사·광고사 등 그 밖의 제3자에게 개인정보를 판매·제공하지 않습니다.</p>
+
+      <h3><span class="no">5</span><span data-ko="안전 관리 조치" data-ja="安全管理措置">안전 관리 조치</span></h3>
+      <p data-ko="오시스테는 개인정보의 누설·멸실·훼손을 막기 위해 접근 권한의 최소화, 통신 구간 암호화(HTTPS), 비공개 저장소·스프레드시트의 접근 제한, 공개 산출물 작성 전 개인정보·민감 정보 검사 등 합리적인 안전 조치를 취합니다." data-ja="推しステは、個人情報の漏えい・滅失・毀損を防ぐため、アクセス権限の最小化、通信の暗号化（HTTPS）、非公開リポジトリ・スプレッドシートのアクセス制限、公開データ作成前の個人情報・機微情報チェックなど、合理的な安全管理措置を講じます。">오시스테는 개인정보의 누설·멸실·훼손을 막기 위해 접근 권한의 최소화, 통신 구간 암호화(HTTPS), 비공개 저장소·스프레드시트의 접근 제한, 공개 산출물 작성 전 개인정보·민감 정보 검사 등 합리적인 안전 조치를 취합니다.</p>
+
+      <h3><span class="no">6</span><span data-ko="보관 기간·삭제 및 요청 방법" data-ja="保管期間・削除および請求方法">보관 기간·삭제 및 요청 방법</span></h3>
+      <p data-ko="수집한 개인정보는 이용 목적을 달성한 뒤 지체 없이 삭제합니다. 다만 관계 법령에 따라 일정 기간 보관해야 하는 경우에는 해당 기간 동안 안전하게 보관한 뒤 삭제합니다." data-ja="取得した個人情報は、利用目的を達成した後、遅滞なく削除します。ただし、関係法令により一定期間の保管が必要な場合は、その期間安全に保管したうえで削除します。">수집한 개인정보는 이용 목적을 달성한 뒤 지체 없이 삭제합니다. 다만 관계 법령에 따라 일정 기간 보관해야 하는 경우에는 해당 기간 동안 안전하게 보관한 뒤 삭제합니다.</p>
+      <p data-ko="이용자는 자신의 개인정보에 대해 열람·정정·이용 정지·삭제를 요청할 수 있습니다. 주문·게시물·공동구매의 삭제 요청도 같은 방법으로 접수합니다. 운영자 연락처(#tokushoho)로 요청 내용과 본인 확인에 필요한 정보(주문번호, 게시글 ID, 신청 핸들 등)를 보내 주시면, 본인 확인 후 지체 없이 조치하고 결과를 알려 드립니다." data-ja="利用者は、自身の個人情報について閲覧・訂正・利用停止・削除を請求することができます。注文・投稿・共同購入の削除依頼も同じ方法で受け付けます。運営者の連絡先（#tokushoho）へ、依頼内容と本人確認に必要な情報（注文番号、投稿ID、申請ハンドルなど）をお送りいただければ、本人確認後、遅滞なく措置し結果をお知らせします。">이용자는 자신의 개인정보에 대해 열람·정정·이용 정지·삭제를 요청할 수 있습니다. 주문·게시물·공동구매의 삭제 요청도 같은 방법으로 접수합니다. 운영자 연락처(#tokushoho)로 요청 내용과 본인 확인에 필요한 정보(주문번호, 게시글 ID, 신청 핸들 등)를 보내 주시면, 본인 확인 후 지체 없이 조치하고 결과를 알려 드립니다.</p>
+
+      <h3><span class="no">7</span><span data-ko="제휴 링크(PR)·쿠키·분석 고지" data-ja="提携リンク（PR）・クッキー・分析の告知">제휴 링크(PR)·쿠키·분석 고지</span></h3>
+      <p data-ko="본 사이트에는 제휴(어필리에이트) 프로그램을 통한 외부 링크가 포함되어 있으며, 해당 링크에는 '제휴 링크' 또는 'PR' 표시와 고지문이 붙어 있습니다. 링크를 클릭해 예약·구매하면 운영자가 수수료를 받을 수 있습니다." data-ja="当サイトには、アフィリエイトプログラムによるアウトリンクが含まれており、該当リンクには「提携リンク」または「PR」の表示と告知文が付いています。リンクをクリックして予約・購入すると、運営者が報酬を受け取る場合があります。">본 사이트에는 제휴(어필리에이트) 프로그램을 통한 외부 링크가 포함되어 있으며, 해당 링크에는 '제휴 링크' 또는 'PR' 표시와 고지문이 붙어 있습니다. 링크를 클릭해 예약·구매하면 운영자가 수수료를 받을 수 있습니다.</p>
+      <p data-ko="제휴사(예: Klook, Airalo, Yesim 등)로 이동한 뒤에는 제휴사의 쿠키·분석 도구가 사용될 수 있습니다. 이는 제휴 수익 배분과 유입 측정을 위한 것이며, 운영자는 제휴사의 개인정보 처리에 책임지지 않습니다. 이용자는 브라우저 설정에서 쿠키를 거부·삭제하거나 사이트별 요청을 관리할 수 있습니다." data-ja="提携先（例：Klook、Airalo、Yesim など）へ移動した後は、提携先のクッキー・分析ツールが使用される場合があります。これは提携報酬の配分と流入測定のためのもので、運営者は提携先の個人情報の取り扱いについて責任を負いません。利用者はブラウザ設定でクッキーを拒否・削除したり、サイトごとの許可を管理したりできます。">제휴사(예: Klook, Airalo, Yesim 등)로 이동한 뒤에는 제휴사의 쿠키·분석 도구가 사용될 수 있습니다. 이는 제휴 수익 배분과 유입 측정을 위한 것이며, 운영자는 제휴사의 개인정보 처리에 책임지지 않습니다. 이용자는 브라우저 설정에서 쿠키를 거부·삭제하거나 사이트별 요청을 관리할 수 있습니다.</p>
+
+      <h3><span class="no">8</span><span data-ko="폼 서비스" data-ja="フォームサービス">폼 서비스</span></h3>
+      <p data-ko="각 신청·주문·신고 폼은 Google Forms로 접수되며, 응답은 운영자의 비공개 스프레드시트에 저장됩니다. Google 서비스의 개인정보 취급은 Google의 개인정보처리방침에 따릅니다." data-ja="各申請・注文・通報フォームは Google フォームで受け付け、回答は運営者の非公開スプレッドシートに保存されます。Google サービスの個人情報の取り扱いは Google のプライバシーポリシーに従います。">각 신청·주문·신고 폼은 Google Forms로 접수되며, 응답은 운영자의 비공개 스프레드시트에 저장됩니다. Google サービスの 개인정보 취급은 Google의 개인정보처리방침에 따릅니다.</p>
+
+      <h3><span class="no">9</span><span data-ko="문의·개정" data-ja="お問い合わせ・改定">문의·개정</span></h3>
+      <p data-ko="개인정보의 취급에 관한 문의는 운영자 연락처(#tokushoho)로 받습니다. 이 방침의 내용은 필요에 따라 개정할 수 있으며, 중요한 변경은 이 페이지에 게시하고 최종 개정일을 표시합니다." data-ja="個人情報の取り扱いに関するお問い合わせは、運営者の連絡先（#tokushoho）で受け付けます。本方針の内容は必要に応じて改定できるものとし、重要な変更はこのページに掲載して最終改定日を表示します。">개인정보의 취급에 관한 문의는 운영자 연락처(#tokushoho)로 받습니다. 이 방침의 내용은 필요에 따라 개정할 수 있으며, 중요한 변경은 이 페이지에 게시하고 최종 개정일을 표시합니다.</p>
+      <a class="backtop" href="#top" data-ko="↑ 맨 위로" data-ja="↑ ページ上部へ">↑ 맨 위로</a>
+    </section>
+
+    <!-- ============================== 특상법 및 운영자 안내 ============================== -->
+    <section class="doc" id="tokushoho" aria-labelledby="tokushoho-title">
+      <h2 id="tokushoho-title" data-ko="#tokushoho 특정상거래법 및 운영자 안내" data-ja="#tokushoho 特定商取引法および運営者案内">#tokushoho 특정상거래법 및 운영자 안내</h2>
+      <p class="lead" data-ko="오시스테는 상품의 판매자·결제 대행자가 아닌 정보·접수 창구입니다. 아래는 서비스 성격과 운영자 정보를 안내합니다. 실제 상품 판매·배송·환불 주체는 각 아이돌 팀·주최사입니다." data-ja="推しステは商品の販売者・決済代行者ではなく、情報・受付の窓口です。以下はサービスの性質と運営者情報の案内です。実際の商品販売・発送・返金の主体は各アイドルチーム・主催者です。">오시스테는 상품의 판매자·결제 대행자가 아닌 정보·접수 창구입니다. 아래는 서비스 성격과 운영자 정보를 안내합니다. 실제 상품 판매·배송·환불 주체는 각 아이돌 팀·주최사입니다.</p>
+
+      <table class="tokushoho">
+        <tbody>
+          <tr>
+            <th scope="row" data-ko="서비스명" data-ja="サービス名">서비스명</th>
+            <td data-ko="오시스테(推しステ) — 아이돌 공연 일정 × 숙소, 정가양도·同行 게시판, 굿즈·체키 주문, 공동구매" data-ja="推しステ — アイドル公演日程×宿泊、定価譲渡・同行掲示板、グッズ・チェキ注文、共同購入">오시스테(推しステ) — 아이돌 공연 일정 × 숙소, 정가양도·同行 게시판, 굿즈·체키 주문, 공동구매</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="운영자" data-ja="運営者">운영자</th>
+            <td data-ko="오시스테(推しステ) 운영팀 (개인 운영)" data-ja="推しステ運営チーム（個人運営）">오시스테(推しステ) 운영팀 (개인 운영)</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="운영 형태" data-ja="運営形態">운영 형태</th>
+            <td data-ko="아이돌 공연 정보·정가 이하 양도·同行·사전주문 접수 창구. 상품 판매·결제 대행 아님." data-ja="アイドル公演情報・定価以下譲渡・同行・事前注文の受付窓口。商品販売・決済代行ではありません。">아이돌 공연 정보·정가 이하 양도·同行·사전주문 접수 창구. 상품 판매·결제 대행 아님.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="공개 연락처" data-ja="公開連絡先">공개 연락처</th>
+            <td>
+              <span class="pending" data-ko="확정 후 기재 예정" data-ja="確定後に記載予定">확정 후 기재 예정</span>
+              <span data-ko=" 현재 공개용 이메일·전화번호를 준비 중입니다. 확정되는 대로 이 페이지에 기재합니다." data-ja=" 現在、公開用メールアドレス・電話番号を準備中です。確定次第、このページに記載します。"> 현재 공개용 이메일·전화번호를 준비 중입니다. 확정되는 대로 이 페이지에 기재합니다.</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="결제" data-ja="お支払い">결제</th>
+            <td data-ko="이 사이트는 결제를 받지 않습니다. 굿즈·체키·공동구매의 결제·송금은 각 아이돌 팀·주최사 또는 이용자가 안내받은 방법으로 직접 진행합니다." data-ja="当サイトは決済を受け取りません。グッズ・チェキ・共同購入のお支払い・送金は、各アイドルチーム・主催者または利用者が案内された方法で直接行います。">이 사이트는 결제를 받지 않습니다. 굿즈·체키·공동구매의 결제·송금은 각 아이돌 팀·주최사 또는 이용자가 안내받은 방법으로 직접 진행합니다.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="상품 판매·배송·환불" data-ja="商品販売・発送・返金">상품 판매·배송·환불</th>
+            <td data-ko="실제 판매·배송·환불의 주체는 각 아이돌 팀·주최사입니다. 가격·재고·픽업(공연 당일 회장 수령)·통판 발송 시기·교환·환불 조건은 각 팀의 안내를 따릅니다. 오시스테는 주문 접수 내용을 해당 팀에 전달할 뿐 이를 보증하지 않습니다." data-ja="実際の販売・発送・返金の主体は各アイドルチーム・主催者です。価格・在庫・受け取り（公演当日会場）・通販の発送時期・交換・返金条件は各チームの案内に従います。推しステは注文受付内容を該当チームへ共有するのみで、これを保証しません。">실제 판매·배송·환불의 주체는 각 아이돌 팀·주최사입니다. 가격·재고·픽업(공연 당일 회장 수령)·통판 발송 시기·교환·환불 조건은 각 팀의 안내를 따릅니다. 오시스테는 주문 접수 내용을 해당 팀에 전달할 뿐 이를 보증하지 않습니다.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="공동구매(모금)" data-ja="共同購入（募金）">공동구매(모금)</th>
+            <td data-ko="오시스테는 공동구매의 진행률·마감·정산 내역을 보여주는 게시판만 제공합니다. 송금·환불 등 거래는 팬과 팀 사이에 직접 이루어지며, 운영자는 모금액·집행·정산에 책임지지 않습니다." data-ja="推しステは共同購入の進捗・締切・精算履歴を表示する掲示板のみを提供します。送金・返金などの取引はファンとチームの間で直接行われ、運営者は募金額・執行・精算について責任を負いません。">오시스테는 공동구매의 진행률·마감·정산 내역을 보여주는 게시판만 제공합니다. 송금·환불 등 거래는 팬과 팀 사이에 직접 이루어지며, 운영자는 모금액·집행·정산에 책임지지 않습니다.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="특정상거래법상 표시" data-ja="特定商取引法上の表示">특정상거래법상 표시</th>
+            <td data-ko="오시스테는 상품 판매·유상 서비스 제공·결제 대행을 하지 않으므로, 개별 상품 판매의 표시 의무 주체는 각 아이돌 팀·주최사입니다. 운영자는 게시·접수 창구로서 문의 안내 등 필요한 협력을 합니다. 이 페이지는 서비스 구조를 알리기 위한 일반 안내입니다." data-ja="推しステは商品販売・有償サービスの提供・決済代行を行っていないため、個別商品販売の表示義務の主体は各アイドルチーム・主催者です。運営者は掲載・受付の窓口として、お問い合わせ案内など必要な協力を行います。このページはサービス構造をお知らせするための一般的な案内です。">오시스테는 상품 판매·유상 서비스 제공·결제 대행을 하지 않으므로, 개별 상품 판매의 표시 의무 주체는 각 아이돌 팀·주최사입니다. 운영자는 게시·접수 창구로서 문의 안내 등 필요한 협력을 합니다. 이 페이지는 서비스 구조를 알리기 위한 일반 안내입니다.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="개인정보 문의" data-ja="個人情報のお問い合わせ">개인정보 문의</th>
+            <td data-ko="열람·정정·이용 정지·삭제 요청은 위 운영자 공개 연락처로 접수합니다. 연락처 확정 전에는 게시판의 신고·문의 폼을 통해 요청 내용을 남겨 주세요." data-ja="閲覧・訂正・利用停止・削除のご請求は、上記の運営者公開連絡先で受け付けます。連絡先確定前は、掲示板の通報・お問い合わせフォームからご依頼内容をお寄せください。">열람·정정·이용 정지·삭제 요청은 위 운영자 공개 연락처로 접수합니다. 연락처 확정 전에는 게시판의 신고·문의 폼을 통해 요청 내용을 남겨 주세요.</td>
+          </tr>
+          <tr>
+            <th scope="row" data-ko="최종 개정일" data-ja="最終改定日">최종 개정일</th>
+            <td>2026-12-22</td>
+          </tr>
+        </tbody>
+      </table>
+      <!-- TODO(confirm): 운영자 공개 연락처 확정 시(예: 공개 메일 주소 승인 여부) 위 '공개 연락처' 행에 기재한다. 확정 전까지 가짜 주소·번호를 넣지 않는다. -->
+
+      <div class="callout warn" style="margin-top:12px">
+        <strong data-ko="확인해 주세요" data-ja="ご確認ください">확인해 주세요</strong>
+        <span data-ko=" — 티켓 거래는 정가 이하만, 연락은 공개 SNS 핸들만. 개인정보·사기 의심 글이 보이면 게시판의 신고 기능으로 알려 주세요." data-ja=" — チケット取引は定価以下のみ、連絡は公開SNSハンドルのみ。個人情報・詐欺が疑われる投稿を見つけたら、掲示板の通報機能でお知らせください。"> — 티켓 거래는 정가 이하만, 연락은 공개 SNS 핸들만. 개인정보·사기 의심 글이 보이면 게시판의 신고 기능으로 알려 주세요.</span>
+      </div>
+      <a class="backtop" href="#top" data-ko="↑ 맨 위로" data-ja="↑ ページ上部へ">↑ 맨 위로</a>
+    </section>
+
+    <footer class="foot">
+      <div data-ko="오시스테는 팬과 팀 사이의 정보·주문 접수·전달 창구입니다. 결제·환불·배송 등 거래의 당사자는 팬과 팀이며, 오시스테는 결제를 대행하지 않습니다." data-ja="推しステはファンとチームの情報・注文受付・共有の窓口です。お支払い・返金・発送などの取引当事者はファンとチームであり、推しステは決済を代行しません。">오시스테는 팬과 팀 사이의 정보·주문 접수·전달 창구입니다. 결제·환불·배송 등 거래의 당사자는 팬과 팀이며, 오시스테는 결제를 대행하지 않습니다.</div>
+      <div style="margin-top:6px">
+        <a href="idol-stay.html" data-ko="🎤 공연 일정·숙소" data-ja="🎤 公演日程・宿泊">🎤 공연 일정·숙소</a>
+        <span> · </span>
+        <a href="board.html" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
+        <span> · </span>
+        <a href="shop.html" data-ko="🛍 굿즈·체키 주문" data-ja="🛍 グッズ・チェキ注文">🛍 굿즈·체키 주문</a>
+        <span> · </span>
+        <a href="groupbuy.html" data-ko="🎂 공동구매" data-ja="🎂 共同購入">🎂 공동구매</a>
+      </div>
+      <div style="margin-top:6px">
+        <a href="#terms" data-ko="이용약관" data-ja="利用規約">이용약관</a>
+        <span> · </span>
+        <a href="#privacy" data-ko="개인정보" data-ja="プライバシー">개인정보</a>
+        <span> · </span>
+        <a href="#tokushoho" data-ko="특상법" data-ja="特商法">특상법</a>
+      </div>
+      <div class="updated-foot" id="updated-foot">최종 개정일: 2026-12-22</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var LANG_KEY = "oshiste_lang";
+      var lang = "ko";
+      try { lang = localStorage.getItem(LANG_KEY) || "ko"; } catch (e) {}
+
+      function applyLang() {
+        document.documentElement.setAttribute("lang", lang === "ko" ? "ko" : "ja");
+        document.documentElement.setAttribute("data-lang", lang);
+        document.querySelectorAll("[data-ko][data-ja]").forEach(function (el) {
+          el.textContent = el.getAttribute(lang === "ko" ? "data-ko" : "data-ja");
+        });
+        document.getElementById("lang-toggle").textContent = lang === "ko" ? "JA" : "KO";
+        document.title = lang === "ko"
+          ? "오시스테 · 법적 표시 및 운영 안내 (이용약관·개인정보·특상법)"
+          : "推しステ · 法的表示・運営案内（利用規約・プライバシー・特商法）";
+        document.getElementById("updated-foot").textContent = lang === "ko"
+          ? "최종 개정일: 2026-12-22"
+          : "最終改定日：2026-12-22";
+      }
+
+      document.getElementById("lang-toggle").addEventListener("click", function () {
+        lang = lang === "ko" ? "ja" : "ko";
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+        applyLang();
+      });
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

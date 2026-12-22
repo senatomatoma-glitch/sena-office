@@ -1,0 +1,53 @@
+# robots.txt — https://senatomatoma-glitch.github.io/sena-office/robots.txt
+#
+# 참고 1: GitHub Pages 프로젝트 사이트라서 이 파일은 호스트 루트(/robots.txt)가 아닌
+#         /sena-office/ 아래에 있다. 검색엔진은 호스트 루트의 robots.txt만 읽으므로,
+#         실제 색인 제어는 각 페이지의 <meta name="robots" content="index,follow">와
+#         Search Console sitemap 제출로 한다.
+# 참고 2: Disallow는 보안 장치가 아니다. 누구나 URL을 직접 열 수 있으므로,
+#         비밀 값·개인정보는 파일 자체에 두지 않는다.
+
+User-agent: *
+# 오시스테 공개 페이지만 허용
+Allow: /sena-office/idol-stay.html
+Allow: /sena-office/board.html
+Allow: /sena-office/shop.html
+Allow: /sena-office/groupbuy.html
+Allow: /sena-office/legal.html
+Allow: /sena-office/sitemap.xml
+Allow: /sena-office/assets/
+# 공개 데이터 JSON만 허용 (비공개 JSON은 아래 Disallow가 우선)
+Allow: /sena-office/data/board.json
+Allow: /sena-office/data/shop.json
+Allow: /sena-office/data/groupbuys.json
+Allow: /sena-office/data/idol_availability.json
+Allow: /sena-office/data/idol_events.json
+Allow: /sena-office/data/idol_events_auto.json
+Allow: /sena-office/data/idol_events_user.json
+Allow: /sena-office/data/idol_portal_events.json
+Allow: /sena-office/data/idol_teams.json
+Allow: /sena-office/data/teams_user.json
+
+# 공개 대상 외 경로는 기본 차단 (위 Allow의 더 긴 경로가 우선)
+Disallow: /sena-office/
+
+# 내부·민감 경로 명시
+Disallow: /sena-office/index.html
+Disallow: /sena-office/living.html
+Disallow: /sena-office/tool_origin_index.html
+Disallow: /sena-office/work/
+Disallow: /sena-office/.office_sync_state.json
+Disallow: /sena-office/.office_sync_hash
+Disallow: /sena-office/data/revenue_state.json
+Disallow: /sena-office/data/weather.json
+Disallow: /sena-office/config/
+Disallow: /sena-office/scripts/
+Disallow: /sena-office/tests/
+Disallow: /sena-office/docs/
+Disallow: /sena-office/game/
+Disallow: /sena-office/miniapp/
+Disallow: /sena-office/sprites/
+Disallow: /sena-office/.github/
+Disallow: /sena-office/secret_enc.json
+
+Sitemap: https://senatomatoma-glitch.github.io/sena-office/sitemap.xml
