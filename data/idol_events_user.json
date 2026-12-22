@@ -1,7 +1,31 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:44:09+09:00",
+ "generatedAt": "2026-12-22T11:54:18+09:00",
  "source": "fan submissions (status=反映済 only) — 사람이 확인한 제보만 반영",
- "count": 0,
- "events": []
+ "count": 1,
+ "events": [
+  {
+   "id": "user-38112dc0",
+   "date": "2027-01-20",
+   "time": "19:00",
+   "name": "[テスト] 定期公演 Vol.1",
+   "venue": "大阪 MUSE",
+   "region": "osaka",
+   "teamKey": "テストアイドルグループ",
+   "team": {
+    "nameJa": "テストアイドルグループ",
+    "nameKo": "테스트 아이돌"
+   },
+   "ticketInfo": "前売 ¥3,000",
+   "ticketUrl": "https://ticket.example.com/test1",
+   "sourceUrl": "https://x.com/test_idol_official/status/123456",
+   "sourceUrls": [
+    "https://x.com/test_idol_official/status/123456"
+   ],
+   "submitterHandle": "@fan_tester",
+   "badge": "公式",
+   "badgeTeam": "公式",
+   "createdAt": "2026-12-22"
+  }
+ ]
 }

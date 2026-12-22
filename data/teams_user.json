@@ -1,7 +1,30 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:44:09+09:00",
+ "generatedAt": "2026-12-22T11:54:18+09:00",
  "source": "fan submissions (status=反映済) + verifications (status=確認済)",
- "count": 0,
- "teams": []
+ "count": 1,
+ "teams": [
+  {
+   "key": "テストアイドルグループ",
+   "nameJa": "テストアイドルグループ",
+   "nameKo": "테스트 아이돌",
+   "officialX": "@test_idol_official",
+   "officialXUrl": "https://x.com/test_idol_official",
+   "officialSite": "https://test-idol.example.jp/",
+   "youtube": "",
+   "region": "osaka",
+   "regionKo": "오사카",
+   "regionJa": "大阪",
+   "badge": "公式",
+   "verifiedAt": "2026-12-22",
+   "verifyMethod": "X post",
+   "verifyUrl": "https://x.com/test_idol_official/status/123456",
+   "sourceUrl": "https://x.com/test_idol_official/status/123456",
+   "sources": [
+    "test_idol_official",
+    "https://x.com/test_idol_official/status/123456"
+   ],
+   "updatedAt": "2026-12-22"
+  }
+ ]
 }

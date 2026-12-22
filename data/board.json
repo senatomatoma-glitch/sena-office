@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:44:09+09:00",
+ "generatedAt": "2026-12-22T11:54:18+09:00",
  "today": "2026-12-22",
  "inputHash": "466811ff1f5ea666",
  "meta": {
   "expireDays": 14,
   "reportHideThreshold": 3,
   "counts": {
-   "active": 0,
+   "active": 1,
    "closed": 0,
-   "teams": 0,
-   "events": 0,
-   "verified": 0,
+   "teams": 1,
+   "events": 1,
+   "verified": 1,
    "pendingVerifications": 0
   },
   "forms": {
@@ -26,34 +26,125 @@
    "site": "https://senatomatoma-glitch.github.io/sena-office/idol-stay.html"
   },
   "postStats": {
-   "rows": 0,
-   "ok": 0,
+   "rows": 1,
+   "ok": 1,
    "closed": 0,
    "rejected": 0,
    "hidden": 0
   }
  },
- "posts": [],
- "teams": [],
- "events": [],
- "badges": [],
+ "posts": [
+  {
+   "id": "post-06b35df9",
+   "createdAt": "2026-12-22 11:51",
+   "createdDate": "2026-12-22",
+   "expiresAt": "2027-01-05",
+   "daysLeft": 14,
+   "kind": "face_transfer",
+   "kindKo": "정가양도",
+   "kindJa": "定価譲渡",
+   "concert": "[テスト] 定期公演 Vol.1",
+   "eventDate": "2027-01-20",
+   "venue": "大阪 MUSE",
+   "region": "osaka",
+   "regionKo": "오사카",
+   "regionJa": "大阪",
+   "qty": 1,
+   "face": 3000,
+   "price": 3000,
+   "seat": "整理番号 A 100番台",
+   "handle": "@test_idol_official",
+   "handlePlatform": "x",
+   "links": {
+    "x": "https://x.com/test_idol_official",
+    "instagram": "https://www.instagram.com/test_idol_official/"
+   },
+   "note": "動作確認用のテスト投稿です",
+   "status": "active",
+   "reportCount": 0,
+   "badge": "公式",
+   "badgeTeam": "テストアイドルグループ",
+   "verifiedAt": "2026-12-22",
+   "verifyMethod": "X post",
+   "verifyUrl": "https://x.com/test_idol_official/status/123456"
+  }
+ ],
+ "teams": [
+  {
+   "key": "テストアイドルグループ",
+   "nameJa": "テストアイドルグループ",
+   "nameKo": "테스트 아이돌",
+   "officialX": "@test_idol_official",
+   "officialXUrl": "https://x.com/test_idol_official",
+   "officialSite": "https://test-idol.example.jp/",
+   "youtube": "",
+   "region": "osaka",
+   "regionKo": "오사카",
+   "regionJa": "大阪",
+   "badge": "公式",
+   "verifiedAt": "2026-12-22",
+   "verifyMethod": "X post",
+   "verifyUrl": "https://x.com/test_idol_official/status/123456",
+   "sourceUrl": "https://x.com/test_idol_official/status/123456",
+   "sources": [
+    "test_idol_official",
+    "https://x.com/test_idol_official/status/123456"
+   ],
+   "updatedAt": "2026-12-22"
+  }
+ ],
+ "events": [
+  {
+   "id": "user-38112dc0",
+   "date": "2027-01-20",
+   "time": "19:00",
+   "name": "[テスト] 定期公演 Vol.1",
+   "venue": "大阪 MUSE",
+   "region": "osaka",
+   "teamKey": "テストアイドルグループ",
+   "team": {
+    "nameJa": "テストアイドルグループ",
+    "nameKo": "테스트 아이돌"
+   },
+   "ticketInfo": "前売 ¥3,000",
+   "ticketUrl": "https://ticket.example.com/test1",
+   "sourceUrl": "https://x.com/test_idol_official/status/123456",
+   "sourceUrls": [
+    "https://x.com/test_idol_official/status/123456"
+   ],
+   "submitterHandle": "@fan_tester",
+   "badge": "公式",
+   "badgeTeam": "公式",
+   "createdAt": "2026-12-22"
+  }
+ ],
+ "badges": [
+  {
+   "handle": "@test_idol_official",
+   "team": "テストアイドルグループ",
+   "badge": "公式",
+   "verifiedAt": "2026-12-22",
+   "method": "X post",
+   "url": "https://x.com/test_idol_official/status/123456"
+  }
+ ],
  "verifications": [],
  "postStats": {
-  "rows": 0,
-  "ok": 0,
+  "rows": 1,
+  "ok": 1,
   "closed": 0,
   "rejected": 0,
   "hidden": 0,
   "reasons": {}
  },
  "submissionStats": {
-  "rows": 0,
-  "applied": 0,
+  "rows": 1,
+  "applied": 1,
   "pending": 0,
   "hidden": 0,
   "skipped": 0,
-  "events": 0,
-  "teams": 0,
+  "events": 1,
+  "teams": 1,
   "merged_events": 0
  }
 }
