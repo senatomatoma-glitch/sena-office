@@ -1,5 +1,6 @@
 """Offline checks for idol-stay availability sync; no real Sheets or iCal."""
 import datetime
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -185,6 +186,125 @@ class RenderTests(unittest.TestCase):
             ci, co, nights, _ = idol.resolve_stay(ev, TODAY)
             self.assertEqual((co - ci).days, nights)
         self.assertEqual(idol.public_safety_violations(json.dumps(doc, ensure_ascii=False)), [])
+
+
+class PageExtrasTests(unittest.TestCase):
+    def _page(self, events, status="na"):
+        template = (ROOT / "config" / "idol_stay_template.html").read_text(encoding="utf-8")
+        av = [{"id": ev["id"], "status": status,
+               "stay": {"checkin": ev["stay"]["checkin"], "checkout": ev["stay"]["checkout"],
+                        "nights": ev["stay"]["nights"]},
+               "nearbySearchUrl": "https://www.airbnb.co.kr/s/x/homes"} for ev in events]
+        return idol.render_page(template, events, av, TODAY, "2026-12-22 10:00 JST")
+
+    def test_inline_affiliate_strips_follow_3rd_9th_16th_cards(self):
+        events = [dict(EV, id="ev-%02d" % i, artist="ARTIST %02d" % i,
+                       start="2027-01-%02d" % (i % 28 + 1), end="2027-01-%02d" % (i % 28 + 1),
+                       stay={"mode": "fixed", "checkin": "2027-01-03", "checkout": "2027-01-04",
+                             "nights": 1, "adults": 2})
+                  for i in range(1, 21)]
+        page = self._page(events)
+        marks = re.findall(r'<article class="ticket[^"]*" data-id="([^"]+)"|<aside class="aff-inline" data-aff-strip="([^"]+)"', page)
+        seq = [("card", c) if c else ("strip", s) for c, s in marks]
+        strip_at = [i for i, (kind, _) in enumerate(seq) if kind == "strip"]
+        self.assertEqual([seq[i][1] for i in strip_at], ["train", "esim", "hotel"])
+        cards_before = [sum(1 for k, _ in seq[:i] if k == "card") for i in strip_at]
+        self.assertEqual(cards_before, [3, 9, 16])
+        # 미니앱에서 검증한 Travelpayouts 링크 7종 그대로 (Klook 5 + eSIM 2)
+        self.assertEqual(page.count('rel="sponsored nofollow noopener"'), 7)
+        self.assertEqual(page.count("marker=810526"), 5)
+        self.assertEqual(page.count("sub_id=idol-stay"), 5)
+        self.assertEqual(page.count("airalo.tpx.lu"), 1)
+        self.assertEqual(page.count("yesim.tpx.lu"), 1)
+        self.assertEqual(len(set(re.findall(r'data-aff="([^"]+)"', page))), 7)
+        for host in ("airalo.tpx.lu", "yesim.tpx.lu", "klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka",
+                     "klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo", "599-kansai-airport-namba-train-ticket-osaka"):
+            self.assertIn(host, page)
+        # 스트립마다 KO/JA 제목·PR·고지문
+        for kind in ("train", "esim", "hotel"):
+            self.assertIn('data-aff-strip="%s"' % kind, page)
+        self.assertIn('data-ja="提携リンク経由のご予約で報酬を受け取る場合があります。"', page)
+        self.assertEqual(idol.public_safety_violations(page), [])
+
+    def test_auto_toggle_keyword_marks_and_auto_card_style(self):
+        ev = dict(EV, id="auto-clubdrop-1", auto=True, artist="天女神樂主催『鳴海旭生誕祭2026』",
+                  tour="아메무라 라이브하우스 공식 스케줄 자동 수집",
+                  detailUrl="https://www.clubdrop.jp/schedule/detail/1")
+        page = self._page([ev])
+        self.assertIn('class="ticket auto"', page)
+        self.assertIn('data-auto="1"', page)
+        self.assertIn('class="auto-pill"', page)
+        self.assertIn('class="kw-pill"', page)
+        self.assertIn('<mark class="kw-mark">生誕</mark>', page)
+        self.assertIn('class="official-link"', page)
+        self.assertIn('id="auto-toggle"', page)
+        self.assertIn('data-on-ko="자동 수집 포함 (1)"', page)
+        self.assertIn('data-off-ko="수동 큐레이션만"', page)
+        # 지역 필터는 4개만(전체 지역·추천 숙소 연계 칩 없음)
+        self.assertIn('data-region="osaka"', page)
+        self.assertIn('data-region="other"', page)
+        self.assertNotIn('data-region="nook"', page)
+        self.assertNotIn('data-region="all"', page)
+        self.assertEqual(idol.public_safety_violations(page), [])
+
+    def test_keyword_highlight_escapes_html(self):
+        self.assertEqual(idol.highlight_idol_keyword("<b>IDOL</b> & LIVE"),
+                         "&lt;b&gt;<mark class=\"kw-mark\">IDOL</mark>&lt;/b&gt; &amp; <mark class=\"kw-mark\">LIVE</mark>")
+        self.assertFalse(idol.has_idol_keyword({"artist": "THA BLUE HERB YEAR END TOUR 2026"}))
+        self.assertTrue(idol.has_idol_keyword({"artist": "Rinka 1st One-Man Tour"}))
+        self.assertTrue(idol.has_idol_keyword({"artist": "年末SP ライブ"}))
+
+
+class NookListingsPrivacyTests(unittest.TestCase):
+    ICS_MAP = {
+        "705": "https://www.airbnb.jp/calendar/ical/1738341041853429094.ics?t=aaa",
+        "802": "https://www.airbnb.jp/calendar/ical/1738345955780694881.ics?t=aaa",
+        "803": "https://www.airbnb.jp/calendar/ical/1738343738871886345.ics?t=aaa",
+        "805": "https://www.airbnb.jp/calendar/ical/1738348983031069227.ics?t=aaa",
+        "805_2": "https://www.airbnb.jp/calendar/ical/1806245840550890923.ics?t=aaa",
+        "702": "https://www.airbnb.jp/calendar/ical/1738338540034444815.ics?t=aaa",
+    }
+
+    def test_public_config_exposes_no_room_numbers(self):
+        import json
+        raw = (ROOT / "config" / "nook_listings.json").read_text(encoding="utf-8")
+        cfg = json.loads(raw)
+        self.assertIsNone(idol._ROOM_NO.search(raw))
+        for room in cfg["rooms"]:
+            self.assertNotIn("room", room)
+            self.assertNotIn("extra_calendars", room)
+        self.assertNotIn("805_2", raw)
+        self.assertNotIn('"room"', raw)
+
+    def test_calendar_keys_resolve_from_public_listing_ids(self):
+        import json
+        import sync_blog_calendar as nook
+        cfg = json.loads((ROOT / "config" / "nook_listings.json").read_text(encoding="utf-8"))
+        got = {room["slug"]: nook.room_calendar_names(room, self.ICS_MAP) for room in cfg["rooms"]}
+        self.assertEqual(got, {"balcony": ["705"], "america": ["802"], "paper": ["803"],
+                               "terrace": ["805", "805_2"], "morning": ["702"]})
+        # 옛 config 처럼 room 키가 남아 있어도 그대로 동작한다.
+        legacy = {"slug": "balcony", "room": "705",
+                  "rooms_url": "https://www.airbnb.co.kr/rooms/1738341041853429094"}
+        self.assertEqual(nook.room_calendar_names(legacy, self.ICS_MAP), ["705"])
+
+    def test_load_blocked_ics_uses_roomless_config(self):
+        import json
+        import os
+        from unittest import mock
+        import sync_blog_calendar as nook
+        cfg = json.loads((ROOT / "config" / "nook_listings.json").read_text(encoding="utf-8"))
+        rooms = idol.load_rooms(cfg)
+        with mock.patch.dict(os.environ, {"GOOGLE_SA_JSON": '{"client_email": "x"}',
+                                          "ICS_SHEET_ID": "sheet"}):
+            with mock.patch.object(nook, "get_token", return_value="t"), \
+                 mock.patch.object(nook, "load_ics_map", return_value=self.ICS_MAP), \
+                 mock.patch.object(nook, "fetch_ics", return_value="BEGIN:VCALENDAR\nEND:VCALENDAR"), \
+                 mock.patch.object(nook, "parse_ics", return_value=[]):
+                avail = idol.load_blocked_ics(rooms, datetime.date(2026, 12, 1), datetime.date(2027, 5, 1))
+        self.assertEqual(set(avail["blocked"]), set(self.ICS_MAP))
+        self.assertEqual([r["calendar"] for r in rooms], ["705", "802", "803", "805", "702"])
+        self.assertEqual([x["calendar"] for x in rooms[3]["extras"]], ["805_2"])
 
 
 class LivehouseTests(unittest.TestCase):

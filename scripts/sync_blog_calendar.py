@@ -206,6 +206,51 @@ def window_of(today, months=3):
     return start, end
 
 
+_LISTING_ID_IN_URL = re.compile(r"/rooms/(\d+)")
+
+
+def listing_id_from_url(url: str) -> str:
+    """공개 Airbnb URL(/rooms/<id>)에서 리스팅 ID를 꺼낸다."""
+    match = _LISTING_ID_IN_URL.search(str(url or ""))
+    return match.group(1) if match else ""
+
+
+def room_listing_id(room: dict) -> str:
+    return str(room.get("listing_id") or listing_id_from_url(room.get("rooms_url")))
+
+
+def resolve_calendar_name(ics_map: dict, legacy_name, listing_id: str) -> str:
+    """config 방 설정 → 비공개 ics 시트의 calendar 열쇠(호실 번호)를 찾는다.
+
+    공개 저장소의 config 에는 호실 번호를 두지 않는다. ics 시트의 URL
+    (…/calendar/ical/<listing_id>.ics?…)에 들어 있는 공개 리스팅 ID 로 열쇠를 고른다.
+    옛 config 처럼 'room'/'calendar' 이름이 남아 있고 ics 시트에 있으면 그 값을 먼저 쓴다.
+    """
+    ics_map = ics_map or {}
+    if legacy_name and legacy_name in ics_map:
+        return legacy_name
+    listing_id = str(listing_id or "")
+    if listing_id:
+        for name, url in ics_map.items():
+            if listing_id in str(url or ""):
+                return name
+    if legacy_name:
+        return legacy_name  # ics_map 에 없음 → 호출부에서 'ics url missing' 으로 멈춘다
+    raise RuntimeError("ics url missing for listing %s" % (listing_id or "?"))
+
+
+def room_calendar_names(room: dict, ics_map: dict) -> list:
+    """config 방 1개(기본 리스팅 + 보조 리스팅)에 대응하는 ics 시트 calendar 열쇠 목록."""
+    names = [resolve_calendar_name(ics_map, room.get("room"), room_listing_id(room))]
+    for extra in room.get("extra_listings") or []:
+        extra_id = str(extra.get("listing_id") or listing_id_from_url(extra.get("rooms_url")))
+        names.append(resolve_calendar_name(ics_map, extra.get("calendar"), extra_id))
+    for name in room.get("extra_calendars") or []:  # 옛 config 호환
+        if name not in names:
+            names.append(name)
+    return names
+
+
 def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
     """시트에 쓸 행들 + 요약. 실패는 RuntimeError(설정/ics)."""
     months = int(cfg.get("months_shown", 3))
@@ -215,7 +260,7 @@ def build_rows(cfg: dict, ics_map: dict, today: datetime.date):
     summary = {"window": {"from": start.isoformat(), "to": end.isoformat(), "days": len(dates)},
                "today": today.isoformat(), "rooms": {}, "empty_calendars": []}
     for room in cfg["rooms"]:
-        cal_names = [room["room"]] + list(room.get("extra_calendars") or [])
+        cal_names = room_calendar_names(room, ics_map)
         per_cal = []
         for cname in cal_names:
             url = ics_map.get(cname)
@@ -401,7 +446,7 @@ def main() -> int:
         if summary.get("empty_calendars"):
             affected = {room["slug"] for room in cfg["rooms"]
                         if any(name in summary["empty_calendars"]
-                               for name in [room["room"]] + list(room.get("extra_calendars") or []))}
+                               for name in room_calendar_names(room, ics_map))}
             unlocked = empty_source_unblocks(rows, existing, affected, today)
             if unlocked:
                 print("FAIL unverified empty iCal would unlock %d blocked future nights; keeping previous sheet" %

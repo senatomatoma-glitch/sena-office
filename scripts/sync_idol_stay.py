@@ -113,7 +113,8 @@ def load_json(path):
 def load_rooms(cfg: dict) -> list:
     """config/nook_listings.json → 내부 계산용 방 목록.
 
-    'room'(호실 번호)은 iCal 시트 탭의 열쇠로만 쓰고, 출력에는 내보내지 않는다.
+    공개 config 에는 호실 번호가 없다. 비공개 ics 시트의 calendar 열쇠(호실 번호)는
+    ics 시트 URL 안의 공개 리스팅 ID로 load_blocked_ics 에서 찾는다. 출력에는 내보내지 않는다.
     """
     rooms = []
     seen = set()
@@ -122,28 +123,34 @@ def load_rooms(cfg: dict) -> list:
         if slug in seen:
             raise SourceError("duplicate room slug %r" % slug)
         seen.add(slug)
-        alt_by_cal = {}
-        for extra in r.get("extra_listings") or []:
-            if extra.get("calendar") and extra.get("rooms_url"):
-                alt_by_cal[extra["calendar"]] = extra["rooms_url"]
         extras = []
-        for cal in r.get("extra_calendars") or []:
-            url = alt_by_cal.get(cal)
+        for extra in r.get("extra_listings") or []:
+            url = extra.get("rooms_url")
             if not url:
-                raise SourceError("extra listing url missing for calendar %r" % cal)
-            extras.append({"calendar": cal, "url": url})
+                raise SourceError("extra listing url missing for room %r" % slug)
+            extras.append({
+                "calendar": extra.get("calendar"),
+                "listing_id": str(extra.get("listing_id") or _listing_id_from_url(url)),
+                "url": url,
+            })
         label = r["label"]
         rooms.append({
             "slug": slug,
             "label": label,
             "short": label.split(" · ")[0],
             "url": r["rooms_url"],
-            "calendar": r["room"],
+            "calendar": r.get("room"),
+            "listing_id": str(r.get("listing_id") or _listing_id_from_url(r.get("rooms_url"))),
             "extras": extras,
         })
     if not rooms:
         raise SourceError("no rooms in config/nook_listings.json")
     return rooms
+
+
+def _listing_id_from_url(url: str) -> str:
+    m = re.search(r"/rooms/(\d+)", str(url or ""))
+    return m.group(1) if m else ""
 
 
 def public_room(room: dict) -> dict:
@@ -222,7 +229,17 @@ def load_blocked_ics(rooms: list, lo: datetime.date, hi: datetime.date) -> dict:
     blocked = {}
     empties = []
     for room in rooms:
-        cals = [room["calendar"]] + [x["calendar"] for x in room["extras"]]
+        base_cal = nook.resolve_calendar_name(ics_map, room.get("calendar"), room.get("listing_id"))
+        if not ics_map.get(base_cal):
+            raise SourceError("ics url missing for listing %s" % (room.get("listing_id") or base_cal))
+        room["calendar"] = base_cal
+        cals = [base_cal]
+        for extra in room["extras"]:
+            extra_cal = nook.resolve_calendar_name(ics_map, extra.get("calendar"), extra.get("listing_id"))
+            if not ics_map.get(extra_cal):
+                raise SourceError("ics url missing for listing %s" % (extra.get("listing_id") or extra_cal))
+            extra["calendar"] = extra_cal
+            cals.append(extra_cal)
         for cal in cals:
             url = ics_map.get(cal)
             if not url:
@@ -591,6 +608,103 @@ def md(day: datetime.date) -> str:
     return "%d/%d" % (day.month, day.day)
 
 
+# 아이돌 관련 키워드(공연명이 아이돌 무대임을 알려 주는 단서) — 시각적 구분용.
+_IDOL_KW = re.compile(
+    r"(?<![A-Za-z])(?:idol|live|fes|sp|girls|oneman|one[\s\-]?man)(?![A-Za-z])"
+    r"|アイドル|아이돌|生誕|対バン|ワンマン|フェス|ガールズ|ライブ|推し|定期公演|単独公演|単独|단독",
+    re.I,
+)
+
+
+def has_idol_keyword(ev: dict) -> bool:
+    return bool(_IDOL_KW.search("%s %s" % (ev.get("artist") or "", ev.get("tour") or "")))
+
+
+def highlight_idol_keyword(text) -> str:
+    """공연명 안의 아이돌 키워드만 <mark class="kw-mark"> 로 감싸고 나머지는 HTML escape."""
+    s = "" if text is None else str(text)
+    out, pos = [], 0
+    for m in _IDOL_KW.finditer(s):
+        out.append(esc(s[pos:m.start()]))
+        out.append('<mark class="kw-mark">%s</mark>' % esc(m.group(0)))
+        pos = m.end()
+    out.append(esc(s[pos:]))
+    return "".join(out)
+
+
+# --------------------------------------------------------------------------- affiliate strips
+
+# 공연 카드 사이에 끼워 넣는 인라인 제휴 스트립 3종. 미니앱(idol-stay)의 검증된
+# Travelpayouts 링크 7종을 그대로 쓴다(marker=810526 · sub_id=idol-stay).
+AFF_STRIPS = {
+    "train": {
+        "after": 3,
+        "title_ko": "🚄 간사이공항 → 시내 특급열차",
+        "title_ja": "🚄 関空 → 市内 空港特急",
+        "note_ko": "제휴 링크 예약 시 일정 수수료를 제공받습니다.",
+        "note_ja": "提携リンク経由のご予約で報酬を受け取る場合があります。",
+        "links": (
+            ("rapit", "", "Klook 라피트 (공항→난바)",
+             "https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Factivity%2F599-kansai-airport-namba-train-ticket-osaka%2F"),
+            ("haruka", "", "Klook 하루카 (공항→오사카)",
+             "https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fjapan-rail%2Fkansai-airport-station%2F29-osaka%2F"),
+        ),
+    },
+    "esim": {
+        "after": 9,
+        "title_ko": "📶 공연장 데이터 걱정 끝 · 일본 eSIM",
+        "title_ja": "📶 会場でも快適 · 日本eSIM",
+        "note_ko": "제휴 링크 구매 시 일정 수수료를 제공받습니다.",
+        "note_ja": "提携リンク経由のご購入で報酬を受け取る場合があります。",
+        "links": (
+            ("airalo", "esim", "Airalo 일본 eSIM",
+             "https://airalo.tpx.lu/uiZa2jXY?u=https%3A%2F%2Fwww.airalo.com%2Fko%2Fjapan-esim"),
+            ("yesim", "yesim", "Yesim 일본 eSIM",
+             "https://yesim.tpx.lu/kVoUK8R2?u=https%3A%2F%2Fyesim.tech%2Fko%2Fcountry%2Fjapan%2F"),
+        ),
+    },
+    "hotel": {
+        "after": 16,
+        "title_ko": "🏨 숙소 마감됐을 때 · 호텔 & 패스",
+        "title_ja": "🏨 満室時の予備プラン · ホテル＆パス",
+        "note_ko": "제휴 링크 예약 시 일정 수수료를 제공받습니다.",
+        "note_ja": "提携リンク経由のご予約で報酬を受け取る場合があります。",
+        "links": (
+            ("ohotel", "", "Klook 오사카 호텔",
+             "https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka%2F"),
+            ("thotel", "", "Klook 도쿄 호텔",
+             "https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo%2F"),
+            ("otrans", "", "Klook 오사카 교통·패스",
+             "https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fcity%2F28-osaka-things-to-do%2Fcate%2F1-transport%2F"),
+        ),
+    },
+}
+AFF_STRIP_AFTER = {spec["after"]: key for key, spec in AFF_STRIPS.items()}
+
+
+def render_aff_strip(kind: str) -> str:
+    """공연 카드 사이에 끼우는 인라인 제휴 스트립. 제목·PR·고지·버튼 모두 KO↔JA 전환 대상."""
+    spec = AFF_STRIPS[kind]
+    links = "\n".join(
+        '          <a class="aff-btn%s" data-aff="%s" href="%s" rel="sponsored nofollow noopener">%s</a>'
+        % ((" " + cls) if cls else "", key, href, esc(label))
+        for key, cls, label, href in spec["links"]
+    )
+    return (
+        '      <aside class="aff-inline" data-aff-strip="%s" aria-label="%s">\n'
+        '        <div class="aff-inline-head">\n'
+        '          <p class="aff-inline-title" data-ko="%s" data-ja="%s">%s</p>\n'
+        '          <span class="aff-inline-pr" data-ko="제휴 링크" data-ja="PR">제휴 링크</span>\n'
+        '        </div>\n'
+        '        <div class="aff-grid">\n%s\n        </div>\n'
+        '        <p class="aff-inline-note" data-ko="%s" data-ja="%s">%s</p>\n'
+        '      </aside>'
+    ) % (kind, esc(spec["title_ko"]),
+         esc(spec["title_ko"]), esc(spec["title_ja"]), esc(spec["title_ko"]),
+         links,
+         esc(spec["note_ko"]), esc(spec["note_ja"]), esc(spec["note_ko"]))
+
+
 def render_nook_status(ev: dict, av: dict, today: datetime.date) -> str:
     """카드 안 빈방 안내 블록. 난바 연계(오사카) 일정이 아니면 빈 문자열."""
     status = av["status"]
@@ -639,6 +753,17 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     dd_label, dd_class = dday_of(ev, today)
     nook_pill = '\n              <span class="nook-pill">난바 연계</span>' if ev.get("nook") else ""
     overlap_pill = '\n              <span class="overlap-pill">🔥 동시 개최</span>' if ev.get("overlapNote") else ""
+    is_auto = bool(ev.get("auto"))
+    auto_pill = ('\n              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>'
+                 if is_auto else "")
+    kw_kw = has_idol_keyword(ev)
+    kw_pill = ('\n              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>'
+               if kw_kw else "")
+    official_link = ""
+    if ev.get("detailUrl"):
+        official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
+                         'data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">'
+                         '🔗 공식 스케줄 페이지에서 확인</a>\n            ' % esc(ev["detailUrl"]))
 
     overlap_box = ""
     if ev.get("overlapNote"):
@@ -673,13 +798,13 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
 
     transit_box = '<div class="transit-box">%s</div>' % esc(ev.get("transit"))
 
-    return """      <article class="ticket" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-search="%(search)s">
+    return """      <article class="ticket%(auto_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-search="%(search)s">
         <div class="ticket-main" data-toggle="%(eid)s">
           <div class="ticket-row-top">
             <div class="tags">
               <span class="dday %(dd_class)s">%(dd_label)s</span>
               <span class="cat-pill %(cat)s">%(cat_label)s</span>
-              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s
+              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s%(auto_pill)s%(kw_pill)s
             </div>
             <button class="star-btn" type="button" data-fav="%(eid)s" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -698,7 +823,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         </div>
         <div class="ticket-stub">
           <div class="ticket-detail">
-            %(overlap_box)s%(tip_box)s%(nook_status)s<div class="access-box">
+            %(overlap_box)s%(tip_box)s%(nook_status)s%(official_link)s<div class="access-box">
               <strong>시간:</strong> %(time)s · <strong>메모:</strong> %(note)s<br>
               <strong>연동 숙박:</strong> %(stay_txt)s
             </div>
@@ -711,6 +836,11 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
       </article>""" % {
         "eid": eid,
         "cat": cat,
+        "auto_cls": " auto" if is_auto else "",
+        "auto_flag": "1" if is_auto else "0",
+        "auto_pill": auto_pill,
+        "kw_pill": kw_pill,
+        "official_link": official_link,
         "region": esc(ev["region"]),
         "nook_flag": "1" if ev.get("nook") else "0",
         "search": esc(ev.get("search") or ""),
@@ -720,7 +850,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "region_label": esc(ev.get("regionLabel") or ev["region"]),
         "nook_pill": nook_pill,
         "overlap_pill": overlap_pill,
-        "artist": esc(ev["artist"]),
+        "artist": highlight_idol_keyword(ev["artist"]) if kw_kw else esc(ev["artist"]),
         "tour": esc(ev.get("tour") or ""),
         "date_label": esc(ev.get("dateLabel") or ev["start"]),
         "venue": esc(ev["venue"]),
@@ -738,7 +868,13 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
 
 def render_page(template: str, events: list, availability: list, today: datetime.date, updated: str) -> str:
     av_by_id = {a["id"]: a for a in availability}
-    cards = "\n".join(render_card(ev, av_by_id[ev["id"]], today) for ev in events)
+    chunks = []
+    for idx, ev in enumerate(events, 1):
+        chunks.append(render_card(ev, av_by_id[ev["id"]], today))
+        strip_kind = AFF_STRIP_AFTER.get(idx)
+        if strip_kind and idx < len(events):
+            chunks.append(render_aff_strip(strip_kind))
+    cards = "\n".join(chunks)
 
     starts = [datetime.date.fromisoformat(e["start"]) for e in events]
     ends = [datetime.date.fromisoformat(e["end"]) for e in events]
@@ -746,11 +882,13 @@ def render_page(template: str, events: list, availability: list, today: datetime
     osaka = sum(1 for e in events if e["region"] == "osaka")
     kobe = sum(1 for e in events if e["region"] == "kobe")
     chika = sum(1 for e in events if e["cat"] in ("chika", "oshi"))
+    auto_count = sum(1 for e in events if e.get("auto"))
 
     tokens = {
         "<!--IDOL_CARDS-->": cards,
         "__IDOL_SPAN__": span,
         "__IDOL_TOTAL__": str(len(events)),
+        "__IDOL_AUTO__": str(auto_count),
         "__IDOL_OSAKA__": str(osaka),
         "__IDOL_OSAKA_LABEL__": "오사카 (고베 %d)" % kobe,
         "__IDOL_OSAKA_LABEL_JA__": "大阪（神戸 %d）" % kobe,

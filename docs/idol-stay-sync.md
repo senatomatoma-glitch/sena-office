@@ -68,9 +68,22 @@
 ## 공개 안전 규칙
 
 - 출력(JSON·HTML)에는 **공개명(누쿠하우스 1~5)·slug·공개 Airbnb URL만** 쓴다.
-- 호실 번호(`config/nook_listings.json`의 `room`)는 iCal 시트의 열쇠로만 쓰고 출력에 넣지 않는다.
+- 호실 번호는 공개 저장소 어디에도 두지 않는다. `config/nook_listings.json`에는 `room` 키가 없고,
+  스크립트가 비공개 ics 시트 URL 안의 공개 리스팅 ID(`/rooms/<id>`)로 calendar 열쇠를 찾는다
+  (`sync_blog_calendar.resolve_calendar_name` · `room_calendar_names`).
 - `.ics` 주소는 어디에도 쓰지 않는다(시트에서만 읽는다).
 - 쓰기 전에 `public_safety_violations()`가 출력 전체를 검사해 위반이면 파일을 쓰지 않고 멈춘다.
+
+## 페이지 구성 (최신)
+
+- 공연 카드 3·9·16번째 뒤에 **인라인 제휴 스트립**(공항 특급 / 일본 eSIM / 호텔·패스) 3종이 들어간다.
+  미니앱의 검증된 Travelpayouts 링크 7종 그대로(`marker=810526`, `sub_id=idol-stay`,
+  `rel="sponsored nofollow noopener"`), 스트립마다 제휴 고지 1줄.
+- 카테고리·지역(오사카·고베·도쿄·요코하마·나고야·후쿠오카 4개) 필터와 함께 **자동 수집 토글**이 있다
+  (`수동 큐레이션만` ↔ `자동 수집 포함`). 자동 수집 카드는 점선 상단·보라 종이로 구분하고,
+  공연명에 아이돌 키워드(生誕·対バン·ワンマン·LIVE·FES·SP·GIRLS 등)가 있으면 강조 표시한다.
+- `KO ↔ JA` 전환은 스트립 제목·PR·고지·버튼과 배지·본문까지 동작한다. JA 모드는 둥근 일본어 폰트
+  (`Hiragino Maru Gothic ProN`).
 
 ## 로컬 실행
 

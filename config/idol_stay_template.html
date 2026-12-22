@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#14111f">
   <title>아이돌 공연 × 숙소</title>
   <style>
     /*
@@ -12,48 +14,67 @@
       2. Collector's concert ticket-stub board on deep stage-plum night with perforated ivory ticket stubs and coral/cyan stage accents
       3. Namba Station subway departure flip-board in steel gray + orange LED
       Chosen: #2 — Deep stage-plum night ground (#14111F) with crisp perforated ticket stubs (#FFFDF9) and vibrant coral (#FF4F6E) / electric mint (#2ED8A3) accents. Opening it feels like flipping through live tour tickets, underground live-house flyers, and oshikatsu pop-up passes before a weekend trip.
+      Refined: mobile-first spacing, softer ticket notches, ink-friendly light mode, and affiliate strips styled as slip-in vouchers that sit between the ticket cards.
     */
 
     :root {
       --bg: #14111f;
       --bg-elev: #1e1930;
-      --bg-soft: #26203d;
+      --bg-soft: #28213f;
+      --line: rgba(255, 255, 255, 0.10);
       --stub-bg: #fffdf9;
+      --stub-alt: #f7f3fb;
+      --stub-stub: #f8f5fc;
+      --stub-stub-alt: #f1ecf8;
       --stub-ink: #1b1629;
       --stub-muted: #675e78;
       --stub-line: #e4ddec;
       --ink: #f8f5ff;
       --muted: #b8afd0;
       --accent: #ff4f6e;
+      --accent-strong: #ff8298;
       --accent-ink: #ffffff;
       --mint: #2ed8a3;
+      --mint-strong: #2ed8a3;
+      --amber-strong: #ffb454;
       --kpop-tag: #ff4f6e;
       --jidol-tag: #8a5cff;
       --chika-tag: #ff8a00;
       --oshi-tag: #00a896;
-      --shadow: 0 12px 28px rgba(7, 4, 18, 0.42);
-      --radius: 18px;
+      --shadow: 0 14px 30px rgba(7, 4, 18, 0.45);
+      --shadow-sm: 0 4px 14px rgba(7, 4, 18, 0.26);
+      --radius: 20px;
       --font-display: "Do Hyeon", "Pretendard", sans-serif;
-      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f1ebf8;
-        --bg-elev: #e6ddf2;
-        --bg-soft: #dbd0eb;
+        --bg: #f3edf9;
+        --bg-elev: #ffffff;
+        --bg-soft: #ece4f6;
+        --line: rgba(27, 22, 41, 0.10);
         --stub-bg: #ffffff;
+        --stub-alt: #faf7fe;
+        --stub-stub: #f8f5fc;
+        --stub-stub-alt: #f3eef9;
         --stub-ink: #1b1629;
         --stub-muted: #5d546e;
         --stub-line: #e2d9ed;
         --ink: #1b1629;
         --muted: #5a4f70;
-        --shadow: 0 10px 24px rgba(38, 22, 68, 0.12);
+        --accent-strong: #cf1f47;
+        --mint-strong: #0a8a61;
+        --amber-strong: #a85f00;
+        --shadow: 0 12px 26px rgba(38, 22, 68, 0.12);
+        --shadow-sm: 0 4px 12px rgba(38, 22, 68, 0.08);
       }
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html { -webkit-text-size-adjust: 100%; }
 
     html, body {
       margin: 0;
@@ -61,30 +82,31 @@
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-body);
-      line-height: 1.45;
+      line-height: 1.5;
       overflow-x: hidden;
     }
 
     body {
       min-height: 100svh;
-      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      padding-bottom: calc(30px + env(safe-area-inset-bottom));
       background-image:
-        radial-gradient(600px 280px at 85% -40px, rgba(255, 79, 110, 0.24), transparent 70%),
-        radial-gradient(500px 260px at 0% 40px, rgba(46, 216, 163, 0.16), transparent 72%);
+        radial-gradient(640px 300px at 100% -60px, rgba(255, 79, 110, 0.22), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(46, 216, 163, 0.14), transparent 72%);
+      background-repeat: no-repeat;
     }
 
     .wrap {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 18px 16px 0;
+      padding: 20px clamp(14px, 4vw, 22px) 0;
     }
 
     .hero {
-      padding: 6px 2px 14px;
+      padding: 6px 2px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .hero-top {
@@ -97,9 +119,20 @@
     .hero h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: clamp(28px, 6vw, 40px);
+      font-size: clamp(30px, 7vw, 42px);
       letter-spacing: -0.01em;
       line-height: 1.08;
+      background: linear-gradient(100deg, var(--ink) 35%, var(--accent-strong) 78%, var(--mint-strong) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .hero-badge {
@@ -108,55 +141,69 @@
       font-weight: 700;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(255, 79, 110, 0.16);
-      color: var(--accent);
+      background: rgba(255, 79, 110, 0.14);
+      color: var(--accent-strong);
       border: 1px solid rgba(255, 79, 110, 0.38);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
+    .lang-btn {
+      min-width: 44px;
+      min-height: 38px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .lang-btn:active { transform: scale(0.94); }
+    .lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .hero-sub {
       margin: 0;
       font-size: 14px;
       color: var(--muted);
+      max-width: 62ch;
     }
 
     .stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      margin: 4px 0 14px;
+      margin: 2px 0 14px;
     }
 
     .stat {
       background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 10px 8px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 8px 9px;
       min-width: 0;
       text-align: center;
     }
 
-    @media (prefers-color-scheme: light) {
-      .stat { border-color: rgba(27, 22, 41, 0.08); }
-    }
-
     .stat-num {
       font-family: var(--font-mono);
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
-      line-height: 1.15;
+      line-height: 1.1;
       color: var(--ink);
     }
 
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.mint { color: var(--mint); }
-    .stat-num.amber { color: #ff9f2e; }
+    .stat-num.accent { color: var(--accent-strong); }
+    .stat-num.mint { color: var(--mint-strong); }
+    .stat-num.amber { color: var(--amber-strong); }
 
     .stat-lbl {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -165,8 +212,8 @@
     .controls {
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 16px;
       min-width: 0;
     }
 
@@ -178,23 +225,23 @@
 
     .search-box input {
       width: 100%;
-      min-height: 46px;
-      padding: 10px 42px 10px 14px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      min-height: 48px;
+      padding: 12px 44px 12px 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
       background: var(--bg-elev);
       color: var(--ink);
       font-family: var(--font-body);
       font-size: 15px;
       outline: none;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .search-box input { border-color: rgba(27, 22, 41, 0.14); }
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-box input::placeholder { color: var(--muted); }
-    .search-box input:focus { border-color: var(--accent); }
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(255, 79, 110, 0.16);
+    }
 
     .search-clear {
       position: absolute;
@@ -210,49 +257,71 @@
       align-items: center;
       justify-content: center;
     }
-
     .search-clear.show { display: flex; }
 
     .filter-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      padding: 2px 0;
+      padding: 1px 0;
     }
 
-    .filter-strip::-webkit-scrollbar { display: none; }
-
     .chip {
-      min-height: 42px;
-      padding: 0 13px;
+      min-height: 40px;
+      padding: 0 14px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border: 1.5px solid var(--line);
       background: var(--bg-elev);
       color: var(--ink);
       font-family: var(--font-body);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.1s ease, background 0.15s ease;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .chip { border-color: rgba(27, 22, 41, 0.14); }
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .chip:active { transform: scale(0.96); }
+    .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .chip.active {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
+      box-shadow: 0 6px 14px rgba(255, 79, 110, 0.26);
     }
 
     .chip.sub.active {
       background: var(--mint);
       border-color: var(--mint);
-      color: #0b2c20;
+      color: #08271c;
+      box-shadow: 0 6px 14px rgba(46, 216, 163, 0.22);
+    }
+
+    .chip.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-style: dashed;
+      background: transparent;
+      color: var(--muted);
+    }
+    .chip.toggle::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.7;
+    }
+    .chip.toggle.on {
+      border-style: solid;
+      border-color: rgba(46, 216, 163, 0.55);
+      background: rgba(46, 216, 163, 0.12);
+      color: var(--mint-strong);
+      box-shadow: none;
     }
 
     .list {
@@ -261,29 +330,49 @@
       gap: 14px;
     }
 
-    @media (min-width: 720px) {
-      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 760px) {
+      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     }
 
     .ticket {
+      --ticket-accent: var(--accent);
+      position: relative;
       background: var(--stub-bg);
       color: var(--stub-ink);
       border-radius: var(--radius);
+      border-top: 4px solid var(--ticket-accent);
       box-shadow: var(--shadow);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      position: relative;
     }
 
     .ticket[hidden] { display: none !important; }
+    .ticket[data-cat="kpop"] { --ticket-accent: var(--kpop-tag); }
+    .ticket[data-cat="jidol"] { --ticket-accent: var(--jidol-tag); }
+    .ticket[data-cat="chika"] { --ticket-accent: var(--chika-tag); }
+    .ticket[data-cat="oshi"] { --ticket-accent: var(--oshi-tag); }
+
+    @media (hover: hover) {
+      .ticket { transition: transform 0.16s ease; }
+      .ticket:hover { transform: translateY(-2px); }
+    }
+
+    /* 자동 수집 카드: 보라 계열 종이 + 점선 상단으로 수동 큐레이션과 구분 */
+    .ticket.auto {
+      --ticket-accent: #9a8fc0;
+      border-top-style: dashed;
+      background: var(--stub-alt);
+    }
+    .ticket.auto .ticket-stub { background: var(--stub-stub-alt); }
+    .ticket.auto .artist { font-size: 19.5px; line-height: 1.28; }
 
     .ticket-main {
-      padding: 15px 16px 14px;
+      padding: 14px 16px 13px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
       min-height: 44px;
     }
 
@@ -308,8 +397,8 @@
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
       background: #1b1629;
       color: #fff;
     }
@@ -321,8 +410,8 @@
     .cat-pill {
       font-size: 11px;
       font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
       color: #fff;
     }
     .cat-pill.kpop { background: var(--kpop-tag); }
@@ -333,20 +422,50 @@
     .region-pill {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: #eee8f6;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #efe9f7;
       color: #3a304d;
     }
 
     .nook-pill {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 7px;
       background: #e6fbf3;
       color: #0b6e50;
       border: 1px solid #a8ebd2;
+    }
+
+    .overlap-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #fff0e5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+
+    .auto-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: transparent;
+      color: #5d4f86;
+      border: 1px dashed #b6a4dc;
+    }
+
+    .kw-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #fff0f4;
+      color: #c2184b;
+      border: 1px solid #ffc2d1;
     }
 
     .star-btn {
@@ -371,23 +490,34 @@
       margin: 0;
       font-family: var(--font-display);
       font-size: 22px;
-      line-height: 1.15;
+      line-height: 1.2;
       color: var(--stub-ink);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      text-wrap: balance;
+    }
+
+    .kw-mark {
+      background: rgba(255, 79, 110, 0.16);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 4px;
     }
 
     .tour {
-      margin: -2px 0 0;
+      margin: 0;
       font-size: 13px;
       color: var(--stub-muted);
       font-weight: 500;
+      overflow-wrap: anywhere;
     }
 
     .meta-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
       gap: 8px;
       margin-top: 2px;
-      padding-top: 9px;
+      padding-top: 10px;
       border-top: 1.5px dashed var(--stub-line);
     }
 
@@ -397,6 +527,7 @@
       font-size: 11px;
       color: var(--stub-muted);
       font-weight: 600;
+      letter-spacing: 0.02em;
     }
 
     .meta-val {
@@ -404,18 +535,35 @@
       font-weight: 700;
       color: var(--stub-ink);
       margin-top: 1px;
+      overflow-wrap: anywhere;
     }
 
     .meta-val.mono { font-family: var(--font-mono); font-size: 12.5px; }
 
     .ticket-stub {
-      background: #f8f5fc;
+      position: relative;
+      background: var(--stub-stub);
       border-top: 2px dashed var(--stub-line);
-      padding: 12px 16px 14px;
+      padding: 13px 16px 15px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+
+    /* 티켓 절취선 양 끝의 반원 홈 */
+    .ticket-stub::before,
+    .ticket-stub::after {
+      content: "";
+      position: absolute;
+      top: -10px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg);
+      pointer-events: none;
+    }
+    .ticket-stub::before { left: -10px; }
+    .ticket-stub::after { right: -10px; }
 
     .ticket-detail {
       display: none;
@@ -431,9 +579,9 @@
       background: #ffffff;
       border: 1px solid var(--stub-line);
       border-radius: 12px;
-      padding: 9px 11px;
-      font-size: 13px;
-      line-height: 1.45;
+      padding: 10px 12px;
+      font-size: 12.8px;
+      line-height: 1.5;
     }
 
     .access-box.namba {
@@ -448,14 +596,52 @@
       margin-bottom: 2px;
     }
 
+    .overlap-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #7c2d12;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .transit-box {
+      background: #f3f0f8;
+      border: 1px solid #ddd6eb;
+      color: #342c47;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .official-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--stub-line);
+      background: #fff;
+      color: #3a304d;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .official-link:active { transform: scale(0.98); }
+
     .stub-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
+      align-items: stretch;
     }
 
     .btn-airbnb {
-      flex: 1;
+      flex: 1 1 120px;
       min-height: 44px;
       padding: 0 14px;
       border-radius: 12px;
@@ -463,11 +649,12 @@
       color: #ffffff;
       text-decoration: none;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-align: center;
     }
 
     .btn-airbnb.alt {
@@ -476,11 +663,35 @@
       font-size: 13px;
     }
 
+    .btn-airbnb.nook-direct {
+      background: #0b8a62;
+      color: #ffffff;
+      flex: 1.45 1 140px;
+      font-size: 13px;
+      padding: 0 10px;
+    }
+    .btn-airbnb.sub-search {
+      background: #ff385c;
+      color: #ffffff;
+      flex: 0.75 1 90px;
+      font-size: 12.5px;
+      padding: 0 8px;
+    }
+    .btn-airbnb.full-badge {
+      background: #dcd6e6;
+      color: #4b435a;
+      flex: 0.9 1 100px;
+      font-size: 12.5px;
+      padding: 0 8px;
+      cursor: default;
+    }
+
     .btn-airbnb:active { transform: scale(0.98); opacity: 0.92; }
 
     .btn-detail {
+      flex: 0 0 auto;
       min-height: 44px;
-      padding: 0 13px;
+      padding: 0 14px;
       border-radius: 12px;
       border: 1.5px solid var(--stub-line);
       background: #fff;
@@ -494,30 +705,166 @@
 
     .btn-detail:active { transform: scale(0.96); }
 
+    .nook-status {
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .nook-status.open-room {
+      background: #e6fbf3;
+      border: 1px solid #8ae0bf;
+      color: #094d37;
+    }
+    .nook-status.full-room {
+      background: #f3eff8;
+      border: 1px solid #dfd7ea;
+      color: #534a63;
+    }
+    .nook-status.unknown-room {
+      background: #fff7e6;
+      border: 1px dashed #f0c36b;
+      color: #6b4e12;
+    }
+    .mini-room-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-room-chip, .mini-room-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: #0b8a62;
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 공연 카드 사이에 끼워 넣는 인라인 제휴 스트립 — 티켓 사이의 교환권 슬립 느낌 */
+    .aff-inline {
+      grid-column: 1 / -1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 13px 14px 12px 18px;
+      border-radius: var(--radius);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0)), var(--bg-elev);
+      overflow: hidden;
+    }
+    .aff-inline[hidden] { display: none !important; }
+    .aff-inline::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent), var(--mint));
+      opacity: 0.85;
+    }
+    @media (prefers-color-scheme: light) {
+      .aff-inline {
+        border-color: rgba(27, 22, 41, 0.18);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)), var(--bg-elev);
+      }
+    }
+    .aff-inline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .aff-inline-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .aff-inline-pr {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--accent-strong);
+      background: rgba(255, 79, 110, 0.12);
+      border: 1px solid rgba(255, 79, 110, 0.38);
+    }
+    .aff-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .aff-btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffc3ae;
+      background: rgba(255, 122, 80, 0.14);
+      border: 1px solid rgba(255, 122, 80, 0.42);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .aff-btn:active { transform: scale(0.97); }
+    .aff-btn.esim {
+      color: #b7d0ff;
+      background: rgba(90, 150, 255, 0.14);
+      border-color: rgba(90, 150, 255, 0.42);
+    }
+    .aff-btn.yesim {
+      color: #d0c8ff;
+      background: rgba(140, 120, 255, 0.16);
+      border-color: rgba(140, 120, 255, 0.45);
+    }
+    @media (prefers-color-scheme: light) {
+      .aff-btn { color: #b23a00; background: #fff2ea; border-color: #ffc9ad; }
+      .aff-btn.esim { color: #1553c7; background: #eef4ff; border-color: #bcd3ff; }
+      .aff-btn.yesim { color: #4b32c7; background: #f3f0ff; border-color: #cfc4ff; }
+    }
+    .aff-inline-note {
+      margin: 0;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
     .empty {
       text-align: center;
-      padding: 40px 20px;
+      padding: 38px 18px;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14.5px;
       background: var(--bg-elev);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
+      margin-top: 16px;
     }
 
     .empty[hidden] { display: none !important; }
 
     .footer-card {
-      margin-top: 22px;
+      margin-top: 24px;
       background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 16px 16px 15px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .footer-card { border-color: rgba(27, 22, 41, 0.1); }
     }
 
     .footer-title {
@@ -555,207 +902,48 @@
     .btn-prompt.secondary {
       background: var(--bg-soft);
       color: var(--ink);
+      border: 1px solid var(--line);
     }
 
     .note {
       margin: 14px 4px 0;
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
-
-    .btn-airbnb.nook-direct {
-      background: #0b8a62;
-      color: #ffffff;
-      flex: 1.45;
-      font-size: 13px;
-      padding: 0 10px;
-    }
-    .btn-airbnb.sub-search {
-      background: #ff385c;
-      color: #ffffff;
-      flex: 0.75;
-      font-size: 12.5px;
-      padding: 0 8px;
-    }
-    .btn-airbnb.full-badge {
-      background: #dcd6e6;
-      color: #4b435a;
-      flex: 0.9;
-      font-size: 12.5px;
-      padding: 0 8px;
-      cursor: default;
-    }
-    .nook-status {
-      border-radius: 12px;
-      padding: 9px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .nook-status.open-room {
-      background: #e6fbf3;
-      border: 1px solid #8ae0bf;
-      color: #094d37;
-    }
-    .nook-status.full-room {
-      background: #f3eff8;
-      border: 1px solid #dfd7ea;
-      color: #534a63;
-    }
-    .nook-status.unknown-room {
-      background: #fff7e6;
-      border: 1px dashed #f0c36b;
-      color: #6b4e12;
-    }
-    .mini-room-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .mini-room-chip, .mini-room-link {
-      display: inline-flex;
-      align-items: center;
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 8px;
-      background: #0b8a62;
-      color: #fff;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-
-    .hero-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .lang-btn {
-      min-width: 42px;
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      background: var(--bg-soft);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    @media (prefers-color-scheme: light) {
-      .lang-btn { border-color: rgba(27, 22, 41, 0.2); }
-    }
-    .lang-btn:active { transform: scale(0.94); }
-    .overlap-pill {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: #fff0e5;
-      color: #c2410c;
-      border: 1px solid #fdba74;
-    }
-    .overlap-box {
-      background: #fff7ed;
-      border: 1px solid #fdba74;
-      color: #7c2d12;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .transit-box {
-      background: #f3f0f8;
-      border: 1px solid #ddd6eb;
-      color: #342c47;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-
-
-    .aff-card {
-      background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: var(--radius);
-      padding: 13px 14px;
-      margin-bottom: 14px;
-    }
-    @media (prefers-color-scheme: light) {
-      .aff-card { border-color: rgba(27, 22, 41, 0.12); }
-    }
-    .aff-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 9px;
-    }
-    .aff-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 17px;
-      color: var(--ink);
-    }
-    .aff-badge {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .aff-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-    .aff-btn {
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      background: #ff5b00;
-    }
-    .aff-btn.esim { background: #1e6bff; }
-    .aff-btn.yesim { background: #6b4eff; }
-    .aff-btn:active { transform: scale(0.96); opacity: 0.9; }
-    .aff-break { flex-basis: 100%; height: 2px; }
-    .aff-note {
-      margin: 8px 0 0;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
 
     /* Cute, rounded Japanese typography when JA mode is active */
     html[data-lang="ja"] {
-      --font-body: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Regular", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", sans-serif;
-      --font-display: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Bold", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
+      --font-body: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "TsukuARdGothic-Regular", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", sans-serif;
+      --font-display: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "TsukuARdGothic-Bold", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
     }
     html[data-lang="ja"] body {
       font-family: var(--font-body);
-      letter-spacing: 0.015em;
+      letter-spacing: 0.02em;
+      line-height: 1.65;
     }
     html[data-lang="ja"] .hero h1,
     html[data-lang="ja"] .artist,
-    html[data-lang="ja"] .aff-title,
+    html[data-lang="ja"] .footer-title,
+    html[data-lang="ja"] .aff-inline-title,
     html[data-lang="ja"] .btn-airbnb,
+    html[data-lang="ja"] .btn-detail,
+    html[data-lang="ja"] .btn-prompt,
     html[data-lang="ja"] .aff-btn,
     html[data-lang="ja"] .chip {
       font-family: var(--font-display);
       font-weight: 700;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.03em;
     }
+    html[data-lang="ja"] .artist { line-height: 1.35; }
+    html[data-lang="ja"] .ticket.auto .artist { line-height: 1.4; }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -790,12 +978,12 @@
       </div>
     </section>
 
-    <section class="controls">
+    <section class="controls" aria-label="검색과 필터">
       <div class="search-box">
         <input id="search" type="search" placeholder="그룹·공연장·지역 검색 (예: 아메무라, 난바)" autocomplete="off">
         <button id="clear-search" class="search-clear" type="button" aria-label="검색어 지우기">×</button>
       </div>
-      <div class="filter-strip" id="cat-filters">
+      <div class="filter-strip" id="cat-filters" role="group" aria-label="공연 종류">
         <button class="chip active" type="button" data-cat="all">전체</button>
         <button class="chip" type="button" data-cat="kpop">K-POP</button>
         <button class="chip" type="button" data-cat="jidol">일본 아이돌</button>
@@ -803,42 +991,29 @@
         <button class="chip" type="button" data-cat="oshi">오시카츠</button>
         <button class="chip" type="button" data-cat="fav">★ 관심 찜</button>
       </div>
-      <div class="filter-strip" id="region-filters">
+      <div class="filter-strip" id="region-filters" role="group" aria-label="지역">
         <button class="chip sub" type="button" data-region="osaka">오사카</button>
         <button class="chip sub" type="button" data-region="kobe">고베</button>
         <button class="chip sub" type="button" data-region="tokyo">도쿄·요코하마</button>
         <button class="chip sub" type="button" data-region="other">나고야·후쿠오카</button>
       </div>
-    </section>
-
-    <section class="aff-card" id="aff-section" aria-label="원정 필수 준비">
-      <div class="aff-head">
-        <h2 class="aff-title" id="aff-title">✈️ 원정 필수템 · 호텔·교통·eSIM</h2>
-        <span class="aff-badge" id="aff-badge">제휴 링크</span>
+      <div class="filter-strip" id="source-filters" role="group" aria-label="자동 수집 포함">
+        <button class="chip toggle on" type="button" id="auto-toggle" aria-pressed="true"
+          data-on-ko="자동 수집 포함 (__IDOL_AUTO__)" data-on-ja="自動収集あり（__IDOL_AUTO__）"
+          data-off-ko="수동 큐레이션만" data-off-ja="手動のみ">자동 수집 포함 (__IDOL_AUTO__)</button>
       </div>
-      <div class="aff-grid">
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka%2F" rel="sponsored nofollow noopener" data-aff="ohotel">Klook 오사카 호텔</a>
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo%2F" rel="sponsored nofollow noopener" data-aff="thotel">Klook 도쿄 호텔</a>
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fcity%2F28-osaka-things-to-do%2Fcate%2F1-transport%2F" rel="sponsored nofollow noopener" data-aff="otrans">Klook 오사카 교통·패스</a>
-        <a class="aff-btn" data-aff="rapit" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Factivity%2F599-kansai-airport-namba-train-ticket-osaka%2F" rel="sponsored nofollow noopener">Klook 라피트 (공항→난바)</a>
-        <a class="aff-btn" data-aff="haruka" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fjapan-rail%2Fkansai-airport-station%2F29-osaka%2F" rel="sponsored nofollow noopener">Klook 하루카 (공항→오사카)</a>
-        <div class="aff-break"></div>
-        <a class="aff-btn esim" href="https://airalo.tpx.lu/uiZa2jXY?u=https%3A%2F%2Fwww.airalo.com%2Fko%2Fjapan-esim" rel="sponsored nofollow noopener" data-aff="airalo">Airalo 일본 eSIM</a>
-        <a class="aff-btn yesim" href="https://yesim.tpx.lu/kVoUK8R2?u=https%3A%2F%2Fyesim.tech%2Fko%2Fcountry%2Fjapan%2F" rel="sponsored nofollow noopener" data-aff="yesim">Yesim 일본 eSIM</a>
-      </div>
-      <p class="aff-note" id="aff-note">제휴 링크를 통해 예약·구매 시 일정 수수료를 제공받습니다.</p>
     </section>
 
     <main class="list" id="list">
       <!--IDOL_CARDS-->
     </main>
-    <div class="empty" id="empty" hidden>조건에 맞는 일정이 없어.<br>카테고리나 지역 필터를 바꿔 볼래?</div>
+    <div class="empty" id="empty" hidden data-ko="조건에 맞는 일정이 없어. 필터를 바꿔 볼래?" data-ja="条件に合うイベントがないよ。フィルターを変えてみてね">조건에 맞는 일정이 없어. 필터를 바꿔 볼래?</div>
 
     <section class="footer-card">
-      <h2 class="footer-title">자동 갱신 안내</h2>
-      <p class="footer-desc">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__</p>
+      <h2 class="footer-title" data-ko="자동 갱신 안내" data-ja="自動更新のご案内">자동 갱신 안내</h2>
+      <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：__IDOL_UPDATED__">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__</p>
       <div class="footer-links">
-        <a class="btn-prompt secondary" href="data/idol_availability.json">빈방 데이터 JSON 보기</a>
+        <a class="btn-prompt secondary" href="data/idol_availability.json" data-ko="빈방 데이터 JSON 보기" data-ja="空室データ JSON を見る">빈방 데이터 JSON 보기</a>
       </div>
     </section>
 
@@ -849,14 +1024,35 @@
 
   <script>
     const cards = Array.from(document.querySelectorAll("#list .ticket"));
+    const strips = Array.from(document.querySelectorAll("#list .aff-inline"));
     const emptyEl = document.getElementById("empty");
     const statFavEl = document.getElementById("stat-fav");
+    const autoToggle = document.getElementById("auto-toggle");
     let activeCat = "all";
     let activeRegion = "all";
     let searchTerm = "";
+    let includeAuto = true;
 
     function isFav(id) {
       return localStorage.getItem("fav:" + id) === "1";
+    }
+
+    function currentLang() {
+      return document.documentElement.getAttribute("data-lang") === "ja" ? "ja" : "ko";
+    }
+
+    function detailLabel(open) {
+      if (currentLang() === "ja") return open ? "閉じる" : "詳細・ヒント";
+      return open ? "접기" : "상세 · 팁";
+    }
+
+    function refreshAutoToggleLabel() {
+      if (!autoToggle) return;
+      const lang = currentLang() === "ja" ? "Ja" : "Ko";
+      const key = includeAuto ? "on" : "off";
+      autoToggle.textContent = autoToggle.dataset[key + lang] || "";
+      autoToggle.classList.toggle("on", includeAuto);
+      autoToggle.setAttribute("aria-pressed", includeAuto ? "true" : "false");
     }
 
     function syncFavsAndFilter() {
@@ -881,8 +1077,8 @@
           ok = false;
         }
 
-        if (ok && activeRegion === "nook" && card.dataset.nook !== "1") ok = false;
-        if (ok && activeRegion !== "all" && activeRegion !== "nook" && card.dataset.region !== activeRegion) ok = false;
+        if (ok && activeRegion !== "all" && card.dataset.region !== activeRegion) ok = false;
+        if (ok && !includeAuto && card.dataset.auto === "1") ok = false;
 
         if (ok && searchTerm && !card.dataset.search.includes(searchTerm)) ok = false;
 
@@ -890,8 +1086,13 @@
         if (ok) shown += 1;
       });
 
+      // 필터·검색 중에는 인라인 제휴 스트립을 숨겨 카드 흐름을 깔끔하게 유지한다.
+      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm;
+      strips.forEach(strip => { strip.hidden = filtering; });
+
       statFavEl.textContent = String(favCount);
       emptyEl.hidden = shown > 0;
+      refreshAutoToggleLabel();
     }
 
     document.getElementById("list").addEventListener("click", (e) => {
@@ -910,7 +1111,7 @@
         if (card) {
           const open = card.classList.toggle("open");
           const btn = card.querySelector(".btn-detail");
-          if (btn) btn.textContent = open ? "접기" : "상세 · 팁";
+          if (btn) btn.textContent = detailLabel(open);
         }
       }
     });
@@ -936,6 +1137,13 @@
       }
       syncFavsAndFilter();
     });
+
+    if (autoToggle) {
+      autoToggle.addEventListener("click", () => {
+        includeAuto = !includeAuto;
+        syncFavsAndFilter();
+      });
+    }
 
     const searchInput = document.getElementById("search");
     const clearBtn = document.getElementById("clear-search");
@@ -968,9 +1176,6 @@
           statFav: "관심 찜",
           cats: { all: "전체", kpop: "K-POP", jidol: "일본 아이돌", chika: "지하아이돌", oshi: "오시카츠", fav: "★ 관심 찜" },
           regs: { osaka: "오사카", kobe: "고베", tokyo: "도쿄·요코하마", other: "나고야·후쿠오카" },
-          affTitle: "✈️ 원정 필수템 · 호텔·공항철도·eSIM",
-          affBadge: "제휴 링크",
-          affNote: "제휴 링크를 통해 예약·구매 시 소정의 수수료를 제공받습니다.",
           affs: {
             ohotel: "Klook 오사카 호텔",
             thotel: "Klook 도쿄 호텔",
@@ -995,9 +1200,6 @@
           statFav: "お気に入り",
           cats: { all: "すべて", kpop: "K-POP", jidol: "日本アイドル", chika: "地下アイドル", oshi: "推し活", fav: "★ お気に入り" },
           regs: { osaka: "大阪", kobe: "神戸", tokyo: "東京・横浜", other: "名古屋・福岡" },
-          affTitle: "✈️ 遠征必須アイテム・ホテル・空港特急・eSIM",
-          affBadge: "PR / アフィリエイト",
-          affNote: "提携リンク経由のご予約・ご購入で一部報酬を受け取る場合があります（リンク先は韓国語/多言語ページ）。",
           affs: {
             ohotel: "Klook 大阪ホテル",
             thotel: "Klook 東京ホテル",
@@ -1018,6 +1220,7 @@
         const t = dict[lang] || dict.ko;
         localStorage.setItem("pref:lang", lang);
         document.documentElement.setAttribute("data-lang", lang);
+        document.documentElement.setAttribute("lang", lang);
         const h1 = document.querySelector(".hero h1");
         const sub = document.querySelector(".hero-sub");
         const srch = document.getElementById("search");
@@ -1026,12 +1229,6 @@
         if (sub) sub.textContent = t.sub;
         if (srch) srch.placeholder = t.search;
         if (note) note.textContent = t.note;
-        const affT = document.getElementById("aff-title");
-        const affB = document.getElementById("aff-badge");
-        const affN = document.getElementById("aff-note");
-        if (affT && t.affTitle) affT.textContent = t.affTitle;
-        if (affB && t.affBadge) affB.textContent = t.affBadge;
-        if (affN && t.affNote) affN.textContent = t.affNote;
         if (t.affs) {
           document.querySelectorAll("[data-aff]").forEach(el => {
             const k = el.dataset.aff;
@@ -1053,17 +1250,21 @@
           const k = el.dataset.region;
           if (t.regs[k]) el.textContent = t.regs[k];
         });
-        document.querySelectorAll(".btn-detail").forEach(el => {
-          const open = el.closest(".ticket")?.classList.contains("open");
-          el.textContent = open ? t.detailClose : t.detailOpen;
-        });
         btn.textContent = t.btnToggle;
-
 
         // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)
         const bodyPairs = [
           ["아메리카무라 BEYOND", "アメリカ村 BEYOND"],
           ["아메리카무라 DROP", "アメリカ村 DROP"],
+          ["아메무라 라이브하우스 공식 스케줄 자동 수집", "アメ村ライブハウス公式スケジュール自動収集"],
+          ["아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!", "アメ村ライブハウスの公式スケジュールから自動収集した日程だよ。難波の宿から心斎橋・アメ村へ徒歩圏内！"],
+          ["자동 수집 · 최신 정보는 공식 페이지에서 확인", "自動収集・最新情報は公式ページで確認"],
+          ["🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수", "🚇 終電・荷物：御堂筋線 心斎橋／難波の終電 23:45〜23:55・深夜特典会は徒歩圏の宿が必須"],
+          ["누쿠하우스 1 · 노을 지는 발코니", "ぬくハウス 1・夕焼けのバルコニー"],
+          ["누쿠하우스 2 · 아메리카무라 뷰", "ぬくハウス 2・アメ村ビュー"],
+          ["누쿠하우스 3 · 종이등 아래", "ぬくハウス 3・紙灯籠の下"],
+          ["누쿠하우스 4 · 달빛 테라스", "ぬくハウス 4・月明かりのテラス"],
+          ["누쿠하우스 5 · 아침 햇살", "ぬくハウス 5・朝日のひだまり"],
           ["우메다 스카이빌딩 공중정원 전망대", "梅田スカイビル 空中庭園展望台"],
           ["시로구치 빌딩 1–2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
           ["시로구치 빌딩 1-2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
@@ -1089,6 +1290,7 @@
           ["낮·밤 2부 구성 대형 아이돌 이벤트! 특전회 시간 미리 체크.", "昼夜2部構成の大型イベント！特典会時間を事前チェック。"],
           ["영업시간 내 상시", "営業時間内常時"],
           ["공식 일정 확인", "公式スケジュール確認"],
+          ["공식 스케줄 확인", "公式スケジュール確認"],
           ["드레스코드 흑복·펜라이트 금지 공연", "黒服ドレスコード・ペンライト禁止公演"],
           ["드링크 ¥700 별도 · TicketDive 예매", "1D ¥700別途・TicketDive販売"],
           ["드링크 ¥700 별도 · TIGET 예매", "1D ¥700別途・TIGET販売"],
@@ -1101,8 +1303,7 @@
           ["(1박, 성인 2명 기본)", "（1泊・大人2名基本）"],
           ["(월)", "（月）"], ["(화)", "（火）"], ["(수)", "（水）"], ["(목)", "（木）"], ["(금)", "（金）"], ["(토)", "（土）"], ["(일)", "（日）"],
           ["(월)–", "（月）–"], ["(화)–", "（火）–"], ["(수)–", "（水）–"], ["(목)–", "（木）–"], ["(금)–", "（金）–"], ["(토)–", "（土）–"], ["(일)–", "（日）–"],
-          ["추천 숙소는 해당 날짜", "おすすめ宿は該当期間"],
-          ["에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.", "に満室です。隣のボタンから周辺宿を検索できます。"]
+          ["· 성인 2명 기본", "・大人2名基本"]
         ];
         document.querySelectorAll(".meta-val, .tour, .access-box, .nook-status, .transit-box").forEach(el => {
           if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
@@ -1110,6 +1311,11 @@
             el.innerHTML = el.dataset.origHtml;
           } else {
             let h = el.dataset.origHtml;
+            h = h.replace(/난바 추천 숙소 가능 (\d+)실 \(([^)]*)\):/g, "難波おすすめ宿 空き$1室（$2）：")
+              .replace(/추천 숙소 빈방은 아직 확인 범위 밖이야\(([^)]*)\)\. 옆 버튼으로 주변 숙소를 볼 수 있어\./g,
+                       "おすすめ宿の空室はまだ確認範囲外だよ（$1）。隣のボタンから周辺の宿を検索できます。")
+              .replace(/추천 숙소는 해당 날짜\(([^)]*)\)에 예약 마감됐어\. 옆 버튼으로 주변 숙소를 볼 수 있어\./g,
+                       "おすすめ宿は該当期間（$1）に満室です。隣のボタンから周辺の宿を検索できます。");
             bodyPairs.forEach(([ko, ja]) => {
               if (h.includes(ko)) h = h.split(ko).join(ja);
             });
@@ -1143,6 +1349,7 @@
           "우메다·신주쿠": "梅田・新宿",
           "추천 숙소 · 이동 포인트": "おすすめ宿・アクセス",
           "주변 숙소 검색": "周辺宿を検索",
+          "주변 검색": "周辺を検索",
           "일정 최신화 요청": "日程更新をリクエスト",
           "교토": "京都",
           "사이타마": "埼玉",
@@ -1185,6 +1392,7 @@
           "梅田・新宿": "우메다·신주쿠",
           "おすすめ宿・アクセス": "추천 숙소 · 이동 포인트",
           "周辺宿を検索": "주변 숙소 검색",
+          "周辺を検索": "주변 검색",
           "日程更新をリクエスト": "일정 최신화 요청",
           "京都": "교토",
           "埼玉": "사이타마",
@@ -1213,7 +1421,8 @@
               .replace(/^에어비앤비 \((\d+)박\)$/, "Airbnb（$1泊）")
               .replace(/^에어비앤비 \((\d+)박 검색\)$/, "Airbnb（$1泊検索）")
               .replace(/^(\d+)박 예약$/, "$1泊予約")
-              .replace(/^추천 숙소 (\d+)실 가능$/, "おすすめ宿（残$1室）");
+              .replace(/^추천 숙소 (\d+)실 가능$/, "おすすめ宿（残$1室）")
+              .replace(/^첫날 1박 \((.+)\)$/, "初日1泊（$1）");
             if (nt !== txt) el.textContent = nt;
           } else {
             let nt = txt
@@ -1221,10 +1430,21 @@
               .replace(/^Airbnb（(\d+)泊）$/, "에어비앤비 ($1박)")
               .replace(/^Airbnb（(\d+)泊検索）$/, "에어비앤비 ($1박 검색)")
               .replace(/^(\d+)泊予約$/, "$1박 예약")
-              .replace(/^おすすめ宿（残(\d+)室）$/, "추천 숙소 $1실 가능");
+              .replace(/^おすすめ宿（残(\d+)室）$/, "추천 숙소 $1실 가능")
+              .replace(/^初日1泊（(.+)）$/, "첫날 1박 ($1)");
             if (nt !== txt) el.textContent = nt;
           }
         });
+
+        // data-ko / data-ja 가 함께 있는 요소(인라인 제휴 스트립 제목·PR·고지, 배지, 안내문)
+        document.querySelectorAll("[data-ko][data-ja]").forEach(el => {
+          el.textContent = lang === "ja" ? el.dataset.ja : el.dataset.ko;
+        });
+
+        document.querySelectorAll(".btn-detail").forEach(el => {
+          el.textContent = detailLabel(!!el.closest(".ticket")?.classList.contains("open"));
+        });
+        if (typeof refreshAutoToggleLabel === "function") refreshAutoToggleLabel();
       }
 
       const saved = localStorage.getItem("pref:lang") || "ko";
