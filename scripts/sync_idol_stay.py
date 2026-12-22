@@ -30,6 +30,10 @@
 환경변수
   IDOL_SOURCE     auto(기본) | ics | csv
   IDOL_LIVEHOUSE  1(기본) | 0 — 라이브하우스 자동 수집 끄기
+  IDOL_SRC_<KEY>=0 아이돌 소스별 끄기 (CLUBDROP·BEYOND·VARON·ZEELA·VIJON·BANGBOO)
+  IDOL_PORTAL     1(기본) | 0 — 전국 포털(アイドル現場·アイドルライブポータル·IDOL Watch) 수집 끄기
+  IDOL_PORTAL_HOURS 캐시 주기(시간, 기본 12 · 하루 1~2회)  IDOL_PORTAL_DAYS 앞으로 며칠(기본 14)
+  IDOL_PORTAL_REGIONS 기본 osaka,kobe  IDOL_PORTAL_<NAME>=0 소스별 끄기  IDOL_PORTAL_FORCE=1 캐시 무시
   IDOL_GATE_MINUTES  같은 실행을 건너뛸 최소 간격(분, 기본 25 · 0=게이트 없음)
   IDOL_FORCE=1    게이트 무시
   GOOGLE_SA_JSON  서비스 계정 키 JSON (Secret) — ics 모드에 필요
@@ -48,6 +52,7 @@ import json
 import os
 import re
 import sys
+import time
 import unicodedata
 import urllib.request
 from urllib.parse import quote
@@ -77,6 +82,23 @@ LIVEHOUSES = (
     {"key": "beyond", "name": "アメリカ村 BEYOND", "venue": "아메리카무라 BEYOND",
      "calendar_url": "https://www.beyond-osaka.jp/schedule/calendar/{year}/{month:02d}/",
      "detail_base": "https://www.beyond-osaka.jp/schedule/detail/"},
+    # 같은 CMS(ベースオントップ) 계열 오사카 라이브하우스. 아이돌 키워드가 있는 공연만 거른다.
+    {"key": "varon", "name": "心斎橋VARON", "venue": "신사이바시 VARON", "keyword_filter": True,
+     "area_ko": "신사이바시", "region_label": "신사이바시", "search_query": "Shinsaibashi Osaka Japan",
+     "calendar_url": "http://osaka-varon.jp/schedule/calendar/{year}/{month:02d}/",
+     "detail_base": "http://osaka-varon.jp/schedule/detail/"},
+    {"key": "zeela", "name": "梅田Zeela", "venue": "우메다 Zeela", "keyword_filter": True,
+     "area_ko": "우메다", "region_label": "우메다", "search_query": "Umeda Osaka Japan",
+     "calendar_url": "http://osaka-zeela.jp/schedule/calendar/{year}/{month:02d}/",
+     "detail_base": "http://osaka-zeela.jp/schedule/detail/"},
+    {"key": "vijon", "name": "北堀江club vijon", "venue": "기타호리에 club vijon", "keyword_filter": True,
+     "area_ko": "기타호리에", "region_label": "기타호리에", "search_query": "Kitahorie Osaka Japan",
+     "calendar_url": "http://vijon.jp/schedule/calendar/{year}/{month:02d}/",
+     "detail_base": "http://vijon.jp/schedule/detail/"},
+    {"key": "bangboo", "name": "梅田BANGBOO", "venue": "우메다 BANGBOO", "keyword_filter": True,
+     "area_ko": "우메다", "region_label": "우메다", "search_query": "Umeda Osaka Japan",
+     "calendar_url": "https://bangboo.jp/schedule/calendar/{year}/{month:02d}/",
+     "detail_base": "https://bangboo.jp/schedule/detail/"},
 )
 LIVEHOUSE_BY_KEY = {v["key"]: v for v in LIVEHOUSES}
 LIVEHOUSE_QUERY = "Amerikamura Shinsaibashi Osaka Japan"
@@ -86,6 +108,456 @@ LIVEHOUSE_TRANSIT = "🚇 막차·짐: 미도스지선 신사이바시/난바 �
 # 날짜(20270202 등) 안의 숫자열은 잡지 않도록 앞뒤 숫자를 배제한다.
 _ROOM_NO = re.compile(r"(?<![0-9])(?:705|802|803|805|702)(?![0-9])")
 _ICS_TRACE = re.compile(r"BEGIN:VCALENDAR|\.ics(?![a-z0-9])|/ical/|calendar/ical", re.I)
+
+
+# --------------------------------------------------------------------------- venue master
+# 회장 이름(이벤트 venue 문자열) 기준 고정 표. 주소는 동네·건물 수준, 역·도보는 각 시설 공식
+# 안내 기준으로 확인한 값만 넣는다. 확인 못 한 칸은 빈 문자열로 두고 UI에서 그 줄을 숨긴다.
+VENUE_MASTER = {
+    "아메리카무라 DROP": {
+        "name_ja": "アメリカ村 DROP",
+        "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B1F",
+        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
+        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ja": "四ツ橋・心斎橋",
+        "note_ko": "BEYOND와 같은 건물의 위층(B1F).",
+        "note_ja": "BEYONDと同じビルの上階（B1F）。",
+        "url": "https://www.clubdrop.jp/",
+    },
+    "아메리카무라 BEYOND": {
+        "name_ja": "アメリカ村 BEYOND",
+        "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B2F",
+        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
+        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ja": "四ツ橋・心斎橋",
+        "note_ko": "DROPと同じ 건물의 아래층(B2F).",
+        "note_ja": "DROPと同じビルの下階（B2F）。",
+        "url": "https://www.beyond-osaka.jp/",
+    },
+    "아메리카무라 BEYOND 외": {
+        "name_ja": "アメリカ村 BEYOND ほか",
+        "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B2F",
+        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
+        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ja": "四ツ橋・心斎橋",
+        "note_ko": "메인 회장은 BEYOND. 상세 일정은 공식 페이지 확인.",
+        "note_ja": "メイン会場はBEYOND。詳細は公式ページを確認。",
+        "url": "https://www.beyond-osaka.jp/",
+    },
+    "아메리카무라 FANJ twice": {
+        "name_ja": "americamura FANJ twice",
+        "address": "大阪市中央区西心斎橋2-18-10 アメ村ガーデンホテル B1F",
+        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분(7번 출구는 2026년 9월부터 폐쇄 중 → 四ツ橋駅 5번 출구 권장)",
+        "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分（7番出口は2026年9月から閉鎖中→四ツ橋駅5番出口推奨）",
+        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ja": "四ツ橋・心斎橋",
+        "note_ko": "三角公園 바로 앞, 타코야키 甲賀流 옆.",
+        "note_ja": "三角公園の斜め前、たこ焼き甲賀流の並び。",
+        "url": "http://www.fanj-twice.com/",
+    },
+    "신사이바시 VARON": {
+        "name_ja": "心斎橋 VARON",
+        "address": "大阪市中央区南船場4-4-10 辰野心斎橋ビル B1F",
+        "access_ko": "心斎橋駅 北11번 출구 에스컬레이터 바로 옆(도보 1분)",
+        "access_ja": "心斎橋駅 北11番出口エスカレーターすぐ横（徒歩1分）",
+        "nearest_ko": "心斎橋",
+        "nearest_ja": "心斎橋",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.osaka-varon.jp/",
+    },
+    "우메다 Zeela": {
+        "name_ja": "梅田 Zeela",
+        "address": "大阪市北区堂山町1-5 三共梅田ビル B1F",
+        "access_ko": "阪急大阪梅田駅·御堂筋線梅田駅 도보권 · 東梅田駅 인근",
+        "access_ja": "阪急大阪梅田駅・御堂筋線梅田駅から徒歩圏内・東梅田駅近く",
+        "nearest_ko": "梅田·東梅田",
+        "nearest_ja": "梅田・東梅田",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://osaka-zeela.jp/",
+    },
+    "기타호리에 club vijon": {
+        "name_ja": "北堀江 club vijon",
+        "address": "大阪市西区北堀江1-22-3 マインズ北堀江 B1F",
+        "access_ko": "長堀鶴見緑地線 西大橋駅 4번 출구 도보 2분",
+        "access_ja": "長堀鶴見緑地線 西大橋駅4番出口から徒歩2分",
+        "nearest_ko": "西大橋",
+        "nearest_ja": "西大橋",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.vijon.jp/",
+    },
+    "우메다 BANGBOO": {
+        "name_ja": "梅田 BANGBOO",
+        "address": "大阪市北区堂山町6-5 ペンギンスクエアビル B1·B2F",
+        "access_ko": "谷町線 東梅田駅 도보 4분 · 御堂筋線 梅田駅 도보 7분 · 阪急大阪梅田駅 도보 8분",
+        "access_ja": "谷町線 東梅田駅から徒歩4分・御堂筋線 梅田駅から徒歩7分・阪急大阪梅田駅から徒歩8分",
+        "nearest_ko": "東梅田·梅田",
+        "nearest_ja": "東梅田・梅田",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.bangboo.jp/",
+    },
+    "OSAKA MUSE": {
+        "name_ja": "OSAKA MUSE",
+        "address": "大阪市中央区心斎橋筋1-5-6 ミューズ389ビル",
+        "access_ko": "心斎橋駅 6번 출구 도보 5분 (心斎橋筋商店街 안쪽)",
+        "access_ja": "心斎橋駅6番出口から徒歩5分（心斎橋筋商店街沿い）",
+        "nearest_ko": "心斎橋",
+        "nearest_ja": "心斎橋",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "http://osaka.muse-live.com/",
+    },
+    "신사이바시 BIGCAT": {
+        "name_ja": "心斎橋 BIGCAT",
+        "address": "大阪市中央区西心斎橋1-6-14 BIGSTEP 4F",
+        "access_ko": "心斎橋駅 7번 출구 도보 3~5분 · 四ツ橋駅 5번 출구 도보 3~5분",
+        "access_ja": "心斎橋駅7番出口から徒歩3〜5分・四ツ橋駅5番出口から徒歩3〜5分",
+        "nearest_ko": "心斎橋・四ツ橋",
+        "nearest_ja": "心斎橋・四ツ橋",
+        "note_ko": "BIGSTEP 4층. 心斎橋駅 7번 출구도 2026년 9월부터 공사로 폐쇄 중이니 四ツ橋駅 5번 출구나 心斎橋駅 다른 출구 이용.",
+        "note_ja": "BIGSTEP 4F。心斎橋駅7番出口も2026年9月から閉鎖工事中のため、四ツ橋駅5番出口か心斎橋駅の別出口を利用。",
+        "url": "https://bigcat-live.com/",
+    },
+    "Zepp Namba (OSAKA)": {
+        "name_ja": "Zepp Namba (OSAKA)",
+        "address": "大阪市浪速区敷津東2-1-39",
+        "access_ko": "大国町駅 1번 출구 도보 7분 · 恵美須町駅 1-B 출구 도보 10분 · なんば駅 도보 12분",
+        "access_ja": "大国町駅1番出口から徒歩7分・恵美須町駅1-B出口から徒歩10分・なんば駅から徒歩12分",
+        "nearest_ko": "大国町・なんば",
+        "nearest_ja": "大国町・なんば",
+        "note_ko": "로커: 건물 밖 500円 690개(開場前 이용 가능) · 건물 안 500円 480개. 드링크代 ¥600 별도(공연별). 짐은 난바 숙소에 두고 오기.",
+        "note_ja": "ロッカー：建物外500円690個（開場前利用可）・建物内500円480個。ドリンク代¥600別途（公演による）。スーツケースは難波の宿に預けてから。",
+        "url": "https://www.zepp.co.jp/hall/namba/",
+    },
+    "교세라돔 오사카": {
+        "name_ja": "京セラドーム大阪",
+        "address": "大阪市西区千代崎3-中2-1",
+        "access_ko": "ドーム前千代崎駅(長堀鶴見緑地線) 바로 · ドーム前駅(阪神なんば線) 바로 · JR大正駅 도보 7분 · 九条駅 도보 9분",
+        "access_ja": "ドーム前千代崎駅（長堀鶴見緑地線）すぐ・ドーム前駅（阪神なんば線）すぐ・JR大正駅から徒歩7分・九条駅から徒歩9分",
+        "nearest_ko": "ドーム前・大正",
+        "nearest_ja": "ドーム前・大正",
+        "note_ko": "난바역에서 한신難波線으로 2정거장(도보 15~20분). 공연 종료 후 역 혼잡 — 난바 숙소가 편함.",
+        "note_ja": "難波駅から阪神なんば線で2駅（徒歩15〜20分）。終演後の駅は混雑するので難波の宿が便利。",
+        "url": "https://www.kyoceradome-osaka.jp/",
+    },
+    "도쿄돔 (Tokyo Dome)": {
+        "name_ja": "東京ドーム",
+        "address": "東京都文京区後楽1-3-61",
+        "access_ko": "JR水道橋駅 도보 3~5분 · 東京メトロ後楽園駅 도보 5분 · 都営水道橋駅 A2 출구",
+        "access_ja": "JR水道橋駅から徒歩3〜5分・東京メトロ後楽園駅から徒歩5分・都営水道橋駅A2出口",
+        "nearest_ko": "水道橋・後楽園",
+        "nearest_ja": "水道橋・後楽園",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.tokyo-dome.co.jp/dome/",
+    },
+    "반테린 돔 나고야": {
+        "name_ja": "バンテリンドーム ナゴヤ",
+        "address": "名古屋市東区大幸南1-1-1",
+        "access_ko": "地下鉄名城線 ナゴヤドーム前矢田駅 1번 출구 도보 5분 · JR大曽根駅 도보 15분",
+        "access_ja": "地下鉄名城線 ナゴヤドーム前矢田駅1番出口から徒歩5分・JR大曽根駅から徒歩15分",
+        "nearest_ko": "ナゴヤドーム前矢田",
+        "nearest_ja": "ナゴヤドーム前矢田",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.nagoya-dome.co.jp/",
+    },
+    "아리아케 아레나": {
+        "name_ja": "有明アリーナ",
+        "address": "東京都江東区有明1-11-1",
+        "access_ko": "ゆりかもめ 新豊洲駅·有明テニスの森駅 도보 8분 · りんかい線 国際展示場駅 도보 17분",
+        "access_ja": "ゆりかもめ 新豊洲駅・有明テニスの森駅から徒歩8分・りんかい線 国際展示場駅から徒歩17分",
+        "nearest_ko": "新豊洲・有明テニスの森",
+        "nearest_ja": "新豊洲・有明テニスの森",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://ariake-arena.tokyo/",
+    },
+    "GLION ARENA KOBE": {
+        "name_ja": "GLION ARENA KOBE",
+        "address": "神戸市中央区新港町2-1",
+        "access_ko": "阪急·阪神 神戸三宮駅 도보 17~18분 · JR三ノ宮駅 도보 20분 · ポートライナー ポートターミナル駅 도보 13분",
+        "access_ja": "阪急・阪神 神戸三宮駅から徒歩17〜18分・JR三ノ宮駅から徒歩20分・ポートライナー ポートターミナル駅から徒歩13分",
+        "nearest_ko": "三宮・ポートターミナル",
+        "nearest_ja": "三宮・ポートターミナル",
+        "note_ko": "三宮駅前からアリーナシャトル(약 5분, 大人 ¥230)와 ポートループ가 편함. 주차장 없음.",
+        "note_ja": "三宮駅前からアリーナシャトル（約5分・大人¥230）やポートループが便利。駐車場なし。",
+        "url": "https://www.totteikobe.jp/",
+    },
+    "우메다 HEP FIVE B1F FIVELAB": {
+        "name_ja": "梅田 HEP FIVE B1F FIVE LAB",
+        "address": "大阪市北区角田町5-15 HEP FIVE B1F",
+        "access_ko": "阪急大阪梅田駅 도보 3분 · JR大阪駅 도보 4분 · 御堂筋線梅田駅 도보 5분",
+        "access_ja": "阪急大阪梅田駅から徒歩3分・JR大阪駅から徒歩4分・御堂筋線梅田駅から徒歩5分",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "빨간 관람차 HEP FIVE 지하 1층.",
+        "note_ja": "赤い観覧車のHEP FIVE 地下1階。",
+        "url": "https://www.hepfive.jp/",
+    },
+    "난바CITY 본관 B1F POP UP NEXT": {
+        "name_ja": "なんばCITY 本館B1F POP UP NEXT",
+        "address": "大阪市中央区難波5-1-60 なんばCITY 本館B1F",
+        "access_ko": "南海なんば駅 직결 · 御堂筋線なんば駅 도보 3~5분",
+        "access_ja": "南海なんば駅直結・御堂筋線なんば駅から徒歩3〜5分",
+        "nearest_ko": "なんば",
+        "nearest_ja": "なんば",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://nambacity.com/",
+    },
+    "우메다 스카이빌딩 공중정원 전망대": {
+        "name_ja": "梅田スカイビル 空中庭園展望台",
+        "address": "大阪市北区大淀中1-1-88 梅田スカイビル",
+        "access_ko": "JR大阪駅 도보 7분 · 阪急大阪梅田駅·御堂筋線梅田駅 도보 9분",
+        "access_ja": "JR大阪駅から徒歩7分・阪急大阪梅田駅・御堂筋線梅田駅から徒歩9分",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "전망대 39F. 영업 9:30~22:30(최종 입장 22:00).",
+        "note_ja": "展望台39F。営業9:30〜22:30（最終入場22:00）。",
+        "url": "https://www.skybldg.co.jp/",
+    },
+    "시로구치 빌딩 1–2F (오사카 키타구)": {
+        "name_ja": "シログチビル 1–2F",
+        "address": "大阪市北区角田町2-15",
+        "access_ko": "阪急大阪梅田駅 茶屋町口 도보 5분 · 御堂筋線梅田駅 도보 5분",
+        "access_ja": "阪急大阪梅田駅 茶屋町口から徒歩5分・御堂筋線梅田駅から徒歩5分",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "입장은 계단 이용(휠체어·유아차는 스태프에게 문의).",
+        "note_ja": "入場は階段を利用（車椅子・ベビーカーはスタッフへ相談）。",
+        "url": "",
+    },
+    "시로구치 빌딩 1-2F (오사카 키타구)": {
+        "name_ja": "シログチビル 1–2F",
+        "address": "大阪市北区角田町2-15",
+        "access_ko": "阪急大阪梅田駅 茶屋町口 도보 5분 · 御堂筋線梅田駅 도보 5분",
+        "access_ja": "阪急大阪梅田駅 茶屋町口から徒歩5分・御堂筋線梅田駅から徒歩5分",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "입장은 계단 이용(휠체어·유아차는 스태프에게 문의).",
+        "note_ja": "入場は階段を利用（車椅子・ベビーカーはスタッフへ相談）。",
+        "url": "",
+    },
+    "난바 로프트 5F (난바 파크스)": {
+        "name_ja": "なんばロフト（なんばパークス5F）",
+        "address": "大阪市浪速区難波中2-10-70 なんばパークス 5F",
+        "access_ko": "南海なんば駅 직결 · 御堂筋線なんば駅 도보 7분",
+        "access_ja": "南海なんば駅直結・御堂筋線なんば駅から徒歩7分",
+        "nearest_ko": "なんば",
+        "nearest_ja": "なんば",
+        "note_ko": "営業 11:00~21:00.",
+        "note_ja": "営業11:00〜21:00。",
+        "url": "https://www.loft.co.jp/shop_list/detail.php?shop_id=47",
+    },
+    "타워레코드 카페 (오사카/이케부쿠로)": {
+        "name_ja": "TOWER RECORDS CAFE（大阪・池袋）",
+        "address": "",
+        "access_ko": "",
+        "access_ja": "",
+        "nearest_ko": "",
+        "nearest_ja": "",
+        "note_ko": "지점별 개최 — 방문 전 공식 공지를 확인.",
+        "note_ja": "店舗によって開催地が異なる—訪問前に公式告知を確認。",
+        "url": "https://tower.jp/store/cafe",
+    },
+    "신사이바시 PARCO 6F": {
+        "name_ja": "心斎橋PARCO 6F（THE GUEST cafe＆diner）",
+        "address": "大阪市中央区心斎橋筋1-8-3 心斎橋PARCO 6F",
+        "access_ko": "御堂筋線心斎橋駅 4번 출구 직결",
+        "access_ja": "御堂筋線心斎橋駅4番出口直結",
+        "nearest_ko": "心斎橋",
+        "nearest_ja": "心斎橋",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://shinsaibashi.parco.jp/",
+    },
+    "스위파라 우메다점 등 전국 10점": {
+        "name_ja": "スイーツパラダイス 梅田店 ほか全国10店舗",
+        "address": "大阪市北区角田町5-1 梅田楽天地ビル2F（梅田店）",
+        "access_ko": "各線梅田駅 도보 약 7분 · 阪急大阪梅田駅 228m",
+        "access_ja": "各線梅田駅から徒歩約7分・阪急大阪梅田駅228m",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "콜라보 예약은 전용 앱에서.",
+        "note_ja": "コラボ予約は専用アプリから。",
+        "url": "https://www.sweets-paradise.jp/shop/umeda/",
+    },
+    "DROP · FANJ twice · BEYOND": {
+        "name_ja": "アメリカ村 DROP / FANJ twice / BEYOND",
+        "address": "大阪市中央区西心斎橋2-18-9〜10（3会場とも徒歩1〜3分）",
+        "access_ko": "四ツ橋駅 5번 출구 도보 3분 (3개 회장 모두 도보권)",
+        "access_ja": "四ツ橋駅5番出口から徒歩3分（3会場とも徒歩圏内）",
+        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ja": "四ツ橋・心斎橋",
+        "note_ko": "서킷 이벤트 — 회장 간 이동이 있으니 팔찌 교환 장소를 먼저 확인.",
+        "note_ja": "サーキット形式—会場移動があるのでリストバンド交換場所を先に確認。",
+        "url": "https://www.clubdrop.jp/",
+    },
+    "난바 마루이 1F": {
+        "name_ja": "なんばマルイ 1F",
+        "address": "大阪市中央区難波3-8-9 なんばマルイ 1F",
+        "access_ko": "御堂筋線なんば駅 1번 출구 도보 1분 · 南海なんば駅 도보 2~4분",
+        "access_ja": "御堂筋線なんば駅1番出口から徒歩1分・南海なんば駅から徒歩2〜4分",
+        "nearest_ko": "なんば",
+        "nearest_ja": "なんば",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "",
+    },
+    "일본 무도관": {
+        "name_ja": "日本武道館",
+        "address": "東京都千代田区北の丸公園2-3",
+        "access_ko": "東京メトロ東西線·半蔵門線·都営新宿線 九段下駅 2번 출구 도보 5분",
+        "access_ja": "東京メトロ東西線・半蔵門線・都営新宿線 九段下駅2番出口から徒歩5分",
+        "nearest_ko": "九段下",
+        "nearest_ja": "九段下",
+        "note_ko": "주차장 없음.",
+        "note_ja": "駐車場なし。",
+        "url": "https://www.nipponbudokan.or.jp/",
+    },
+    "그랜드 큐브 오사카": {
+        "name_ja": "グランキューブ大阪（大阪国際会議場）",
+        "address": "大阪市北区中之島5-3-51",
+        "access_ko": "京阪中之島線 中之島駅 2번 출구 바로 · JR大阪駅에서 シャトルバス 약 15분",
+        "access_ja": "京阪中之島線 中之島駅2番出口すぐ・JR大阪駅からシャトルバス約15分",
+        "nearest_ko": "中之島",
+        "nearest_ja": "中之島",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.gco.co.jp/",
+    },
+    "요요기 국립경기장 제1체육관": {
+        "name_ja": "国立代々木競技場 第一体育館",
+        "address": "東京都渋谷区神南2-1-1",
+        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
+        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ja": "原宿・明治神宮前",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.jpnsport.go.jp/yoyogi/",
+    },
+    "요요기 제1체육관": {
+        "name_ja": "国立代々木競技場 第一体育館",
+        "address": "東京都渋谷区神南2-1-1",
+        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
+        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ja": "原宿・明治神宮前",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.jpnsport.go.jp/yoyogi/",
+    },
+    "요요기 국립경기장": {
+        "name_ja": "国立代々木競技場 第一体育館",
+        "address": "東京都渋谷区神南2-1-1",
+        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
+        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ja": "原宿・明治神宮前",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.jpnsport.go.jp/yoyogi/",
+    },
+    "요코하마 아레나": {
+        "name_ja": "横浜アリーナ",
+        "address": "横浜市港北区新横浜3-10",
+        "access_ko": "新横浜駅 7·8번 출구 도보 4분 · JR新横浜駅 北口 도보 5분",
+        "access_ja": "新横浜駅7・8番出口から徒歩4分・JR新横浜駅 北口から徒歩5分",
+        "nearest_ko": "新横浜",
+        "nearest_ja": "新横浜",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.yokohama-arena.co.jp/",
+    },
+    "카나데비아 홀": {
+        "name_ja": "Kanadevia Hall（東京ドームシティ）",
+        "address": "東京都文京区後楽1-3-61 ミーツポート 1F",
+        "access_ko": "JR水道橋駅 東口 도보 3~5분 · 東京メトロ後楽園駅 도보 5분",
+        "access_ja": "JR水道橋駅 東口から徒歩3〜5分・東京メトロ後楽園駅から徒歩5分",
+        "nearest_ko": "水道橋・後楽園",
+        "nearest_ja": "水道橋・後楽園",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.tokyo-dome.co.jp/tdc-hall/",
+    },
+    "JANUS · MUSE · SOMA · CLAPPER": {
+        "name_ja": "心斎橋JANUS / OSAKA MUSE / THE LIVE HOUSE soma / 心斎橋CLAPPER",
+        "address": "大阪市中央区東心斎橋・心斎橋筋（4会場）",
+        "access_ko": "長堀橋駅·心斎橋駅 도보 3~8분 (4개 회장 모두 도보권)",
+        "access_ja": "長堀橋駅・心斎橋駅から徒歩3〜8分（4会場とも徒歩圏内）",
+        "nearest_ko": "長堀橋・心斎橋",
+        "nearest_ja": "長堀橋・心斎橋",
+        "note_ko": "서킷 이벤트 — 리스트밴드 교환은 OSAKA MUSE가 있는 ミューズ389ビル 앞에서.",
+        "note_ja": "サーキット形式—リストバンド交換はOSAKA MUSEのミューズ389ビル前で。",
+        "url": "https://janusosaka.com/",
+    },
+    "LUCUA SOUTH 11F SUKI PLACE": {
+        "name_ja": "ルクア サウス 11F SUKI PLACE",
+        "address": "大阪市北区梅田3-1-1 ルクア サウス 11F",
+        "access_ko": "JR大阪駅 직결 도보 1분 · 御堂筋線梅田駅 도보 2분",
+        "access_ja": "JR大阪駅直結 徒歩1分・御堂筋線梅田駅から徒歩2分",
+        "nearest_ko": "大阪梅田",
+        "nearest_ja": "大阪梅田",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.lucua.jp/",
+    },
+    "미즈호 PayPay 돔 후쿠오카": {
+        "name_ja": "みずほPayPayドーム福岡",
+        "address": "福岡市中央区地行浜2-2-2",
+        "access_ko": "福岡市地下鉄 唐人町駅 3번 출구 도보 15분",
+        "access_ja": "福岡市地下鉄 唐人町駅3番出口から徒歩15分",
+        "nearest_ko": "唐人町",
+        "nearest_ja": "唐人町",
+        "note_ko": "콘서트날 天神·博多 버스터미널에서 직행 임시버스 운행.",
+        "note_ja": "コンサート開催日は天神・博多バスターミナルから直行臨時バスを運行。",
+        "url": "https://www.softbankhawks.co.jp/stadium/",
+    },
+    "마쿠하리 이벤트홀": {
+        "name_ja": "幕張メッセ イベントホール",
+        "address": "千葉市美浜区中瀬2-1 幕張メッセ",
+        "access_ko": "JR京葉線 海浜幕張駅 도보 약 5분",
+        "access_ja": "JR京葉線 海浜幕張駅から徒歩約5分",
+        "nearest_ko": "海浜幕張",
+        "nearest_ja": "海浜幕張",
+        "note_ko": "",
+        "note_ja": "",
+        "url": "https://www.m-messe.co.jp/",
+    },
+    "오사카조 홀": {
+        "name_ja": "大阪城ホール",
+        "address": "大阪市中央区大阪城3-1",
+        "access_ko": "JR大阪城公園駅 도보 5분 · 長堀鶴見緑地線 大阪ビジネスパーク駅 도보 5분",
+        "access_ja": "JR大阪城公園駅から徒歩5分・長堀鶴見緑地線 大阪ビジネスパーク駅から徒歩5分",
+        "nearest_ko": "大阪城公園・大阪ビジネスパーク",
+        "nearest_ja": "大阪城公園・大阪ビジネスパーク",
+        "note_ko": "주차장 없음.",
+        "note_ja": "駐車場なし。",
+        "url": "https://www.osaka-johall.com/",
+    },
+}
+
+
+def venue_info(venue: str):
+    """회장 이름 → VENUE_MASTER 항목(없으면 None)."""
+    if not venue:
+        return None
+    v = str(venue).strip()
+    if v in VENUE_MASTER:
+        return VENUE_MASTER[v]
+    for key in sorted(VENUE_MASTER, key=len, reverse=True):
+        if v.startswith(key) or key in v:
+            return VENUE_MASTER[key]
+    return None
+
 
 
 class SourceError(RuntimeError):
@@ -453,6 +925,177 @@ def parse_livehouse_calendar(text: str, site: str) -> list:
     return out
 
 
+# --------------------------------------------------------------------------- livehouse detail
+
+_DET_ACT_RE = re.compile(r'<dl class="act">.*?<dd>(.*?)</dd>\s*</dl>', re.S)
+_DET_TIME_RE = re.compile(r'<dl class="openTime">.*?<dd>(.*?)</dd>\s*</dl>', re.S)
+_DET_PRICE_RE = re.compile(r'<dl class="price">.*?<dd>(.*?)</dd>\s*</dl>', re.S)
+_DET_INFO_RE = re.compile(r'<div class="scheduleInfoArea">(.*?)<div class="scheduleArtistPh"', re.S)
+_DET_LINK_RE = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.S)
+_HHMM_RE = re.compile(r"(\d{1,2}):(\d{2})")
+
+_TICKET_HOSTS = (
+    ("tiget.net", "TIGET"),
+    ("ticketdive.com", "TicketDive"),
+    ("t-dv.com", "TicketDive"),
+    ("livepocket.jp", "LivePocket"),
+    ("eplus.jp", "e+"),
+    ("l-tike.com", "ローチケ"),
+    ("lawson", "ローチケ"),
+)
+
+
+def _clean_text(fragment: str) -> str:
+    s = html.unescape(re.sub(r"<[^>]+>", " ", fragment or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _hhmm(text):
+    m = _HHMM_RE.search(text or "")
+    return "%02d:%s" % (int(m.group(1)), m.group(2)) if m else ""
+
+
+def _ticket_label(url: str) -> str:
+    host = url.split("//", 1)[-1].split("/", 1)[0].lower()
+    for key, label in _TICKET_HOSTS:
+        if key in host:
+            return label
+    return "티켓"
+
+
+def parse_livehouse_detail(text: str) -> dict:
+    """라이브하우스 상세 페이지(clubdrop.jp / beyond-osaka.jp 공용 CMS) → 공연 상세 필드.
+
+    [ACT] · [OPEN/START] · [料金] · 예약/티켓 링크만 뽑는다. 항목별로 실패하면 그 항목만
+    빈 값으로 두고 예외를 밖으로 내지 않는다.
+    """
+    out = {"lineup": [], "openTime": "", "startTime": "", "timeText": "",
+           "price": "", "ticketLinks": []}
+    try:
+        m = _DET_ACT_RE.search(text)
+        if m:
+            acts = [a.strip() for a in _clean_text(m.group(1)).split("/")]
+            out["lineup"] = [a for a in acts if a and len(a) <= 60]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        m = _DET_TIME_RE.search(text)
+        if m:
+            raw = _clean_text(m.group(1))
+            if raw and raw.upper() not in ("TBA", "TBA/TBA") and _HHMM_RE.search(raw):
+                pair = re.match(r"^(?:OPEN\s*)?(\d{1,2}:\d{2})\s*[/／]\s*(?:START\s*)?(\d{1,2}:\d{2})\b", raw, re.I)
+                if pair:
+                    out["openTime"] = _hhmm(pair.group(1))
+                    out["startTime"] = _hhmm(pair.group(2))
+                    rest = raw[pair.end():].strip(" ・·※")
+                    if rest:
+                        out["timeText"] = "OPEN %s / START %s %s" % (out["openTime"], out["startTime"], rest)
+                else:
+                    out["timeText"] = raw[:90]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        m = _DET_PRICE_RE.search(text)
+        if m:
+            out["price"] = _clean_text(m.group(1))[:220]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        m = _DET_INFO_RE.search(text)
+        if m:
+            seen = set()
+            for lm in _DET_LINK_RE.finditer(m.group(1)):
+                url = html.unescape(lm.group(1)).strip()
+                if not url.startswith("http") or url in seen:
+                    continue
+                if re.search(r"\.(?:jpe?g|png|gif|webp)$", url, re.I):
+                    continue
+                low = url.lower()
+                if any(d in low for d in ("clubdrop.jp", "beyond-osaka.jp", "bassontop",
+                                          "twitter.com/beyond_osaka", "goith.jp", "osaka-varon",
+                                          "osaka-zeela", "vijon.jp", "seata.jp", "zirco-tokyo",
+                                          "otsukadeepa", "vampkin", "bangboo")):
+                    continue
+                seen.add(url)
+                out["ticketLinks"].append({"label": _ticket_label(url), "url": url})
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+def _decorate_from_detail(ev: dict, d: dict):
+    """파싱 결과를 자동 수집 이벤트에 붙이고 표시용 time 문자열을 갱신한다."""
+    ev["lineup"] = list(d.get("lineup") or [])
+    ev["openTime"] = d.get("openTime") or ""
+    ev["startTime"] = d.get("startTime") or ""
+    ev["timeText"] = d.get("timeText") or ""
+    ev["price"] = d.get("price") or ""
+    ev["ticketLinks"] = list(d.get("ticketLinks") or [])
+    if ev["openTime"] and ev["startTime"]:
+        ev["time"] = "OPEN %s / START %s" % (ev["openTime"], ev["startTime"])
+    elif ev["timeText"]:
+        ev["time"] = ev["timeText"]
+    ev["detailParsed"] = True
+    if ev["lineup"]:
+        ev["search"] = ("%s %s" % (ev.get("search") or "", " ".join(ev["lineup"]))).strip().lower()
+
+
+_DETAIL_FIELDS = ("lineup", "openTime", "startTime", "timeText", "price", "ticketLinks",
+                  "detailParsed", "time", "search")
+
+
+def fetch_livehouse_detail(url: str, timeout: int = 20) -> dict:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.getcode() != 200:
+            raise SourceError("http %s" % resp.getcode())
+        raw = resp.read().decode("utf-8", "replace")
+    return parse_livehouse_detail(raw)
+
+
+def attach_livehouse_details(events: list, prev_events=None, refresh: bool = False):
+    """자동 수집 이벤트에 상세 페이지 정보를 붙인다. 실패해도 예외를 밖으로 내지 않는다.
+
+    이전 자동 수집분에 같은 detailUrl의 파싱 결과가 있으면 다시 받지 않는다(부하 절약).
+    """
+    cache = {}
+    for e in prev_events or []:
+        if isinstance(e, dict) and e.get("detailUrl") and e.get("detailParsed"):
+            cache[e["detailUrl"]] = e
+    stats = {"detail_cached": 0, "detail_fetched": 0, "detail_failed": 0}
+    todo = []
+    for ev in events:
+        url = ev.get("detailUrl")
+        if not url:
+            continue
+        prev = cache.get(url)
+        if not refresh and prev:
+            for k in _DETAIL_FIELDS:
+                if k in prev:
+                    ev[k] = prev[k]
+            stats["detail_cached"] += 1
+        else:
+            todo.append(ev)
+
+    def _one(ev):
+        try:
+            return ev, fetch_livehouse_detail(ev["detailUrl"]), None
+        except Exception as exc:  # noqa: BLE001 - 개별 페이지 실패는 그 카드만 비워 둔다
+            return ev, None, type(exc).__name__
+
+    if todo:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for ev, d, _err in pool.map(_one, todo):
+                if d is None:
+                    stats["detail_failed"] += 1
+                    continue
+                _decorate_from_detail(ev, d)
+                stats["detail_fetched"] += 1
+    return stats
+
+
+
 def date_span(ev: dict):
     start = datetime.date.fromisoformat(ev["start"])
     end = datetime.date.fromisoformat(ev["end"])
@@ -512,6 +1155,9 @@ def build_auto_events(entries: list, curated: list, today: datetime.date, now: d
             continue
         seen.add(key)
         site = LIVEHOUSE_BY_KEY[ent["site"]]
+        if _ROOM_NO.search(ent["title"]) or _ICS_TRACE.search(ent["title"]):
+            dropped_same += 1
+            continue
         day = datetime.date.fromisoformat(ent["date"])
         nxt = day + datetime.timedelta(days=1)
         events.append({
@@ -519,13 +1165,13 @@ def build_auto_events(entries: list, curated: list, today: datetime.date, now: d
             "cat": "chika",
             "catLabel": CAT_LABEL["chika"],
             "region": "osaka",
-            "regionLabel": "아메무라",
+            "regionLabel": site.get("region_label", "아메무라"),
             "nook": True,
             "auto": True,
             "sourceSite": site["key"],
             "detailUrl": ent["detailUrl"],
             "artist": ent["title"],
-            "tour": "아메무라 라이브하우스 공식 스케줄 자동 수집",
+            "tour": site.get("auto_tour", "%s 공식 스케줄 자동 수집" % site["name"]),
             "venue": site["venue"],
             "start": day.isoformat(),
             "end": day.isoformat(),
@@ -533,33 +1179,42 @@ def build_auto_events(entries: list, curated: list, today: datetime.date, now: d
             "time": "공식 스케줄 확인",
             "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
             "tipTitle": "추천 숙소 · 이동 포인트",
-            "tip": "아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!",
-            "transit": LIVEHOUSE_TRANSIT,
+            "tip": "%s 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!" % site["name"],
+            "transit": site.get("transit", LIVEHOUSE_TRANSIT),
             "overlapNote": None,
             "stay": {"mode": "fixed", "checkin": day.isoformat(), "checkout": nxt.isoformat(),
                      "nights": 1, "adults": 2},
-            "searchQuery": LIVEHOUSE_QUERY,
-            "search": ("%s %s 아메무라 osaka %s 지하아이돌 자동수집"
-                       % (ent["title"], site["venue"], day.isoformat())).lower(),
+            "searchQuery": site.get("search_query", LIVEHOUSE_QUERY),
+            "search": ("%s %s %s osaka %s 지하아이돌 자동수집"
+                       % (ent["title"], site["venue"], site.get("area_ko", "아메무라"), day.isoformat())).lower(),
         })
     events.sort(key=lambda e: (e["start"], e["id"]))
     return events, {"dropped_past": dropped_past, "dropped_curated": dropped_curated,
                     "dropped_same": dropped_same, "kept": len(events)}
 
 
-def collect_livehouse_auto(curated: list, today: datetime.date, now: datetime.datetime):
+def collect_livehouse_auto(curated: list, today: datetime.date, now: datetime.datetime, prev_events=None):
     """라이브하우스 공식 달력 2곳 수집 → (auto_events, report). 실패해도 예외를 밖으로 내지 않는다."""
     last = max([datetime.date.fromisoformat(e["end"]) for e in curated] + [today])
     months = month_list(today, last)
     report = {"months": len(months), "pages_ok": 0, "pages_failed": 0, "entries": 0,
               "errors": [], "status": "ok"}
     entries = []
+    report["skipped"] = []
+    report["keyword_filtered"] = 0
     for site in LIVEHOUSES:
+        if os.environ.get("IDOL_SRC_%s" % site["key"].upper(), "1").strip() == "0":
+            report["skipped"].append(site["key"])
+            continue
         for y, m in months:
             url = site["calendar_url"].format(year=y, month=m)
             try:
                 text = fetch_livehouse_calendar(url)
                 got = parse_livehouse_calendar(text, site["key"])
+                if site.get("keyword_filter"):
+                    before = len(got)
+                    got = [g for g in got if has_idol_keyword({"artist": g["title"]})]
+                    report["keyword_filtered"] += before - len(got)
                 report["pages_ok"] += 1
                 entries.extend(got)
             except Exception as exc:  # noqa: BLE001 - 사이트 구조 변경·타임아웃은 수집만 건너뛴다
@@ -571,6 +1226,9 @@ def collect_livehouse_auto(curated: list, today: datetime.date, now: datetime.da
         return [], report
     events, stats = build_auto_events(entries, curated, today, now)
     report.update(stats)
+    dstats = attach_livehouse_details(events, prev_events,
+                                      refresh=(os.environ.get("IDOL_DETAIL_REFRESH", "") == "1"))
+    report.update(dstats)
     return events, report
 
 
@@ -588,6 +1246,523 @@ def merge_events(curated: list, auto_events: list) -> list:
     merged = list(curated) + list(auto_events)
     merged.sort(key=lambda e: (e["start"], 1 if e.get("auto") else 0))
     return merged
+
+
+# --------------------------------------------------------------------------- national portals
+
+PORTAL_PATH = os.path.join(BASE, "data", "idol_portal_events.json")
+PORTAL_SOURCES = {
+    "idolgenba": "アイドル現場",
+    "idol_live": "アイドルライブポータル",
+    "idolwatch": "IDOL Watch",
+}
+_PORTAL_TICKET_DOMAINS = ("livepocket.jp", "ticketdive.com", "t-dv.com", "l-tike.com",
+                          "tiget.net", "eplus.jp", "lawson", "zaiko.io")
+
+_REGION_RULES = (
+    ("kobe", re.compile(r"神戸|三宮|元町|灘区|六甲|ポートアイランド|芦屋|西宮|尼崎")),
+    ("osaka", re.compile(r"大阪|梅田|心斎橋|難波|なんば|アメ村|アメリカ村|堺|天王寺|本町|中崎|江坂|北堀江|京セラ|枚方|東大阪|阿倍野|西九条|弁天町|福島|十三|淡路|大正|南堀江|日本橋|恵美須|EBISUBASHI|動物園前|天下茶屋|吹田|豊中|谷町|長堀|四ツ橋|淀屋橋|天満|扇町|ドーム前|守口|門真|八尾|高槻|茨木|寝屋川|交野|堺筋|心斎橋筋|OSAKA|FairyTales|ロフトプラスワン|なんば|日本橋|NAP|SUNHALL")),
+    ("tokyo", re.compile(r"東京|渋谷|新宿|池袋|下北沢|秋葉原|上野|品川|代官山|中野|高円寺|吉祥寺|横浜|川崎|新横浜|有明|豊洲|恵比寿|目黒|六本木|赤坂|神田|水道橋|後楽園|立川|町田|八王子|関内|桜木町|大宮|柏|幕張|浅草|押上|大塚|五反田|神泉|末広町|日暮里|白金高輪|青山|表参道|四谷|新大久保|高田馬場|錦糸町|両国|北千住|赤羽|巣鴨|王子|目白|飯田橋|市ヶ谷|九段下|初台|幡ヶ谷|笹塚|経堂|豪徳寺|自由が丘|田園調布|蒲田|大森|平和島")),
+    ("other", re.compile(r"名古屋|栄|大須|今池|金山|福岡|博多|天神|札幌|仙台|京都|奈良|滋賀|和歌山")),
+)
+REGION_LABEL = {"osaka": "오사카", "kobe": "고베", "tokyo": "도쿄·요코하마", "other": "전국"}
+PORTAL_TRANSIT = {
+    "osaka": "🚇 막차·짐: 신사이바시·난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수",
+    "kobe": "🚇 막차·짐: 阪神·阪急で梅田·難波에서 약 30분 · 종연 후 三宮駅으로",
+    "tokyo": "🚇 막차·짐: 수도권 공연 — 숙소로 돌아가는 마지막 전철 확인",
+    "other": "🚇 막차·짐: 지방 공연 — 공연장 공식 교통 안내 확인",
+}
+
+_VENUE_CORE_RULES = (
+    (re.compile(r"(アメリカ村|アメ村|아메리카무라)\s*drop|drop\s*\(ドロップ\)|clubdrop"), "drop"),
+    (re.compile(r"(アメリカ村|アメ村|아메리카무라)\s*beyond|beyond-osaka"), "beyond"),
+    (re.compile(r"varon"), "varon"),
+    (re.compile(r"zeela"), "zeela"),
+    (re.compile(r"vijon"), "vijon"),
+    (re.compile(r"bangboo"), "bangboo"),
+    (re.compile(r"fanj\s*twice|fanjtwice"), "fanjtwice"),
+    (re.compile(r"esaka\s*muse|江坂\s*muse"), "esakamuse"),
+    (re.compile(r"osaka\s*muse"), "osakamuse"),
+    (re.compile(r"kyocera|京セラドーム|교세라돔"), "kyoceradome"),
+)
+
+
+def classify_region(text: str) -> str:
+    t = text or ""
+    for region, rx in _REGION_RULES:
+        if rx.search(t):
+            return region
+    return "other"
+
+
+def _venue_key(venue: str) -> str:
+    """날짜+회장+공연명 중복 비교용 회장 정규화 키 (출처마다 표기가 달라도 같은 회장으로 묶는다)."""
+    s = unicodedata.normalize("NFKC", venue or "").lower()
+    for rx, rep in _VENUE_CORE_RULES:
+        if rx.search(s):
+            return rep
+    s = re.sub(r"（.*?）|\(.*?\)", "", s)
+    s = re.sub(r"アメリカ村|アメ村|아메리카무라|心斎橋|신사이바시|梅田|우메다|北堀江|기타호리에|なんば|난바|大阪府|大阪市|大阪|東京都|東京|神奈川県|神奈川|兵庫県|兵庫|京都府|京都", "", s)
+    return re.sub(r"[^0-9a-zぁ-んァ-ヶ一-龥가-힣]+", "", s)
+
+
+def _portal_enabled(name: str) -> bool:
+    return os.environ.get("IDOL_PORTAL_%s" % name.upper(), "1").strip() != "0"
+
+
+def _http_get_text(url: str, timeout: int = 25) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.getcode() != 200:
+            raise SourceError("http %s" % resp.getcode())
+        return resp.read().decode("utf-8", "replace")
+
+
+def _lines(fragment: str) -> list:
+    s = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", fragment or "", flags=re.S)
+    s = re.sub(r"<br\s*/?>", "\n", s)
+    s = re.sub(r"<[^>]+>", "\n", s)
+    return [re.sub(r"\s+", " ", html.unescape(x)).strip() for x in s.split("\n") if x.strip()]
+
+
+def _ticket_links_from(fragment: str) -> list:
+    out = []
+    seen = set()
+    for h in re.findall(r'href="([^"]+)"', fragment or ""):
+        h = html.unescape(h).strip()
+        if not h.startswith("http") or h in seen:
+            continue
+        low = h.lower()
+        if not any(d in low for d in _PORTAL_TICKET_DOMAINS):
+            continue
+        seen.add(h)
+        out.append({"label": _ticket_label(h), "url": h})
+    return out
+
+
+def parse_idolgenba_page(text: str, date_iso: str, regions=("osaka", "kobe")) -> list:
+    """アイドル現場(idolgenba.com) 날짜별 카드(<article>) → 상세 레코드.
+    제목·회장·최근접역·출연진은 링크 앵커에서, 시간·D代는 카드 텍스트에서 뽑는다."""
+    out = []
+    for art in re.findall(r"<article\b.*?</article>", text, re.S):
+        try:
+            href = re.search(r'href="(/events/[0-9a-f\-]{36})"', art)
+            if not href:
+                continue
+            tm = re.search(r'<h3[^>]*>\s*<a[^>]*href="/events/[^"]+"[^>]*>(.*?)</a>\s*</h3>', art, re.S)
+            title = _clean_text(tm.group(1)) if tm else ""
+            vm = re.search(r'href="/venues/[^"]+"[^>]*>(.*?)</a>\s*(?:<span[^>]*>(.*?)</span>)?', art, re.S)
+            venue = ""
+            station = ""
+            if vm:
+                venue = _clean_text(re.sub(r"<!--.*?-->", "", vm.group(1))).lstrip("＠@ ").strip()
+                if "詳しくは" in venue or len(venue) > 40:
+                    venue = ""
+                if vm.group(2):
+                    station = _clean_text(re.sub(r"<!--.*?-->", "", vm.group(2))).strip("（）() ")
+            if not title:
+                L = _lines(art)
+                title = L[0] if L else ""
+            if not title:
+                continue
+            rec = {"source": "idolgenba", "date": date_iso,
+                   "detailUrl": "https://idolgenba.com" + href.group(1),
+                   "title": title,
+                   "venue": venue, "station": station}
+            txt = _clean_text(art)
+            m = re.search(r"OPEN\s+(\d{1,2}:\d{2})", txt)
+            if m:
+                rec["openTime"] = _hhmm(m.group(1))
+            m = re.search(r"START\s+(\d{1,2}:\d{2})", txt)
+            if m:
+                rec["startTime"] = _hhmm(m.group(1))
+            m = re.search(r'rounded border px-1\.5[^>]*>([^<]{1,14})</span>', art)
+            if m:
+                rec["type"] = _clean_text(m.group(1))
+            m = re.search(r"D代[^\s<]{0,14}|ドリンク[^\s<]{0,14}", txt)
+            if m:
+                rec["drink"] = m.group(0).strip()
+            # 출연진: 그룹 링크 앵커(data-ga-name / /groups/...)만
+            lineup = []
+            for gm in re.finditer(r'href="/groups/[^"]+"[^>]*>([^<]{1,40})</a>', art):
+                name = _clean_text(gm.group(1))
+                if name and name not in lineup:
+                    lineup.append(name)
+            if lineup:
+                rec["lineup"] = lineup[:30]
+            links = _ticket_links_from(art)
+            if links:
+                rec["ticketLinks"] = links
+            region = classify_region(" ".join([venue, station, title]))
+            if regions and region not in regions:
+                continue
+            rec["region"] = region
+            out.append(rec)
+        except Exception:  # noqa: BLE001 - 카드 하나 파싱 실패는 건너뛴다
+            continue
+    return out
+
+
+_IW_RE = re.compile(
+    r'<h3[^>]*class="iw-l-day"[^>]*data-ymd="(\d{8})"[^>]*>|<a[^>]*class="iw-l-ev"[^>]*href="(https://idolwatch\.jp/event/\d+)"[^>]*>(.*?)</a>',
+    re.S)
+
+
+def parse_idolwatch_page(text: str, regions=("osaka", "kobe")) -> list:
+    out = []
+    cur_date = ""
+    for m in _IW_RE.finditer(text):
+        if m.group(1):
+            d = m.group(1)
+            cur_date = "%s-%s-%s" % (d[:4], d[4:6], d[6:8])
+            continue
+        if not cur_date:
+            continue
+        url, blk = m.group(2), m.group(3)
+        try:
+            t_m = re.search(r'class="iw-l-ev__title"[^>]*>(.*?)</span>', blk, re.S)
+            if not t_m:
+                continue
+            rec = {"source": "idolwatch", "date": cur_date, "detailUrl": url,
+                   "title": _clean_text(t_m.group(1))}
+            meta_m = re.search(r'class="iw-l-ev__meta"[^>]*>(.*?)</span>', blk, re.S)
+            if meta_m:
+                hm = re.search(r"(\d{1,2}:\d{2})", _clean_text(meta_m.group(1)))
+                if hm:
+                    rec["startTime"] = _hhmm(hm.group(1))
+                    rec["timeText"] = "START %s" % rec["startTime"]
+            v_m = re.search(r'class="iw-l-ev__venue"[^>]*>(.*?)</span>', blk, re.S)
+            if v_m:
+                rec["venue"] = _clean_text(re.sub(r"<svg.*?</svg>", " ", v_m.group(1), flags=re.S))
+            rec["lineup"] = [_clean_text(x) for x in re.findall(r'class="iw-l-chip"[^>]*>(.*?)</span>', blk, re.S)][:30]
+            region = classify_region(" ".join([rec.get("venue", ""), rec["title"]]))
+            if regions and region not in regions:
+                continue
+            rec["region"] = region
+            out.append(rec)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+_IL_RE = re.compile(
+    r'<h2[^>]*>\s*(\d{4})/(\d{1,2})/(\d{1,2})\([^)]*\)\s*</h2>|<a class="ev-row" href="/events/(\d+)">(.*?)</a>',
+    re.S)
+
+
+def parse_idol_live_page(text: str, regions=("osaka", "kobe")) -> list:
+    out = []
+    cur_date = ""
+    for m in _IL_RE.finditer(text):
+        if m.group(1):
+            cur_date = "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            continue
+        if not cur_date:
+            continue
+        eid, blk = m.group(4), m.group(5)
+        try:
+            t_m = re.search(r'<span class="ev-title">(.*?)</span>', blk, re.S)
+            if not t_m:
+                continue
+            rec = {"source": "idol_live", "date": cur_date,
+                   "detailUrl": "https://idol-live.net/events/%s" % eid,
+                   "title": _clean_text(t_m.group(1))}
+            tm = re.search(r'class="ev-time">(\d{1,2}:\d{2})<', blk)
+            if tm:
+                rec["startTime"] = _hhmm(tm.group(1))
+                rec["timeText"] = "START %s" % rec["startTime"]
+            bm = re.search(r'class="ev-badge">([^<]{1,12})<', blk)
+            if bm:
+                rec["type"] = _clean_text(bm.group(1))
+            vm = re.search(r"</span>([^<]{1,60}?)<!-- -->（", blk)
+            if vm:
+                rec["venue"] = re.sub(r"[（(][^）)]*(?:府|県|都|道)[）)]\s*$", "", vm.group(1)).strip()
+            pm = re.search(r'class="ev-perf">(.*?)</span>', blk, re.S)
+            if pm:
+                rec["lineup"] = [x.strip() for x in _clean_text(pm.group(1)).split(" / ") if x.strip()][:30]
+            region = classify_region(" ".join([rec.get("venue", ""), rec.get("title", "")]))
+            if regions and region not in regions:
+                continue
+            rec["region"] = region
+            out.append(rec)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def collect_portal_sources(today: datetime.date, now: datetime.datetime, regions=("osaka", "kobe")):
+    """전국 포털 3곳에서 오사카·간사이 일정을 모은다. 소스 하나 실패해도 나머지로 계속."""
+    try:
+        days = int(os.environ.get("IDOL_PORTAL_DAYS", "14") or 14)
+    except ValueError:
+        days = 14
+    days = max(1, min(days, 30))
+    report = {"regions": list(regions), "sources": {}}
+    records = []
+
+    if _portal_enabled("idolgenba"):
+        st = {"pages_ok": 0, "pages_failed": 0, "errors": []}
+        got = []
+        for i in range(days):
+            d = (today + datetime.timedelta(days=i)).isoformat()
+            try:
+                text = _http_get_text("https://idolgenba.com/schedule/%s" % d, 25)
+                got.extend(parse_idolgenba_page(text, d, regions))
+                st["pages_ok"] += 1
+            except Exception as exc:  # noqa: BLE001
+                st["pages_failed"] += 1
+                st["errors"].append("%s %s" % (d, type(exc).__name__))
+            time.sleep(1.2)  # 사이트 부담을 줄이려 요청 사이 간격
+        st["records"] = len(got)
+        report["sources"]["idolgenba"] = st
+        records.extend(got)
+    else:
+        report["sources"]["idolgenba"] = {"skipped": True, "records": 0}
+
+    if _portal_enabled("idol_live"):
+        try:
+            text = _http_get_text("https://idol-live.net/events/osaka", 25)
+            got = parse_idol_live_page(text, regions)
+            report["sources"]["idol_live"] = {"pages_ok": 1, "records": len(got)}
+            records.extend(got)
+        except Exception as exc:  # noqa: BLE001
+            report["sources"]["idol_live"] = {"records": 0, "error": type(exc).__name__}
+        time.sleep(1.0)
+    else:
+        report["sources"]["idol_live"] = {"skipped": True, "records": 0}
+
+    if _portal_enabled("idolwatch"):
+        try:
+            text = _http_get_text("https://idolwatch.jp/live/osaka?es=all", 25)
+            got = parse_idolwatch_page(text, regions)
+            report["sources"]["idolwatch"] = {"pages_ok": 1, "records": len(got)}
+            records.extend(got)
+        except Exception as exc:  # noqa: BLE001
+            report["sources"]["idolwatch"] = {"records": 0, "error": type(exc).__name__}
+    else:
+        report["sources"]["idolwatch"] = {"skipped": True, "records": 0}
+
+    report["records_total"] = len(records)
+    return records, report
+
+
+def _title_similar(a: str, b: str) -> bool:
+    na, nb = _norm_name(a or ""), _norm_name(b or "")
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    if min(len(na), len(nb)) >= 4 and (na in nb or nb in na):
+        return True
+    return False
+
+
+def _venue_prefix(v: str) -> str:
+    return _venue_key(v)[:6]
+
+
+def build_portal_events(records: list, today: datetime.date, horizon_days: int = None):
+    """포털 레코드 → 이벤트. (날짜+회장+공연명) 기준으로 소스 간 중복을 제거하고,
+    정보가 더 많은 소스(idolgenba)를 우선한다."""
+    prio = {"idolgenba": 0, "idol_live": 1, "idolwatch": 2}
+    best = {}
+    order = []
+    dropped = 0
+    for rec in sorted(records, key=lambda r: (prio.get(r.get("source"), 9), r.get("date", ""))):
+        t_norm = _norm_name(rec.get("title") or "")
+        if not t_norm:
+            continue
+        vkey = _venue_key(rec.get("venue") or "")
+        k = (rec.get("date", ""), vkey, t_norm)
+        if k not in best:
+            # 같은 날 · 비슷한 회장(앞 6글자) · 포함 관계의 제목이면 같은 공연으로 본다
+            vp = vkey[:6]
+            for ok_key in order:
+                if ok_key[0] != k[0] or not vp or ok_key[1][:6] != vp:
+                    continue
+                if _title_similar(ok_key[2], t_norm):
+                    k = ok_key
+                    break
+        if k in best:
+            cur = best[k]
+            for f in ("venue", "station", "openTime", "startTime", "timeText", "drink",
+                      "detailUrl", "lineup", "ticketLinks", "type"):
+                if not cur.get(f) and rec.get(f):
+                    cur[f] = rec[f]
+            cur.setdefault("also_from", [])
+            if rec.get("source") not in cur["also_from"]:
+                cur["also_from"].append(rec.get("source"))
+            dropped += 1
+            continue
+        r = dict(rec)
+        best[k] = r
+        order.append(k)
+    events = []
+    last_iso = ""
+    if horizon_days is not None:
+        last_iso = (today + datetime.timedelta(days=horizon_days)).isoformat()
+    for k in order:
+        rec = best[k]
+        if rec.get("date", "") < today.isoformat():
+            continue
+        if last_iso and rec.get("date", "") > last_iso:
+            continue
+        ev = _portal_to_event(rec)
+        if public_safety_violations(json.dumps(ev, ensure_ascii=False)):
+            dropped += 1
+            continue
+        events.append(ev)
+    events.sort(key=lambda e: (e["start"], e["id"]))
+    return events, dropped
+
+
+def _portal_to_event(rec: dict) -> dict:
+    day = datetime.date.fromisoformat(rec["date"])
+    lineup = [str(x).strip() for x in (rec.get("lineup") or []) if str(x).strip()][:30]
+    title = (rec.get("title") or (lineup[0] if lineup else "공연")).strip()
+    venue = (rec.get("venue") or "회장 미확인").strip()
+    digest = hashlib.sha1((rec.get("detailUrl") or (rec["date"] + title)).encode("utf-8")).hexdigest()[:10]
+    time_str = ""
+    if rec.get("openTime") and rec.get("startTime"):
+        time_str = "OPEN %s / START %s" % (rec["openTime"], rec["startTime"])
+    elif rec.get("startTime"):
+        time_str = "START %s" % rec["startTime"]
+    elif rec.get("timeText"):
+        time_str = rec["timeText"]
+    region = rec.get("region", "osaka")
+    ev = {
+        "id": "portal-%s-%s" % (str(rec.get("source", "p"))[:4], digest),
+        "cat": "chika",
+        "catLabel": CAT_LABEL["chika"],
+        "region": region,
+        "regionLabel": REGION_LABEL.get(region, "전국"),
+        "nook": region == "osaka",
+        "auto": True,
+        "portal": True,
+        "sourceSite": rec.get("source", ""),
+        "detailUrl": rec.get("detailUrl") or "",
+        "artist": title,
+        "tour": "전국 아이돌 일정 포털 자동 수집 (%s)" % PORTAL_SOURCES.get(rec.get("source"), rec.get("source", "")),
+        "venue": venue,
+        "start": rec["date"],
+        "end": rec["date"],
+        "dateLabel": "%d.%d.%d(%s)" % (day.year, day.month, day.day, DOW[day.weekday()]),
+        "time": time_str or "공식 스케줄 확인",
+        "openTime": rec.get("openTime", ""),
+        "startTime": rec.get("startTime", ""),
+        "timeText": rec.get("timeText", ""),
+        "lineup": lineup,
+        "price": rec.get("price", ""),
+        "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+        "tipTitle": "추천 숙소 · 이동 포인트",
+        "tip": "전국 아이돌 일정 포털에서 자동 수집한 일정이야. 오사카 공연은 난바 숙소에서 도보·전철로!",
+        "transit": PORTAL_TRANSIT.get(region, ""),
+        "overlapNote": None,
+        "stay": {"mode": "fixed", "checkin": rec["date"],
+                 "checkout": (day + datetime.timedelta(days=1)).isoformat(), "nights": 1, "adults": 2},
+        "searchQuery": "Namba Osaka Japan" if region == "osaka" else "Japan",
+        "search": " ".join([title, venue] + lineup).lower(),
+    }
+    if rec.get("ticketLinks"):
+        ev["ticketLinks"] = rec["ticketLinks"]
+    if rec.get("drink"):
+        ev["price"] = (ev.get("price", "") + " / " + rec["drink"]).strip(" /")
+    if rec.get("station"):
+        ev["station"] = rec["station"]
+    if rec.get("type"):
+        ev["eventType"] = rec["type"]
+    if rec.get("also_from"):
+        ev["alsoFrom"] = rec["also_from"]
+    return ev
+
+
+def _portal_age_hours(now: datetime.datetime):
+    try:
+        doc = load_json(PORTAL_PATH)
+        prev = datetime.datetime.fromisoformat(doc.get("generatedAt") or "")
+        if prev.tzinfo is None:
+            prev = prev.replace(tzinfo=JST)
+        return (now - prev).total_seconds() / 3600.0, doc
+    except Exception:
+        return None, None
+
+
+def load_portal_events(today: datetime.date, now: datetime.datetime, dry: bool = False):
+    """전국 포털 캐시(data/idol_portal_events.json)가 신선하면 재사용, 아니면 다시 수집.
+    기본 12시간 주기라 25분 게이트마다 포털을 긁지 않는다."""
+    try:
+        hours = float(os.environ.get("IDOL_PORTAL_HOURS", "12") or 12)
+    except ValueError:
+        hours = 12.0
+    force = os.environ.get("IDOL_PORTAL_FORCE", "") == "1"
+    age, doc = _portal_age_hours(now)
+    if not force and age is not None and 0 <= age < hours and isinstance(doc.get("events"), list):
+        events = [e for e in doc["events"]
+                  if isinstance(e, dict) and e.get("id") and (e.get("end") or "") >= today.isoformat()]
+        rep = dict(doc.get("report") or {})
+        rep.update({"status": "cached", "age_hours": round(age, 1), "events_now": len(events)})
+        return events, rep, None
+    regions_env = os.environ.get("IDOL_PORTAL_REGIONS", "osaka,kobe")
+    regions = tuple(x.strip() for x in regions_env.split(",") if x.strip()) or ("osaka", "kobe")
+    try:
+        horizon = int(os.environ.get("IDOL_PORTAL_HORIZON_DAYS", "14") or 14)
+    except ValueError:
+        horizon = 14
+    records, report = collect_portal_sources(today, now, regions)
+    events, dropped = build_portal_events(records, today, horizon_days=horizon)
+    report["status"] = "collected"
+    report["unique_events"] = len(events)
+    report["duplicates_removed"] = dropped
+    doc = {"schema": 1, "generatedAt": now.isoformat(timespec="seconds"), "regions": list(regions),
+           "sources": report.get("sources", {}), "report": report, "events": events}
+    text = json.dumps(doc, ensure_ascii=False, indent=1) + "\n"
+    return events, report, (None if dry else text)
+
+
+def merge_all_events(curated: list, live_auto: list, portal_events: list):
+    """수동 + 라이브하우스 자동 + 포털 자동을 합치고 (날짜+회장+공연명) 기준 중복을 뺀다."""
+    index = _curated_chika_index(curated)
+    seen = set()
+    seen_short = set()
+    out = list(curated) + list(live_auto)
+    for e in out:
+        v = _venue_key(e.get("venue") or "")
+        t = _norm_name(e.get("artist") or "")
+        seen.add((e["start"], v, t))
+        if len(t) >= 8:
+            seen_short.add((e["start"], v, t[:12]))
+    kept = 0
+    dropped = 0
+    for e in portal_events:
+        t = _norm_name(e.get("artist") or "")
+        v = _venue_key(e.get("venue") or "")
+        if not t:
+            dropped += 1
+            continue
+        if (e["start"], v, t) in seen or (len(t) >= 8 and (e["start"], v, t[:12]) in seen_short):
+            dropped += 1
+            continue
+        if curated_match(e["start"], t, index):
+            dropped += 1
+            continue
+        dup = False
+        vp = v[:6]
+        if vp:
+            for oe in out:
+                same_v = _venue_prefix(oe.get("venue") or "")[:6] == vp
+                if oe["start"] == e["start"] and same_v and _title_similar(oe.get("artist") or "", e.get("artist") or ""):
+                    dup = True
+                    break
+        if dup:
+            dropped += 1
+            continue
+        seen.add((e["start"], v, t))
+        if len(t) >= 8:
+            seen_short.add((e["start"], v, t[:12]))
+        out.append(e)
+        kept += 1
+    out.sort(key=lambda x: (x["start"], 1 if x.get("auto") else 0))
+    return out, {"portal_kept": kept, "portal_dropped": dropped}
 
 
 # --------------------------------------------------------------------------- render
@@ -630,6 +1805,122 @@ def highlight_idol_keyword(text) -> str:
         pos = m.end()
     out.append(esc(s[pos:]))
     return "".join(out)
+
+
+# --------------------------------------------------------------------------- event info (공연 상세)
+
+_DETAIL_PLACEHOLDER_TIME = ("공식 안내 확인", "공식 일정 확인", "공식 스케줄 확인", "추후 공개",
+                            "영업시간 내 상시", "운영시간 내 상시", "기간 한정 운영", "6일간 총 8공연")
+
+
+def _info_chip(label, url, cls=""):
+    return ('<a class="info-chip%s" href="%s" target="_blank" rel="noopener">%s ↗</a>'
+            % ((" " + cls) if cls else "", esc(url), esc(label)))
+
+
+def _artist_link_chips(artist_links) -> str:
+    """출연팀 공식 사이트·X·YouTube 링크 칩. 확인된 URL만 넘어온다."""
+    out = []
+    for al in artist_links or []:
+        if not isinstance(al, dict):
+            continue
+        name = str(al.get("name") or "").strip()
+        for kind, word_ko, word_ja in (("site", "공식 사이트", "公式サイト"), ("x", "X", "X"),
+                                       ("youtube", "YouTube", "YouTube")):
+            url = str(al.get(kind) or "").strip()
+            if not url.startswith("http"):
+                continue
+            prefix = esc(name) + " " if name else ""
+            if word_ko == word_ja:
+                inner = prefix + esc(word_ja)
+            else:
+                inner = prefix + '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(word_ko), esc(word_ja), esc(word_ko))
+            out.append('<a class="info-chip artist-chip" href="%s" target="_blank" rel="noopener">%s ↗</a>'
+                       % (esc(url), inner))
+    return "".join(out)
+
+
+def _time_display(ev):
+    """(표시문, 확인됨 여부)."""
+    if ev.get("openTime") and ev.get("startTime"):
+        return "OPEN %s / START %s" % (ev["openTime"], ev["startTime"]), True
+    if ev.get("timeText"):
+        return str(ev["timeText"]), True
+    t = (ev.get("time") or "").strip()
+    if t and t not in _DETAIL_PLACEHOLDER_TIME and re.search(r"\d{1,2}:\d{2}", t):
+        return t, True
+    return "", False
+
+
+def event_has_detail(ev: dict) -> bool:
+    return bool(ev.get("lineup") or ev.get("price") or ev.get("ticketLinks") or ev.get("artistLinks")
+                or ev.get("openTime") or ev.get("timeText") or ev.get("detailUrl") or ev.get("station")
+                or venue_info(ev.get("venue")))
+
+
+def _ei_row(key_ko, key_ja, val_html, cls=""):
+    return ('<div class="ei-row"><span class="ei-key" data-ko="%s" data-ja="%s">%s</span>'
+            '<div class="ei-val%s">%s</div></div>'
+            % (esc(key_ko), esc(key_ja), esc(key_ko), (" " + cls) if cls else "", val_html))
+
+
+def render_event_info(ev: dict) -> str:
+    """티켓 상세 안 「공연 정보」 블록. 값이 없는 줄은 아예 넣지 않는다."""
+    rows = []
+
+    lineup = [str(a).strip() for a in (ev.get("lineup") or []) if str(a).strip()]
+    artist_chips = _artist_link_chips(ev.get("artistLinks"))
+    if lineup or artist_chips:
+        acts_html = "".join('<span class="act-chip">%s</span>' % esc(a) for a in lineup)
+        if artist_chips:
+            acts_html += '<span class="artist-links">%s</span>' % artist_chips
+        rows.append(_ei_row("출연", "出演", acts_html))
+
+    time_val, time_ok = _time_display(ev)
+    if time_ok:
+        rows.append(_ei_row("OPEN/START", "OPEN/START", esc(time_val), "mono"))
+    elif ev.get("auto"):
+        rows.append(_ei_row("OPEN/START", "OPEN/START",
+                            '<span data-ko="시간 미확인" data-ja="時間未確認">시간 미확인</span>', "muted"))
+
+    price = (ev.get("price") or "").strip()
+    if price:
+        price_ja = (ev.get("price_ja") or price).strip()
+        rows.append(_ei_row("요금", "料金",
+                            '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(price), esc(price_ja), esc(price))))
+
+    v = venue_info(ev.get("venue"))
+    if v:
+        venue_ko = ev.get("venue") or ""
+        venue_ja = v.get("name_ja") or venue_ko
+        venue_bits = '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(venue_ko), esc(venue_ja), esc(venue_ko))
+        if v.get("address"):
+            venue_bits += '<span class="ei-sub">%s</span>' % esc(v["address"])
+        note = v.get("note_ko") or v.get("note_ja") or ""
+        if note:
+            note_ja = v.get("note_ja") or note
+            venue_bits += '<span class="ei-sub" data-ko="%s" data-ja="%s">%s</span>' % (esc(note), esc(note_ja), esc(note))
+        rows.append(_ei_row("회장", "会場", venue_bits))
+
+    if v and (v.get("access_ko") or v.get("access_ja")):
+        access_ko = "・".join(x for x in ((v.get("nearest_ko") or "").strip(), (v.get("access_ko") or "").strip()) if x)
+        access_ja = "・".join(x for x in ((v.get("nearest_ja") or "").strip(), (v.get("access_ja") or "").strip()) if x)
+        rows.append(_ei_row("최근접역", "最寄駅",
+                            '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(access_ko), esc(access_ja), esc(access_ko))))
+    elif ev.get("station"):
+        rows.append(_ei_row("최근접역", "最寄駅", esc(ev["station"])))
+
+    ticket_chips = "".join(_info_chip(l.get("label") or "티켓", l.get("url"), "ticket-chip")
+                           for l in (ev.get("ticketLinks") or [])
+                           if isinstance(l, dict) and str(l.get("url") or "").startswith("http"))
+    if not ticket_chips and ev.get("detailUrl"):
+        ticket_chips = _info_chip("공식 페이지", ev.get("detailUrl"), "ticket-chip")
+    if ticket_chips:
+        rows.append(_ei_row("티켓", "チケット", ticket_chips))
+
+    if not rows:
+        return ""
+    return '<div class="event-info">%s</div>\n            ' % "".join(rows)
 
 
 # --------------------------------------------------------------------------- affiliate strips
@@ -759,6 +2050,9 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     kw_kw = has_idol_keyword(ev)
     kw_pill = ('\n              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>'
                if kw_kw else "")
+    event_info = render_event_info(ev)
+    info_pill = ('\n              <span class="info-pill" data-ko="ℹ️ 상세" data-ja="ℹ️ 詳細">ℹ️ 상세</span>'
+                 if event_info else "")
     official_link = ""
     if ev.get("detailUrl"):
         official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
@@ -796,7 +2090,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         alt_btn = ('<a class="btn-airbnb alt" href="%s">첫날 1박 (%s)</a>\n            '
                    % (esc(alt_url), md(ci)))
 
-    transit_box = '<div class="transit-box">%s</div>' % esc(ev.get("transit"))
+    transit_box = ('<div class="transit-box">%s</div>' % esc(ev.get("transit"))) if ev.get("transit") else ""
 
     return """      <article class="ticket%(auto_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-search="%(search)s">
         <div class="ticket-main" data-toggle="%(eid)s">
@@ -804,7 +2098,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
             <div class="tags">
               <span class="dday %(dd_class)s">%(dd_label)s</span>
               <span class="cat-pill %(cat)s">%(cat_label)s</span>
-              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s%(auto_pill)s%(kw_pill)s
+              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s%(auto_pill)s%(kw_pill)s%(info_pill)s
             </div>
             <button class="star-btn" type="button" data-fav="%(eid)s" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -823,7 +2117,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         </div>
         <div class="ticket-stub">
           <div class="ticket-detail">
-            %(overlap_box)s%(tip_box)s%(nook_status)s%(official_link)s<div class="access-box">
+            %(event_info)s%(overlap_box)s%(tip_box)s%(nook_status)s%(official_link)s<div class="access-box">
               <strong>시간:</strong> %(time)s · <strong>메모:</strong> %(note)s<br>
               <strong>연동 숙박:</strong> %(stay_txt)s
             </div>
@@ -840,6 +2134,8 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "auto_flag": "1" if is_auto else "0",
         "auto_pill": auto_pill,
         "kw_pill": kw_pill,
+        "info_pill": info_pill,
+        "event_info": event_info,
         "official_link": official_link,
         "region": esc(ev["region"]),
         "nook_flag": "1" if ev.get("nook") else "0",
@@ -1002,17 +2298,41 @@ def main(argv=None) -> int:
         auto_events = []
         auto_report = {"status": "off"}
         if os.environ.get("IDOL_LIVEHOUSE", "1").strip() != "0":
-            auto_events, auto_report = collect_livehouse_auto(curated, today, now)
+            prev_auto = load_auto_events()
+            auto_events, auto_report = collect_livehouse_auto(curated, today, now, prev_events=prev_auto)
             print("IDOL_LIVEHOUSE status=%s pages_ok=%d pages_failed=%d entries=%d kept=%d dropped_past=%d dropped_curated=%d dropped_same=%d" % (
                 auto_report.get("status"), auto_report.get("pages_ok", 0), auto_report.get("pages_failed", 0),
                 auto_report.get("entries", 0), auto_report.get("kept", 0), auto_report.get("dropped_past", 0),
                 auto_report.get("dropped_curated", 0), auto_report.get("dropped_same", 0)))
+            if auto_report.get("status") == "ok":
+                print("IDOL_DETAIL cached=%d fetched=%d failed=%d" % (
+                    auto_report.get("detail_cached", 0), auto_report.get("detail_fetched", 0),
+                    auto_report.get("detail_failed", 0)))
             if auto_report.get("status") != "ok":
                 if auto_report.get("errors"):
                     print("IDOL_LIVEHOUSE errors=" + "; ".join(auto_report["errors"][:4]))
                 auto_events = load_auto_events()
                 print("IDOL_LIVEHOUSE fallback previous=%d" % len(auto_events))
-        events = merge_events(curated, auto_events)
+        # 전국 집계 포털(오사카 우선) — 12시간 캐시. 25분 게이트마다 긁지 않는다.
+        portal_events, portal_report, portal_text = ([], {"status": "off"}, None)
+        if os.environ.get("IDOL_PORTAL", "1").strip() != "0":
+            try:
+                portal_events, portal_report, portal_text = load_portal_events(today, now, dry=dry)
+                print("IDOL_PORTAL status=%s sources=%s records=%d unique=%d dup=%d events_now=%d" % (
+                    portal_report.get("status"),
+                    ",".join("%s:%s" % (k, (v or {}).get("records", "?"))
+                             for k, v in (portal_report.get("sources") or {}).items()),
+                    portal_report.get("records_total", portal_report.get("unique_events", 0)),
+                    portal_report.get("unique_events", 0),
+                    portal_report.get("duplicates_removed", 0),
+                    len(portal_events)))
+            except Exception as exc:  # noqa: BLE001 - 포털 실패는 수동·라이브하우스 일정만으로 계속
+                print("IDOL_PORTAL error %s" % type(exc).__name__)
+                portal_events, portal_report, portal_text = [], {"status": "error"}, None
+
+        events, merge_report = merge_all_events(curated, auto_events, portal_events)
+        print("IDOL_MERGE portal_kept=%d portal_dropped=%d total=%d" % (
+            merge_report["portal_kept"], merge_report["portal_dropped"], len(events)))
 
         source = choose_source(os.environ.get("IDOL_SOURCE", "auto"))
 
@@ -1031,7 +2351,8 @@ def main(argv=None) -> int:
 
         availability = build_availability(events, rooms, source, avail, today)
         summary = summarize(events, availability)
-        summary["auto"] = len(auto_events)
+        summary["auto"] = sum(1 for e in events if e.get("auto"))
+        summary["portal"] = len(portal_events)
         doc = {
             "schema": 1,
             "generatedAt": now.isoformat(timespec="seconds"),
@@ -1053,13 +2374,14 @@ def main(argv=None) -> int:
             auto_doc = {
                 "schema": 1,
                 "generatedAt": now.isoformat(timespec="seconds"),
-                "source": "amemura livehouse official calendars (clubdrop.jp, beyond-osaka.jp)",
+                "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
                 "venues": [{"key": v["key"], "name": v["name"],
                             "calendar": ".../schedule/calendar/{year}/{month:02d}/"} for v in LIVEHOUSES],
                 "window": {"from": "%04d-%02d" % mm[0], "to": "%04d-%02d" % mm[-1]},
                 "report": {k: auto_report.get(k) for k in ("months", "pages_ok", "pages_failed", "entries",
                                                            "kept", "dropped_past", "dropped_curated",
-                                                           "dropped_same", "errors")},
+                                                           "dropped_same", "detail_cached", "detail_fetched",
+                                                           "detail_failed", "keyword_filtered", "skipped", "errors")},
                 "events": auto_events,
             }
             auto_doc_text = json.dumps(auto_doc, ensure_ascii=False, indent=1) + "\n"
@@ -1067,6 +2389,8 @@ def main(argv=None) -> int:
         checks = [("data/idol_availability.json", json_text), ("idol-stay.html", html_text)]
         if auto_doc_text is not None:
             checks.append(("data/idol_events_auto.json", auto_doc_text))
+        if portal_text is not None:
+            checks.append(("data/idol_portal_events.json", portal_text))
         for name, text in checks:
             bad = public_safety_violations(text)
             if bad:
@@ -1091,6 +2415,8 @@ def main(argv=None) -> int:
             wrote = []
             if auto_doc_text is not None:
                 wrote.append(write_if_changed(AUTO_EVENTS_PATH, auto_doc_text))
+            if portal_text is not None:
+                wrote.append(write_if_changed(PORTAL_PATH, portal_text))
             wrote.append(write_if_changed(OUT_JSON, json_text))
             wrote.append(write_if_changed(OUT_HTML, html_text))
         except OSError as exc:

@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#14111f">
-  <title>아이돌 공연 × 숙소</title>
+  <meta name="theme-color" content="#FFFDFB">
+  <title>오시스테 · 아이돌 공연 × 숙소</title>
+  <link rel="icon" type="image/png" href="assets/oshiste-mark.png">
+  <meta property="og:title" content="오시스테 · 아이돌 공연 × 숙소">
+  <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
   <style>
     /*
       Visual direction (own-look.md):
@@ -13,63 +16,44 @@
       1. Stadium LED stage seating chart in pitch black + laser lines
       2. Collector's concert ticket-stub board on deep stage-plum night with perforated ivory ticket stubs and coral/cyan stage accents
       3. Namba Station subway departure flip-board in steel gray + orange LED
-      Chosen: #2 — Deep stage-plum night ground (#14111F) with crisp perforated ticket stubs (#FFFDF9) and vibrant coral (#FF4F6E) / electric mint (#2ED8A3) accents. Opening it feels like flipping through live tour tickets, underground live-house flyers, and oshikatsu pop-up passes before a weekend trip.
+      Chosen: #2 — Deep stage-plum night ground (#FFFDFB) with crisp perforated ticket stubs (#FFFDF9) and vibrant coral (#FF4F6E) / electric mint (#2ED8A3) accents. Opening it feels like flipping through live tour tickets, underground live-house flyers, and oshikatsu pop-up passes before a weekend trip.
       Refined: mobile-first spacing, softer ticket notches, ink-friendly light mode, and affiliate strips styled as slip-in vouchers that sit between the ticket cards.
     */
 
-    :root {
-      --bg: #14111f;
-      --bg-elev: #1e1930;
-      --bg-soft: #28213f;
-      --line: rgba(255, 255, 255, 0.10);
-      --stub-bg: #fffdf9;
-      --stub-alt: #f7f3fb;
-      --stub-stub: #f8f5fc;
-      --stub-stub-alt: #f1ecf8;
-      --stub-ink: #1b1629;
-      --stub-muted: #675e78;
-      --stub-line: #e4ddec;
-      --ink: #f8f5ff;
-      --muted: #b8afd0;
-      --accent: #ff4f6e;
-      --accent-strong: #ff8298;
-      --accent-ink: #ffffff;
-      --mint: #2ed8a3;
-      --mint-strong: #2ed8a3;
-      --amber-strong: #ffb454;
-      --kpop-tag: #ff4f6e;
-      --jidol-tag: #8a5cff;
-      --chika-tag: #ff8a00;
-      --oshi-tag: #00a896;
-      --shadow: 0 14px 30px rgba(7, 4, 18, 0.45);
-      --shadow-sm: 0 4px 14px rgba(7, 4, 18, 0.26);
+        :root {
+      /* 오시스테(推しステ) 팔레트 — 파스텔 핑크·민트·크림 */
+      --bg: #FFFDFB;
+      --bg-elev: #FFFFFF;
+      --bg-soft: #FFF4F8;
+      --line: #F3E4E9;
+      --stub-bg: #FFFFFF;
+      --stub-alt: #FFFBFD;
+      --stub-stub: #FFF8FB;
+      --stub-stub-alt: #FFF1F6;
+      --stub-ink: #4A3F44;
+      --stub-muted: #7A6B70;
+      --stub-line: #F3E4E9;
+      --ink: #4A3F44;
+      --muted: #7A6B70;
+      --accent: #F2789B;
+      --accent-strong: #C43D68;
+      --accent-ink: #FFFFFF;
+      --pink: #FFB8CE;
+      --pink-soft: #FFE6EE;
+      --mint: #A8E6CF;
+      --mint-soft: #EAF9F3;
+      --mint-strong: #2E7D64;
+      --amber-strong: #A8620C;
+      --kpop-tag: #C43D68;
+      --jidol-tag: #7A5AA8;
+      --chika-tag: #3E816D;
+      --oshi-tag: #A8620C;
+      --shadow: 0 12px 26px rgba(242, 120, 155, 0.16);
+      --shadow-sm: 0 4px 12px rgba(242, 120, 155, 0.12);
       --radius: 20px;
       --font-display: "Do Hyeon", "Pretendard", sans-serif;
       --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f3edf9;
-        --bg-elev: #ffffff;
-        --bg-soft: #ece4f6;
-        --line: rgba(27, 22, 41, 0.10);
-        --stub-bg: #ffffff;
-        --stub-alt: #faf7fe;
-        --stub-stub: #f8f5fc;
-        --stub-stub-alt: #f3eef9;
-        --stub-ink: #1b1629;
-        --stub-muted: #5d546e;
-        --stub-line: #e2d9ed;
-        --ink: #1b1629;
-        --muted: #5a4f70;
-        --accent-strong: #cf1f47;
-        --mint-strong: #0a8a61;
-        --amber-strong: #a85f00;
-        --shadow: 0 12px 26px rgba(38, 22, 68, 0.12);
-        --shadow-sm: 0 4px 12px rgba(38, 22, 68, 0.08);
-      }
     }
 
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -90,8 +74,8 @@
       min-height: 100svh;
       padding-bottom: calc(30px + env(safe-area-inset-bottom));
       background-image:
-        radial-gradient(640px 300px at 100% -60px, rgba(255, 79, 110, 0.22), transparent 70%),
-        radial-gradient(520px 280px at -10% 120px, rgba(46, 216, 163, 0.14), transparent 72%);
+        radial-gradient(640px 300px at 100% -60px, rgba(242, 120, 155, 0.22), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.14), transparent 72%);
       background-repeat: no-repeat;
     }
 
@@ -141,9 +125,9 @@
       font-weight: 700;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(255, 79, 110, 0.14);
+      background: rgba(242, 120, 155, 0.14);
       color: var(--accent-strong);
-      border: 1px solid rgba(255, 79, 110, 0.38);
+      border: 1px solid rgba(242, 120, 155, 0.38);
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -240,7 +224,7 @@
     .search-box input::placeholder { color: var(--muted); }
     .search-box input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(255, 79, 110, 0.16);
+      box-shadow: 0 0 0 4px rgba(242, 120, 155, 0.16);
     }
 
     .search-clear {
@@ -290,14 +274,14 @@
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
-      box-shadow: 0 6px 14px rgba(255, 79, 110, 0.26);
+      box-shadow: 0 6px 14px rgba(242, 120, 155, 0.26);
     }
 
     .chip.sub.active {
       background: var(--mint);
       border-color: var(--mint);
       color: #08271c;
-      box-shadow: 0 6px 14px rgba(46, 216, 163, 0.22);
+      box-shadow: 0 6px 14px rgba(168, 230, 207, 0.22);
     }
 
     .chip.toggle {
@@ -318,8 +302,8 @@
     }
     .chip.toggle.on {
       border-style: solid;
-      border-color: rgba(46, 216, 163, 0.55);
-      background: rgba(46, 216, 163, 0.12);
+      border-color: rgba(168, 230, 207, 0.55);
+      background: rgba(168, 230, 207, 0.12);
       color: var(--mint-strong);
       box-shadow: none;
     }
@@ -328,6 +312,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 14px;
+      align-items: start;
     }
 
     @media (min-width: 760px) {
@@ -376,7 +361,7 @@
       min-height: 44px;
     }
 
-    .ticket-main:active { background: rgba(27, 22, 41, 0.03); }
+    .ticket-main:active { background: rgba(74, 63, 68, 0.03); }
 
     .ticket-row-top {
       display: flex;
@@ -399,7 +384,7 @@
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 7px;
-      background: #1b1629;
+      background: #4A3F44;
       color: #fff;
     }
 
@@ -498,7 +483,7 @@
     }
 
     .kw-mark {
-      background: rgba(255, 79, 110, 0.16);
+      background: rgba(242, 120, 155, 0.16);
       color: inherit;
       padding: 0 2px;
       border-radius: 4px;
@@ -658,7 +643,7 @@
     }
 
     .btn-airbnb.alt {
-      background: #1b1629;
+      background: #4A3F44;
       color: #fff;
       font-size: 13px;
     }
@@ -769,12 +754,6 @@
       background: linear-gradient(180deg, var(--accent), var(--mint));
       opacity: 0.85;
     }
-    @media (prefers-color-scheme: light) {
-      .aff-inline {
-        border-color: rgba(27, 22, 41, 0.18);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)), var(--bg-elev);
-      }
-    }
     .aff-inline-head {
       display: flex;
       align-items: center;
@@ -795,8 +774,8 @@
       padding: 3px 8px;
       border-radius: 999px;
       color: var(--accent-strong);
-      background: rgba(255, 79, 110, 0.12);
-      border: 1px solid rgba(255, 79, 110, 0.38);
+      background: rgba(242, 120, 155, 0.12);
+      border: 1px solid rgba(242, 120, 155, 0.38);
     }
     .aff-grid {
       display: flex;
@@ -830,11 +809,6 @@
       color: #d0c8ff;
       background: rgba(140, 120, 255, 0.16);
       border-color: rgba(140, 120, 255, 0.45);
-    }
-    @media (prefers-color-scheme: light) {
-      .aff-btn { color: #b23a00; background: #fff2ea; border-color: #ffc9ad; }
-      .aff-btn.esim { color: #1553c7; background: #eef4ff; border-color: #bcd3ff; }
-      .aff-btn.yesim { color: #4b32c7; background: #f3f0ff; border-color: #cfc4ff; }
     }
     .aff-inline-note {
       margin: 0;
@@ -938,19 +912,175 @@
     html[data-lang="ja"] .artist { line-height: 1.35; }
     html[data-lang="ja"] .ticket.auto .artist { line-height: 1.4; }
 
+    /* IDOL_EVENT_INFO */
+    .event-info {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #ffffff;
+      border: 1px solid var(--stub-line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .ei-row { display: flex; gap: 8px; align-items: flex-start; font-size: 12.8px; line-height: 1.5; }
+    .ei-key {
+      flex: 0 0 auto;
+      min-width: 4.4em;
+      font-size: 11px;
+      font-weight: 800;
+      color: #5b2a86;
+      background: #f1e4ff;
+      border: 1px solid #d9bfee;
+      border-radius: 6px;
+      padding: 2px 6px;
+      text-align: center;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+    .ei-val { min-width: 0; flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .ei-val.mono { font-family: var(--font-mono); font-size: 12.2px; font-weight: 700; }
+    .ei-val.muted { color: var(--stub-muted); font-style: italic; }
+    .ei-sub { display: block; width: 100%; color: var(--stub-muted); font-size: 11.6px; line-height: 1.45; }
+    .act-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f6f1fc;
+      border: 1px solid #e2d2f5;
+      color: #352c4a;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .artist-links { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-left: 2px; }
+    .info-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid #d9bfee;
+      background: #faf7ff;
+      color: #4b2c7a;
+      font-size: 12.2px;
+      font-weight: 700;
+      text-decoration: none;
+      line-height: 1.25;
+    }
+    .info-chip:active { transform: scale(0.97); }
+    .info-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 7px;
+      color: #5b2a86;
+      background: #f1e4ff;
+      border: 1px dashed #c9a8ee;
+      white-space: nowrap;
+    }
+    /* /IDOL_EVENT_INFO */
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition: none !important;
         animation: none !important;
       }
     }
+
+    /* OSHISTE_THEME — 오시스테 팔레트 오버라이드 (핑크 #FFB8CE·#F2789B / 민트 #A8E6CF·#4E9C86 / 크림 #FFFDFB) */
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px 300px at 100% -60px, rgba(255, 184, 206, 0.50), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.45), transparent 72%);
+      color: var(--ink);
+    }
+    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero h1 {
+      background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-badge { background: var(--pink-soft); color: var(--accent-strong); border-color: var(--pink); }
+    .lang-btn { background: #FFFFFF; border-color: var(--line); color: var(--ink); }
+    .stat { background: var(--bg-elev); border-color: var(--line); box-shadow: var(--shadow-sm); }
+    .stat-num.accent { color: var(--accent-strong); }
+    .stat-num.mint { color: var(--mint-strong); }
+    .stat-num.amber { color: var(--amber-strong); }
+    .search-box input { background: var(--bg-elev); border-color: var(--line); color: var(--ink); }
+    .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(242, 120, 155, 0.20); }
+    .chip { background: var(--bg-elev); border-color: var(--line); color: var(--ink); }
+    .chip.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #FFFFFF; box-shadow: 0 6px 14px rgba(196, 61, 104, 0.22); }
+    .chip.sub.active { background: var(--mint); border-color: var(--mint); color: #2E4A40; box-shadow: 0 6px 14px rgba(168, 230, 207, 0.5); }
+    .chip.toggle { color: var(--muted); }
+    .chip.toggle.on { border-color: var(--mint); background: rgba(168, 230, 207, 0.35); color: var(--mint-strong); }
+    .ticket { background: var(--stub-bg); box-shadow: var(--shadow); }
+    .ticket.auto { background: var(--stub-alt); }
+    .ticket-main:active { background: rgba(242, 120, 155, 0.06); }
+    .dday { background: #4A3F44; color: #FFFFFF; }
+    .dday.soon { background: var(--accent-strong); color: #FFFFFF; }
+    .dday.live { background: var(--mint-strong); color: #FFFFFF; }
+    .dday.past { background: #7A6B70; color: #FFFFFF; }
+    .cat-pill.kpop { background: var(--kpop-tag); }
+    .cat-pill.jidol { background: var(--jidol-tag); }
+    .cat-pill.chika { background: var(--chika-tag); }
+    .cat-pill.oshi { background: var(--oshi-tag); }
+    .region-pill { background: #F3E4E9; color: var(--stub-ink); }
+    .nook-pill { background: var(--mint-soft); color: var(--mint-strong); border-color: var(--mint); }
+    .overlap-pill { background: #FFF1E2; color: #8A4B0B; border-color: #FFD3A6; }
+    .auto-pill { color: #6B4C99; border-color: #CDB8E8; }
+    .kw-pill { background: var(--pink-soft); color: var(--accent-strong); border-color: var(--pink); }
+    .kw-mark { background: rgba(242, 120, 155, 0.22); }
+    .star-btn { color: #CBB9BF; }
+    .star-btn.on { color: var(--accent); }
+    .access-box { background: #FFFFFF; border-color: var(--stub-line); }
+    .access-box.namba { background: var(--mint-soft); border-color: var(--mint); }
+    .access-title { color: var(--mint-strong); }
+    .overlap-box { background: #FFF3E4; border-color: #FFD3A6; color: #7A430C; }
+    .transit-box { background: #FFF4F8; border-color: var(--line); color: var(--stub-ink); }
+    .official-link { background: #FFFFFF; color: var(--stub-ink); border-color: var(--stub-line); }
+    .btn-airbnb { background: var(--accent-strong); color: #FFFFFF; }
+    .btn-airbnb.alt { background: #4A3F44; color: #FFFFFF; }
+    .btn-airbnb.nook-direct { background: var(--mint-strong); color: #FFFFFF; }
+    .btn-airbnb.sub-search { background: var(--accent-strong); color: #FFFFFF; }
+    .btn-airbnb.full-badge { background: #F3E4E9; color: #6E5F64; }
+    .btn-detail { background: #FFFFFF; border-color: var(--stub-line); color: var(--stub-ink); }
+    .nook-status.open-room { background: #E3F7EE; border-color: var(--mint); color: #235C4A; }
+    .nook-status.full-room { background: #FBF3F6; border-color: var(--line); color: var(--stub-muted); }
+    .nook-status.unknown-room { background: #FFF6E3; border-color: #F0D08A; color: #6B4E12; }
+    .mini-room-chip, .mini-room-link { background: var(--mint-strong); color: #FFFFFF; }
+    .aff-inline { border-color: var(--line); background: linear-gradient(180deg, #FFFFFF, #FFF7FA); }
+    .aff-inline-title { color: var(--ink); }
+    .aff-inline-pr { color: var(--accent-strong); background: var(--pink-soft); border-color: var(--pink); }
+    .aff-btn { color: #A8520D; background: #FFF2E8; border-color: #FFD3B0; }
+    .aff-btn.esim { color: #1B5FC4; background: #EEF4FF; border-color: #BCD3FF; }
+    .aff-btn.yesim { color: #5B45C4; background: #F3F0FF; border-color: #CFC4FF; }
+    .btn-prompt { background: var(--mint); color: #2E4A40; }
+    .btn-prompt.secondary { background: #FFFFFF; color: var(--stub-ink); border-color: var(--stub-line); }
+    .event-info { background: #FFFFFF; border-color: var(--line); }
+    .ei-key { color: var(--accent-strong); background: var(--pink-soft); border-color: var(--pink); }
+    .act-chip { background: #FFF4F8; border-color: var(--line); color: var(--stub-ink); }
+    .info-chip { border-color: var(--pink); background: #FFF7FA; color: var(--accent-strong); }
+    .info-pill { color: var(--accent-strong); background: var(--pink-soft); border-color: var(--pink); }
+    .top-req-btn { background: #FFFFFF; color: var(--ink); border-color: var(--line); }
+    .footer-card { background: var(--bg-elev); border-color: var(--line); }
+    .empty { background: var(--bg-elev); border-color: var(--line); }
+    .note { color: var(--muted); }
+    /* /OSHISTE_THEME */
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
       <div class="hero-top">
-        <h1>아이돌 공연 × 숙소</h1>
+        <div class="hero-brand">
+          <img class="hero-logo" src="assets/oshiste-mark.png" alt="오시스테">
+          <h1>오시스테</h1>
+        </div>
         <div class="hero-right">
           <span class="hero-badge">__IDOL_SPAN__</span>
           <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
@@ -1167,7 +1297,7 @@
       if (!btn) return;
       const dict = {
         ko: {
-          title: "아이돌 공연 × 숙소",
+          title: "오시스테",
           sub: "K-POP · 일본 아이돌 · 지하아이돌 · 오시카츠 일정과 에어비앤비 체크인/아웃 날짜를 한 번에!",
           search: "그룹·공연장·지역 검색 (예: 아메무라, 난바)",
           statAll: "전체",
@@ -1191,7 +1321,7 @@
           note: "기준일: __IDOL_DATE__ · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 __IDOL_UPDATED__)"
         },
         ja: {
-          title: "アイドル公演 × 宿",
+          title: "推しステ",
           sub: "K-POP・日本アイドル・地下アイドル・推し活の日程からAirbnbのチェックイン日まで一発検索！",
           search: "グループ・会場・地域で検索（例：アメ村・難波）",
           statAll: "全イベント",
@@ -1221,6 +1351,7 @@
         localStorage.setItem("pref:lang", lang);
         document.documentElement.setAttribute("data-lang", lang);
         document.documentElement.setAttribute("lang", lang);
+        document.title = lang === "ja" ? "推しステ · アイドル公演 × 宿" : "오시스테 · 아이돌 공연 × 숙소";
         const h1 = document.querySelector(".hero h1");
         const sub = document.querySelector(".hero-sub");
         const srch = document.getElementById("search");
