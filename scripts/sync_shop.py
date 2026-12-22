@@ -421,7 +421,7 @@ def build_items(tabs: dict) -> list:
         items.append({
             "team": team,
             "teamKey": _cell(row, cols["teamKey"]),
-            "kind": norm_kind(_cell(row, cols["kind"])),
+            "kind": _cell(row, cols["kind"])[:20],
             "name": name[:120],
             "price": _int(_cell(row, cols["price"])),
             "stock": stock,
