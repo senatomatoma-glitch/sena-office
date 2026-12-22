@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T23:08:11+09:00",
+ "generatedAt": "2026-12-22T23:38:03+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 541,
+  "teams": 534,
   "gender": {
    "male": 13,
    "female": 21,
    "mixed": 0,
-   "null": 507
+   "null": 500
   },
   "category": {
-   "underground": 523,
+   "underground": 516,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 541,
+   "idol": 534,
    "character": 0,
    "celebrity": 0
   },
@@ -1086,19 +1086,6 @@
    "nameKo": "니이욘！"
   },
   {
-   "name": "スワンスワンズ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": "",
-   "nameKo": "스완스완즈"
-  },
-  {
    "name": "ミケネコガールズ",
    "gender": "female",
    "category": "underground",
@@ -1632,19 +1619,6 @@
    "nameKo": "아쿠아리우무. "
   },
   {
-   "name": "カラフルスクリーム",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 4,
-   "evidence": "",
-   "nameKo": "카라후루스쿠리무"
-  },
-  {
    "name": "グットクルー",
    "gender": null,
    "category": "underground",
@@ -1671,6 +1645,19 @@
    "eventCount": 4,
    "evidence": "",
    "nameKo": "코코로신도로무"
+  },
+  {
+   "name": "スワンスワンズ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 4,
+   "evidence": "",
+   "nameKo": "스완스완즈"
   },
   {
    "name": "マイフェアガ→ル",
@@ -2236,6 +2223,19 @@
    "nameKo": "완다후루×파닉쿠"
   },
   {
+   "name": "カラフルスクリーム",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "카라후루스쿠리무"
+  },
+  {
    "name": "シンセカイヒーロー",
    "gender": null,
    "category": "underground",
@@ -2314,19 +2314,6 @@
    "eventCount": 3,
    "evidence": "",
    "nameKo": "사츠키리아"
-  },
-  {
-   "name": "文坂なの",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 3,
-   "evidence": "",
-   "nameKo": "분사카나노"
   },
   {
    "name": "狂鳴-ｷｮｳﾒｲ-",
@@ -3253,6 +3240,19 @@
    "nameKo": "이와모토쇼"
   },
   {
+   "name": "文坂なの",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 2,
+   "evidence": "",
+   "nameKo": "분사카나노"
+  },
+  {
    "name": "新生★大阪24区ガールズ",
    "gender": "female",
    "category": "underground",
@@ -3674,18 +3674,6 @@
    "evidence": ""
   },
   {
-   "name": "All I Clacks",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
    "name": "Amber's",
    "gender": null,
    "category": "underground",
@@ -3980,18 +3968,6 @@
   },
   {
    "name": "Dolly Kiss",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
-   "name": "EGG BRAIN",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -4345,18 +4321,6 @@
    "evidence": ""
   },
   {
-   "name": "LAUNCHER NO.8",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
    "name": "LILY&YU",
    "gender": null,
    "category": "underground",
@@ -4367,19 +4331,6 @@
    ],
    "eventCount": 1,
    "evidence": ""
-  },
-  {
-   "name": "LILY&YU(前田侑里)",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "LILY&YU(마에다유우리)"
   },
   {
    "name": "LIMITED",
@@ -6007,19 +5958,6 @@
    "nameKo": "칩포케호노카"
   },
   {
-   "name": "なこ(カラフルスクリーム)",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "나코(카라후루스쿠리무)"
-  },
-  {
    "name": "なんキニ！",
    "gender": null,
    "category": "underground",
@@ -6109,19 +6047,6 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "얍파리마카론.  (도시샤다이가쿠)"
-  },
-  {
-   "name": "ゆうか(カラフルスクリーム)",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "유우카(카라후루스쿠리무)"
   },
   {
    "name": "ゆるめるモ！",
@@ -7347,19 +7272,6 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "아오이노마미"
-  },
-  {
-   "name": "藤井美音",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "후지이비온"
   },
   {
    "name": "超☆社会的サンダル",
