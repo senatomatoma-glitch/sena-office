@@ -1293,9 +1293,6 @@ def build_auto_events(entries: list, curated: list, today: datetime.date, now: d
             "dateLabel": "%d.%d.%d(%s)" % (day.year, day.month, day.day, DOW[day.weekday()]),
             "time": "공식 스케줄 확인",
             "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-            "tipTitle": "추천 숙소 · 이동 포인트",
-            "tip": "%s 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!" % site["name"],
-            "transit": site.get("transit", LIVEHOUSE_TRANSIT),
             "overlapNote": None,
             "stay": {"mode": "fixed", "checkin": day.isoformat(), "checkout": nxt.isoformat(),
                      "nights": 1, "adults": 2},
@@ -1771,9 +1768,6 @@ def _portal_to_event(rec: dict) -> dict:
         "lineup": lineup,
         "price": rec.get("price", ""),
         "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-        "tipTitle": "추천 숙소 · 이동 포인트",
-        "tip": "전국 아이돌 일정 포털에서 자동 수집한 일정이야. 오사카 공연은 난바 숙소에서 도보·전철로!",
-        "transit": PORTAL_TRANSIT.get(region, ""),
         "overlapNote": None,
         "stay": {"mode": "fixed", "checkin": rec["date"],
                  "checkout": (day + datetime.timedelta(days=1)).isoformat(), "nights": 1, "adults": 2},
@@ -1948,9 +1942,6 @@ def load_user_events(today: datetime.date) -> list:
             "lineup": [name_ja or name_ko] if (name_ja or name_ko) else [],
             "price": str(e.get("ticketInfo") or "").strip(),
             "ticketNote": "팬 제보 · 운영 확인済 · 출처(공식) 링크에서 확인",
-            "tipTitle": "추천 숙소 · 이동 포인트",
-            "tip": "팬이 제보하고 운영이 확인한 일정이야. 공식 출처 링크에서 최신 정보를 확인해 줘.",
-            "transit": "",
             "overlapNote": None,
             "stay": {"mode": "fixed", "checkin": d,
                      "checkout": (day + datetime.timedelta(days=1)).isoformat(),
@@ -2463,6 +2454,20 @@ def render_actions(ev: dict, av: dict, today: datetime.date) -> str:
             '            <a class="btn-airbnb" href="%s">에어비앤비 (%d박)</a>' % (nearby, nights))
 
 
+def date_label_html(label: str) -> str:
+    """날짜 라벨을 구간별 nowrap 스팬으로 감싼다.
+
+    '2026.12.31(목)–1.1(금)' 처럼 범위가 길면 좁은 칸에서 '(금)'만 외롭게
+    다음 줄로 떨어지던 문제를 막고, 줄바꿈은 '–' 앞뒤에서만 일어나게 한다.
+    """
+    s = "" if label is None else str(label)
+    parts = s.split("–", 1)
+    if len(parts) == 2:
+        return ('<span class="nw">%s</span><span class="nw">–%s</span>'
+                % (esc(parts[0]), esc(parts[1])))
+    return '<span class="nw">%s</span>' % esc(s)
+
+
 def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     eid = esc(ev["id"])
     cat = esc(ev["cat"])
@@ -2502,16 +2507,23 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         overlap_box = ('<div class="overlap-box">🔥 <strong>같은 날 동시 개최 · 수요 집중:</strong> %s</div>\n            '
                        % esc(ev["overlapNote"]))
 
+    # 자동 수집·팬 제보 카드의 출처 설명·일반론 박스(추천 숙소·이동 포인트)는 싣지 않는다.
+    # 손으로 고른 일정의 이동 포인트 팁만 그대로 유지한다.
     tip_title = ev.get("tipTitle")
-    if tip_title:
+    tip_text = ev.get("tip")
+    if is_auto or is_user:
+        tip_box = ""
+    elif tip_title:
         tip_box = ('<div class="access-box namba">\n'
                    '              <div class="access-title">%s</div>\n'
                    '              <div>%s</div>\n'
-                   '            </div>\n            ' % (esc(tip_title), esc(ev.get("tip"))))
-    else:
+                   '            </div>\n            ' % (esc(tip_title), esc(tip_text)))
+    elif tip_text:
         tip_box = ('<div class="access-box">\n'
                    '              <div>%s</div>\n'
-                   '            </div>\n            ' % esc(ev.get("tip")))
+                   '            </div>\n            ' % esc(tip_text))
+    else:
+        tip_box = ""
 
     nook_status = render_nook_status(ev, av, today)
     if nook_status:
@@ -2528,7 +2540,6 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         alt_btn = ('<a class="btn-airbnb alt" href="%s">첫날 1박 (%s)</a>\n            '
                    % (esc(alt_url), md(ci)))
 
-    transit_box = ('<div class="transit-box">%s</div>' % esc(ev.get("transit"))) if ev.get("transit") else ""
     map_chip = venue_map_chip(ev.get("venue"), ev.get("region"), "meta-map")
     venue_map = ('\n              ' + map_chip) if map_chip else ""
     ta = ev.get("teamAttrs") or {}
@@ -2566,7 +2577,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
               <strong>시간:</strong> %(time)s · <strong>메모:</strong> %(note)s<br>
               <strong>연동 숙박:</strong> %(stay_txt)s
             </div>
-            %(alt_btn)s%(transit_box)s
+            %(alt_btn)s
           </div>
           <div class="stub-actions">
             %(actions)s
@@ -2602,7 +2613,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "overlap_pill": overlap_pill,
         "artist": highlight_idol_keyword(ev["artist"]) if kw_kw else esc(ev["artist"]),
         "tour": esc(ev.get("tour") or ""),
-        "date_label": esc(ev.get("dateLabel") or ev["start"]),
+        "date_label": date_label_html(ev.get("dateLabel") or ev["start"]),
         "venue": esc(ev["venue"]),
         "venue_map": venue_map,
         "overlap_box": overlap_box,
@@ -2612,7 +2623,6 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "note": esc(ev.get("ticketNote") or ""),
         "stay_txt": esc(stay_txt),
         "alt_btn": alt_btn,
-        "transit_box": transit_box,
         "actions": render_actions(ev, av, today),
     }
 
@@ -2707,7 +2717,11 @@ def _gate_age_minutes(now: datetime.datetime):
 
 
 def inputs_hash() -> str:
-    """수동 일정·템플릿·방 설정이 바뀌었는지 가르는 짧은 지문(게이트 무시용)."""
+    """수동 일정·템플릿·방 설정이 바뀌었는지 가르는 짧은 지문(게이트 무시용).
+
+    해시 16진수 문자열이 공개 안전 가드의 호실 번호 패턴(705·802·803·805·702)과
+    우연히 겹치면 출력이 가드에 막히므로, 겹치지 않을 때까지 소금을 더해 다시 해시한다.
+    """
     digest = hashlib.sha256()
     for path in (EVENTS_PATH, TEMPLATE_PATH, CONFIG_PATH, USER_EVENTS_PATH):
         try:
@@ -2715,7 +2729,13 @@ def inputs_hash() -> str:
                 digest.update(handle.read())
         except OSError:
             pass
-    return digest.hexdigest()[:16]
+    base = digest.hexdigest()
+    h = base[:16]
+    salt = 0
+    while _ROOM_NO.search(h):
+        salt += 1
+        h = hashlib.sha256((base + ":salt%d" % salt).encode("ascii")).hexdigest()[:16]
+    return h
 
 
 def _gate_input_hash():
@@ -2814,6 +2834,7 @@ def main(argv=None) -> int:
             tc["teams"], tc["gender"], tc["category"], tc["genres"], tc["target_type"]))
 
         preserve_availability = os.environ.get("IDOL_PRESERVE_AVAILABILITY", "").strip() == "1"
+        avail = {}
         if preserve_availability:
             # 라이브 빈방 재계산을 건너뛰고 직전 공개 JSON(예: ics 기반)을 보존한다.
             # GOOGLE_SA_JSON 없는 수동 배포(publish_idol.sh)에서 csv 로 강등되지 않게.

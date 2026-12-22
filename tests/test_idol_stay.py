@@ -247,6 +247,42 @@ class PageExtrasTests(unittest.TestCase):
         self.assertNotIn('data-region="all"', page)
         self.assertEqual(idol.public_safety_violations(page), [])
 
+    def _card(self, ev):
+        av = {"id": ev["id"], "status": "na",
+              "stay": {"checkin": ev["stay"]["checkin"], "checkout": ev["stay"]["checkout"],
+                       "nights": ev["stay"]["nights"]},
+              "nearbySearchUrl": "https://www.airbnb.co.kr/s/x/homes"}
+        return idol.render_card(ev, av, TODAY)
+
+    def test_transit_box_is_never_rendered(self):
+        # 모든 카드에서 🚇 막차·짐 박스(div.transit-box)를 그리지 않는다
+        ev = dict(EV, id="ev-transit", transit="🚇 막차·짐: 미도스지선 막차 23:45~23:55")
+        html = self._card(ev)
+        self.assertNotIn("transit-box", html)
+        self.assertNotIn("막차·짐", html)
+        # 수동 카드의 이동 포인트 팁은 그대로 유지
+        self.assertIn('class="access-box namba"', html)
+        self.assertIn("추천 숙소 · 이동 포인트", html)
+
+    def test_auto_and_user_cards_drop_generic_tip_box(self):
+        # 자동 수집(포털·라이브하우스)·팬 제보 카드의 출처 설명·일반론 박스는 싣지 않는다
+        for flags in ({"auto": True}, {"user": True}):
+            ev = dict(EV, id="ev-generic", tipTitle="추천 숙소 · 이동 포인트",
+                      tip="전국 아이돌 일정 포털에서 자동 수집한 일정이야. 오사카 공연은 난바 숙소에서 도보·전철로!",
+                      transit="🚇 막차·짐: 미도스지선", **flags)
+            html = self._card(ev)
+            self.assertNotIn("access-box namba", html)
+            self.assertNotIn("access-title", html)
+            self.assertNotIn("전국 아이돌 일정 포털", html)
+            self.assertNotIn("transit-box", html)
+
+    def test_date_range_is_split_into_nowrap_parts(self):
+        ev = dict(EV, id="ev-date", dateLabel="2026.12.31(목)–1.1(금)")
+        html = self._card(ev)
+        self.assertIn('<span class="nw">2026.12.31(목)</span><span class="nw">–1.1(금)</span>', html)
+        single = self._card(dict(EV, id="ev-date1", dateLabel="2026.12.22(화)"))
+        self.assertIn('<span class="nw">2026.12.22(화)</span>', single)
+
     def test_keyword_highlight_escapes_html(self):
         self.assertEqual(idol.highlight_idol_keyword("<b>IDOL</b> & LIVE"),
                          "&lt;b&gt;<mark class=\"kw-mark\">IDOL</mark>&lt;/b&gt; &amp; <mark class=\"kw-mark\">LIVE</mark>")
@@ -363,6 +399,22 @@ class LivehouseTests(unittest.TestCase):
         self.assertEqual(first["stay"], {"mode": "fixed", "checkin": "2027-01-10",
                                           "checkout": "2027-01-11", "nights": 1, "adults": 2})
         self.assertEqual(first["dateLabel"], "2027.1.10(일)")
+        # 자동 수집 카드에는 출처 일반론 팁·막차 박스 데이터를 싣지 않는다
+        self.assertNotIn("tipTitle", first)
+        self.assertNotIn("tip", first)
+        self.assertNotIn("transit", first)
+
+    def test_portal_events_carry_no_generic_tip_or_transit(self):
+        rec = {"date": "2027-01-10", "title": "VIVID SOUND CIRCUIT", "venue": "아메리카무라 DROP",
+               "detailUrl": "https://example.test/event/1", "source": "idolgenba", "region": "osaka"}
+        ev = idol._portal_to_event(rec)
+        self.assertTrue(ev.get("auto"))
+        self.assertNotIn("tipTitle", ev)
+        self.assertNotIn("tip", ev)
+        self.assertNotIn("transit", ev)
+
+    def test_inputs_hash_never_looks_like_room_number(self):
+        self.assertIsNone(idol._ROOM_NO.search(idol.inputs_hash()))
 
     def test_merge_events_puts_curated_first_on_same_day(self):
         auto = [{"id": "auto-1", "start": "2027-01-03", "auto": True},

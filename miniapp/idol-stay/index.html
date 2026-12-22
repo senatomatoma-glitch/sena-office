@@ -394,6 +394,9 @@
 
     .meta-val.mono { font-family: var(--font-mono); font-size: 12.5px; }
 
+    /* 날짜 범위 스팬: 토막 안에서는 줄바꿈을 막는다 (예: '(금)'만 다음 줄로 떨어짐 방지) */
+    .nw { white-space: nowrap; }
+
     .ticket-stub {
       background: #f8f5fc;
       border-top: 2px dashed var(--stub-line);
@@ -563,10 +566,11 @@
     .btn-airbnb.full-badge {
       background: #dcd6e6;
       color: #4b435a;
-      flex: 0.9;
+      flex: 0 0 auto;
       font-size: 12.5px;
-      padding: 0 8px;
+      padding: 0 10px;
       cursor: default;
+      white-space: nowrap;
     }
     .nook-status {
       border-radius: 12px;
@@ -642,16 +646,6 @@
       font-size: 12.5px;
       line-height: 1.45;
     }
-    .transit-box {
-      background: #f3f0f8;
-      border: 1px solid #ddd6eb;
-      color: #342c47;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-
 
     .aff-card {
       background: var(--bg-elev);
@@ -921,7 +915,6 @@
     .access-box.namba { background: var(--mint-soft); border-color: var(--mint); }
     .access-title { color: var(--mint-strong); }
     .overlap-box { background: #FFF3E4; border-color: #FFD3A6; color: #7A430C; }
-    .transit-box { background: #FFF4F8; border-color: var(--line); color: var(--stub-ink); }
     .official-link { background: #FFFFFF; color: var(--stub-ink); border-color: var(--stub-line); }
     .btn-airbnb { background: var(--accent-strong); color: #FFFFFF; }
     .btn-airbnb.alt { background: #4A3F44; color: #FFFFFF; }
@@ -1182,7 +1175,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.23(수)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.23(수)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1202,7 +1195,6 @@
               <strong>시간:</strong> OPEN 17:00 / START 17:30 · <strong>메모:</strong> 드레스코드 흑복·펜라이트 금지 공연<br>
               <strong>연동 숙박:</strong> 2026-12-23 → 2026-12-24 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 신사이바시역 미도스지선 막차 23시대 후반 · 코인로커 사전 확보</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-dennou-20261223">상세 · 팁</button>
@@ -1227,7 +1219,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.25(금)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.25(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1247,7 +1239,6 @@
               <strong>시간:</strong> OPEN 18:30 / START 19:00 · <strong>메모:</strong> 드링크 ¥700 별도 · TicketDive 예매<br>
               <strong>연동 숙박:</strong> 2026-12-25 → 2026-12-26 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 금요일 밤 아메무라·난바 혼잡 · 숙소에 짐 맡기고 이동</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-azon-20261225">상세 · 팁</button>
@@ -1272,7 +1263,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.26(토)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.26(토)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1292,7 +1283,6 @@
               <strong>시간:</strong> OPEN 09:40 / START 10:10 · <strong>메모:</strong> 叶望立夏·大島はるな·鈴川愛依 등 9조+<br>
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-27 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 주말 밤 혼잡 · 신사이바시/요쓰바시역 접근성 우수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-kanori-20261226">상세 · 팁</button>
@@ -1329,7 +1319,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.27(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.27(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1349,7 +1339,6 @@
               <strong>시간:</strong> DAY：OPEN 10:40 / START 11:00 NIGHT：OPEN 16:40 / START 17:00 · <strong>메모:</strong> 드링크 ¥700 별도 · TIGET 예매<br>
               <strong>연동 숙박:</strong> 2026-12-27 → 2026-12-28 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 일요일 종연 후 난바역 방면 도보 약 10분</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-kickass-20261227">상세 · 팁</button>
@@ -1374,7 +1363,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.2(수)–12.25(금)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.2(수)</span><span class="nw">–12.25(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1393,7 +1382,6 @@
               <strong>시간:</strong> 11:00–21:00 · <strong>메모:</strong> 한국 발 캐릭터 크리스마스 팝업·포토존<br>
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🧳 동선·짐: 우메다역 직결 · 주말 오후 혼잡 시간 회피 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-momorei-20261202">상세 · 팁</button>
@@ -1418,7 +1406,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.26(토)–2027.1.15(금)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.26(토)</span><span class="nw">–2027.1.15(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1437,7 +1425,6 @@
               <strong>시간:</strong> 11:00–21:00 · <strong>메모:</strong> 레트로 한정 아트 굿즈 · ¥3,000+ 스티커 뽑기<br>
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-27 (1박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🧳 동선·짐: 난바 숙소에서 도보 3~5분 · 연말연시 영업시간 확인</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-pingupez-20261226">상세 · 팁</button>
@@ -1463,7 +1450,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.1(화)–12.25(금)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.1(화)</span><span class="nw">–12.25(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1484,7 +1471,6 @@
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🧳 동선·짐: 쇼핑·카페 혼잡 시간(주말 오후) 피하면 쾌적 · 난바 거점이면 이동 최소</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-andteam-20261201">상세 · 팁</button>
@@ -1510,7 +1496,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.10(목)–12.27(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.10(목)</span><span class="nw">–12.27(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1531,7 +1517,6 @@
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 공연 당일 임시 열차·역 혼잡 고려해 20분 이상 여유 두기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-txt-cookie-20261210">상세 · 팁</button>
@@ -1558,7 +1543,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.22(화)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.22(화)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1581,7 +1566,6 @@
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-beyond-20261222">상세 · 팁</button>
@@ -1620,7 +1604,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.22(화)–12.23(수)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.22(화)</span><span class="nw">–12.23(수)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1642,7 +1626,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 연말 당일·익일 공연<br>
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-24 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 난카이 난바역 남쪽 도보 12분 · 공연장 락커 적음, 난바 숙소 보관 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sj-83z-osaka-20261222">상세 · 팁</button>
@@ -1668,7 +1651,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.22(화)–1.3(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.22(화)</span><span class="nw">–1.3(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1689,7 +1672,6 @@
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🧳 동선·짐: 쇼핑·카페 혼잡 시간(주말 오후) 피하면 쾌적 · 난바 거점이면 이동 최소</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-yumeiro-20261222">상세 · 팁</button>
@@ -1715,7 +1697,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.24(목)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.24(목)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1737,7 +1719,6 @@
               <strong>연동 숙박:</strong> 2026-12-24 → 2026-12-25 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-fanj-20261224">상세 · 팁</button>
@@ -1763,7 +1744,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.24(목)–1.24(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.24(목)</span><span class="nw">–1.24(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1784,7 +1765,6 @@
               <strong>연동 숙박:</strong> 2026-12-24 → 2026-12-25 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 공연 당일 임시 열차·역 혼잡 고려해 20분 이상 여유 두기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-nijisanji-tr-20261224">상세 · 팁</button>
@@ -1810,7 +1790,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.24(목)–2.23(화)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.24(목)</span><span class="nw">–2.23(화)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1831,7 +1811,6 @@
               <strong>연동 숙박:</strong> 2026-12-24 → 2026-12-25 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🧳 동선·짐: 쇼핑·카페 혼잡 시간(주말 오후) 피하면 쾌적 · 난바 거점이면 이동 최소</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-jojo-20261224">상세 · 팁</button>
@@ -1858,7 +1837,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.26(토)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.26(토)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1881,7 +1860,6 @@
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-27 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 난카이 난바역 남쪽 도보 12분 · 공연장 락커 적음, 난바 숙소 보관 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="evnne-osaka-20261226">상세 · 팁</button>
@@ -1908,7 +1886,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.26(토)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.26(토)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1931,7 +1909,6 @@
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-27 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-fanj-20261226">상세 · 팁</button>
@@ -1970,7 +1947,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.26(토)–12.27(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.26(토)</span><span class="nw">–12.27(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -1989,7 +1966,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 돔 투어<br>
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-28 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 나고야도메마에야다역 도보 5분 · 사카에 방면 메이조선 혼잡 주의</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="enhypen-nagoya-20261226">상세 · 팁</button>
@@ -2014,7 +1990,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.29(화)–1.24(일)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.29(화)</span><span class="nw">–1.24(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2035,7 +2011,6 @@
               <strong>연동 숙박:</strong> 2026-12-29 → 2026-12-30 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🧳 동선·짐: 쇼핑·카페 혼잡 시간(주말 오후) 피하면 쾌적 · 난바 거점이면 이동 최소</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-nijisanji-sw-20261229">상세 · 팁</button>
@@ -2062,7 +2037,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.31(목)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.31(목)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2084,7 +2059,6 @@
               <strong>연동 숙박:</strong> 2026-12-31 → 2027-01-01 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-cd-20261231">상세 · 팁</button>
@@ -2111,7 +2085,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2026.12.31(목)–1.1(금)</div>
+              <div class="meta-val mono"><span class="nw">2026.12.31(목)</span><span class="nw">–1.1(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2133,7 +2107,6 @@
               <strong>시간:</strong> 연말연시 돔 · <strong>메모:</strong> 연말연시 돔 2회<br>
               <strong>연동 숙박:</strong> 2026-12-31 → 2027-01-02 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 한신 돔마에→오사카난바 막차 23:55 전후 · 난바역 코인로커 조기 만석 주의(숙소 보관 추천)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="naniwa-osaka-20261231">상세 · 팁</button>
@@ -2159,7 +2132,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.3(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.3(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2180,7 +2153,6 @@
               <strong>연동 숙박:</strong> 2027-01-03 → 2027-01-04 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-circuit-20270103">상세 · 팁</button>
@@ -2205,7 +2177,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.7(목)–1.8(금)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.7(목)</span><span class="nw">–1.8(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2225,7 +2197,6 @@
               <strong>시간:</strong> 18:00 · <strong>메모:</strong> 도쿄 2회 돔 공연<br>
               <strong>연동 숙박:</strong> 2027-01-07 → 2027-01-09 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 스이도바시/고라쿠엔역 퇴장 혼잡 심함 · 캐리어는 숙소나 도쿄역 락커 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="txt-tokyo-20270107">상세 · 팁</button>
@@ -2250,7 +2221,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.7(목)–1.31(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.7(목)</span><span class="nw">–1.31(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2271,7 +2242,6 @@
               <strong>연동 숙박:</strong> 2027-01-07 → 2027-01-08 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🧳 동선·짐: 쇼핑·카페 혼잡 시간(주말 오후) 피하면 쾌적 · 난바 거점이면 이동 최소</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-milky-20270107">상세 · 팁</button>
@@ -2296,7 +2266,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.9(토)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.9(토)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2318,7 +2288,6 @@
               <strong>연동 숙박:</strong> 2027-01-09 → 2027-01-10 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-minitif-20270109">상세 · 팁</button>
@@ -2343,7 +2312,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.11(월)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.11(월)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2364,7 +2333,6 @@
               <strong>연동 숙박:</strong> 2027-01-11 → 2027-01-12 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-bigcat-20270111">상세 · 팁</button>
@@ -2390,7 +2358,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.16(토)–1.17(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.16(토)</span><span class="nw">–1.17(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2410,7 +2378,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 주말 2회<br>
               <strong>연동 숙박:</strong> 2027-01-16 → 2027-01-18 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 유리카모메 아리아케테니스노모리역 · 도요스/신바시 방면 혼잡 대비</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="nogi-ariake-20270116">상세 · 팁</button>
@@ -2436,7 +2403,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.16(토)–1.17(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.16(토)</span><span class="nw">–1.17(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2456,7 +2423,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 팬 감사제<br>
               <strong>연동 숙박:</strong> 2027-01-16 → 2027-01-18 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 구단시타역 2번 출구 퇴장 대기 15분+ · 짐은 사전 보관 권장</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="hinata-budokan-20270116">상세 · 팁</button>
@@ -2481,7 +2447,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.19(화)–1.20(수)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.19(화)</span><span class="nw">–1.20(수)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2501,7 +2467,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 오사카 2회 홀 공연<br>
               <strong>연동 숙박:</strong> 2027-01-19 → 2027-01-21 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 게이한 나카노시마역 직결 · 난바 방면 막차 전 여유 있게 이동</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="andteam-osaka-20270119">상세 · 팁</button>
@@ -2527,7 +2492,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.28(목)–1.29(금)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.28(목)</span><span class="nw">–1.29(금)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2546,7 +2511,6 @@
               <strong>시간:</strong> 목 19:00 / 금 18:30 · <strong>메모:</strong> 졸업 콘서트 2Days<br>
               <strong>연동 숙박:</strong> 2027-01-28 → 2027-01-30 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 하라주쿠·메이지진구마에 도보 5분 · 시부야까지 걸으면 막차·환승 편리</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sakura-yoyogi-20270128">상세 · 팁</button>
@@ -2572,7 +2536,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.30(토)–1.31(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.30(토)</span><span class="nw">–1.31(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2594,7 +2558,6 @@
               <strong>시간:</strong> 토 17:00 / 일 16:00 · <strong>메모:</strong> 핵심 돔 수요 (주말)<br>
               <strong>연동 숙박:</strong> 2027-01-30 → 2027-02-01 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 한신 돔마에→오사카난바 막차 23:55 전후 · 난바역 코인로커 조기 만석 주의(숙소 보관 추천)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="txt-osaka-20270130">상세 · 팁</button>
@@ -2621,7 +2584,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.30(토)–1.31(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.30(토)</span><span class="nw">–1.31(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2641,7 +2604,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 주말 아레나 2회<br>
               <strong>연동 숙박:</strong> 2027-01-30 → 2027-02-01 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 신요코하마역 도보 4분 · 신칸센/도요코선 환승 빠름</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="wayv-yokohama-20270130">상세 · 팁</button>
@@ -2667,7 +2629,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.30(토)–1.31(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.30(토)</span><span class="nw">–1.31(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2687,7 +2649,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 주말 2회<br>
               <strong>연동 숙박:</strong> 2027-01-30 → 2027-02-01 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 공연 당일 임시 열차·역 혼잡 고려해 20분 이상 여유 두기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="jyp-tokyo-20270130">상세 · 팁</button>
@@ -2713,7 +2674,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.1.31(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.1.31(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2735,7 +2696,6 @@
               <strong>연동 숙박:</strong> 2027-01-31 → 2027-02-01 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-astrofes-20270131">상세 · 팁</button>
@@ -2760,7 +2720,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.2(화)–2.3(수)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.2(화)</span><span class="nw">–2.3(수)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2779,7 +2739,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 평일 2회<br>
               <strong>연동 숙박:</strong> 2027-02-02 → 2027-02-04 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 하라주쿠·메이지진구마에 도보 5분 · 시부야까지 걸으면 막차·환승 편리</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="ateez-tokyo-20270202">상세 · 팁</button>
@@ -2804,7 +2763,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.3(수)–2.4(목)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.3(수)</span><span class="nw">–2.4(목)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2823,7 +2782,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 간사이 아레나<br>
               <strong>연동 숙박:</strong> 2027-02-03 → 2027-02-05 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 고베 산노미야역 셔틀/도보 20분 · 오사카난바행 한신 특급 막차 약 23:10</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="andteam-kobe-20270203">상세 · 팁</button>
@@ -2848,7 +2806,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.5(금)–2.14(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.5(금)</span><span class="nw">–2.14(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2869,7 +2827,6 @@
               <strong>연동 숙박:</strong> 2027-02-05 → 2027-02-06 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 공연 당일 임시 열차·역 혼잡 고려해 20분 이상 여유 두기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="oshi-bn-20270205">상세 · 팁</button>
@@ -2894,7 +2851,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.6(토)–2.7(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.6(토)</span><span class="nw">–2.7(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2913,7 +2870,6 @@
               <strong>시간:</strong> 토 17:00 / 일 16:00 · <strong>메모:</strong> 주말 돔 2회<br>
               <strong>연동 숙박:</strong> 2027-02-06 → 2027-02-08 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 도진마치역 도보 15분 · 하카타/텐진행 임시버스 대기 길어짐</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="enhypen-fukuoka-20270206">상세 · 팁</button>
@@ -2938,7 +2894,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.10(수)–2.11(목)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.10(수)</span><span class="nw">–2.11(목)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -2958,7 +2914,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 스페셜 돔 2회<br>
               <strong>연동 숙박:</strong> 2027-02-10 → 2027-02-12 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 스이도바시/고라쿠엔역 퇴장 혼잡 심함 · 캐리어는 숙소나 도쿄역 락커 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="xg-tokyo-20270210">상세 · 팁</button>
@@ -2983,7 +2938,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.11(목)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.11(목)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3005,7 +2960,6 @@
               <strong>연동 숙박:</strong> 2027-02-11 → 2027-02-12 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="chika-minitif-20270211">상세 · 팁</button>
@@ -3030,7 +2984,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.13(토)–2.14(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.13(토)</span><span class="nw">–2.14(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3049,7 +3003,6 @@
               <strong>시간:</strong> 추후 공개 · <strong>메모:</strong> 발렌타인 주말<br>
               <strong>연동 숙박:</strong> 2027-02-13 → 2027-02-15 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 공연 당일 임시 열차·역 혼잡 고려해 20분 이상 여유 두기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="ateez-kobe-20270213">상세 · 팁</button>
@@ -3074,7 +3027,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.15(월)–2.16(화)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.15(월)</span><span class="nw">–2.16(화)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3093,7 +3046,6 @@
               <strong>시간:</strong> 18:30 · <strong>메모:</strong> 전석 지정 ¥9,800<br>
               <strong>연동 숙박:</strong> 2027-02-15 → 2027-02-17 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: JR 가이힌마쿠하리역 케이요선 · 도쿄역 직통 약 30분(주말 막차 확인)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="hinata-makuhari-20270215">상세 · 팁</button>
@@ -3118,7 +3070,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.17(수)–2.22(월)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.17(수)</span><span class="nw">–2.22(월)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3137,7 +3089,6 @@
               <strong>시간:</strong> 6일간 총 8공연 · <strong>메모:</strong> 6일 8공연 (5월 도쿄돔 예정)<br>
               <strong>연동 숙박:</strong> 2027-02-17 → 2027-02-23 (6박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 유리카모메 아리아케테니스노모리역 · 도요스/신바시 방면 혼잡 대비</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="nogi-15th-20270217">상세 · 팁</button>
@@ -3162,7 +3113,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.19(금)–2.20(토)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.19(금)</span><span class="nw">–2.20(토)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3183,7 +3134,6 @@
               <strong>시간:</strong> 금 18:00 / 토 16:00 · <strong>메모:</strong> 지정석 ¥17,000 기준<br>
               <strong>연동 숙박:</strong> 2027-02-19 → 2027-02-21 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 한신 돔마에→오사카난바 막차 23:55 전후 · 난바역 코인로커 조기 만석 주의(숙소 보관 추천)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="enhypen-osaka-20270219">상세 · 팁</button>
@@ -3208,7 +3158,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.20(토)–2.21(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.20(토)</span><span class="nw">–2.21(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3227,7 +3177,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 주말 돔 2회<br>
               <strong>연동 숙박:</strong> 2027-02-20 → 2027-02-22 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 나고야도메마에야다역 도보 5분 · 사카에 방면 메이조선 혼잡 주의</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="txt-nagoya-20270220">상세 · 팁</button>
@@ -3252,7 +3201,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.26(금)–2.28(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.26(금)</span><span class="nw">–2.28(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3271,7 +3220,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 3일 연속 공연<br>
               <strong>연동 숙박:</strong> 2027-02-26 → 2027-03-01 (3박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 하라주쿠·메이지진구마에 도보 5분 · 시부야까지 걸으면 막차·환승 편리</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="nctwish-tokyo-20270226">상세 · 팁</button>
@@ -3296,7 +3244,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.2.27(토)–2.28(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.2.27(토)</span><span class="nw">–2.28(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3317,7 +3265,6 @@
               <strong>시간:</strong> 토 17:00 / 일 17:00 · <strong>메모:</strong> 지정석 ¥16,000 기준<br>
               <strong>연동 숙박:</strong> 2027-02-27 → 2027-03-01 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 한신 돔마에→오사카난바 막차 23:55 전후 · 난바역 코인로커 조기 만석 주의(숙소 보관 추천)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="xg-osaka-20270227">상세 · 팁</button>
@@ -3342,7 +3289,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.3.2(화)</div>
+              <div class="meta-val mono"><span class="nw">2027.3.2(화)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3364,7 +3311,6 @@
               <strong>연동 숙박:</strong> 2027-03-02 → 2027-03-03 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 난카이 난바역 남쪽 도보 12분 · 공연장 락커 적음, 난바 숙소 보관 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sf9-osaka-20270302">상세 · 팁</button>
@@ -3389,7 +3335,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.3.5(금)–3.7(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.3.5(금)</span><span class="nw">–3.7(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3408,7 +3354,6 @@
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 3일 연속 공연<br>
               <strong>연동 숙박:</strong> 2027-03-05 → 2027-03-08 (3박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 고베 산노미야역 셔틀/도보 20분 · 오사카난바행 한신 특급 막차 약 23:10</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="nctwish-kobe-20270305">상세 · 팁</button>
@@ -3433,7 +3378,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.3.6(토)–3.7(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.3.6(토)</span><span class="nw">–3.7(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3453,7 +3398,6 @@
               <strong>시간:</strong> 토 18:30 / 일 16:00 · <strong>메모:</strong> 추가 확정 돔 공연<br>
               <strong>연동 숙박:</strong> 2027-03-06 → 2027-03-08 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 스이도바시/고라쿠엔역 퇴장 혼잡 심함 · 캐리어는 숙소나 도쿄역 락커 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="aespa-tokyo-20270306">상세 · 팁</button>
@@ -3478,7 +3422,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.3.20(토)–3.21(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.3.20(토)</span><span class="nw">–3.21(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3498,7 +3442,6 @@
               <strong>시간:</strong> 토 17:30 / 일 15:30 · <strong>메모:</strong> 지정석 ¥11,000<br>
               <strong>연동 숙박:</strong> 2027-03-20 → 2027-03-22 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 오사카조코엔/모리노미야역 퇴장 정체 20~30분 · 귀가 전 우메다·난바행 환승 여유 잡기</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sakura-osaka-20270320">상세 · 팁</button>
@@ -3524,7 +3467,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.3.28(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.3.28(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3546,7 +3489,6 @@
               <strong>연동 숙박:</strong> 2027-03-28 → 2027-03-29 (1박, 성인 2명 기본)
             </div>
             
-            <div class="transit-box">🚇 막차·짐: 난카이 난바역 남쪽 도보 12분 · 공연장 락커 적음, 난바 숙소 보관 추천</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="izna-osaka-20270328">상세 · 팁</button>
@@ -3571,7 +3513,7 @@
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
-              <div class="meta-val mono">2027.4.3(토)–4.4(일)</div>
+              <div class="meta-val mono"><span class="nw">2027.4.3(토)</span><span class="nw">–4.4(일)</span></div>
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
@@ -3592,7 +3534,6 @@
               <strong>시간:</strong> 토 18:30 / 일 16:00 · <strong>메모:</strong> 벚꽃 시즌 돔 2회<br>
               <strong>연동 숙박:</strong> 2027-04-03 → 2027-04-05 (2박, 성인 2명 기본)
             </div>
-            <div class="transit-box">🚇 막차·짐: 한신 돔마에→오사카난바 막차 23:55 전후 · 난바역 코인로커 조기 만석 주의(숙소 보관 추천)</div>
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="aespa-osaka-20270403">상세 · 팁</button>
@@ -3999,9 +3940,20 @@
           ["(월)", "（月）"], ["(화)", "（火）"], ["(수)", "（水）"], ["(목)", "（木）"], ["(금)", "（金）"], ["(토)", "（土）"], ["(일)", "（日）"],
           ["(월)–", "（月）–"], ["(화)–", "（火）–"], ["(수)–", "（水）–"], ["(목)–", "（木）–"], ["(금)–", "（金）–"], ["(토)–", "（土）–"], ["(일)–", "（日）–"],
           ["추천 숙소는 해당 날짜", "おすすめ宿は該当期間"],
-          ["에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.", "に満室です。隣のボタンから周辺宿を検索できます。"]
+          ["에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.", "に満室です。隣のボタンから周辺宿を検索できます。"],
+          ["나니와단시 (なにわ男子)", "なにわ男子"],
+          ["노기자카46 (乃木坂46)", "乃木坂46"],
+          ["히나타자카46 (日向坂46)", "日向坂46"],
+          ["사쿠라자카46 (櫻坂46)", "櫻坂46"],
+          ["니지산지 (にじさんじ)", "にじさんじ"],
+          ["은하특급 밀키☆서브웨이", "銀河特急 ミルキー☆サブウェイ"],
+          ["꿈빛 파티시엘", "夢色パティシエール"],
+          ["죠죠의 기묘한 모험", "ジョジョの奇妙な冒険"],
+          ["叶望立夏 주최", "叶望立夏 主催"],
+          ["MERRY POP (GRINOAH · Lumi Prima 외)", "MERRY POP（GRINOAH・Lumi Prima ほか）"],
+          ["sugarland (AIWO · Axelight · AZ-ON 외)", "sugarland（AIWO・Axelight・AZ-ON ほか）"]
         ];
-        document.querySelectorAll(".meta-val, .tour, .access-box, .nook-status, .transit-box").forEach(el => {
+        document.querySelectorAll(".meta-val, .tour, .artist, .access-box, .nook-status").forEach(el => {
           if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
           if (lang === "ko") {
             el.innerHTML = el.dataset.origHtml;
@@ -4048,7 +4000,7 @@
           "날짜 · 기간": "日程・期間",
           "날짜": "日程",
           "장소": "会場",
-          "추천 숙소 마감": "おすすめ宿 満室",
+          "추천 숙소 마감": "満室",
           "에어비앤비 (1박)": "Airbnb（1泊）",
           "에어비앤비 검색": "Airbnbで検索",
           "첫날 1박": "初日1泊",
@@ -4090,7 +4042,7 @@
           "日程・期間": "날짜 · 기간",
           "日程": "날짜",
           "会場": "장소",
-          "おすすめ宿 満室": "추천 숙소 마감",
+          "満室": "추천 숙소 마감",
           "Airbnb（1泊）": "에어비앤비 (1박)",
           "Airbnbで検索": "에어비앤비 검색",
           "初日1泊": "첫날 1박",

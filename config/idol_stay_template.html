@@ -582,6 +582,9 @@
 
     .meta-val.mono { font-family: var(--font-mono); font-size: 12.5px; }
 
+    /* 날짜 범위 스팬: 토막 안에서는 줄바꿈을 막는다 (예: '(금)'만 다음 줄로 떨어짐 방지) */
+    .nw { white-space: nowrap; }
+
     .ticket-stub {
       position: relative;
       background: var(--stub-stub);
@@ -642,16 +645,6 @@
       background: #fff7ed;
       border: 1px solid #fdba74;
       color: #7c2d12;
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-
-    .transit-box {
-      background: #f3f0f8;
-      border: 1px solid #ddd6eb;
-      color: #342c47;
       border-radius: 12px;
       padding: 9px 12px;
       font-size: 12.5px;
@@ -722,10 +715,11 @@
     .btn-airbnb.full-badge {
       background: #dcd6e6;
       color: #4b435a;
-      flex: 0.9 1 100px;
+      flex: 0 0 auto;
       font-size: 12.5px;
-      padding: 0 8px;
+      padding: 0 10px;
       cursor: default;
+      white-space: nowrap;
     }
 
     .btn-airbnb:active { transform: scale(0.98); opacity: 0.92; }
@@ -1129,7 +1123,6 @@
     .access-box.namba { background: var(--mint-soft); border-color: var(--mint); }
     .access-title { color: var(--mint-strong); }
     .overlap-box { background: #FFF3E4; border-color: #FFD3A6; color: #7A430C; }
-    .transit-box { background: #FFF4F8; border-color: var(--line); color: var(--stub-ink); }
     .official-link { background: #FFFFFF; color: var(--stub-ink); border-color: var(--stub-line); }
     .btn-airbnb { background: var(--accent-strong); color: #FFFFFF; }
     .btn-airbnb.alt { background: #4A3F44; color: #FFFFFF; }
@@ -1696,9 +1689,7 @@
           ["아메리카무라 BEYOND", "アメリカ村 BEYOND"],
           ["아메리카무라 DROP", "アメリカ村 DROP"],
           ["아메무라 라이브하우스 공식 스케줄 자동 수집", "アメ村ライブハウス公式スケジュール自動収集"],
-          ["아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!", "アメ村ライブハウスの公式スケジュールから自動収集した日程だよ。難波の宿から心斎橋・アメ村へ徒歩圏内！"],
           ["자동 수집 · 최신 정보는 공식 페이지에서 확인", "自動収集・最新情報は公式ページで確認"],
-          ["🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수", "🚇 終電・荷物：御堂筋線 心斎橋／難波の終電 23:45〜23:55・深夜特典会は徒歩圏の宿が必須"],
           ["누쿠하우스 1 · 노을 지는 발코니", "ぬくハウス 1・夕焼けのバルコニー"],
           ["누쿠하우스 2 · 아메리카무라 뷰", "ぬくハウス 2・アメ村ビュー"],
           ["누쿠하우스 3 · 종이등 아래", "ぬくハウス 3・紙灯籠の下"],
@@ -1742,9 +1733,20 @@
           ["(1박, 성인 2명 기본)", "（1泊・大人2名基本）"],
           ["(월)", "（月）"], ["(화)", "（火）"], ["(수)", "（水）"], ["(목)", "（木）"], ["(금)", "（金）"], ["(토)", "（土）"], ["(일)", "（日）"],
           ["(월)–", "（月）–"], ["(화)–", "（火）–"], ["(수)–", "（水）–"], ["(목)–", "（木）–"], ["(금)–", "（金）–"], ["(토)–", "（土）–"], ["(일)–", "（日）–"],
-          ["· 성인 2명 기본", "・大人2名基本"]
+          ["· 성인 2명 기본", "・大人2名基本"],
+          ["나니와단시 (なにわ男子)", "なにわ男子"],
+          ["노기자카46 (乃木坂46)", "乃木坂46"],
+          ["히나타자카46 (日向坂46)", "日向坂46"],
+          ["사쿠라자카46 (櫻坂46)", "櫻坂46"],
+          ["니지산지 (にじさんじ)", "にじさんじ"],
+          ["은하특급 밀키☆서브웨이", "銀河特急 ミルキー☆サブウェイ"],
+          ["꿈빛 파티시엘", "夢色パティシエール"],
+          ["죠죠의 기묘한 모험", "ジョジョの奇妙な冒険"],
+          ["叶望立夏 주최", "叶望立夏 主催"],
+          ["MERRY POP (GRINOAH · Lumi Prima 외)", "MERRY POP（GRINOAH・Lumi Prima ほか）"],
+          ["sugarland (AIWO · Axelight · AZ-ON 외)", "sugarland（AIWO・Axelight・AZ-ON ほか）"]
         ];
-        document.querySelectorAll(".meta-val, .tour, .access-box, .nook-status, .transit-box").forEach(el => {
+        document.querySelectorAll(".meta-val, .tour, .artist, .access-box, .nook-status").forEach(el => {
           if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
           if (lang === "ko") {
             el.innerHTML = el.dataset.origHtml;
@@ -1797,7 +1799,7 @@
           "날짜 · 기간": "日程・期間",
           "날짜": "日程",
           "장소": "会場",
-          "추천 숙소 마감": "おすすめ宿 満室",
+          "추천 숙소 마감": "満室",
           "에어비앤비 (1박)": "Airbnb（1泊）",
           "에어비앤비 검색": "Airbnbで検索",
           "첫날 1박": "初日1泊",
@@ -1840,7 +1842,7 @@
           "日程・期間": "날짜 · 기간",
           "日程": "날짜",
           "会場": "장소",
-          "おすすめ宿 満室": "추천 숙소 마감",
+          "満室": "추천 숙소 마감",
           "Airbnb（1泊）": "에어비앤비 (1박)",
           "Airbnbで検索": "에어비앤비 검색",
           "初日1泊": "첫날 1박",
