@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#14111f">
   <title>아이돌 공연 × 숙소</title>
   <style>
     /*
@@ -12,48 +14,67 @@
       2. Collector's concert ticket-stub board on deep stage-plum night with perforated ivory ticket stubs and coral/cyan stage accents
       3. Namba Station subway departure flip-board in steel gray + orange LED
       Chosen: #2 — Deep stage-plum night ground (#14111F) with crisp perforated ticket stubs (#FFFDF9) and vibrant coral (#FF4F6E) / electric mint (#2ED8A3) accents. Opening it feels like flipping through live tour tickets, underground live-house flyers, and oshikatsu pop-up passes before a weekend trip.
+      Refined: mobile-first spacing, softer ticket notches, ink-friendly light mode, and affiliate strips styled as slip-in vouchers that sit between the ticket cards.
     */
 
     :root {
       --bg: #14111f;
       --bg-elev: #1e1930;
-      --bg-soft: #26203d;
+      --bg-soft: #28213f;
+      --line: rgba(255, 255, 255, 0.10);
       --stub-bg: #fffdf9;
+      --stub-alt: #f7f3fb;
+      --stub-stub: #f8f5fc;
+      --stub-stub-alt: #f1ecf8;
       --stub-ink: #1b1629;
       --stub-muted: #675e78;
       --stub-line: #e4ddec;
       --ink: #f8f5ff;
       --muted: #b8afd0;
       --accent: #ff4f6e;
+      --accent-strong: #ff8298;
       --accent-ink: #ffffff;
       --mint: #2ed8a3;
+      --mint-strong: #2ed8a3;
+      --amber-strong: #ffb454;
       --kpop-tag: #ff4f6e;
       --jidol-tag: #8a5cff;
       --chika-tag: #ff8a00;
       --oshi-tag: #00a896;
-      --shadow: 0 12px 28px rgba(7, 4, 18, 0.42);
-      --radius: 18px;
+      --shadow: 0 14px 30px rgba(7, 4, 18, 0.45);
+      --shadow-sm: 0 4px 14px rgba(7, 4, 18, 0.26);
+      --radius: 20px;
       --font-display: "Do Hyeon", "Pretendard", sans-serif;
-      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f1ebf8;
-        --bg-elev: #e6ddf2;
-        --bg-soft: #dbd0eb;
+        --bg: #f3edf9;
+        --bg-elev: #ffffff;
+        --bg-soft: #ece4f6;
+        --line: rgba(27, 22, 41, 0.10);
         --stub-bg: #ffffff;
+        --stub-alt: #faf7fe;
+        --stub-stub: #f8f5fc;
+        --stub-stub-alt: #f3eef9;
         --stub-ink: #1b1629;
         --stub-muted: #5d546e;
         --stub-line: #e2d9ed;
         --ink: #1b1629;
         --muted: #5a4f70;
-        --shadow: 0 10px 24px rgba(38, 22, 68, 0.12);
+        --accent-strong: #cf1f47;
+        --mint-strong: #0a8a61;
+        --amber-strong: #a85f00;
+        --shadow: 0 12px 26px rgba(38, 22, 68, 0.12);
+        --shadow-sm: 0 4px 12px rgba(38, 22, 68, 0.08);
       }
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html { -webkit-text-size-adjust: 100%; }
 
     html, body {
       margin: 0;
@@ -61,30 +82,31 @@
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-body);
-      line-height: 1.45;
+      line-height: 1.5;
       overflow-x: hidden;
     }
 
     body {
       min-height: 100svh;
-      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      padding-bottom: calc(30px + env(safe-area-inset-bottom));
       background-image:
-        radial-gradient(600px 280px at 85% -40px, rgba(255, 79, 110, 0.24), transparent 70%),
-        radial-gradient(500px 260px at 0% 40px, rgba(46, 216, 163, 0.16), transparent 72%);
+        radial-gradient(640px 300px at 100% -60px, rgba(255, 79, 110, 0.22), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(46, 216, 163, 0.14), transparent 72%);
+      background-repeat: no-repeat;
     }
 
     .wrap {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 18px 16px 0;
+      padding: 20px clamp(14px, 4vw, 22px) 0;
     }
 
     .hero {
-      padding: 6px 2px 14px;
+      padding: 6px 2px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .hero-top {
@@ -97,9 +119,20 @@
     .hero h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: clamp(28px, 6vw, 40px);
+      font-size: clamp(30px, 7vw, 42px);
       letter-spacing: -0.01em;
       line-height: 1.08;
+      background: linear-gradient(100deg, var(--ink) 35%, var(--accent-strong) 78%, var(--mint-strong) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .hero-badge {
@@ -108,55 +141,69 @@
       font-weight: 700;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(255, 79, 110, 0.16);
-      color: var(--accent);
+      background: rgba(255, 79, 110, 0.14);
+      color: var(--accent-strong);
       border: 1px solid rgba(255, 79, 110, 0.38);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
+    .lang-btn {
+      min-width: 44px;
+      min-height: 38px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .lang-btn:active { transform: scale(0.94); }
+    .lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .hero-sub {
       margin: 0;
       font-size: 14px;
       color: var(--muted);
+      max-width: 62ch;
     }
 
     .stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      margin: 4px 0 14px;
+      margin: 2px 0 14px;
     }
 
     .stat {
       background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 10px 8px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 8px 9px;
       min-width: 0;
       text-align: center;
     }
 
-    @media (prefers-color-scheme: light) {
-      .stat { border-color: rgba(27, 22, 41, 0.08); }
-    }
-
     .stat-num {
       font-family: var(--font-mono);
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
-      line-height: 1.15;
+      line-height: 1.1;
       color: var(--ink);
     }
 
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.mint { color: var(--mint); }
-    .stat-num.amber { color: #ff9f2e; }
+    .stat-num.accent { color: var(--accent-strong); }
+    .stat-num.mint { color: var(--mint-strong); }
+    .stat-num.amber { color: var(--amber-strong); }
 
     .stat-lbl {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -165,8 +212,8 @@
     .controls {
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 16px;
       min-width: 0;
     }
 
@@ -178,23 +225,23 @@
 
     .search-box input {
       width: 100%;
-      min-height: 46px;
-      padding: 10px 42px 10px 14px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      min-height: 48px;
+      padding: 12px 44px 12px 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
       background: var(--bg-elev);
       color: var(--ink);
       font-family: var(--font-body);
       font-size: 15px;
       outline: none;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .search-box input { border-color: rgba(27, 22, 41, 0.14); }
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-box input::placeholder { color: var(--muted); }
-    .search-box input:focus { border-color: var(--accent); }
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(255, 79, 110, 0.16);
+    }
 
     .search-clear {
       position: absolute;
@@ -210,49 +257,71 @@
       align-items: center;
       justify-content: center;
     }
-
     .search-clear.show { display: flex; }
 
     .filter-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      padding: 2px 0;
+      padding: 1px 0;
     }
 
-    .filter-strip::-webkit-scrollbar { display: none; }
-
     .chip {
-      min-height: 42px;
-      padding: 0 13px;
+      min-height: 40px;
+      padding: 0 14px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border: 1.5px solid var(--line);
       background: var(--bg-elev);
       color: var(--ink);
       font-family: var(--font-body);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.1s ease, background 0.15s ease;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .chip { border-color: rgba(27, 22, 41, 0.14); }
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .chip:active { transform: scale(0.96); }
+    .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .chip.active {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
+      box-shadow: 0 6px 14px rgba(255, 79, 110, 0.26);
     }
 
     .chip.sub.active {
       background: var(--mint);
       border-color: var(--mint);
-      color: #0b2c20;
+      color: #08271c;
+      box-shadow: 0 6px 14px rgba(46, 216, 163, 0.22);
+    }
+
+    .chip.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-style: dashed;
+      background: transparent;
+      color: var(--muted);
+    }
+    .chip.toggle::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.7;
+    }
+    .chip.toggle.on {
+      border-style: solid;
+      border-color: rgba(46, 216, 163, 0.55);
+      background: rgba(46, 216, 163, 0.12);
+      color: var(--mint-strong);
+      box-shadow: none;
     }
 
     .list {
@@ -261,29 +330,49 @@
       gap: 14px;
     }
 
-    @media (min-width: 720px) {
-      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 760px) {
+      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     }
 
     .ticket {
+      --ticket-accent: var(--accent);
+      position: relative;
       background: var(--stub-bg);
       color: var(--stub-ink);
       border-radius: var(--radius);
+      border-top: 4px solid var(--ticket-accent);
       box-shadow: var(--shadow);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      position: relative;
     }
 
     .ticket[hidden] { display: none !important; }
+    .ticket[data-cat="kpop"] { --ticket-accent: var(--kpop-tag); }
+    .ticket[data-cat="jidol"] { --ticket-accent: var(--jidol-tag); }
+    .ticket[data-cat="chika"] { --ticket-accent: var(--chika-tag); }
+    .ticket[data-cat="oshi"] { --ticket-accent: var(--oshi-tag); }
+
+    @media (hover: hover) {
+      .ticket { transition: transform 0.16s ease; }
+      .ticket:hover { transform: translateY(-2px); }
+    }
+
+    /* 자동 수집 카드: 보라 계열 종이 + 점선 상단으로 수동 큐레이션과 구분 */
+    .ticket.auto {
+      --ticket-accent: #9a8fc0;
+      border-top-style: dashed;
+      background: var(--stub-alt);
+    }
+    .ticket.auto .ticket-stub { background: var(--stub-stub-alt); }
+    .ticket.auto .artist { font-size: 19.5px; line-height: 1.28; }
 
     .ticket-main {
-      padding: 15px 16px 14px;
+      padding: 14px 16px 13px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
       min-height: 44px;
     }
 
@@ -308,8 +397,8 @@
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
       background: #1b1629;
       color: #fff;
     }
@@ -321,8 +410,8 @@
     .cat-pill {
       font-size: 11px;
       font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
       color: #fff;
     }
     .cat-pill.kpop { background: var(--kpop-tag); }
@@ -333,20 +422,50 @@
     .region-pill {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: #eee8f6;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #efe9f7;
       color: #3a304d;
     }
 
     .nook-pill {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 7px;
       background: #e6fbf3;
       color: #0b6e50;
       border: 1px solid #a8ebd2;
+    }
+
+    .overlap-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #fff0e5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+
+    .auto-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: transparent;
+      color: #5d4f86;
+      border: 1px dashed #b6a4dc;
+    }
+
+    .kw-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #fff0f4;
+      color: #c2184b;
+      border: 1px solid #ffc2d1;
     }
 
     .star-btn {
@@ -371,23 +490,34 @@
       margin: 0;
       font-family: var(--font-display);
       font-size: 22px;
-      line-height: 1.15;
+      line-height: 1.2;
       color: var(--stub-ink);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      text-wrap: balance;
+    }
+
+    .kw-mark {
+      background: rgba(255, 79, 110, 0.16);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 4px;
     }
 
     .tour {
-      margin: -2px 0 0;
+      margin: 0;
       font-size: 13px;
       color: var(--stub-muted);
       font-weight: 500;
+      overflow-wrap: anywhere;
     }
 
     .meta-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
       gap: 8px;
       margin-top: 2px;
-      padding-top: 9px;
+      padding-top: 10px;
       border-top: 1.5px dashed var(--stub-line);
     }
 
@@ -397,6 +527,7 @@
       font-size: 11px;
       color: var(--stub-muted);
       font-weight: 600;
+      letter-spacing: 0.02em;
     }
 
     .meta-val {
@@ -404,18 +535,35 @@
       font-weight: 700;
       color: var(--stub-ink);
       margin-top: 1px;
+      overflow-wrap: anywhere;
     }
 
     .meta-val.mono { font-family: var(--font-mono); font-size: 12.5px; }
 
     .ticket-stub {
-      background: #f8f5fc;
+      position: relative;
+      background: var(--stub-stub);
       border-top: 2px dashed var(--stub-line);
-      padding: 12px 16px 14px;
+      padding: 13px 16px 15px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+
+    /* 티켓 절취선 양 끝의 반원 홈 */
+    .ticket-stub::before,
+    .ticket-stub::after {
+      content: "";
+      position: absolute;
+      top: -10px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg);
+      pointer-events: none;
+    }
+    .ticket-stub::before { left: -10px; }
+    .ticket-stub::after { right: -10px; }
 
     .ticket-detail {
       display: none;
@@ -431,9 +579,9 @@
       background: #ffffff;
       border: 1px solid var(--stub-line);
       border-radius: 12px;
-      padding: 9px 11px;
-      font-size: 13px;
-      line-height: 1.45;
+      padding: 10px 12px;
+      font-size: 12.8px;
+      line-height: 1.5;
     }
 
     .access-box.namba {
@@ -448,14 +596,52 @@
       margin-bottom: 2px;
     }
 
+    .overlap-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #7c2d12;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .transit-box {
+      background: #f3f0f8;
+      border: 1px solid #ddd6eb;
+      color: #342c47;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .official-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--stub-line);
+      background: #fff;
+      color: #3a304d;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .official-link:active { transform: scale(0.98); }
+
     .stub-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
+      align-items: stretch;
     }
 
     .btn-airbnb {
-      flex: 1;
+      flex: 1 1 120px;
       min-height: 44px;
       padding: 0 14px;
       border-radius: 12px;
@@ -463,11 +649,12 @@
       color: #ffffff;
       text-decoration: none;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-align: center;
     }
 
     .btn-airbnb.alt {
@@ -476,11 +663,35 @@
       font-size: 13px;
     }
 
+    .btn-airbnb.nook-direct {
+      background: #0b8a62;
+      color: #ffffff;
+      flex: 1.45 1 140px;
+      font-size: 13px;
+      padding: 0 10px;
+    }
+    .btn-airbnb.sub-search {
+      background: #ff385c;
+      color: #ffffff;
+      flex: 0.75 1 90px;
+      font-size: 12.5px;
+      padding: 0 8px;
+    }
+    .btn-airbnb.full-badge {
+      background: #dcd6e6;
+      color: #4b435a;
+      flex: 0.9 1 100px;
+      font-size: 12.5px;
+      padding: 0 8px;
+      cursor: default;
+    }
+
     .btn-airbnb:active { transform: scale(0.98); opacity: 0.92; }
 
     .btn-detail {
+      flex: 0 0 auto;
       min-height: 44px;
-      padding: 0 13px;
+      padding: 0 14px;
       border-radius: 12px;
       border: 1.5px solid var(--stub-line);
       background: #fff;
@@ -494,30 +705,166 @@
 
     .btn-detail:active { transform: scale(0.96); }
 
+    .nook-status {
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .nook-status.open-room {
+      background: #e6fbf3;
+      border: 1px solid #8ae0bf;
+      color: #094d37;
+    }
+    .nook-status.full-room {
+      background: #f3eff8;
+      border: 1px solid #dfd7ea;
+      color: #534a63;
+    }
+    .nook-status.unknown-room {
+      background: #fff7e6;
+      border: 1px dashed #f0c36b;
+      color: #6b4e12;
+    }
+    .mini-room-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-room-chip, .mini-room-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: #0b8a62;
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 공연 카드 사이에 끼워 넣는 인라인 제휴 스트립 — 티켓 사이의 교환권 슬립 느낌 */
+    .aff-inline {
+      grid-column: 1 / -1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 13px 14px 12px 18px;
+      border-radius: var(--radius);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0)), var(--bg-elev);
+      overflow: hidden;
+    }
+    .aff-inline[hidden] { display: none !important; }
+    .aff-inline::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent), var(--mint));
+      opacity: 0.85;
+    }
+    @media (prefers-color-scheme: light) {
+      .aff-inline {
+        border-color: rgba(27, 22, 41, 0.18);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)), var(--bg-elev);
+      }
+    }
+    .aff-inline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .aff-inline-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .aff-inline-pr {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--accent-strong);
+      background: rgba(255, 79, 110, 0.12);
+      border: 1px solid rgba(255, 79, 110, 0.38);
+    }
+    .aff-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .aff-btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffc3ae;
+      background: rgba(255, 122, 80, 0.14);
+      border: 1px solid rgba(255, 122, 80, 0.42);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .aff-btn:active { transform: scale(0.97); }
+    .aff-btn.esim {
+      color: #b7d0ff;
+      background: rgba(90, 150, 255, 0.14);
+      border-color: rgba(90, 150, 255, 0.42);
+    }
+    .aff-btn.yesim {
+      color: #d0c8ff;
+      background: rgba(140, 120, 255, 0.16);
+      border-color: rgba(140, 120, 255, 0.45);
+    }
+    @media (prefers-color-scheme: light) {
+      .aff-btn { color: #b23a00; background: #fff2ea; border-color: #ffc9ad; }
+      .aff-btn.esim { color: #1553c7; background: #eef4ff; border-color: #bcd3ff; }
+      .aff-btn.yesim { color: #4b32c7; background: #f3f0ff; border-color: #cfc4ff; }
+    }
+    .aff-inline-note {
+      margin: 0;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
     .empty {
       text-align: center;
-      padding: 40px 20px;
+      padding: 38px 18px;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14.5px;
       background: var(--bg-elev);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
+      margin-top: 16px;
     }
 
     .empty[hidden] { display: none !important; }
 
     .footer-card {
-      margin-top: 22px;
+      margin-top: 24px;
       background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 16px 16px 15px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-    }
-
-    @media (prefers-color-scheme: light) {
-      .footer-card { border-color: rgba(27, 22, 41, 0.1); }
     }
 
     .footer-title {
@@ -555,207 +902,48 @@
     .btn-prompt.secondary {
       background: var(--bg-soft);
       color: var(--ink);
+      border: 1px solid var(--line);
     }
 
     .note {
       margin: 14px 4px 0;
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
-
-    .btn-airbnb.nook-direct {
-      background: #0b8a62;
-      color: #ffffff;
-      flex: 1.45;
-      font-size: 13px;
-      padding: 0 10px;
-    }
-    .btn-airbnb.sub-search {
-      background: #ff385c;
-      color: #ffffff;
-      flex: 0.75;
-      font-size: 12.5px;
-      padding: 0 8px;
-    }
-    .btn-airbnb.full-badge {
-      background: #dcd6e6;
-      color: #4b435a;
-      flex: 0.9;
-      font-size: 12.5px;
-      padding: 0 8px;
-      cursor: default;
-    }
-    .nook-status {
-      border-radius: 12px;
-      padding: 9px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .nook-status.open-room {
-      background: #e6fbf3;
-      border: 1px solid #8ae0bf;
-      color: #094d37;
-    }
-    .nook-status.full-room {
-      background: #f3eff8;
-      border: 1px solid #dfd7ea;
-      color: #534a63;
-    }
-    .nook-status.unknown-room {
-      background: #fff7e6;
-      border: 1px dashed #f0c36b;
-      color: #6b4e12;
-    }
-    .mini-room-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .mini-room-chip, .mini-room-link {
-      display: inline-flex;
-      align-items: center;
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 8px;
-      background: #0b8a62;
-      color: #fff;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-
-    .hero-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .lang-btn {
-      min-width: 42px;
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      background: var(--bg-soft);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    @media (prefers-color-scheme: light) {
-      .lang-btn { border-color: rgba(27, 22, 41, 0.2); }
-    }
-    .lang-btn:active { transform: scale(0.94); }
-    .overlap-pill {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: #fff0e5;
-      color: #c2410c;
-      border: 1px solid #fdba74;
-    }
-    .overlap-box {
-      background: #fff7ed;
-      border: 1px solid #fdba74;
-      color: #7c2d12;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .transit-box {
-      background: #f3f0f8;
-      border: 1px solid #ddd6eb;
-      color: #342c47;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-
-
-    .aff-card {
-      background: var(--bg-elev);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: var(--radius);
-      padding: 13px 14px;
-      margin-bottom: 14px;
-    }
-    @media (prefers-color-scheme: light) {
-      .aff-card { border-color: rgba(27, 22, 41, 0.12); }
-    }
-    .aff-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 9px;
-    }
-    .aff-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 17px;
-      color: var(--ink);
-    }
-    .aff-badge {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .aff-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-    .aff-btn {
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      background: #ff5b00;
-    }
-    .aff-btn.esim { background: #1e6bff; }
-    .aff-btn.yesim { background: #6b4eff; }
-    .aff-btn:active { transform: scale(0.96); opacity: 0.9; }
-    .aff-break { flex-basis: 100%; height: 2px; }
-    .aff-note {
-      margin: 8px 0 0;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
 
     /* Cute, rounded Japanese typography when JA mode is active */
     html[data-lang="ja"] {
-      --font-body: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Regular", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", sans-serif;
-      --font-display: "Hiragino Maru Gothic ProN", "TsukuARdGothic-Bold", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
+      --font-body: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "TsukuARdGothic-Regular", "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", sans-serif;
+      --font-display: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "TsukuARdGothic-Bold", "M PLUS Rounded 1c", "Hiragino Sans", sans-serif;
     }
     html[data-lang="ja"] body {
       font-family: var(--font-body);
-      letter-spacing: 0.015em;
+      letter-spacing: 0.02em;
+      line-height: 1.65;
     }
     html[data-lang="ja"] .hero h1,
     html[data-lang="ja"] .artist,
-    html[data-lang="ja"] .aff-title,
+    html[data-lang="ja"] .footer-title,
+    html[data-lang="ja"] .aff-inline-title,
     html[data-lang="ja"] .btn-airbnb,
+    html[data-lang="ja"] .btn-detail,
+    html[data-lang="ja"] .btn-prompt,
     html[data-lang="ja"] .aff-btn,
     html[data-lang="ja"] .chip {
       font-family: var(--font-display);
       font-weight: 700;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.03em;
     }
+    html[data-lang="ja"] .artist { line-height: 1.35; }
+    html[data-lang="ja"] .ticket.auto .artist { line-height: 1.4; }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -790,12 +978,12 @@
       </div>
     </section>
 
-    <section class="controls">
+    <section class="controls" aria-label="검색과 필터">
       <div class="search-box">
         <input id="search" type="search" placeholder="그룹·공연장·지역 검색 (예: 아메무라, 난바)" autocomplete="off">
         <button id="clear-search" class="search-clear" type="button" aria-label="검색어 지우기">×</button>
       </div>
-      <div class="filter-strip" id="cat-filters">
+      <div class="filter-strip" id="cat-filters" role="group" aria-label="공연 종류">
         <button class="chip active" type="button" data-cat="all">전체</button>
         <button class="chip" type="button" data-cat="kpop">K-POP</button>
         <button class="chip" type="button" data-cat="jidol">일본 아이돌</button>
@@ -803,34 +991,21 @@
         <button class="chip" type="button" data-cat="oshi">오시카츠</button>
         <button class="chip" type="button" data-cat="fav">★ 관심 찜</button>
       </div>
-      <div class="filter-strip" id="region-filters">
+      <div class="filter-strip" id="region-filters" role="group" aria-label="지역">
         <button class="chip sub" type="button" data-region="osaka">오사카</button>
         <button class="chip sub" type="button" data-region="kobe">고베</button>
         <button class="chip sub" type="button" data-region="tokyo">도쿄·요코하마</button>
         <button class="chip sub" type="button" data-region="other">나고야·후쿠오카</button>
       </div>
-    </section>
-
-    <section class="aff-card" id="aff-section" aria-label="원정 필수 준비">
-      <div class="aff-head">
-        <h2 class="aff-title" id="aff-title">✈️ 원정 필수템 · 호텔·교통·eSIM</h2>
-        <span class="aff-badge" id="aff-badge">제휴 링크</span>
+      <div class="filter-strip" id="source-filters" role="group" aria-label="자동 수집 포함">
+        <button class="chip toggle on" type="button" id="auto-toggle" aria-pressed="true"
+          data-on-ko="자동 수집 포함 (54)" data-on-ja="自動収集あり（54）"
+          data-off-ko="수동 큐레이션만" data-off-ja="手動のみ">자동 수집 포함 (54)</button>
       </div>
-      <div class="aff-grid">
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka%2F" rel="sponsored nofollow noopener" data-aff="ohotel">Klook 오사카 호텔</a>
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo%2F" rel="sponsored nofollow noopener" data-aff="thotel">Klook 도쿄 호텔</a>
-        <a class="aff-btn" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fcity%2F28-osaka-things-to-do%2Fcate%2F1-transport%2F" rel="sponsored nofollow noopener" data-aff="otrans">Klook 오사카 교통·패스</a>
-        <a class="aff-btn" data-aff="rapit" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Factivity%2F599-kansai-airport-namba-train-ticket-osaka%2F" rel="sponsored nofollow noopener">Klook 라피트 (공항→난바)</a>
-        <a class="aff-btn" data-aff="haruka" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fjapan-rail%2Fkansai-airport-station%2F29-osaka%2F" rel="sponsored nofollow noopener">Klook 하루카 (공항→오사카)</a>
-        <div class="aff-break"></div>
-        <a class="aff-btn esim" href="https://airalo.tpx.lu/uiZa2jXY?u=https%3A%2F%2Fwww.airalo.com%2Fko%2Fjapan-esim" rel="sponsored nofollow noopener" data-aff="airalo">Airalo 일본 eSIM</a>
-        <a class="aff-btn yesim" href="https://yesim.tpx.lu/kVoUK8R2?u=https%3A%2F%2Fyesim.tech%2Fko%2Fcountry%2Fjapan%2F" rel="sponsored nofollow noopener" data-aff="yesim">Yesim 일본 eSIM</a>
-      </div>
-      <p class="aff-note" id="aff-note">제휴 링크를 통해 예약·구매 시 일정 수수료를 제공받습니다.</p>
     </section>
 
     <main class="list" id="list">
-            <article class="ticket" data-id="oshi-andteam-20261201" data-cat="oshi" data-region="osaka" data-nook="1" data-search="&amp;team 「on your mark event」 우메다 스카이빌딩 공중정원 전망대 우메다 osaka 2026-12-01 오시카츠">
+            <article class="ticket" data-id="oshi-andteam-20261201" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="&amp;team 「on your mark event」 우메다 스카이빌딩 공중정원 전망대 우메다 osaka 2026-12-01 오시카츠">
         <div class="ticket-main" data-toggle="oshi-andteam-20261201">
           <div class="ticket-row-top">
             <div class="tags">
@@ -874,7 +1049,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-momorei-20261202" data-cat="oshi" data-region="osaka" data-nook="1" data-search="MOMOREI HEP FIVE 우메다 오시카츠 팝업 2026-12-25">
+      <article class="ticket" data-id="oshi-momorei-20261202" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="MOMOREI HEP FIVE 우메다 오시카츠 팝업 2026-12-25">
         <div class="ticket-main" data-toggle="oshi-momorei-20261202">
           <div class="ticket-row-top">
             <div class="tags">
@@ -918,7 +1093,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-txt-cookie-20261210" data-cat="oshi" data-region="osaka" data-nook="1" data-search="txt (ppulbatu) 「cookie haus」 pop-up store 시로구치 빌딩 1–2f (오사카 키타구) 우메다 osaka 2026-12-10 오시카츠">
+      <article class="ticket" data-id="oshi-txt-cookie-20261210" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="txt (ppulbatu) 「cookie haus」 pop-up store 시로구치 빌딩 1–2f (오사카 키타구) 우메다 osaka 2026-12-10 오시카츠">
         <div class="ticket-main" data-toggle="oshi-txt-cookie-20261210">
           <div class="ticket-row-top">
             <div class="tags">
@@ -962,7 +1137,18 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-beyond-20261222" data-cat="chika" data-region="osaka" data-nook="1" data-search="alice in, xmas wonderland 크리스마스 대밴 (8조+) 아메리카무라 beyond 아메무라 osaka 2026-12-22 지하아이돌">
+      <aside class="aff-inline" data-aff-strip="train" aria-label="🚄 간사이공항 → 시내 특급열차">
+        <div class="aff-inline-head">
+          <p class="aff-inline-title" data-ko="🚄 간사이공항 → 시내 특급열차" data-ja="🚄 関空 → 市内 空港特急">🚄 간사이공항 → 시내 특급열차</p>
+          <span class="aff-inline-pr" data-ko="제휴 링크" data-ja="PR">제휴 링크</span>
+        </div>
+        <div class="aff-grid">
+          <a class="aff-btn" data-aff="rapit" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Factivity%2F599-kansai-airport-namba-train-ticket-osaka%2F" rel="sponsored nofollow noopener">Klook 라피트 (공항→난바)</a>
+          <a class="aff-btn" data-aff="haruka" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fjapan-rail%2Fkansai-airport-station%2F29-osaka%2F" rel="sponsored nofollow noopener">Klook 하루카 (공항→오사카)</a>
+        </div>
+        <p class="aff-inline-note" data-ko="제휴 링크 예약 시 일정 수수료를 제공받습니다." data-ja="提携リンク経由のご予約で報酬を受け取る場合があります。">제휴 링크 예약 시 일정 수수료를 제공받습니다.</p>
+      </aside>
+      <article class="ticket" data-id="chika-beyond-20261222" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="alice in, xmas wonderland 크리스마스 대밴 (8조+) 아메리카무라 beyond 아메무라 osaka 2026-12-22 지하아이돌">
         <div class="ticket-main" data-toggle="chika-beyond-20261222">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1008,7 +1194,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="sj-83z-osaka-20261222" data-cat="kpop" data-region="osaka" data-nook="1" data-search="super junior (83z) osaka 추가공연 zepp namba (osaka) 오사카 osaka 2026-12-22 k-pop">
+      <article class="ticket" data-id="sj-83z-osaka-20261222" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="super junior (83z) osaka 추가공연 zepp namba (osaka) 오사카 osaka 2026-12-22 k-pop">
         <div class="ticket-main" data-toggle="sj-83z-osaka-20261222">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1055,7 +1241,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-yumeiro-20261222" data-cat="oshi" data-region="osaka" data-nook="1" data-search="꿈빛 파티시엘 pop up store (오사카) 난바 로프트 5f (난바 파크스) 난바 osaka 2026-12-22 오시카츠">
+      <article class="ticket" data-id="oshi-yumeiro-20261222" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="꿈빛 파티시엘 pop up store (오사카) 난바 로프트 5f (난바 파크스) 난바 osaka 2026-12-22 오시카츠">
         <div class="ticket-main" data-toggle="oshi-yumeiro-20261222">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1099,7 +1285,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56130" data-cat="chika" data-region="osaka" data-nook="1" data-search="〜あなたに贈る、少し早いクリスマス〜 아메리카무라 drop 아메무라 osaka 2026-12-22 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56130" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="〜あなたに贈る、少し早いクリスマス〜 아메리카무라 drop 아메무라 osaka 2026-12-22 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56130">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1107,6 +1293,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56130" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1130,6 +1317,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/22~12/23)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56130" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-22 → 2026-12-23 (1박, 성인 2명 기본)
@@ -1143,7 +1331,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-dennou-20261223" data-cat="chika" data-region="osaka" data-nook="1" data-search="電脳ヒメカ beyond 아메무라 지하아이돌 2026-12-23">
+      <article class="ticket" data-id="chika-dennou-20261223" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="電脳ヒメカ beyond 아메무라 지하아이돌 2026-12-23">
         <div class="ticket-main" data-toggle="chika-dennou-20261223">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1151,6 +1339,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="chika-dennou-20261223" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1187,7 +1376,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-53120" data-cat="chika" data-region="osaka" data-nook="1" data-search="cøcørize 東名阪 one man tour 『zero - ø1 - wan』 아메리카무라 drop 아메무라 osaka 2026-12-23 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-53120" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="cøcørize 東名阪 one man tour 『zero - ø1 - wan』 아메리카무라 drop 아메무라 osaka 2026-12-23 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-53120">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1195,10 +1384,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-53120" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">CØCØRIZE 東名阪 ONE MAN TOUR 『ZERO - Ø1 - WAN』</h2>
+          <h2 class="artist">CØCØRIZE 東名阪 <mark class="kw-mark">ONE MAN</mark> TOUR 『ZERO - Ø1 - WAN』</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -1218,6 +1409,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/23~12/24)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/53120" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-23 → 2026-12-24 (1박, 성인 2명 기본)
@@ -1231,7 +1423,18 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-fanj-20261224" data-cat="chika" data-region="osaka" data-nook="1" data-search="merry pop (grinoah · lumi prima 외) 이브 특전회 (종연 후 20:45~23:00) 아메리카무라 fanj twice 아메무라 osaka 2026-12-24 지하아이돌">
+      <aside class="aff-inline" data-aff-strip="esim" aria-label="📶 공연장 데이터 걱정 끝 · 일본 eSIM">
+        <div class="aff-inline-head">
+          <p class="aff-inline-title" data-ko="📶 공연장 데이터 걱정 끝 · 일본 eSIM" data-ja="📶 会場でも快適 · 日本eSIM">📶 공연장 데이터 걱정 끝 · 일본 eSIM</p>
+          <span class="aff-inline-pr" data-ko="제휴 링크" data-ja="PR">제휴 링크</span>
+        </div>
+        <div class="aff-grid">
+          <a class="aff-btn esim" data-aff="airalo" href="https://airalo.tpx.lu/uiZa2jXY?u=https%3A%2F%2Fwww.airalo.com%2Fko%2Fjapan-esim" rel="sponsored nofollow noopener">Airalo 일본 eSIM</a>
+          <a class="aff-btn yesim" data-aff="yesim" href="https://yesim.tpx.lu/kVoUK8R2?u=https%3A%2F%2Fyesim.tech%2Fko%2Fcountry%2Fjapan%2F" rel="sponsored nofollow noopener">Yesim 일본 eSIM</a>
+        </div>
+        <p class="aff-inline-note" data-ko="제휴 링크 구매 시 일정 수수료를 제공받습니다." data-ja="提携リンク経由のご購入で報酬を受け取る場合があります。">제휴 링크 구매 시 일정 수수료를 제공받습니다.</p>
+      </aside>
+      <article class="ticket" data-id="chika-fanj-20261224" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="merry pop (grinoah · lumi prima 외) 이브 특전회 (종연 후 20:45~23:00) 아메리카무라 fanj twice 아메무라 osaka 2026-12-24 지하아이돌">
         <div class="ticket-main" data-toggle="chika-fanj-20261224">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1275,7 +1478,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-nijisanji-tr-20261224" data-cat="oshi" data-region="osaka" data-nook="1" data-search="니지산지 (にじさんじ) tower records cafe 콜라보 타워레코드 카페 (오사카/이케부쿠로) 오사카·도쿄 osaka 2026-12-24 오시카츠">
+      <article class="ticket" data-id="oshi-nijisanji-tr-20261224" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="니지산지 (にじさんじ) tower records cafe 콜라보 타워레코드 카페 (오사카/이케부쿠로) 오사카·도쿄 osaka 2026-12-24 오시카츠">
         <div class="ticket-main" data-toggle="oshi-nijisanji-tr-20261224">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1319,7 +1522,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-jojo-20261224" data-cat="oshi" data-region="osaka" data-nook="1" data-search="죠죠의 기묘한 모험 cafe by parco vol.1 (신사이바시) 신사이바시 parco 6f 신사이바시 osaka 2026-12-24 오시카츠">
+      <article class="ticket" data-id="oshi-jojo-20261224" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="죠죠의 기묘한 모험 cafe by parco vol.1 (신사이바시) 신사이바시 parco 6f 신사이바시 osaka 2026-12-24 오시카츠">
         <div class="ticket-main" data-toggle="oshi-jojo-20261224">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1363,7 +1566,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-55388" data-cat="chika" data-region="osaka" data-nook="1" data-search="『luminare -vol.37-』 아메리카무라 beyond 아메무라 osaka 2026-12-24 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-55388" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="『luminare -vol.37-』 아메리카무라 beyond 아메무라 osaka 2026-12-24 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-55388">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1371,6 +1574,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-55388" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1394,6 +1598,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/24~12/25)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/55388" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-24 → 2026-12-25 (1박, 성인 2명 기본)
@@ -1407,7 +1612,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-44211" data-cat="chika" data-region="osaka" data-nook="1" data-search="tha blue herb year end tour 2026 아메리카무라 drop 아메무라 osaka 2026-12-24 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-44211" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="tha blue herb year end tour 2026 아메리카무라 drop 아메무라 osaka 2026-12-24 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-44211">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1415,6 +1620,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-44211" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1438,6 +1644,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/24~12/25)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/44211" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-24 → 2026-12-25 (1박, 성인 2명 기본)
@@ -1451,7 +1658,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-azon-20261225" data-cat="chika" data-region="osaka" data-nook="1" data-search="AZ-ON drop 아메무라 크리스마스 지하아이돌 2026-12-25">
+      <article class="ticket" data-id="chika-azon-20261225" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="AZ-ON drop 아메무라 크리스마스 지하아이돌 2026-12-25">
         <div class="ticket-main" data-toggle="chika-azon-20261225">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1495,7 +1702,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56477" data-cat="chika" data-region="osaka" data-nook="1" data-search="【thank you!! sold out!!】only holy night 2026 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56477" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="【thank you!! sold out!!】only holy night 2026 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56477">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1503,6 +1710,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56477" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1526,6 +1734,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/25~12/26)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56477" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-25 → 2026-12-26 (1박, 성인 2명 기본)
@@ -1539,7 +1748,19 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57960" data-cat="chika" data-region="osaka" data-nook="1" data-search="only holy night 2026 after party 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집">
+      <aside class="aff-inline" data-aff-strip="hotel" aria-label="🏨 숙소 마감됐을 때 · 호텔 &amp; 패스">
+        <div class="aff-inline-head">
+          <p class="aff-inline-title" data-ko="🏨 숙소 마감됐을 때 · 호텔 &amp; 패스" data-ja="🏨 満室時の予備プラン · ホテル＆パス">🏨 숙소 마감됐을 때 · 호텔 &amp; 패스</p>
+          <span class="aff-inline-pr" data-ko="제휴 링크" data-ja="PR">제휴 링크</span>
+        </div>
+        <div class="aff-grid">
+          <a class="aff-btn" data-aff="ohotel" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F28-osaka%2F" rel="sponsored nofollow noopener">Klook 오사카 호텔</a>
+          <a class="aff-btn" data-aff="thotel" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fhotels%2Fcity%2F26-tokyo%2F" rel="sponsored nofollow noopener">Klook 도쿄 호텔</a>
+          <a class="aff-btn" data-aff="otrans" href="https://tp.media/r?campaign_id=137&marker=810526&p=4110&sub_id=idol-stay&trs=605563&u=https%3A%2F%2Fwww.klook.com%2Fko%2Fcity%2F28-osaka-things-to-do%2Fcate%2F1-transport%2F" rel="sponsored nofollow noopener">Klook 오사카 교통·패스</a>
+        </div>
+        <p class="aff-inline-note" data-ko="제휴 링크 예약 시 일정 수수료를 제공받습니다." data-ja="提携リンク経由のご予約で報酬を受け取る場合があります。">제휴 링크 예약 시 일정 수수료를 제공받습니다.</p>
+      </aside>
+      <article class="ticket auto" data-id="auto-beyond-57960" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="only holy night 2026 after party 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57960">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1547,6 +1768,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57960" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1570,6 +1792,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/25~12/26)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57960" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-25 → 2026-12-26 (1박, 성인 2명 기본)
@@ -1583,7 +1806,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-kanori-20261226" data-cat="chika" data-region="osaka" data-nook="1" data-search="叶望立夏 크리스마스 drop 아메무라 지하아이돌 2026-12-26">
+      <article class="ticket" data-id="chika-kanori-20261226" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="叶望立夏 크리스마스 drop 아메무라 지하아이돌 2026-12-26">
         <div class="ticket-main" data-toggle="chika-kanori-20261226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1627,7 +1850,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-pingupez-20261226" data-cat="oshi" data-region="osaka" data-nook="1" data-search="PINGU PEZ 난바CITY 오시카츠 팝업 2026-12-26">
+      <article class="ticket" data-id="oshi-pingupez-20261226" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="PINGU PEZ 난바CITY 오시카츠 팝업 2026-12-26">
         <div class="ticket-main" data-toggle="oshi-pingupez-20261226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1671,7 +1894,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="evnne-osaka-20261226" data-cat="kpop" data-region="osaka" data-nook="1" data-search="evnne japan live zepp namba (osaka) 오사카 osaka 2026-12-26 k-pop">
+      <article class="ticket" data-id="evnne-osaka-20261226" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="evnne japan live zepp namba (osaka) 오사카 osaka 2026-12-26 k-pop">
         <div class="ticket-main" data-toggle="evnne-osaka-20261226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1680,6 +1903,7 @@
               <span class="region-pill">오사카</span>
               <span class="nook-pill">난바 연계</span>
               <span class="overlap-pill">🔥 동시 개최</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="evnne-osaka-20261226" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1717,7 +1941,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-fanj-20261226" data-cat="chika" data-region="osaka" data-nook="1" data-search="超！lovely 年末sp 연말 대밴 (20조+ 출연) 아메리카무라 fanj twice 아메무라 osaka 2026-12-26 지하아이돌">
+      <article class="ticket" data-id="chika-fanj-20261226" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="超！lovely 年末sp 연말 대밴 (20조+ 출연) 아메리카무라 fanj twice 아메무라 osaka 2026-12-26 지하아이돌">
         <div class="ticket-main" data-toggle="chika-fanj-20261226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1726,10 +1950,11 @@
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
               <span class="overlap-pill">🔥 동시 개최</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="chika-fanj-20261226" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">超！Lovely 年末SP</h2>
+          <h2 class="artist">超！Lovely 年末<mark class="kw-mark">SP</mark></h2>
           <p class="tour">연말 대밴 (20조+ 출연)</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -1763,7 +1988,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="enhypen-nagoya-20261226" data-cat="kpop" data-region="other" data-nook="0" data-search="enhypen blood saga tour 반테린 돔 나고야 나고야 nagoya 2026-12-26 k-pop">
+      <article class="ticket" data-id="enhypen-nagoya-20261226" data-cat="kpop" data-region="other" data-nook="0" data-auto="0" data-search="enhypen blood saga tour 반테린 돔 나고야 나고야 nagoya 2026-12-26 k-pop">
         <div class="ticket-main" data-toggle="enhypen-nagoya-20261226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1804,7 +2029,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-53363" data-cat="chika" data-region="osaka" data-nook="1" data-search="天女神樂主催『鳴海旭生誕祭2026』 아메리카무라 beyond 아메무라 osaka 2026-12-26 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-53363" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="天女神樂主催『鳴海旭生誕祭2026』 아메리카무라 beyond 아메무라 osaka 2026-12-26 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-53363">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1812,10 +2037,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-53363" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">天女神樂主催『鳴海旭生誕祭2026』</h2>
+          <h2 class="artist">天女神樂主催『鳴海旭<mark class="kw-mark">生誕</mark>祭2026』</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -1835,6 +2062,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/26~12/27)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/53363" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-26 → 2026-12-27 (1박, 성인 2명 기본)
@@ -1848,7 +2076,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-kickass-20261227" data-cat="chika" data-region="osaka" data-nook="1" data-search="Kick ass GIG AIMIA KAMuRO drop 아메무라 2026-12-27">
+      <article class="ticket" data-id="chika-kickass-20261227" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="Kick ass GIG AIMIA KAMuRO drop 아메무라 2026-12-27">
         <div class="ticket-main" data-toggle="chika-kickass-20261227">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1892,7 +2120,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-50701" data-cat="chika" data-region="osaka" data-nook="1" data-search="「桂佑生誕ワンマン birthday live2026」 아메리카무라 beyond 아메무라 osaka 2026-12-27 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-50701" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="「桂佑生誕ワンマン birthday live2026」 아메리카무라 beyond 아메무라 osaka 2026-12-27 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-50701">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1900,10 +2128,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-50701" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">「桂佑生誕ワンマン BIRTHDAY LIVE2026」</h2>
+          <h2 class="artist">「桂佑<mark class="kw-mark">生誕</mark><mark class="kw-mark">ワンマン</mark> BIRTHDAY <mark class="kw-mark">LIVE</mark>2026」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -1923,6 +2153,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/27~12/28)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/50701" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-27 → 2026-12-28 (1박, 성인 2명 기본)
@@ -1936,7 +2167,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-45490" data-cat="chika" data-region="osaka" data-nook="1" data-search="新神楽忘年会 愛と誠2026 4th day 아메리카무라 drop 아메무라 osaka 2026-12-28 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-45490" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="新神楽忘年会 愛と誠2026 4th day 아메리카무라 drop 아메무라 osaka 2026-12-28 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-45490">
           <div class="ticket-row-top">
             <div class="tags">
@@ -1944,6 +2175,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-45490" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -1967,6 +2199,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/28~12/29)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/45490" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-28 → 2026-12-29 (1박, 성인 2명 기본)
@@ -1980,7 +2213,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-nijisanji-sw-20261229" data-cat="oshi" data-region="osaka" data-nook="1" data-search="니지산지 (にじさんじ) 스위츠 파라다이스 콜라보 제17탄 스위파라 우메다점 등 전국 10점 우메다·신주쿠 osaka 2026-12-29 오시카츠">
+      <article class="ticket" data-id="oshi-nijisanji-sw-20261229" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="니지산지 (にじさんじ) 스위츠 파라다이스 콜라보 제17탄 스위파라 우메다점 등 전국 10점 우메다·신주쿠 osaka 2026-12-29 오시카츠">
         <div class="ticket-main" data-toggle="oshi-nijisanji-sw-20261229">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2024,7 +2257,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56637" data-cat="chika" data-region="osaka" data-nook="1" data-search="sanuglow 6mo. live 『neo nirvana -sacred chaos-』 아메리카무라 beyond 아메무라 osaka 2026-12-29 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56637" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="sanuglow 6mo. live 『neo nirvana -sacred chaos-』 아메리카무라 beyond 아메무라 osaka 2026-12-29 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56637">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2032,10 +2265,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56637" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">SANUGLOW 6MO. LIVE 『NEO NIRVANA -SACRED CHAOS-』</h2>
+          <h2 class="artist">SANUGLOW 6MO. <mark class="kw-mark">LIVE</mark> 『NEO NIRVANA -SACRED CHAOS-』</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2055,6 +2290,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/29~12/30)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56637" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-29 → 2026-12-30 (1박, 성인 2명 기본)
@@ -2068,7 +2304,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-50052" data-cat="chika" data-region="osaka" data-nook="1" data-search="〈15周年〉音楽忘年会ome 아메리카무라 beyond 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-50052" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="〈15周年〉音楽忘年会ome 아메리카무라 beyond 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-50052">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2076,6 +2312,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-50052" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2099,6 +2336,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/30~12/31)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/50052" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-30 → 2026-12-31 (1박, 성인 2명 기본)
@@ -2112,7 +2350,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-53685" data-cat="chika" data-region="osaka" data-nook="1" data-search="idol band riot― burning sad man pr 아메리카무라 drop 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-53685" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="idol band riot― burning sad man pr 아메리카무라 drop 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-53685">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2120,10 +2358,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-53685" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">IDOL BAND RIOT― BURNING SAD MAN PR</h2>
+          <h2 class="artist"><mark class="kw-mark">IDOL</mark> BAND RIOT― BURNING SAD MAN PR</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2143,6 +2383,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/30~12/31)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/53685" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-30 → 2026-12-31 (1박, 성인 2명 기본)
@@ -2156,7 +2397,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56344" data-cat="chika" data-region="osaka" data-nook="1" data-search="requiem haru. 1st live black requiem ― 狂乱、解禁。― burning sad man pr 아메리카무라 drop 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56344" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="requiem haru. 1st live black requiem ― 狂乱、解禁。― burning sad man pr 아메리카무라 drop 아메무라 osaka 2026-12-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56344">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2164,10 +2405,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56344" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">Requiem HARU. 1st LIVE Black Requiem ― 狂乱、解禁。― BURNING SAD MAN PR</h2>
+          <h2 class="artist">Requiem HARU. 1st <mark class="kw-mark">LIVE</mark> Black Requiem ― 狂乱、解禁。― BURNING SAD MAN PR</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2187,6 +2430,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/30~12/31)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56344" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-30 → 2026-12-31 (1박, 성인 2명 기본)
@@ -2200,7 +2444,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-cd-20261231" data-cat="chika" data-region="osaka" data-nook="1" data-search="countdown＋alpha 2026→2027 심야 카운트다운 라이브 아메리카무라 beyond 외 아메무라 osaka 2026-12-31 지하아이돌">
+      <article class="ticket" data-id="chika-cd-20261231" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="countdown＋alpha 2026→2027 심야 카운트다운 라이브 아메리카무라 beyond 외 아메무라 osaka 2026-12-31 지하아이돌">
         <div class="ticket-main" data-toggle="chika-cd-20261231">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2246,7 +2490,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="naniwa-osaka-20261231" data-cat="jidol" data-region="osaka" data-nook="1" data-search="나니와단시 (なにわ男子) dome live 2026-2027 「nd⁵⁺」 교세라돔 오사카 오사카 osaka 2026-12-31 일본 아이돌">
+      <article class="ticket" data-id="naniwa-osaka-20261231" data-cat="jidol" data-region="osaka" data-nook="1" data-auto="0" data-search="나니와단시 (なにわ男子) dome live 2026-2027 「nd⁵⁺」 교세라돔 오사카 오사카 osaka 2026-12-31 일본 아이돌">
         <div class="ticket-main" data-toggle="naniwa-osaka-20261231">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2255,6 +2499,7 @@
               <span class="region-pill">오사카</span>
               <span class="nook-pill">난바 연계</span>
               <span class="overlap-pill">🔥 동시 개최</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="naniwa-osaka-20261231" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2293,7 +2538,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-53347" data-cat="chika" data-region="osaka" data-nook="1" data-search="dromatsuri pre countdown drop 26/27 아메리카무라 drop 아메무라 osaka 2026-12-31 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-53347" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="dromatsuri pre countdown drop 26/27 아메리카무라 drop 아메무라 osaka 2026-12-31 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-53347">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2301,6 +2546,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-53347" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2324,6 +2570,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(12/31~1/1)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/53347" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2026-12-31 → 2027-01-01 (1박, 성인 2명 기본)
@@ -2337,7 +2584,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-circuit-20270103" data-cat="chika" data-region="osaka" data-nook="1" data-search="超！lovely 新春 circuit sp 신춘 3개장 서킷 페스 (35조+) drop · fanj twice · beyond 아메무라 osaka 2027-01-03 지하아이돌">
+      <article class="ticket" data-id="chika-circuit-20270103" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="超！lovely 新春 circuit sp 신춘 3개장 서킷 페스 (35조+) drop · fanj twice · beyond 아메무라 osaka 2027-01-03 지하아이돌">
         <div class="ticket-main" data-toggle="chika-circuit-20270103">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2345,10 +2592,11 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="chika-circuit-20270103" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">超！Lovely 新春 CIRCUIT SP</h2>
+          <h2 class="artist">超！Lovely 新春 CIRCUIT <mark class="kw-mark">SP</mark></h2>
           <p class="tour">신춘 3개장 서킷 페스 (35조+)</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2381,7 +2629,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-53139" data-cat="chika" data-region="osaka" data-nook="1" data-search="かずき企画 아메리카무라 beyond 아메무라 osaka 2027-01-05 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-53139" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="かずき企画 아메리카무라 beyond 아메무라 osaka 2027-01-05 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-53139">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2389,6 +2637,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-53139" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2412,6 +2661,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/5~1/6):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-05&amp;check_out=2027-01-06&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/53139" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-05 → 2027-01-06 (1박, 성인 2명 기본)
@@ -2425,7 +2675,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-57034" data-cat="chika" data-region="osaka" data-nook="1" data-search="歪音少女戦線-waion shoujo sensen- 아메리카무라 drop 아메무라 osaka 2027-01-05 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-57034" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="歪音少女戦線-waion shoujo sensen- 아메리카무라 drop 아메무라 osaka 2027-01-05 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-57034">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2433,6 +2683,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-57034" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2456,6 +2707,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/5~1/6):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-05&amp;check_out=2027-01-06&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/57034" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-05 → 2027-01-06 (1박, 성인 2명 기본)
@@ -2469,7 +2721,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="txt-tokyo-20270107" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="txt steal the wind 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-01-07 k-pop">
+      <article class="ticket" data-id="txt-tokyo-20270107" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="txt steal the wind 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-01-07 k-pop">
         <div class="ticket-main" data-toggle="txt-tokyo-20270107">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2510,7 +2762,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-milky-20270107" data-cat="oshi" data-region="osaka" data-nook="1" data-search="은하특급 밀키☆서브웨이 chugai grace cafe (테이크아웃) 난바 마루이 1f 난바 osaka 2027-01-07 오시카츠">
+      <article class="ticket" data-id="oshi-milky-20270107" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="은하특급 밀키☆서브웨이 chugai grace cafe (테이크아웃) 난바 마루이 1f 난바 osaka 2027-01-07 오시카츠">
         <div class="ticket-main" data-toggle="oshi-milky-20270107">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2554,7 +2806,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56062" data-cat="chika" data-region="osaka" data-nook="1" data-search="unistage ~あけおめ！今年はunistageの年！~ 関西編 아메리카무라 beyond 아메무라 osaka 2027-01-07 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56062" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="unistage ~あけおめ！今年はunistageの年！~ 関西編 아메리카무라 beyond 아메무라 osaka 2027-01-07 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56062">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2562,6 +2814,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56062" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2585,6 +2838,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/7~1/8):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-07&amp;check_out=2027-01-08&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56062" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-07 → 2027-01-08 (1박, 성인 2명 기본)
@@ -2598,7 +2852,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-57049" data-cat="chika" data-region="osaka" data-nook="1" data-search="az-on新衣装お披露目単独公演「unknown hardware」 아메리카무라 drop 아메무라 osaka 2027-01-08 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-57049" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="az-on新衣装お披露目単独公演「unknown hardware」 아메리카무라 drop 아메무라 osaka 2027-01-08 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-57049">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2606,10 +2860,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-57049" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">AZ-ON新衣装お披露目単独公演「UNKNOWN HARDWARE」</h2>
+          <h2 class="artist">AZ-ON新衣装お披露目<mark class="kw-mark">単独公演</mark>「UNKNOWN HARDWARE」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2629,6 +2885,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/8~1/9)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/57049" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-08 → 2027-01-09 (1박, 성인 2명 기본)
@@ -2642,7 +2899,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-minitif-20270109" data-cat="chika" data-region="osaka" data-nook="1" data-search="mini tif in osaka vol.17 간사이 인기 아이돌 대밴 osaka muse 신사이바시 osaka 2027-01-09 지하아이돌">
+      <article class="ticket" data-id="chika-minitif-20270109" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="mini tif in osaka vol.17 간사이 인기 아이돌 대밴 osaka muse 신사이바시 osaka 2027-01-09 지하아이돌">
         <div class="ticket-main" data-toggle="chika-minitif-20270109">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2650,6 +2907,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">신사이바시</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="chika-minitif-20270109" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2686,7 +2944,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-55008" data-cat="chika" data-region="osaka" data-nook="1" data-search="カイジューバイミー全国ツアー2026-2027 『紅き星屑ども』〜転がる夜には福きたる〜 아메리카무라 drop 아메무라 osaka 2027-01-10 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-55008" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="カイジューバイミー全国ツアー2026-2027 『紅き星屑ども』〜転がる夜には福きたる〜 아메리카무라 drop 아메무라 osaka 2027-01-10 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-55008">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2694,6 +2952,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-55008" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2717,6 +2976,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/10~1/11):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-10&amp;check_out=2027-01-11&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55008" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-10 → 2027-01-11 (1박, 성인 2명 기본)
@@ -2730,7 +2990,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-bigcat-20270111" data-cat="chika" data-region="osaka" data-nook="1" data-search="sugarland (aiwo · axelight · az-on 외) 신춘 대형 대밴 신사이바시 bigcat 신사이바시 osaka 2027-01-11 지하아이돌">
+      <article class="ticket" data-id="chika-bigcat-20270111" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="sugarland (aiwo · axelight · az-on 외) 신춘 대형 대밴 신사이바시 bigcat 신사이바시 osaka 2027-01-11 지하아이돌">
         <div class="ticket-main" data-toggle="chika-bigcat-20270111">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2774,7 +3034,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56481" data-cat="chika" data-region="osaka" data-nook="1" data-search="関東名阪-神ヲ喰ラウ詩-『大阪編』 아메리카무라 drop 아메무라 osaka 2027-01-11 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56481" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="関東名阪-神ヲ喰ラウ詩-『大阪編』 아메리카무라 drop 아메무라 osaka 2027-01-11 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56481">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2782,6 +3042,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56481" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2805,6 +3066,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/11~1/12):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&amp;check_out=2027-01-12&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56481" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-11 → 2027-01-12 (1박, 성인 2명 기본)
@@ -2818,7 +3080,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57075" data-cat="chika" data-region="osaka" data-nook="1" data-search="日向にこ birthday live 「にこのドキドキ！パーティー！sweet ♡ seventeen」 아메리카무라 beyond 아메무라 osaka 2027-01-12 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-57075" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="日向にこ birthday live 「にこのドキドキ！パーティー！sweet ♡ seventeen」 아메리카무라 beyond 아메무라 osaka 2027-01-12 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57075">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2826,10 +3088,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57075" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">日向にこ BIRTHDAY LIVE 「にこのドキドキ！パーティー！Sweet ♡ Seventeen」</h2>
+          <h2 class="artist">日向にこ BIRTHDAY <mark class="kw-mark">LIVE</mark> 「にこのドキドキ！パーティー！Sweet ♡ Seventeen」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -2849,6 +3113,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/12~1/13):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&amp;check_out=2027-01-13&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57075" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-12 → 2027-01-13 (1박, 성인 2명 기본)
@@ -2862,7 +3127,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57173" data-cat="chika" data-region="osaka" data-nook="1" data-search="me&#x27;lock stock pre.『memory-faded.』 아메리카무라 beyond 아메무라 osaka 2027-01-13 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-57173" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="me&#x27;lock stock pre.『memory-faded.』 아메리카무라 beyond 아메무라 osaka 2027-01-13 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57173">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2870,6 +3135,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57173" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2893,6 +3159,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (1/13~1/14):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&amp;check_out=2027-01-14&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&amp;check_out=2027-01-14&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57173" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-13 → 2027-01-14 (1박, 성인 2명 기본)
@@ -2906,7 +3173,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56973" data-cat="chika" data-region="osaka" data-nook="1" data-search="drop presents. make it better #002 - new year party - 아메리카무라 drop 아메무라 osaka 2027-01-13 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56973" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="drop presents. make it better #002 - new year party - 아메리카무라 drop 아메무라 osaka 2027-01-13 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56973">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2914,6 +3181,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56973" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2937,6 +3205,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (1/13~1/14):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&amp;check_out=2027-01-14&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&amp;check_out=2027-01-14&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56973" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-13 → 2027-01-14 (1박, 성인 2명 기본)
@@ -2950,7 +3219,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-58210" data-cat="chika" data-region="osaka" data-nook="1" data-search="noreverhero vol.1 아메리카무라 beyond 아메무라 osaka 2027-01-14 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-58210" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="noreverhero vol.1 아메리카무라 beyond 아메무라 osaka 2027-01-14 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-58210">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2958,6 +3227,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-58210" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2981,6 +3251,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (1/14~1/15):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-14&amp;check_out=2027-01-15&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-14&amp;check_out=2027-01-15&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/58210" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-14 → 2027-01-15 (1박, 성인 2명 기본)
@@ -2994,7 +3265,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56137" data-cat="chika" data-region="osaka" data-nook="1" data-search="liquidtime movement × urban cruise pre.【liquidtime cruising】 아메리카무라 beyond 아메무라 osaka 2027-01-15 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56137" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="liquidtime movement × urban cruise pre.【liquidtime cruising】 아메리카무라 beyond 아메무라 osaka 2027-01-15 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56137">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3002,6 +3273,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56137" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3025,6 +3297,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (1/15~1/16):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-15&amp;check_out=2027-01-16&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-01-15&amp;check_out=2027-01-16&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56137" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-15 → 2027-01-16 (1박, 성인 2명 기본)
@@ -3038,7 +3311,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56091" data-cat="chika" data-region="osaka" data-nook="1" data-search="超ビビpop tour 2026/2027 아메리카무라 drop 아메무라 osaka 2027-01-15 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56091" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="超ビビpop tour 2026/2027 아메리카무라 drop 아메무라 osaka 2027-01-15 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56091">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3046,6 +3319,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56091" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3069,6 +3343,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (1/15~1/16):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-15&amp;check_out=2027-01-16&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-01-15&amp;check_out=2027-01-16&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56091" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-15 → 2027-01-16 (1박, 성인 2명 기본)
@@ -3082,7 +3357,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="nogi-ariake-20270116" data-cat="jidol" data-region="tokyo" data-nook="0" data-search="노기자카46 (乃木坂46) 乃木坂スター誕生！six live 아리아케 아레나 도쿄 tokyo 2027-01-16 일본 아이돌">
+      <article class="ticket" data-id="nogi-ariake-20270116" data-cat="jidol" data-region="tokyo" data-nook="0" data-auto="0" data-search="노기자카46 (乃木坂46) 乃木坂スター誕生！six live 아리아케 아레나 도쿄 tokyo 2027-01-16 일본 아이돌">
         <div class="ticket-main" data-toggle="nogi-ariake-20270116">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3090,6 +3365,7 @@
               <span class="cat-pill jidol">일본 아이돌</span>
               <span class="region-pill">도쿄</span>
               <span class="overlap-pill">🔥 동시 개최</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="nogi-ariake-20270116" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3125,7 +3401,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="hinata-budokan-20270116" data-cat="jidol" data-region="tokyo" data-nook="0" data-search="히나타자카46 (日向坂46) おひさま感謝祭 2027 일본 무도관 도쿄 tokyo 2027-01-16 일본 아이돌">
+      <article class="ticket" data-id="hinata-budokan-20270116" data-cat="jidol" data-region="tokyo" data-nook="0" data-auto="0" data-search="히나타자카46 (日向坂46) おひさま感謝祭 2027 일본 무도관 도쿄 tokyo 2027-01-16 일본 아이돌">
         <div class="ticket-main" data-toggle="hinata-budokan-20270116">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3168,7 +3444,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="andteam-osaka-20270119" data-cat="kpop" data-region="osaka" data-nook="1" data-search="&amp;team japan tour 그랜드 큐브 오사카 오사카 osaka 2027-01-19 k-pop">
+      <article class="ticket" data-id="andteam-osaka-20270119" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="&amp;team japan tour 그랜드 큐브 오사카 오사카 osaka 2027-01-19 k-pop">
         <div class="ticket-main" data-toggle="andteam-osaka-20270119">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3213,7 +3489,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-54825" data-cat="chika" data-region="osaka" data-nook="1" data-search="超生誕祭 -kento birthday live- 아메리카무라 beyond 아메무라 osaka 2027-01-19 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-54825" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="超生誕祭 -kento birthday live- 아메리카무라 beyond 아메무라 osaka 2027-01-19 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-54825">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3221,10 +3497,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-54825" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">超生誕祭 -KENTO BIRTHDAY LIVE-</h2>
+          <h2 class="artist">超<mark class="kw-mark">生誕</mark>祭 -KENTO BIRTHDAY <mark class="kw-mark">LIVE</mark>-</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -3244,6 +3522,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/19~1/20)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/54825" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-19 → 2027-01-20 (1박, 성인 2명 기본)
@@ -3257,7 +3536,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57363" data-cat="chika" data-region="osaka" data-nook="1" data-search="#ﾆｷﾌﾟﾚ × .linixline. pre.『#ﾆｷxline』 아메리카무라 beyond 아메무라 osaka 2027-01-21 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-57363" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="#ﾆｷﾌﾟﾚ × .linixline. pre.『#ﾆｷxline』 아메리카무라 beyond 아메무라 osaka 2027-01-21 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57363">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3265,6 +3544,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57363" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3288,6 +3568,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/21~1/22):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-21&amp;check_out=2027-01-22&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57363" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-21 → 2027-01-22 (1박, 성인 2명 기본)
@@ -3301,7 +3582,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-54826" data-cat="chika" data-region="osaka" data-nook="1" data-search="超生誕祭 -taichi birthday live- 아메리카무라 beyond 아메무라 osaka 2027-01-22 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-54826" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="超生誕祭 -taichi birthday live- 아메리카무라 beyond 아메무라 osaka 2027-01-22 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-54826">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3309,10 +3590,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-54826" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">超生誕祭 -TAICHI BIRTHDAY LIVE-</h2>
+          <h2 class="artist">超<mark class="kw-mark">生誕</mark>祭 -TAICHI BIRTHDAY <mark class="kw-mark">LIVE</mark>-</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -3332,6 +3615,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/22~1/23)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/54826" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-22 → 2027-01-23 (1박, 성인 2명 기본)
@@ -3345,7 +3629,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-58097" data-cat="chika" data-region="osaka" data-nook="1" data-search="girls,girls,girls, the number zero&quot;give me a word&quot;tour 2026-2027 &amp; ainsel 10th anniversary tour 아메리카무라 drop 아메무라 osaka 2027-01-22 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-58097" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="girls,girls,girls, the number zero&quot;give me a word&quot;tour 2026-2027 &amp; ainsel 10th anniversary tour 아메리카무라 drop 아메무라 osaka 2027-01-22 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-58097">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3353,10 +3637,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-58097" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">Girls,Girls,Girls, The Number Zero&quot;GIVE ME A WORD&quot;TOUR 2026-2027 &amp; AINSEL 10th Anniversary TOUR</h2>
+          <h2 class="artist"><mark class="kw-mark">Girls</mark>,<mark class="kw-mark">Girls</mark>,<mark class="kw-mark">Girls</mark>, The Number Zero&quot;GIVE ME A WORD&quot;TOUR 2026-2027 &amp; AINSEL 10th Anniversary TOUR</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -3376,6 +3662,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/22~1/23)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/58097" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-22 → 2027-01-23 (1박, 성인 2명 기본)
@@ -3389,7 +3676,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-58179" data-cat="chika" data-region="osaka" data-nook="1" data-search="久遠 3rd ep「万華鏡」release tour 大阪編 아메리카무라 drop 아메무라 osaka 2027-01-23 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-58179" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="久遠 3rd ep「万華鏡」release tour 大阪編 아메리카무라 drop 아메무라 osaka 2027-01-23 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-58179">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3397,6 +3684,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-58179" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3420,6 +3708,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/23~1/24)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/58179" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-23 → 2027-01-24 (1박, 성인 2명 기본)
@@ -3433,7 +3722,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-50615" data-cat="chika" data-region="osaka" data-nook="1" data-search="road to 3rd anniversary 아메리카무라 beyond 아메무라 osaka 2027-01-24 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-50615" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="road to 3rd anniversary 아메리카무라 beyond 아메무라 osaka 2027-01-24 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-50615">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3441,6 +3730,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-50615" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3464,6 +3754,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/24~1/25)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/50615" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-24 → 2027-01-25 (1박, 성인 2명 기본)
@@ -3477,7 +3768,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="sakura-yoyogi-20270128" data-cat="jidol" data-region="tokyo" data-nook="0" data-search="사쿠라자카46 (櫻坂46) 田村保乃 卒業コンサート 요요기 국립경기장 제1체육관 도쿄 tokyo 2027-01-28 일본 아이돌">
+      <article class="ticket" data-id="sakura-yoyogi-20270128" data-cat="jidol" data-region="tokyo" data-nook="0" data-auto="0" data-search="사쿠라자카46 (櫻坂46) 田村保乃 卒業コンサート 요요기 국립경기장 제1체육관 도쿄 tokyo 2027-01-28 일본 아이돌">
         <div class="ticket-main" data-toggle="sakura-yoyogi-20270128">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3518,7 +3809,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57221" data-cat="chika" data-region="osaka" data-nook="1" data-search="『luminare -vol.41-』 아메리카무라 beyond 아메무라 osaka 2027-01-28 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-57221" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="『luminare -vol.41-』 아메리카무라 beyond 아메무라 osaka 2027-01-28 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57221">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3526,6 +3817,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57221" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3549,6 +3841,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (1/28~1/29):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-28&amp;check_out=2027-01-29&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57221" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-28 → 2027-01-29 (1박, 성인 2명 기본)
@@ -3562,7 +3855,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-55439" data-cat="chika" data-region="osaka" data-nook="1" data-search="ziyola再始動主催 「e.d.e.n」 아메리카무라 drop 아메무라 osaka 2027-01-29 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-55439" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="ziyola再始動主催 「e.d.e.n」 아메리카무라 drop 아메무라 osaka 2027-01-29 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-55439">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3570,6 +3863,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-55439" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3593,6 +3887,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/29~1/30)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55439" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-29 → 2027-01-30 (1박, 성인 2명 기본)
@@ -3606,7 +3901,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="txt-osaka-20270130" data-cat="kpop" data-region="osaka" data-nook="1" data-search="txt steal the wind 교세라돔 오사카 오사카 osaka 2027-01-30 k-pop">
+      <article class="ticket" data-id="txt-osaka-20270130" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="txt steal the wind 교세라돔 오사카 오사카 osaka 2027-01-30 k-pop">
         <div class="ticket-main" data-toggle="txt-osaka-20270130">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3653,7 +3948,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="wayv-yokohama-20270130" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="wayv japan arena 요코하마 아레나 요코하마 yokohama 2027-01-30 k-pop">
+      <article class="ticket" data-id="wayv-yokohama-20270130" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="wayv japan arena 요코하마 아레나 요코하마 yokohama 2027-01-30 k-pop">
         <div class="ticket-main" data-toggle="wayv-yokohama-20270130">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3696,7 +3991,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="jyp-tokyo-20270130" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="j.y. park tokyo concert 카나데비아 홀 도쿄 tokyo 2027-01-30 k-pop">
+      <article class="ticket" data-id="jyp-tokyo-20270130" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="j.y. park tokyo concert 카나데비아 홀 도쿄 tokyo 2027-01-30 k-pop">
         <div class="ticket-main" data-toggle="jyp-tokyo-20270130">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3739,7 +4034,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-52403" data-cat="chika" data-region="osaka" data-nook="1" data-search="the冠「新春大独演会〜笑う門には鉄兜ツアー2027〜」 아메리카무라 beyond 아메무라 osaka 2027-01-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-52403" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="the冠「新春大独演会〜笑う門には鉄兜ツアー2027〜」 아메리카무라 beyond 아메무라 osaka 2027-01-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-52403">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3747,6 +4042,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-52403" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3770,6 +4066,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/30~1/31)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/52403" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-30 → 2027-01-31 (1박, 성인 2명 기본)
@@ -3783,7 +4080,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-57080" data-cat="chika" data-region="osaka" data-nook="1" data-search="なんキニ！ 진짜開心アジアツアー 아메리카무라 drop 아메무라 osaka 2027-01-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-57080" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="なんキニ！ 진짜開心アジアツアー 아메리카무라 drop 아메무라 osaka 2027-01-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-57080">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3791,6 +4088,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-57080" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3814,6 +4112,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(1/30~1/31)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/57080" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-30 → 2027-01-31 (1박, 성인 2명 기본)
@@ -3827,7 +4126,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-astrofes-20270131" data-cat="chika" data-region="osaka" data-nook="1" data-search="astrofes 2027 -osaka- 신사이바시 4개장 55조+ 대형 페스 janus · muse · soma · clapper 신사이바시 osaka 2027-01-31 지하아이돌">
+      <article class="ticket" data-id="chika-astrofes-20270131" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="astrofes 2027 -osaka- 신사이바시 4개장 55조+ 대형 페스 janus · muse · soma · clapper 신사이바시 osaka 2027-01-31 지하아이돌">
         <div class="ticket-main" data-toggle="chika-astrofes-20270131">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3873,7 +4172,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-55465" data-cat="chika" data-region="osaka" data-nook="1" data-search="counterfeit killers syndikate showcase 2027 아메리카무라 beyond 아메무라 osaka 2027-01-31 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-55465" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="counterfeit killers syndikate showcase 2027 아메리카무라 beyond 아메무라 osaka 2027-01-31 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-55465">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3881,6 +4180,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-55465" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -3904,6 +4204,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 4실 (1/31~2/1):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/55465" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-31 → 2027-02-01 (1박, 성인 2명 기본)
@@ -3917,7 +4218,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-55079" data-cat="chika" data-region="osaka" data-nook="1" data-search="crab 蟹 club live tour 「from c to you」 아메리카무라 drop 아메무라 osaka 2027-01-31 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-55079" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="crab 蟹 club live tour 「from c to you」 아메리카무라 drop 아메무라 osaka 2027-01-31 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-55079">
           <div class="ticket-row-top">
             <div class="tags">
@@ -3925,10 +4226,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-55079" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">Crab 蟹 Club LIVE TOUR 「From C to YOU」</h2>
+          <h2 class="artist">Crab 蟹 Club <mark class="kw-mark">LIVE</mark> TOUR 「From C to YOU」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -3948,6 +4251,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 4실 (1/31~2/1):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-31&amp;check_out=2027-02-01&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55079" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-01-31 → 2027-02-01 (1박, 성인 2명 기본)
@@ -3961,7 +4265,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="ateez-tokyo-20270202" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="ateez zero to all 요요기 국립경기장 도쿄 tokyo 2027-02-02 k-pop">
+      <article class="ticket" data-id="ateez-tokyo-20270202" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="ateez zero to all 요요기 국립경기장 도쿄 tokyo 2027-02-02 k-pop">
         <div class="ticket-main" data-toggle="ateez-tokyo-20270202">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4002,7 +4306,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="andteam-kobe-20270203" data-cat="kpop" data-region="kobe" data-nook="1" data-search="&amp;team japan arena glion arena kobe 고베 kobe 2027-02-03 k-pop">
+      <article class="ticket" data-id="andteam-kobe-20270203" data-cat="kpop" data-region="kobe" data-nook="1" data-auto="0" data-search="&amp;team japan arena glion arena kobe 고베 kobe 2027-02-03 k-pop">
         <div class="ticket-main" data-toggle="andteam-kobe-20270203">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4045,7 +4349,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="oshi-bn-20270205" data-cat="oshi" data-region="osaka" data-nook="1" data-search="back number pop-up 「grateful yesterdays」 lucua south 11f suki place 우메다 osaka 2027-02-05 오시카츠">
+      <article class="ticket" data-id="oshi-bn-20270205" data-cat="oshi" data-region="osaka" data-nook="1" data-auto="0" data-search="back number pop-up 「grateful yesterdays」 lucua south 11f suki place 우메다 osaka 2027-02-05 오시카츠">
         <div class="ticket-main" data-toggle="oshi-bn-20270205">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4089,7 +4393,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="enhypen-fukuoka-20270206" data-cat="kpop" data-region="other" data-nook="0" data-search="enhypen blood saga tour 미즈호 paypay 돔 후쿠오카 후쿠오카 fukuoka 2027-02-06 k-pop">
+      <article class="ticket" data-id="enhypen-fukuoka-20270206" data-cat="kpop" data-region="other" data-nook="0" data-auto="0" data-search="enhypen blood saga tour 미즈호 paypay 돔 후쿠오카 후쿠오카 fukuoka 2027-02-06 k-pop">
         <div class="ticket-main" data-toggle="enhypen-fukuoka-20270206">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4130,7 +4434,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="xg-tokyo-20270210" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="xg the core final “1” / “7” 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-02-10 k-pop">
+      <article class="ticket" data-id="xg-tokyo-20270210" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="xg the core final “1” / “7” 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-02-10 k-pop">
         <div class="ticket-main" data-toggle="xg-tokyo-20270210">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4171,7 +4475,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="chika-minitif-20270211" data-cat="chika" data-region="osaka" data-nook="1" data-search="mini tif in osaka vol.18 건국기념일 대밴 (axelight · hibana · krd8 외) osaka muse 신사이바시 osaka 2027-02-11 지하아이돌">
+      <article class="ticket" data-id="chika-minitif-20270211" data-cat="chika" data-region="osaka" data-nook="1" data-auto="0" data-search="mini tif in osaka vol.18 건국기념일 대밴 (axelight · hibana · krd8 외) osaka muse 신사이바시 osaka 2027-02-11 지하아이돌">
         <div class="ticket-main" data-toggle="chika-minitif-20270211">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4215,7 +4519,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-57326" data-cat="chika" data-region="osaka" data-nook="1" data-search="大阪お披露目無銭公演 -黎明- 아메리카무라 drop 아메무라 osaka 2027-02-11 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-57326" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="大阪お披露目無銭公演 -黎明- 아메리카무라 drop 아메무라 osaka 2027-02-11 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-57326">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4223,6 +4527,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-57326" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4246,6 +4551,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (2/11~2/12):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-11&amp;check_out=2027-02-12&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-11&amp;check_out=2027-02-12&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/57326" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-02-11 → 2027-02-12 (1박, 성인 2명 기본)
@@ -4259,7 +4565,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="ateez-kobe-20270213" data-cat="kpop" data-region="kobe" data-nook="0" data-search="ateez zero to all (고베) 고베 (세부 공연장 추후 발표) 고베 kobe 2027-02-13 k-pop">
+      <article class="ticket" data-id="ateez-kobe-20270213" data-cat="kpop" data-region="kobe" data-nook="0" data-auto="0" data-search="ateez zero to all (고베) 고베 (세부 공연장 추후 발표) 고베 kobe 2027-02-13 k-pop">
         <div class="ticket-main" data-toggle="ateez-kobe-20270213">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4300,7 +4606,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-51127" data-cat="chika" data-region="osaka" data-nook="1" data-search="宵越しのアンサンブル 東名阪ツアー 아메리카무라 beyond 아메무라 osaka 2027-02-13 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-51127" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="宵越しのアンサンブル 東名阪ツアー 아메리카무라 beyond 아메무라 osaka 2027-02-13 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-51127">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4308,6 +4614,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-51127" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4331,6 +4638,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (2/13~2/14):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&amp;check_out=2027-02-14&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&amp;check_out=2027-02-14&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/51127" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-02-13 → 2027-02-14 (1박, 성인 2명 기본)
@@ -4344,13 +4652,14 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="hinata-makuhari-20270215" data-cat="jidol" data-region="tokyo" data-nook="0" data-search="히나타자카46 (日向坂46) 19th single ひなた坂46 live 마쿠하리 이벤트홀 도쿄권 chiba 2027-02-15 일본 아이돌">
+      <article class="ticket" data-id="hinata-makuhari-20270215" data-cat="jidol" data-region="tokyo" data-nook="0" data-auto="0" data-search="히나타자카46 (日向坂46) 19th single ひなた坂46 live 마쿠하리 이벤트홀 도쿄권 chiba 2027-02-15 일본 아이돌">
         <div class="ticket-main" data-toggle="hinata-makuhari-20270215">
           <div class="ticket-row-top">
             <div class="tags">
               <span class="dday ">D-55</span>
               <span class="cat-pill jidol">일본 아이돌</span>
               <span class="region-pill">도쿄권</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="hinata-makuhari-20270215" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4385,13 +4694,14 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="nogi-15th-20270217" data-cat="jidol" data-region="tokyo" data-nook="0" data-search="노기자카46 (乃木坂46) 15th year birthday live (team smile/effort) 아리아케 아레나 도쿄 tokyo 2027-02-17 일본 아이돌">
+      <article class="ticket" data-id="nogi-15th-20270217" data-cat="jidol" data-region="tokyo" data-nook="0" data-auto="0" data-search="노기자카46 (乃木坂46) 15th year birthday live (team smile/effort) 아리아케 아레나 도쿄 tokyo 2027-02-17 일본 아이돌">
         <div class="ticket-main" data-toggle="nogi-15th-20270217">
           <div class="ticket-row-top">
             <div class="tags">
               <span class="dday ">D-57</span>
               <span class="cat-pill jidol">일본 아이돌</span>
               <span class="region-pill">도쿄</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="nogi-15th-20270217" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4426,7 +4736,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="enhypen-osaka-20270219" data-cat="kpop" data-region="osaka" data-nook="1" data-search="enhypen blood saga tour 교세라돔 오사카 오사카 osaka 2027-02-19 k-pop">
+      <article class="ticket" data-id="enhypen-osaka-20270219" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="enhypen blood saga tour 교세라돔 오사카 오사카 osaka 2027-02-19 k-pop">
         <div class="ticket-main" data-toggle="enhypen-osaka-20270219">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4471,7 +4781,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56376" data-cat="chika" data-region="osaka" data-nook="1" data-search="amber&#x27;s live 2027「dead stock」対バンtour 아메리카무라 beyond 아메무라 osaka 2027-02-19 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56376" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="amber&#x27;s live 2027「dead stock」対バンtour 아메리카무라 beyond 아메무라 osaka 2027-02-19 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56376">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4479,10 +4789,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56376" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">Amber&#x27;s LIVE 2027「Dead Stock」対バンTOUR</h2>
+          <h2 class="artist">Amber&#x27;s <mark class="kw-mark">LIVE</mark> 2027「Dead Stock」<mark class="kw-mark">対バン</mark>TOUR</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -4502,6 +4814,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (2/19~2/20):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-19&amp;check_out=2027-02-20&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56376" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-02-19 → 2027-02-20 (1박, 성인 2명 기본)
@@ -4515,7 +4828,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="txt-nagoya-20270220" data-cat="kpop" data-region="other" data-nook="0" data-search="txt steal the wind 반테린 돔 나고야 나고야 nagoya 2027-02-20 k-pop">
+      <article class="ticket" data-id="txt-nagoya-20270220" data-cat="kpop" data-region="other" data-nook="0" data-auto="0" data-search="txt steal the wind 반테린 돔 나고야 나고야 nagoya 2027-02-20 k-pop">
         <div class="ticket-main" data-toggle="txt-nagoya-20270220">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4556,7 +4869,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-55850" data-cat="chika" data-region="osaka" data-nook="1" data-search="bloodaxe tour counterparts japan tour 2027 아메리카무라 drop 아메무라 osaka 2027-02-21 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-55850" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="bloodaxe tour counterparts japan tour 2027 아메리카무라 drop 아메무라 osaka 2027-02-21 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-55850">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4564,6 +4877,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-55850" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4587,6 +4901,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (2/21~2/22):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-02-21&amp;check_out=2027-02-22&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-02-21&amp;check_out=2027-02-22&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-21&amp;check_out=2027-02-22&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55850" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-02-21 → 2027-02-22 (1박, 성인 2명 기본)
@@ -4600,7 +4915,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="nctwish-tokyo-20270226" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="nct wish japan arena 요요기 제1체육관 도쿄 tokyo 2027-02-26 k-pop">
+      <article class="ticket" data-id="nctwish-tokyo-20270226" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="nct wish japan arena 요요기 제1체육관 도쿄 tokyo 2027-02-26 k-pop">
         <div class="ticket-main" data-toggle="nctwish-tokyo-20270226">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4641,7 +4956,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="xg-osaka-20270227" data-cat="kpop" data-region="osaka" data-nook="1" data-search="xg the core final “1” / “7” 교세라돔 오사카 오사카 osaka 2027-02-27 k-pop">
+      <article class="ticket" data-id="xg-osaka-20270227" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="xg the core final “1” / “7” 교세라돔 오사카 오사카 osaka 2027-02-27 k-pop">
         <div class="ticket-main" data-toggle="xg-osaka-20270227">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4686,7 +5001,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="sf9-osaka-20270302" data-cat="kpop" data-region="osaka" data-nook="1" data-search="sf9 osaka live zepp namba (osaka) 오사카 osaka 2027-03-02 k-pop">
+      <article class="ticket" data-id="sf9-osaka-20270302" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="sf9 osaka live zepp namba (osaka) 오사카 osaka 2027-03-02 k-pop">
         <div class="ticket-main" data-toggle="sf9-osaka-20270302">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4694,6 +5009,7 @@
               <span class="cat-pill kpop">K-POP</span>
               <span class="region-pill">오사카</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="sf9-osaka-20270302" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4730,7 +5046,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="nctwish-kobe-20270305" data-cat="kpop" data-region="kobe" data-nook="1" data-search="nct wish japan arena (고베) glion arena kobe 고베 kobe 2027-03-05 k-pop">
+      <article class="ticket" data-id="nctwish-kobe-20270305" data-cat="kpop" data-region="kobe" data-nook="1" data-auto="0" data-search="nct wish japan arena (고베) glion arena kobe 고베 kobe 2027-03-05 k-pop">
         <div class="ticket-main" data-toggle="nctwish-kobe-20270305">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4773,7 +5089,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="aespa-tokyo-20270306" data-cat="kpop" data-region="tokyo" data-nook="0" data-search="aespa synk : complaexity in japan 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-03-06 k-pop">
+      <article class="ticket" data-id="aespa-tokyo-20270306" data-cat="kpop" data-region="tokyo" data-nook="0" data-auto="0" data-search="aespa synk : complaexity in japan 도쿄돔 (tokyo dome) 도쿄 tokyo 2027-03-06 k-pop">
         <div class="ticket-main" data-toggle="aespa-tokyo-20270306">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4814,7 +5130,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-53417" data-cat="chika" data-region="osaka" data-nook="1" data-search="bloodaxe tour drain japan tour 2027 아메리카무라 drop 아메무라 osaka 2027-03-12 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-53417" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="bloodaxe tour drain japan tour 2027 아메리카무라 drop 아메무라 osaka 2027-03-12 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-53417">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4822,6 +5138,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-53417" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4845,6 +5162,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(3/12~3/13)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/53417" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-12 → 2027-03-13 (1박, 성인 2명 기본)
@@ -4858,7 +5176,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56638" data-cat="chika" data-region="osaka" data-nook="1" data-search="9dayzglitchclubtokyo last tour “day9-drug of aurora-” 아메리카무라 drop 아메무라 osaka 2027-03-13 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56638" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="9dayzglitchclubtokyo last tour “day9-drug of aurora-” 아메리카무라 drop 아메무라 osaka 2027-03-13 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56638">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4866,6 +5184,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56638" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4889,6 +5208,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (3/13~3/14):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-13&amp;check_out=2027-03-14&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56638" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-13 → 2027-03-14 (1박, 성인 2명 기본)
@@ -4902,7 +5222,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="sakura-osaka-20270320" data-cat="jidol" data-region="osaka" data-nook="1" data-search="사쿠라자카46 (櫻坂46) アリーナツアー2027 (오사카) 오사카조 홀 오사카 osaka 2027-03-20 일본 아이돌">
+      <article class="ticket" data-id="sakura-osaka-20270320" data-cat="jidol" data-region="osaka" data-nook="1" data-auto="0" data-search="사쿠라자카46 (櫻坂46) アリーナツアー2027 (오사카) 오사카조 홀 오사카 osaka 2027-03-20 일본 아이돌">
         <div class="ticket-main" data-toggle="sakura-osaka-20270320">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4947,7 +5267,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-54936" data-cat="chika" data-region="osaka" data-nook="1" data-search="retaliatory attack a day of … the desperados 報復攻撃 ならず者達の日 아메리카무라 drop 아메무라 osaka 2027-03-21 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-54936" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="retaliatory attack a day of … the desperados 報復攻撃 ならず者達の日 아메리카무라 drop 아메무라 osaka 2027-03-21 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-54936">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4955,6 +5275,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-54936" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -4978,6 +5299,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(3/21~3/22)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/54936" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-21 → 2027-03-22 (1박, 성인 2명 기본)
@@ -4991,7 +5313,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-58211" data-cat="chika" data-region="osaka" data-nook="1" data-search="core change!! docking, go!! 아메리카무라 beyond 아메무라 osaka 2027-03-23 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-58211" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="core change!! docking, go!! 아메리카무라 beyond 아메무라 osaka 2027-03-23 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-58211">
           <div class="ticket-row-top">
             <div class="tags">
@@ -4999,6 +5321,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-58211" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -5022,6 +5345,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (3/23~3/24):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/58211" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-23 → 2027-03-24 (1박, 성인 2명 기본)
@@ -5035,7 +5359,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-52377" data-cat="chika" data-region="osaka" data-nook="1" data-search="miminokorock fes japan in 大阪 2027 아메리카무라 drop 아메무라 osaka 2027-03-27 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-52377" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="miminokorock fes japan in 大阪 2027 아메리카무라 drop 아메무라 osaka 2027-03-27 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-52377">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5043,10 +5367,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-52377" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">MiMiNOKOROCK FES JAPAN in 大阪 2027</h2>
+          <h2 class="artist">MiMiNOKOROCK <mark class="kw-mark">FES</mark> JAPAN in 大阪 2027</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5066,6 +5392,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status full-room">추천 숙소는 해당 날짜(3/27~3/28)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/52377" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-27 → 2027-03-28 (1박, 성인 2명 기본)
@@ -5079,7 +5406,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="izna-osaka-20270328" data-cat="kpop" data-region="osaka" data-nook="1" data-search="izna who dat girl? in japan zepp namba (osaka) 오사카 osaka 2027-03-28 k-pop">
+      <article class="ticket" data-id="izna-osaka-20270328" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="izna who dat girl? in japan zepp namba (osaka) 오사카 osaka 2027-03-28 k-pop">
         <div class="ticket-main" data-toggle="izna-osaka-20270328">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5123,7 +5450,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56676" data-cat="chika" data-region="osaka" data-nook="1" data-search="adam&#x27;s miss 2nd mini album 「my anatomy」release -psyche cycle tour- 아메리카무라 beyond 아메무라 osaka 2027-03-30 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56676" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="adam&#x27;s miss 2nd mini album 「my anatomy」release -psyche cycle tour- 아메리카무라 beyond 아메무라 osaka 2027-03-30 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56676">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5131,6 +5458,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56676" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -5154,6 +5482,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (3/30~3/31):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-30&amp;check_out=2027-03-31&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56676" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-03-30 → 2027-03-31 (1박, 성인 2명 기본)
@@ -5167,7 +5496,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="aespa-osaka-20270403" data-cat="kpop" data-region="osaka" data-nook="1" data-search="aespa synk : complaexity in japan 교세라돔 오사카 오사카 osaka 2027-04-03 k-pop">
+      <article class="ticket" data-id="aespa-osaka-20270403" data-cat="kpop" data-region="osaka" data-nook="1" data-auto="0" data-search="aespa synk : complaexity in japan 교세라돔 오사카 오사카 osaka 2027-04-03 k-pop">
         <div class="ticket-main" data-toggle="aespa-osaka-20270403">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5212,7 +5541,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-52525" data-cat="chika" data-region="osaka" data-nook="1" data-search="【昼の部】rinka 1st one-man tour「symphony」 아메리카무라 beyond 아메무라 osaka 2027-04-03 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-52525" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="【昼の部】rinka 1st one-man tour「symphony」 아메리카무라 beyond 아메무라 osaka 2027-04-03 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-52525">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5220,10 +5549,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-52525" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">【昼の部】Rinka 1st One-Man Tour「Symphony」</h2>
+          <h2 class="artist">【昼の部】Rinka 1st <mark class="kw-mark">One-Man</mark> Tour「Symphony」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5243,6 +5574,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (4/3~4/4):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/52525" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-03 → 2027-04-04 (1박, 성인 2명 기본)
@@ -5256,7 +5588,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-56709" data-cat="chika" data-region="osaka" data-nook="1" data-search="【夜の部】rinka 1st one-man tour「symphony」 아메리카무라 beyond 아메무라 osaka 2027-04-03 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-56709" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="【夜の部】rinka 1st one-man tour「symphony」 아메리카무라 beyond 아메무라 osaka 2027-04-03 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-56709">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5264,10 +5596,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-56709" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">【夜の部】Rinka 1st One-Man Tour「Symphony」</h2>
+          <h2 class="artist">【夜の部】Rinka 1st <mark class="kw-mark">One-Man</mark> Tour「Symphony」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5287,6 +5621,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (4/3~4/4):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56709" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-03 → 2027-04-04 (1박, 성인 2명 기본)
@@ -5300,7 +5635,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-56561" data-cat="chika" data-region="osaka" data-nook="1" data-search="mujina presents. 「one-man tour 2027 osaka」 아메리카무라 drop 아메무라 osaka 2027-04-08 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-56561" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="mujina presents. 「one-man tour 2027 osaka」 아메리카무라 drop 아메무라 osaka 2027-04-08 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-56561">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5308,10 +5643,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-56561" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">MUJINA presents. 「ONE-MAN TOUR 2027 OSAKA」</h2>
+          <h2 class="artist">MUJINA presents. 「<mark class="kw-mark">ONE-MAN</mark> TOUR 2027 OSAKA」</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5331,6 +5668,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (4/8~4/9):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56561" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-08 → 2027-04-09 (1박, 성인 2명 기본)
@@ -5344,7 +5682,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-55218" data-cat="chika" data-region="osaka" data-nook="1" data-search="absolute zero tour2026-2027 아메리카무라 drop 아메무라 osaka 2027-04-09 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-55218" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="absolute zero tour2026-2027 아메리카무라 drop 아메무라 osaka 2027-04-09 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-55218">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5352,6 +5690,7 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-55218" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -5375,6 +5714,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (4/9~4/10):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-09&amp;check_out=2027-04-10&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-09&amp;check_out=2027-04-10&amp;adults=2">누쿠하우스 3 · 종이등 아래</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55218" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-09 → 2027-04-10 (1박, 성인 2명 기본)
@@ -5388,7 +5728,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-clubdrop-54384" data-cat="chika" data-region="osaka" data-nook="1" data-search="hateno 東名阪神対バンツアー2027 아메리카무라 drop 아메무라 osaka 2027-04-16 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-clubdrop-54384" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="hateno 東名阪神対バンツアー2027 아메리카무라 drop 아메무라 osaka 2027-04-16 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-clubdrop-54384">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5396,10 +5736,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-clubdrop-54384" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">HATENO 東名阪神対バンツアー2027</h2>
+          <h2 class="artist">HATENO 東名阪神<mark class="kw-mark">対バン</mark>ツアー2027</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5419,6 +5761,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (4/16~4/17):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-16&amp;check_out=2027-04-17&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-16&amp;check_out=2027-04-17&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/54384" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-16 → 2027-04-17 (1박, 성인 2명 기본)
@@ -5432,7 +5775,7 @@
           </div>
         </div>
       </article>
-      <article class="ticket" data-id="auto-beyond-57064" data-cat="chika" data-region="osaka" data-nook="1" data-search="志雄solo project -鳴子鼓動- band set oneman tour 아메리카무라 beyond 아메무라 osaka 2027-04-27 지하아이돌 자동수집">
+      <article class="ticket auto" data-id="auto-beyond-57064" data-cat="chika" data-region="osaka" data-nook="1" data-auto="1" data-search="志雄solo project -鳴子鼓動- band set oneman tour 아메리카무라 beyond 아메무라 osaka 2027-04-27 지하아이돌 자동수집">
         <div class="ticket-main" data-toggle="auto-beyond-57064">
           <div class="ticket-row-top">
             <div class="tags">
@@ -5440,10 +5783,12 @@
               <span class="cat-pill chika">지하아이돌</span>
               <span class="region-pill">아메무라</span>
               <span class="nook-pill">난바 연계</span>
+              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>
+              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>
             </div>
             <button class="star-btn" type="button" data-fav="auto-beyond-57064" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">志雄SOLO PROJECT -鳴子鼓動- BAND SET ONEMAN TOUR</h2>
+          <h2 class="artist">志雄SOLO PROJECT -鳴子鼓動- BAND SET <mark class="kw-mark">ONEMAN</mark> TOUR</h2>
           <p class="tour">아메무라 라이브하우스 공식 스케줄 자동 수집</p>
           <div class="meta-grid">
             <div class="meta-item">
@@ -5463,6 +5808,7 @@
               <div>아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!</div>
             </div>
             <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (4/27~4/28):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 3 · 종이등 아래</a></div></div>
+            <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57064" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
               <strong>연동 숙박:</strong> 2027-04-27 → 2027-04-28 (1박, 성인 2명 기본)
@@ -5477,31 +5823,52 @@
         </div>
       </article>
     </main>
-    <div class="empty" id="empty" hidden>조건에 맞는 일정이 없어.<br>카테고리나 지역 필터를 바꿔 볼래?</div>
+    <div class="empty" id="empty" hidden data-ko="조건에 맞는 일정이 없어. 필터를 바꿔 볼래?" data-ja="条件に合うイベントがないよ。フィルターを変えてみてね">조건에 맞는 일정이 없어. 필터를 바꿔 볼래?</div>
 
     <section class="footer-card">
-      <h2 class="footer-title">자동 갱신 안내</h2>
-      <p class="footer-desc">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 10:27 JST</p>
+      <h2 class="footer-title" data-ko="자동 갱신 안내" data-ja="自動更新のご案内">자동 갱신 안내</h2>
+      <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 10:44 JST" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：2026-12-22 10:44 JST">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 10:44 JST</p>
       <div class="footer-links">
-        <a class="btn-prompt secondary" href="data/idol_availability.json">빈방 데이터 JSON 보기</a>
+        <a class="btn-prompt secondary" href="data/idol_availability.json" data-ko="빈방 데이터 JSON 보기" data-ja="空室データ JSON を見る">빈방 데이터 JSON 보기</a>
       </div>
     </section>
 
     <p class="note">
-      기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 10:27 JST)
+      기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 10:44 JST)
     </p>
   </div>
 
   <script>
     const cards = Array.from(document.querySelectorAll("#list .ticket"));
+    const strips = Array.from(document.querySelectorAll("#list .aff-inline"));
     const emptyEl = document.getElementById("empty");
     const statFavEl = document.getElementById("stat-fav");
+    const autoToggle = document.getElementById("auto-toggle");
     let activeCat = "all";
     let activeRegion = "all";
     let searchTerm = "";
+    let includeAuto = true;
 
     function isFav(id) {
       return localStorage.getItem("fav:" + id) === "1";
+    }
+
+    function currentLang() {
+      return document.documentElement.getAttribute("data-lang") === "ja" ? "ja" : "ko";
+    }
+
+    function detailLabel(open) {
+      if (currentLang() === "ja") return open ? "閉じる" : "詳細・ヒント";
+      return open ? "접기" : "상세 · 팁";
+    }
+
+    function refreshAutoToggleLabel() {
+      if (!autoToggle) return;
+      const lang = currentLang() === "ja" ? "Ja" : "Ko";
+      const key = includeAuto ? "on" : "off";
+      autoToggle.textContent = autoToggle.dataset[key + lang] || "";
+      autoToggle.classList.toggle("on", includeAuto);
+      autoToggle.setAttribute("aria-pressed", includeAuto ? "true" : "false");
     }
 
     function syncFavsAndFilter() {
@@ -5526,8 +5893,8 @@
           ok = false;
         }
 
-        if (ok && activeRegion === "nook" && card.dataset.nook !== "1") ok = false;
-        if (ok && activeRegion !== "all" && activeRegion !== "nook" && card.dataset.region !== activeRegion) ok = false;
+        if (ok && activeRegion !== "all" && card.dataset.region !== activeRegion) ok = false;
+        if (ok && !includeAuto && card.dataset.auto === "1") ok = false;
 
         if (ok && searchTerm && !card.dataset.search.includes(searchTerm)) ok = false;
 
@@ -5535,8 +5902,13 @@
         if (ok) shown += 1;
       });
 
+      // 필터·검색 중에는 인라인 제휴 스트립을 숨겨 카드 흐름을 깔끔하게 유지한다.
+      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm;
+      strips.forEach(strip => { strip.hidden = filtering; });
+
       statFavEl.textContent = String(favCount);
       emptyEl.hidden = shown > 0;
+      refreshAutoToggleLabel();
     }
 
     document.getElementById("list").addEventListener("click", (e) => {
@@ -5555,7 +5927,7 @@
         if (card) {
           const open = card.classList.toggle("open");
           const btn = card.querySelector(".btn-detail");
-          if (btn) btn.textContent = open ? "접기" : "상세 · 팁";
+          if (btn) btn.textContent = detailLabel(open);
         }
       }
     });
@@ -5581,6 +5953,13 @@
       }
       syncFavsAndFilter();
     });
+
+    if (autoToggle) {
+      autoToggle.addEventListener("click", () => {
+        includeAuto = !includeAuto;
+        syncFavsAndFilter();
+      });
+    }
 
     const searchInput = document.getElementById("search");
     const clearBtn = document.getElementById("clear-search");
@@ -5613,9 +5992,6 @@
           statFav: "관심 찜",
           cats: { all: "전체", kpop: "K-POP", jidol: "일본 아이돌", chika: "지하아이돌", oshi: "오시카츠", fav: "★ 관심 찜" },
           regs: { osaka: "오사카", kobe: "고베", tokyo: "도쿄·요코하마", other: "나고야·후쿠오카" },
-          affTitle: "✈️ 원정 필수템 · 호텔·공항철도·eSIM",
-          affBadge: "제휴 링크",
-          affNote: "제휴 링크를 통해 예약·구매 시 소정의 수수료를 제공받습니다.",
           affs: {
             ohotel: "Klook 오사카 호텔",
             thotel: "Klook 도쿄 호텔",
@@ -5628,7 +6004,7 @@
           detailOpen: "상세 · 팁",
           detailClose: "접기",
           btnToggle: "JA",
-          note: "기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 10:27 JST)"
+          note: "기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 10:44 JST)"
         },
         ja: {
           title: "アイドル公演 × 宿",
@@ -5640,9 +6016,6 @@
           statFav: "お気に入り",
           cats: { all: "すべて", kpop: "K-POP", jidol: "日本アイドル", chika: "地下アイドル", oshi: "推し活", fav: "★ お気に入り" },
           regs: { osaka: "大阪", kobe: "神戸", tokyo: "東京・横浜", other: "名古屋・福岡" },
-          affTitle: "✈️ 遠征必須アイテム・ホテル・空港特急・eSIM",
-          affBadge: "PR / アフィリエイト",
-          affNote: "提携リンク経由のご予約・ご購入で一部報酬を受け取る場合があります（リンク先は韓国語/多言語ページ）。",
           affs: {
             ohotel: "Klook 大阪ホテル",
             thotel: "Klook 東京ホテル",
@@ -5655,7 +6028,7 @@
           detailOpen: "詳細・ヒント",
           detailClose: "閉じる",
           btnToggle: "KO",
-          note: "更新基準日：2026-12-22 · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 2026-12-22 10:27 JST)"
+          note: "更新基準日：2026-12-22 · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 2026-12-22 10:44 JST)"
         }
       };
 
@@ -5663,6 +6036,7 @@
         const t = dict[lang] || dict.ko;
         localStorage.setItem("pref:lang", lang);
         document.documentElement.setAttribute("data-lang", lang);
+        document.documentElement.setAttribute("lang", lang);
         const h1 = document.querySelector(".hero h1");
         const sub = document.querySelector(".hero-sub");
         const srch = document.getElementById("search");
@@ -5671,12 +6045,6 @@
         if (sub) sub.textContent = t.sub;
         if (srch) srch.placeholder = t.search;
         if (note) note.textContent = t.note;
-        const affT = document.getElementById("aff-title");
-        const affB = document.getElementById("aff-badge");
-        const affN = document.getElementById("aff-note");
-        if (affT && t.affTitle) affT.textContent = t.affTitle;
-        if (affB && t.affBadge) affB.textContent = t.affBadge;
-        if (affN && t.affNote) affN.textContent = t.affNote;
         if (t.affs) {
           document.querySelectorAll("[data-aff]").forEach(el => {
             const k = el.dataset.aff;
@@ -5698,17 +6066,21 @@
           const k = el.dataset.region;
           if (t.regs[k]) el.textContent = t.regs[k];
         });
-        document.querySelectorAll(".btn-detail").forEach(el => {
-          const open = el.closest(".ticket")?.classList.contains("open");
-          el.textContent = open ? t.detailClose : t.detailOpen;
-        });
         btn.textContent = t.btnToggle;
-
 
         // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)
         const bodyPairs = [
           ["아메리카무라 BEYOND", "アメリカ村 BEYOND"],
           ["아메리카무라 DROP", "アメリカ村 DROP"],
+          ["아메무라 라이브하우스 공식 스케줄 자동 수집", "アメ村ライブハウス公式スケジュール自動収集"],
+          ["아메무라 라이브하우스 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 신사이바시·아메무라 도보권!", "アメ村ライブハウスの公式スケジュールから自動収集した日程だよ。難波の宿から心斎橋・アメ村へ徒歩圏内！"],
+          ["자동 수집 · 최신 정보는 공식 페이지에서 확인", "自動収集・最新情報は公式ページで確認"],
+          ["🚇 막차·짐: 미도스지선 신사이바시/난바 막차 23:45~23:55 · 심야 특전회 땐 도보권 숙소 필수", "🚇 終電・荷物：御堂筋線 心斎橋／難波の終電 23:45〜23:55・深夜特典会は徒歩圏の宿が必須"],
+          ["누쿠하우스 1 · 노을 지는 발코니", "ぬくハウス 1・夕焼けのバルコニー"],
+          ["누쿠하우스 2 · 아메리카무라 뷰", "ぬくハウス 2・アメ村ビュー"],
+          ["누쿠하우스 3 · 종이등 아래", "ぬくハウス 3・紙灯籠の下"],
+          ["누쿠하우스 4 · 달빛 테라스", "ぬくハウス 4・月明かりのテラス"],
+          ["누쿠하우스 5 · 아침 햇살", "ぬくハウス 5・朝日のひだまり"],
           ["우메다 스카이빌딩 공중정원 전망대", "梅田スカイビル 空中庭園展望台"],
           ["시로구치 빌딩 1–2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
           ["시로구치 빌딩 1-2F (오사카 키타구)", "シログチビル 1–2F（大阪市北区）"],
@@ -5734,6 +6106,7 @@
           ["낮·밤 2부 구성 대형 아이돌 이벤트! 특전회 시간 미리 체크.", "昼夜2部構成の大型イベント！特典会時間を事前チェック。"],
           ["영업시간 내 상시", "営業時間内常時"],
           ["공식 일정 확인", "公式スケジュール確認"],
+          ["공식 스케줄 확인", "公式スケジュール確認"],
           ["드레스코드 흑복·펜라이트 금지 공연", "黒服ドレスコード・ペンライト禁止公演"],
           ["드링크 ¥700 별도 · TicketDive 예매", "1D ¥700別途・TicketDive販売"],
           ["드링크 ¥700 별도 · TIGET 예매", "1D ¥700別途・TIGET販売"],
@@ -5746,8 +6119,7 @@
           ["(1박, 성인 2명 기본)", "（1泊・大人2名基本）"],
           ["(월)", "（月）"], ["(화)", "（火）"], ["(수)", "（水）"], ["(목)", "（木）"], ["(금)", "（金）"], ["(토)", "（土）"], ["(일)", "（日）"],
           ["(월)–", "（月）–"], ["(화)–", "（火）–"], ["(수)–", "（水）–"], ["(목)–", "（木）–"], ["(금)–", "（金）–"], ["(토)–", "（土）–"], ["(일)–", "（日）–"],
-          ["추천 숙소는 해당 날짜", "おすすめ宿は該当期間"],
-          ["에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.", "に満室です。隣のボタンから周辺宿を検索できます。"]
+          ["· 성인 2명 기본", "・大人2名基本"]
         ];
         document.querySelectorAll(".meta-val, .tour, .access-box, .nook-status, .transit-box").forEach(el => {
           if (!el.dataset.origHtml) el.dataset.origHtml = el.innerHTML;
@@ -5755,6 +6127,11 @@
             el.innerHTML = el.dataset.origHtml;
           } else {
             let h = el.dataset.origHtml;
+            h = h.replace(/난바 추천 숙소 가능 (\d+)실 \(([^)]*)\):/g, "難波おすすめ宿 空き$1室（$2）：")
+              .replace(/추천 숙소 빈방은 아직 확인 범위 밖이야\(([^)]*)\)\. 옆 버튼으로 주변 숙소를 볼 수 있어\./g,
+                       "おすすめ宿の空室はまだ確認範囲外だよ（$1）。隣のボタンから周辺の宿を検索できます。")
+              .replace(/추천 숙소는 해당 날짜\(([^)]*)\)에 예약 마감됐어\. 옆 버튼으로 주변 숙소를 볼 수 있어\./g,
+                       "おすすめ宿は該当期間（$1）に満室です。隣のボタンから周辺の宿を検索できます。");
             bodyPairs.forEach(([ko, ja]) => {
               if (h.includes(ko)) h = h.split(ko).join(ja);
             });
@@ -5788,6 +6165,7 @@
           "우메다·신주쿠": "梅田・新宿",
           "추천 숙소 · 이동 포인트": "おすすめ宿・アクセス",
           "주변 숙소 검색": "周辺宿を検索",
+          "주변 검색": "周辺を検索",
           "일정 최신화 요청": "日程更新をリクエスト",
           "교토": "京都",
           "사이타마": "埼玉",
@@ -5830,6 +6208,7 @@
           "梅田・新宿": "우메다·신주쿠",
           "おすすめ宿・アクセス": "추천 숙소 · 이동 포인트",
           "周辺宿を検索": "주변 숙소 검색",
+          "周辺を検索": "주변 검색",
           "日程更新をリクエスト": "일정 최신화 요청",
           "京都": "교토",
           "埼玉": "사이타마",
@@ -5858,7 +6237,8 @@
               .replace(/^에어비앤비 \((\d+)박\)$/, "Airbnb（$1泊）")
               .replace(/^에어비앤비 \((\d+)박 검색\)$/, "Airbnb（$1泊検索）")
               .replace(/^(\d+)박 예약$/, "$1泊予約")
-              .replace(/^추천 숙소 (\d+)실 가능$/, "おすすめ宿（残$1室）");
+              .replace(/^추천 숙소 (\d+)실 가능$/, "おすすめ宿（残$1室）")
+              .replace(/^첫날 1박 \((.+)\)$/, "初日1泊（$1）");
             if (nt !== txt) el.textContent = nt;
           } else {
             let nt = txt
@@ -5866,10 +6246,21 @@
               .replace(/^Airbnb（(\d+)泊）$/, "에어비앤비 ($1박)")
               .replace(/^Airbnb（(\d+)泊検索）$/, "에어비앤비 ($1박 검색)")
               .replace(/^(\d+)泊予約$/, "$1박 예약")
-              .replace(/^おすすめ宿（残(\d+)室）$/, "추천 숙소 $1실 가능");
+              .replace(/^おすすめ宿（残(\d+)室）$/, "추천 숙소 $1실 가능")
+              .replace(/^初日1泊（(.+)）$/, "첫날 1박 ($1)");
             if (nt !== txt) el.textContent = nt;
           }
         });
+
+        // data-ko / data-ja 가 함께 있는 요소(인라인 제휴 스트립 제목·PR·고지, 배지, 안내문)
+        document.querySelectorAll("[data-ko][data-ja]").forEach(el => {
+          el.textContent = lang === "ja" ? el.dataset.ja : el.dataset.ko;
+        });
+
+        document.querySelectorAll(".btn-detail").forEach(el => {
+          el.textContent = detailLabel(!!el.closest(".ticket")?.classList.contains("open"));
+        });
+        if (typeof refreshAutoToggleLabel === "function") refreshAutoToggleLabel();
       }
 
       const saved = localStorage.getItem("pref:lang") || "ko";
