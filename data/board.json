@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T13:15:07+09:00",
+ "generatedAt": "2026-12-22T15:48:04+09:00",
  "today": "2026-12-22",
- "inputHash": "1fb8131441bb592b",
+ "inputHash": "da41af504a00a823",
  "meta": {
   "expireDays": 14,
   "reportHideThreshold": 3,
@@ -19,7 +19,12 @@
    "submission": "https://docs.google.com/forms/d/e/1FAIpQLSfGY_mfImCZCNV07A-0_dr1XdZcYJvfKLwjx_r_TARjZhWDHw/viewform",
    "verify": "https://docs.google.com/forms/d/e/1FAIpQLSddsVgRpInzW_--TSXSy6kPyzdpRJLAHI9_5oy1zYkBxm5s0Q/viewform",
    "report": "https://docs.google.com/forms/d/e/1FAIpQLSf6XWtU1sjim3zNu6fh2DbRjeQSvNS-k2shNfx9nbJRNloz7A/viewform",
-   "reportEntryPostId": "283328137"
+   "reportEntryPostId": "283328137",
+   "postKo": "https://docs.google.com/forms/d/e/1FAIpQLSdpkpQry3GA89FId8qaaoVxSuWMHFWv_iDk1ecBomOru-agQg/viewform",
+   "submissionKo": "https://docs.google.com/forms/d/e/1FAIpQLSd1yY03unu7jd47t-vM6_wJbeZUxZnGIydfYOcnZ_qrkrmQfg/viewform",
+   "verifyKo": "https://docs.google.com/forms/d/e/1FAIpQLSf5_4hQIoaDcHDlXRDOCnIG49pa3ADDqkV8EPfmAnw3Wy1kJQ/viewform",
+   "reportKo": "https://docs.google.com/forms/d/e/1FAIpQLSdoeDLOKrVHHdVbO74CBY2ThHVzALsPbDwlnYn0kLiVnkt8wg/viewform",
+   "reportEntryPostIdKo": "7835dde8"
   },
   "links": {
    "board": "https://senatomatoma-glitch.github.io/sena-office/board.html",
