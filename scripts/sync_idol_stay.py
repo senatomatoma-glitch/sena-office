@@ -1598,6 +1598,7 @@ def build_portal_events(records: list, today: datetime.date, horizon_days: int =
         best[k] = r
         order.append(k)
     events = []
+    seen_ids = set()
     last_iso = ""
     if horizon_days is not None:
         last_iso = (today + datetime.timedelta(days=horizon_days)).isoformat()
@@ -1608,9 +1609,10 @@ def build_portal_events(records: list, today: datetime.date, horizon_days: int =
         if last_iso and rec.get("date", "") > last_iso:
             continue
         ev = _portal_to_event(rec)
-        if public_safety_violations(json.dumps(ev, ensure_ascii=False)):
+        if ev["id"] in seen_ids or public_safety_violations(json.dumps(ev, ensure_ascii=False)):
             dropped += 1
             continue
+        seen_ids.add(ev["id"])
         events.append(ev)
     events.sort(key=lambda e: (e["start"], e["id"]))
     return events, dropped
