@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T23:38:03+09:00",
+ "generatedAt": "2026-12-23T00:03:35+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -43,11 +43,11 @@
   "pages_ok": 30,
   "pages_failed": 0,
   "entries": 192,
-  "kept": 90,
-  "dropped_past": 89,
-  "dropped_curated": 9,
+  "kept": 89,
+  "dropped_past": 92,
+  "dropped_curated": 7,
   "dropped_same": 4,
-  "detail_cached": 90,
+  "detail_cached": 89,
   "detail_fetched": 0,
   "detail_failed": 0,
   "keyword_filtered": 204,
@@ -55,63 +55,6 @@
   "errors": []
  },
  "events": [
-  {
-   "id": "auto-clubdrop-56130",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/56130",
-   "artist": "〜あなたに贈る、少し早いクリスマス〜",
-   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 DROP",
-   "start": "2026-12-22",
-   "end": "2026-12-22",
-   "dateLabel": "2026.12.22(화)",
-   "time": "OPEN 18:30 / START 19:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-22",
-    "checkout": "2026-12-23",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "〜あなたに贈る、少し早いクリスマス〜 아메리카무라 drop 아메무라 osaka 2026-12-22 지하아이돌 자동수집 イロハサクラ(菅原にこ 芹沢愛桜 花村優希 来栖璃音 白羽兎早)",
-   "lineup": [
-    "イロハサクラ(菅原にこ",
-    "芹沢愛桜",
-    "花村優希",
-    "来栖璃音",
-    "白羽兎早)"
-   ],
-   "openTime": "18:30",
-   "startTime": "19:00",
-   "timeText": "",
-   "price": "優先 ¥3,000 / 一般 ¥1,000（各入場時別途1D代金¥700-必要）",
-   "ticketLinks": [
-    {
-     "label": "TIGET",
-     "url": "https://tiget.net/events/544091"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
   {
    "id": "auto-clubdrop-53120",
    "cat": "chika",
