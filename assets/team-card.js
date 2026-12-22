@@ -589,6 +589,49 @@
     openTeamCard(name, chip, fallback);
   });
 
+  /* 「다른 공연 보기」로 월 필터를 비운 뒤 검색어까지 지우면 기본 월 탭으로 복귀 */
+  function restoreDefaultMonth() {
+    var input = document.getElementById("search");
+    if (!input || input.value.trim()) return;
+    try {
+      if (typeof activeMonth !== "undefined" && activeMonth === "") {
+        var mt = document.getElementById("month-tabs");
+        var def = ((mt && mt.getAttribute("data-default")) || "").slice(0, 7);
+        if (!def) return;
+        activeMonth = def;
+        if (mt) {
+          mt.querySelectorAll(".month-tab").forEach(function (tab) {
+            var on = tab.getAttribute("data-month") === activeMonth;
+            tab.classList.toggle("active", on);
+            tab.setAttribute("aria-selected", on ? "true" : "false");
+          });
+        }
+        if (typeof syncFavsAndFilter === "function") syncFavsAndFilter();
+      }
+    } catch (err) { /* 페이지 스크립트 전역에 접근할 수 없으면 기존 동작 유지 */ }
+  }
+
+  function initSearchMonthRestore() {
+    var input = document.getElementById("search");
+    if (input) {
+      input.addEventListener("input", function () {
+        if (!input.value.trim()) restoreDefaultMonth();
+      });
+    }
+    var clear = document.getElementById("clear-search");
+    if (clear) {
+      clear.addEventListener("click", function () {
+        setTimeout(restoreDefaultMonth, 0);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSearchMonthRestore);
+  } else {
+    initSearchMonthRestore();
+  }
+
   window.OshisteTeamCard = {
     open: openTeamCard,
     close: closeTeamCard,
