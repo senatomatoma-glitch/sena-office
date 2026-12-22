@@ -1765,6 +1765,188 @@ def merge_all_events(curated: list, live_auto: list, portal_events: list):
     return out, {"portal_kept": kept, "portal_dropped": dropped}
 
 
+# --------------------------------------------------------------------------- teams (성별·구분·장르·target_type)
+
+TEAMS_PATH = os.path.join(BASE, "data", "idol_teams.json")
+TEAM_PROFILES_PATH = os.path.join(BASE, "data", "idol_team_profiles.json")
+
+GENRE_TAGS = ("ロック", "ガールズロック", "アイドルロック", "かわいい系", "王道系", "エモ", "ダンス", "ボーカル")
+GENRE_LABEL_KO = {"ロック": "록", "ガールズロック": "걸즈록", "アイドルロック": "아이돌록",
+                  "かわいい系": "귀여운 계", "王道系": "왕도계", "エモ": "에모", "ダンス": "댄스", "ボーカル": "보컬"}
+GENRE_RULES = (
+    (re.compile(r"ガールズロック|ガールズバンド"), "ガールズロック"),
+    (re.compile(r"アイドルロック"), "アイドルロック"),
+    (re.compile(r"ロック(?!ス)|(?<![a-z])rock(?![a-z])", re.I), "ロック"),
+    (re.compile(r"かわいい|可愛い|キュート|(?<![a-z])kawaii(?![a-z])", re.I), "かわいい系"),
+    (re.compile(r"王道"), "王道系"),
+    (re.compile(r"エモ|(?<![a-z])emo(?![a-z])", re.I), "エモ"),
+    (re.compile(r"ダンス|(?<![a-z])dance(?![a-z])", re.I), "ダンス"),
+    (re.compile(r"ボーカル|(?<![a-z])vocal(?![a-z])", re.I), "ボーカル"),
+)
+GENDER_NAME_RULES = (
+    (re.compile(r"ガールズ|ガール(?![ー])|(?<![a-z])girls?(?![a-z])|少女|女子|女の子", re.I), "female"),
+    (re.compile(r"ボーイズ|(?<![a-z])boys?(?![a-z])|boyz|男子|少年", re.I), "male"),
+)
+TARGET_TYPES = ("idol", "character", "celebrity")
+
+
+def _team_clean(name: str) -> str:
+    return re.sub(r"^【[^】]*】[：:]?\s*", "", str(name or "")).strip()
+
+
+def load_team_profiles() -> dict:
+    try:
+        doc = load_json(TEAM_PROFILES_PATH)
+    except Exception:  # noqa: BLE001 - 프로필 파일이 없으면 자동 규칙만으로 둔다
+        doc = {}
+    out = {}
+    for row in (doc.get("teams") or []):
+        if isinstance(row, dict) and row.get("name"):
+            out[_norm_name(row["name"])] = row
+    return out
+
+
+def _auto_genres(name: str) -> list:
+    tags = []
+    for rx, tag in GENRE_RULES:
+        if tag not in tags and rx.search(name or ""):
+            tags.append(tag)
+    return [g for g in GENRE_TAGS if g in tags]
+
+
+def _auto_gender(name: str):
+    for rx, g in GENDER_NAME_RULES:
+        if rx.search(name or ""):
+            return g
+    return None
+
+
+def build_teams_doc(events: list, profiles: dict, now: datetime.datetime):
+    """이벤트 출연진에서 팀 목록을 만들고 성별·구분·장르·target_type을 붙인다.
+    규칙: 수동 프로필(profiles) > 출처 기본값(수동 큐레이션 cat, 지하계 포털=underground) >
+    이름 키워드(성별·장르) 만 사용한다. 판단 근거가 없으면 null/빈 목록으로 둔다."""
+    info = {}
+    for ev in events:
+        cat = ev.get("cat")
+        if cat == "oshi":          # 팝업·오시카츠 카드는 팀 이벤트가 아니다
+            continue
+        src = "portal" if ev.get("portal") else ("livehouse" if ev.get("auto") else "curated")
+        names = []
+        if src == "curated" and ev.get("artist"):
+            names.append(_team_clean(ev["artist"]))
+        for x in (ev.get("lineup") or []):
+            names.append(_team_clean(x))
+        for nm in names:
+            if not nm or len(nm) > 40:
+                continue
+            key = _norm_name(nm)
+            if not key:
+                continue
+            cur = info.setdefault(key, {"name": nm, "sources": set(), "curated_cats": set(), "events": 0})
+            cur["sources"].add(src)
+            if src == "curated":
+                cur["curated_cats"].add(cat)
+            cur["events"] += 1
+
+    teams = []
+    index = {}
+    for key, cur in info.items():
+        name = cur["name"]
+        prof = profiles.get(key) or {}
+        if "category" in prof:
+            category = prof.get("category")
+        elif cur["curated_cats"] & {"kpop", "jidol"}:
+            category = "major"
+        elif "chika" in cur["curated_cats"]:
+            category = "underground"
+        elif cur["sources"] & {"portal", "livehouse"}:
+            category = "underground"     # 지하계 포털·라이브하우스 출처 기본값
+        else:
+            category = None
+        if "gender" in prof:
+            gender = prof.get("gender")
+        else:
+            gender = _auto_gender(name)
+        if "genres" in prof:
+            genres = [g for g in GENRE_TAGS if g in (prof.get("genres") or [])]
+            genres += [g for g in (prof.get("genres") or []) if g not in genres]
+        else:
+            genres = _auto_genres(name)
+        row = {
+            "name": name,
+            "gender": gender,
+            "category": category,
+            "genres": genres,
+            "target_type": prof.get("target_type") or "idol",
+            "sources": sorted(cur["sources"]),
+            "eventCount": cur["events"],
+            "evidence": prof.get("evidence", ""),
+        }
+        teams.append(row)
+        index[key] = row
+    teams.sort(key=lambda r: (-r["eventCount"], r["name"]))
+    counts = {
+        "teams": len(teams),
+        "gender": {k: sum(1 for t in teams if t["gender"] == k) for k in ("male", "female", "mixed", None)},
+        "category": {k: sum(1 for t in teams if t["category"] == k) for k in ("underground", "major", None)},
+        "genres": {g: sum(1 for t in teams if g in t["genres"]) for g in GENRE_TAGS},
+        "target_type": {k: sum(1 for t in teams if t["target_type"] == k) for k in TARGET_TYPES},
+        "with_genres": sum(1 for t in teams if t["genres"]),
+    }
+    counts["gender"] = {(k or "null"): v for k, v in counts["gender"].items()}
+    counts["category"] = {(k or "null"): v for k, v in counts["category"].items()}
+    doc = {"schema": 1, "generatedAt": now.isoformat(timespec="seconds"),
+           "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
+           "counts": counts, "teams": teams}
+    return doc, index
+
+
+def event_team_attrs(ev: dict, index: dict) -> dict:
+    if ev.get("cat") == "oshi":
+        return {"genders": [], "categories": [], "genres": [], "targets": ["idol"]}
+    names = []
+    if ev.get("artist") and not ev.get("auto"):
+        names.append(_team_clean(ev["artist"]))
+    for x in (ev.get("lineup") or []):
+        names.append(_team_clean(x))
+    g, c, gn = [], [], []
+    for nm in names:
+        t = index.get(_norm_name(nm))
+        if not t:
+            continue
+        if t.get("gender") and t["gender"] not in g:
+            g.append(t["gender"])
+        if t.get("category") and t["category"] not in c:
+            c.append(t["category"])
+        for x in (t.get("genres") or []):
+            if x not in gn:
+                gn.append(x)
+    gn.sort(key=lambda x: GENRE_TAGS.index(x) if x in GENRE_TAGS else 99)
+    targets = ["idol"]
+    return {"genders": g, "categories": c, "genres": gn, "targets": targets}
+
+
+def render_team_row(ev: dict) -> str:
+    ta = ev.get("teamAttrs") or {}
+    gmap = {"male": ("남성", "男性"), "female": ("여성", "女性"), "mixed": ("혼성", "混成")}
+    cmap = {"underground": ("지하", "地下"), "major": ("메이저", "メジャー")}
+    bits = ""
+    for g in (ta.get("genders") or []):
+        if g in gmap:
+            bits += '<span class="act-chip team-chip" data-ko="%s" data-ja="%s">%s</span>' % (
+                gmap[g][0], gmap[g][1], gmap[g][0])
+    for c in (ta.get("categories") or []):
+        if c in cmap:
+            bits += '<span class="act-chip team-chip" data-ko="%s" data-ja="%s">%s</span>' % (
+                cmap[c][0], cmap[c][1], cmap[c][0])
+    for gn in (ta.get("genres") or []):
+        ko = GENRE_LABEL_KO.get(gn, gn)
+        bits += '<span class="act-chip genre-chip" data-ko="%s" data-ja="%s">%s</span>' % (esc(ko), esc(gn), esc(ko))
+    if not bits:
+        return ""
+    return _ei_row("팀 정보", "チーム情報", bits)
+
+
 # --------------------------------------------------------------------------- render
 
 def dday_of(ev: dict, today: datetime.date):
@@ -1875,6 +2057,10 @@ def render_event_info(ev: dict) -> str:
         if artist_chips:
             acts_html += '<span class="artist-links">%s</span>' % artist_chips
         rows.append(_ei_row("출연", "出演", acts_html))
+
+    team_row = render_team_row(ev) if "render_team_row" in globals() else ""
+    if team_row:
+        rows.append(team_row)
 
     time_val, time_ok = _time_display(ev)
     if time_ok:
@@ -2091,8 +2277,13 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
                    % (esc(alt_url), md(ci)))
 
     transit_box = ('<div class="transit-box">%s</div>' % esc(ev.get("transit"))) if ev.get("transit") else ""
+    ta = ev.get("teamAttrs") or {}
+    ta_gender = esc("|".join(ta.get("genders") or []))
+    ta_category = esc("|".join(ta.get("categories") or []))
+    ta_genres = esc("|".join(ta.get("genres") or []))
+    ta_target = esc("|".join(ta.get("targets") or ["idol"]))
 
-    return """      <article class="ticket%(auto_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-search="%(search)s">
+    return """      <article class="ticket%(auto_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-search="%(search)s" data-gender="%(ta_gender)s" data-category="%(ta_category)s" data-genres="%(ta_genres)s" data-target="%(ta_target)s" data-month="%(month)s">
         <div class="ticket-main" data-toggle="%(eid)s">
           <div class="ticket-row-top">
             <div class="tags">
@@ -2140,6 +2331,11 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "region": esc(ev["region"]),
         "nook_flag": "1" if ev.get("nook") else "0",
         "search": esc(ev.get("search") or ""),
+        "ta_gender": ta_gender,
+        "ta_category": ta_category,
+        "ta_genres": ta_genres,
+        "ta_target": ta_target,
+        "month": esc(str(ev.get("start") or "")[:7]),
         "dd_class": dd_class,
         "dd_label": esc(dd_label),
         "cat_label": cat_label,
@@ -2191,6 +2387,7 @@ def render_page(template: str, events: list, availability: list, today: datetime
         "__IDOL_CHIKA__": str(chika),
         "__IDOL_DATE__": today.isoformat(),
         "__IDOL_UPDATED__": updated,
+        "__IDOL_MONTH__": today.strftime("%Y-%m"),
     }
     out = template
     for token, value in tokens.items():
@@ -2334,6 +2531,15 @@ def main(argv=None) -> int:
         print("IDOL_MERGE portal_kept=%d portal_dropped=%d total=%d" % (
             merge_report["portal_kept"], merge_report["portal_dropped"], len(events)))
 
+        # 팀 속성(성별·구분·장르·target_type) → data/idol_teams.json + 카드 data-* 속성
+        teams_doc, teams_index = build_teams_doc(events, load_team_profiles(), now)
+        for ev in events:
+            ev["teamAttrs"] = event_team_attrs(ev, teams_index)
+        teams_text = json.dumps(teams_doc, ensure_ascii=False, indent=1) + "\n"
+        tc = teams_doc["counts"]
+        print("IDOL_TEAMS teams=%d gender=%s category=%s genres=%s target=%s" % (
+            tc["teams"], tc["gender"], tc["category"], tc["genres"], tc["target_type"]))
+
         source = choose_source(os.environ.get("IDOL_SOURCE", "auto"))
 
         stays = [resolve_stay(ev, today)[:2] for ev in events]
@@ -2391,6 +2597,7 @@ def main(argv=None) -> int:
             checks.append(("data/idol_events_auto.json", auto_doc_text))
         if portal_text is not None:
             checks.append(("data/idol_portal_events.json", portal_text))
+        checks.append(("data/idol_teams.json", teams_text))
         for name, text in checks:
             bad = public_safety_violations(text)
             if bad:
@@ -2417,12 +2624,13 @@ def main(argv=None) -> int:
                 wrote.append(write_if_changed(AUTO_EVENTS_PATH, auto_doc_text))
             if portal_text is not None:
                 wrote.append(write_if_changed(PORTAL_PATH, portal_text))
+            wrote.append(write_if_changed(TEAMS_PATH, teams_text))
             wrote.append(write_if_changed(OUT_JSON, json_text))
             wrote.append(write_if_changed(OUT_HTML, html_text))
         except OSError as exc:
             print("FAIL write: %s" % type(exc).__name__)
             return 3
-        print("IDOL_STAY_FILES auto=%s json=%s html=%s" % tuple("changed" if w else "same" for w in wrote))
+        print("IDOL_STAY_FILES " + " ".join("%s=%s" % (k, "changed" if w else "same") for k, w in zip(("auto", "portal", "teams", "json", "html")[-len(wrote):], wrote)))
         return 0
     except SourceError as exc:
         print("FAIL " + scrub(exc))

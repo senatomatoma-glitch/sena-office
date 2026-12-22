@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "note": "수동 확인 팀 프로필. 공식 사이트·공식 X·Wikipedia 등에서 확인된 속성만 적는다. 여기 없는 팀은 자동 규칙(출처 기본값·이름 키워드)만 적용하고 추측으로 채우지 않는다. gender: male/female/mixed/null · category: underground/major/null · genres: [] · target_type: idol/character/celebrity",
+  "teams": [
+    {"name": "SUPER JUNIOR (83z)", "gender": "male", "category": "major", "genres": ["ダンス", "ボーカル"], "evidence": "SM 엔터테인먼트 보이그룹"},
+    {"name": "EVNNE", "gender": "male", "category": "major", "genres": ["ダンス", "ボーカル"], "evidence": "K-POP 보이그룹 (Jellyfish)"},
+    {"name": "ENHYPEN", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "HYBE 보이그룹"},
+    {"name": "TXT", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "HYBE 보이그룹 (TOMORROW X TOGETHER)"},
+    {"name": "&TEAM", "gender": "male", "category": "major", "genres": ["ダンス", "ボーカル"], "evidence": "HYBE LABELS JAPAN 보이그룹"},
+    {"name": "WayV", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "NCT/WayV (SM) 보이그룹"},
+    {"name": "J.Y. Park", "gender": "male", "category": "major", "genres": ["ダンス", "ボーカル"], "evidence": "JYP 엔터테인먼트 창립자·가수"},
+    {"name": "ATEEZ", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "KQ 엔터테인먼트 보이그룹"},
+    {"name": "XG", "gender": "female", "category": "major", "genres": ["ダンス"], "evidence": "XGALX 걸그룹"},
+    {"name": "NCT WISH", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "SM NCT 보이그룹"},
+    {"name": "SF9", "gender": "male", "category": "major", "genres": ["ダンス"], "evidence": "FNC 보이그룹"},
+    {"name": "aespa", "gender": "female", "category": "major", "genres": ["ダンス"], "evidence": "SM 걸그룹"},
+    {"name": "izna", "gender": "female", "category": "major", "genres": ["ダンス"], "evidence": "WAKEONE 걸그룹"},
+    {"name": "노기자카46 (乃木坂46)", "gender": "female", "category": "major", "genres": ["王道系"], "evidence": "乃木坂46 공식"},
+    {"name": "히나타자카46 (日向坂46)", "gender": "female", "category": "major", "genres": ["王道系", "かわいい系"], "evidence": "日向坂46 공식"},
+    {"name": "사쿠라자카46 (櫻坂46)", "gender": "female", "category": "major", "genres": ["王道系", "ダンス"], "evidence": "櫻坂46 공식"},
+    {"name": "나니와단시 (なにわ男子)", "gender": "male", "category": "major", "genres": ["王道系"], "evidence": "STARTO なにわ男子 공식"},
+    {"name": "電脳ヒメカ", "gender": null, "category": "underground", "genres": ["ロック"], "evidence": "공식 사이트: サブカル電波系ヴィジュアル系バンド (멤버 성별 명시 없음→비움)"},
+    {"name": "AZ-ON", "gender": null, "category": "underground", "genres": ["ロック", "アイドルロック"], "evidence": "공식 사이트 GAME×ROCK×IDOL · 地下アイドル戦線: ゲームロックアイドル (성별 명시 없음→비움)"},
+    {"name": "叶望立夏", "gender": "female", "category": null, "genres": ["ロック", "ボーカル"], "evidence": "Wikipedia: 日本の女性歌手, ジャンル ロック・J-POP (아이돌 구분은 비움)"}
+  ]
+}

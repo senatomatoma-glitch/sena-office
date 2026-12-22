@@ -1070,6 +1070,18 @@
     .footer-card { background: var(--bg-elev); border-color: var(--line); }
     .empty { background: var(--bg-elev); border-color: var(--line); }
     .note { color: var(--muted); }
+
+    /* OSHISTE_FILTERS */
+    .filter-lbl { align-self: center; font-size: 11px; font-weight: 800; color: var(--muted); padding: 0 2px; letter-spacing: .02em; white-space: nowrap; }
+    .chip.multi.active { background: var(--pink); border-color: var(--accent); color: #4A3F44; box-shadow: 0 4px 10px rgba(242, 120, 155, 0.22); }
+    .chip.soon { border-style: dashed; color: var(--muted); }
+    .chip.soon.active { background: var(--pink-soft); border-color: var(--accent); color: var(--accent-strong); }
+    .month-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-width: 0; }
+    .month-tabs::-webkit-scrollbar { display: none; }
+    .month-tab { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--line); background: #FFFFFF; color: var(--ink); font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; }
+    .month-tab.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #FFFFFF; box-shadow: 0 6px 14px rgba(196, 61, 104, 0.22); }
+    .month-tab .m-count { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; margin-left: 4px; opacity: .85; }
+    /* /OSHISTE_FILTERS */
     /* /OSHISTE_THEME */
   </style>
 </head>
@@ -1127,12 +1139,44 @@
         <button class="chip sub" type="button" data-region="tokyo">도쿄·요코하마</button>
         <button class="chip sub" type="button" data-region="other">나고야·후쿠오카</button>
       </div>
+      <!-- OSHISTE_FILTERS_HTML -->
+      <div class="filter-strip" id="gender-filters" role="group" aria-label="성별 필터">
+        <span class="filter-lbl" data-ko="성별" data-ja="性別">성별</span>
+        <button class="chip multi" type="button" data-gender="female" data-ko="여성" data-ja="女性">여성</button>
+        <button class="chip multi" type="button" data-gender="male" data-ko="남성" data-ja="男性">남성</button>
+        <button class="chip multi" type="button" data-gender="mixed" data-ko="혼성" data-ja="混成">혼성</button>
+      </div>
+      <div class="filter-strip" id="category-filters" role="group" aria-label="구분 필터">
+        <span class="filter-lbl" data-ko="구분" data-ja="区分">구분</span>
+        <button class="chip multi" type="button" data-category="underground" data-ko="지하" data-ja="地下">지하</button>
+        <button class="chip multi" type="button" data-category="major" data-ko="메이저" data-ja="メジャー">메이저</button>
+      </div>
+      <div class="filter-strip" id="genre-filters" role="group" aria-label="장르 필터">
+        <span class="filter-lbl" data-ko="장르" data-ja="ジャンル">장르</span>
+        <button class="chip multi" type="button" data-genre="ロック" data-ko="록" data-ja="ロック">록</button>
+        <button class="chip multi" type="button" data-genre="ガールズロック" data-ko="걸즈록" data-ja="ガールズロック">걸즈록</button>
+        <button class="chip multi" type="button" data-genre="アイドルロック" data-ko="아이돌록" data-ja="アイドルロック">아이돌록</button>
+        <button class="chip multi" type="button" data-genre="かわいい系" data-ko="귀여운 계" data-ja="かわいい系">귀여운 계</button>
+        <button class="chip multi" type="button" data-genre="王道系" data-ko="왕도계" data-ja="王道系">왕도계</button>
+        <button class="chip multi" type="button" data-genre="エモ" data-ko="에모" data-ja="エモ">에모</button>
+        <button class="chip multi" type="button" data-genre="ダンス" data-ko="댄스" data-ja="ダンス">댄스</button>
+        <button class="chip multi" type="button" data-genre="ボーカル" data-ko="보컬" data-ja="ボーカル">보컬</button>
+      </div>
+      <div class="filter-strip" id="target-filters" role="group" aria-label="대상 구분 필터">
+        <span class="filter-lbl" data-ko="대상" data-ja="対象">대상</span>
+        <button class="chip multi" type="button" data-target="idol" data-ko="실재 아이돌" data-ja="実在アイドル">실재 아이돌</button>
+        <button class="chip multi soon" type="button" data-target="character" data-empty="1" data-ko="2.5차원·애니 (준비 중)" data-ja="2.5次元・アニメ（準備中）">2.5차원·애니 (준비 중)</button>
+        <button class="chip multi soon" type="button" data-target="celebrity" data-empty="1" data-ko="배우·셀럽 (준비 중)" data-ja="俳優・芸能人（準備中）">배우·셀럽 (준비 중)</button>
+      </div>
+      <!-- /OSHISTE_FILTERS_HTML -->
       <div class="filter-strip" id="source-filters" role="group" aria-label="자동 수집 포함">
         <button class="chip toggle on" type="button" id="auto-toggle" aria-pressed="true"
           data-on-ko="자동 수집 포함 (__IDOL_AUTO__)" data-on-ja="自動収集あり（__IDOL_AUTO__）"
           data-off-ko="수동 큐레이션만" data-off-ja="手動のみ">자동 수집 포함 (__IDOL_AUTO__)</button>
       </div>
     </section>
+
+    <div class="month-tabs" id="month-tabs" role="tablist" aria-label="월별 보기" data-default="__IDOL_MONTH__"></div>
 
     <main class="list" id="list">
       <!--IDOL_CARDS-->
@@ -1162,6 +1206,88 @@
     let activeRegion = "all";
     let searchTerm = "";
     let includeAuto = true;
+    const activeGenders = new Set();
+    const activeCategories = new Set();
+    const activeGenres = new Set();
+    const activeTargets = new Set();
+    let activeMonth = "";
+    {
+      const mt = document.getElementById("month-tabs");
+      activeMonth = (mt && mt.dataset.default ? mt.dataset.default : "").slice(0, 7);
+    }
+
+    function monthLabel(ym) {
+      const parts = String(ym || "").split("-");
+      const m = parseInt(parts[1], 10) || 0;
+      const ja = document.documentElement.getAttribute("data-lang") === "ja";
+      return m + (ja ? "月" : "월");
+    }
+
+    function renderMonthTabs() {
+      const el = document.getElementById("month-tabs");
+      if (!el) return;
+      const counts = {};
+      cards.forEach(card => {
+        const ym = card.dataset.month || "";
+        if (!ym) return;
+        counts[ym] = (counts[ym] || 0) + 1;
+      });
+      const months = Object.keys(counts).sort();
+      if (months.length && months.indexOf(activeMonth) < 0) activeMonth = months[0];
+      el.innerHTML = "";
+      months.forEach(ym => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "month-tab" + (ym === activeMonth ? " active" : "");
+        b.dataset.month = ym;
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", ym === activeMonth ? "true" : "false");
+        b.innerHTML = monthLabel(ym) + '<span class="m-count">' + counts[ym] + "</span>";
+        el.appendChild(b);
+      });
+    }
+
+    function matchFilterSet(str, set) {
+      if (!set.size) return true;
+      const parts = String(str || "").split("|");
+      return parts.some(p => set.has(p));
+    }
+
+    function bindMultiFilter(elId, dataKey, set) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-" + dataKey + "]");
+        if (!chip) return;
+        const val = chip.dataset[dataKey];
+        if (set.has(val)) set.delete(val); else set.add(val);
+        chip.classList.toggle("active", set.has(val));
+        syncFavsAndFilter();
+      });
+    }
+
+    bindMultiFilter("gender-filters", "gender", activeGenders);
+    bindMultiFilter("category-filters", "category", activeCategories);
+    bindMultiFilter("genre-filters", "genre", activeGenres);
+    bindMultiFilter("target-filters", "target", activeTargets);
+
+    {
+      const mt = document.getElementById("month-tabs");
+      if (mt) {
+        mt.addEventListener("click", (e) => {
+          const tab = e.target.closest("[data-month]");
+          if (!tab) return;
+          activeMonth = tab.dataset.month;
+          mt.querySelectorAll(".month-tab").forEach(x => {
+            const on = x.dataset.month === activeMonth;
+            x.classList.toggle("active", on);
+            x.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          syncFavsAndFilter();
+        });
+      }
+    }
+
 
     function isFav(id) {
       return localStorage.getItem("fav:" + id) === "1";
@@ -1209,6 +1335,11 @@
 
         if (ok && activeRegion !== "all" && card.dataset.region !== activeRegion) ok = false;
         if (ok && !includeAuto && card.dataset.auto === "1") ok = false;
+        if (ok && activeMonth && (card.dataset.month || "") !== activeMonth) ok = false;
+        if (ok && !matchFilterSet(card.dataset.gender, activeGenders)) ok = false;
+        if (ok && !matchFilterSet(card.dataset.category, activeCategories)) ok = false;
+        if (ok && !matchFilterSet(card.dataset.genres, activeGenres)) ok = false;
+        if (ok && !matchFilterSet(card.dataset.target || "idol", activeTargets)) ok = false;
 
         if (ok && searchTerm && !card.dataset.search.includes(searchTerm)) ok = false;
 
@@ -1217,7 +1348,7 @@
       });
 
       // 필터·검색 중에는 인라인 제휴 스트립을 숨겨 카드 흐름을 깔끔하게 유지한다.
-      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm;
+      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm || activeGenders.size > 0 || activeCategories.size > 0 || activeGenres.size > 0 || activeTargets.size > 0;
       strips.forEach(strip => { strip.hidden = filtering; });
 
       statFavEl.textContent = String(favCount);
@@ -1289,6 +1420,7 @@
       syncFavsAndFilter();
     });
 
+    renderMonthTabs();
     syncFavsAndFilter();
   </script>
   <script>
@@ -1382,6 +1514,7 @@
           if (t.regs[k]) el.textContent = t.regs[k];
         });
         btn.textContent = t.btnToggle;
+        if (typeof renderMonthTabs === "function") renderMonthTabs();
 
         // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)
         const bodyPairs = [

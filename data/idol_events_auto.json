@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:16:45+09:00",
+ "generatedAt": "2026-12-22T11:33:06+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -103,7 +103,17 @@
      "url": "https://tiget.net/events/544091"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-53120",
@@ -153,7 +163,17 @@
      "url": "https://tiget.net/events/516714"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-54805",
@@ -207,7 +227,17 @@
      "url": "https://premier.twitcasting.tv/clubvijon/shopcart/460302"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-54109",
@@ -253,7 +283,17 @@
      "url": "https://livepocket.jp/e/6hc1v"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-55388",
@@ -299,7 +339,17 @@
      "url": "https://livepocket.jp/e/1h1tx"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-44211",
@@ -340,7 +390,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥5,000/￥6,000（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-53950",
@@ -387,7 +447,17 @@
      "url": "https://livepocket.jp/e/xmasonecoinlive1224"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56477",
@@ -428,7 +498,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥3,000/￥--（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57960",
@@ -473,7 +553,17 @@
    "timeText": "",
    "price": "DOOR Only ￥3,500（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-43053",
@@ -519,7 +609,17 @@
      "url": "https://t-dv.com/COLOFULNOEL"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-50350",
@@ -568,7 +668,17 @@
      "url": "https://t-dv.com/i-tai_xmas"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-57914",
@@ -619,7 +729,17 @@
      "url": "https://t-dv.com/habatake_ex_xmas"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-53363",
@@ -673,7 +793,17 @@
      "url": "https://premier.twitcasting.tv/c:amanekagura_/shopcart/460527"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-56225",
@@ -719,7 +849,17 @@
      "url": "https://more-sisters.bitfan.id/contents/463845"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-50701",
@@ -760,7 +900,17 @@
    "timeText": "",
    "price": "FCチケット ¥5,800 / ADV/DOOR ￥3,000/￥4,000（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-49445",
@@ -806,7 +956,17 @@
      "url": "https://livepocket.jp/e/sgsp1227"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-56585",
@@ -854,7 +1014,15 @@
      "url": "https://premier.twitcasting.tv/c:hideaki_matsuoka/shopcart/469648"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-58422",
@@ -904,7 +1072,17 @@
      "url": "https://premier.twitcasting.tv/c:hideaki_matsuoka/shopcart/469648"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-45490",
@@ -945,7 +1123,17 @@
    "timeText": "",
    "price": "ADV/DOOR/U-22 ¥5,000/¥6,000/¥4,000（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-53898",
@@ -996,7 +1184,19 @@
    "timeText": "",
    "price": "無料(別途1drink代￥700必要)",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "male"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56637",
@@ -1042,7 +1242,17 @@
      "url": "https://t-dv.com/SANUGLOW6MOLiveNEONIRVANASACREDCHAOS"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-50052",
@@ -1099,7 +1309,19 @@
    "timeText": "",
    "price": "18歳以上1000円（ﾜﾝﾄﾞﾘ付き） 18歳未満0円（ﾜﾝﾄﾞﾘ付き）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "ダンス"
+    ],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-53685",
@@ -1148,7 +1370,17 @@
      "url": "https://t-dv.com/idolbandriot"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56344",
@@ -1197,7 +1429,17 @@
      "url": "https://t-dv.com/requiemharu1stlive"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-52271",
@@ -1252,7 +1494,17 @@
      "url": "https://livepocket.jp/e/jvs1h"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-53347",
@@ -1293,7 +1545,17 @@
    "timeText": "",
    "price": "DOOR FREE（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-52591",
@@ -1339,7 +1601,17 @@
      "url": "https://tiget.net/events/544273"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-57584",
@@ -1387,7 +1659,17 @@
    "timeText": "",
    "price": "前売：￥2500 当日：￥3000 （1D別）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-57588",
@@ -1433,7 +1715,17 @@
      "url": "https://ticketdive.com/event/MugenKon"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-53139",
@@ -1474,7 +1766,17 @@
    "timeText": "",
    "price": "FREE（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-57034",
@@ -1526,7 +1828,17 @@
      "url": "https://t-dv.com/RKLzx61WZ3XEH6"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56062",
@@ -1580,7 +1892,19 @@
      "url": "https://livepocket.jp/e/ws0z-"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-57049",
@@ -1626,7 +1950,20 @@
      "url": "https://t-dv.com/panipa-unknown-hardware-20270108"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "ロック",
+     "アイドルロック"
+    ],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-54823",
@@ -1672,7 +2009,17 @@
      "url": "https://livepocket.jp/e/48_kt"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-51560",
@@ -1718,7 +2065,19 @@
      "url": "https://livepocket.jp/e/jariboyz_3rd_live"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "male"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-55008",
@@ -1768,7 +2127,17 @@
      "url": "https://t-dv.com/kaijutour_2627"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56481",
@@ -1814,7 +2183,17 @@
      "url": "https://t-dv.com/godphage2027"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57075",
@@ -1860,7 +2239,17 @@
      "url": "https://ticketdive.com/event/MM_nico0112"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-57046",
@@ -1909,7 +2298,17 @@
      "url": "https://premier.twitcasting.tv/clubvijon/shopcart/469883"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57173",
@@ -1956,7 +2355,17 @@
      "url": "https://t-dv.com/Memory-faded"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56973",
@@ -2008,7 +2417,19 @@
      "url": "https://t-dv.com/MIB002"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-58324",
@@ -2054,7 +2475,17 @@
      "url": "https://livepocket.jp/e/j8_2r"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-58210",
@@ -2104,7 +2535,17 @@
      "url": "https://t-dv.com/NorEverHero1"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56137",
@@ -2159,7 +2600,17 @@
      "url": "https://t-dv.com/LIQUIDTIME_CRUISING"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56091",
@@ -2200,7 +2651,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥--/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-varon-51962",
@@ -2243,7 +2704,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥3,500/￥4,000(1D別)",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-57881",
@@ -2297,7 +2768,17 @@
      "url": "https://tiget.net/events/542000"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-54825",
@@ -2343,7 +2824,17 @@
      "url": "https://livepocket.jp/e/f2pbx"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57363",
@@ -2392,7 +2883,17 @@
      "url": "https://t-dv.com/20270121_nikixline_osaka"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-54420",
@@ -2438,7 +2939,17 @@
      "url": "https://eplus.jp/sf/detail/4639360001-P0030001"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-54826",
@@ -2484,7 +2995,17 @@
      "url": "https://livepocket.jp/e/madwf"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-58097",
@@ -2534,7 +3055,17 @@
      "url": "https://ticketdive.com/event/GirlsGirlsGirls-TNZ_AINSEL"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-54421",
@@ -2580,7 +3111,17 @@
      "url": "https://eplus.jp/sf/detail/4639370001-P0030001"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-58179",
@@ -2628,7 +3169,17 @@
      "url": "https://livepocket.jp/e/rbsyg"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-50504",
@@ -2678,7 +3229,17 @@
      "url": "https://livepocket.jp/t/reboot_on_the_deadline"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-50615",
@@ -2724,7 +3285,17 @@
      "url": "https://t-dv.com/mydresscode_anniversary_osaka_0124"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57221",
@@ -2770,7 +3341,17 @@
      "url": "https://livepocket.jp/e/6hc6s"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-55202",
@@ -2813,7 +3394,17 @@
    "timeText": "",
    "price": "ADV/DOOR ¥3500/¥---",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-55439",
@@ -2857,7 +3448,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥3,000/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-52403",
@@ -2898,7 +3499,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥5,800/￥6,500（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-57080",
@@ -2939,7 +3550,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥--/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-55465",
@@ -2982,7 +3603,17 @@
    "timeText": "",
    "price": "DOOR Only Teens ¥2,900 / Regular ¥3,400（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-55079",
@@ -3023,7 +3654,17 @@
    "timeText": "",
    "price": "前売:3800円/学割:2500円（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-57326",
@@ -3064,7 +3705,17 @@
    "timeText": "",
    "price": "前方：¥3,000 / 一般：¥0（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-56908",
@@ -3110,7 +3761,17 @@
      "url": "https://w.pia.jp/t/shito-makurageisha-o/"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-zeela-56384",
@@ -3156,7 +3817,17 @@
      "url": "https://thepaddles.fanpla.jp/"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-51127",
@@ -3197,7 +3868,17 @@
    "timeText": "OPEN 13:00 / START 13:30 開場開演時間は変更になる場合があります。",
    "price": "詳細欄をご確認下さい。",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-56261",
@@ -3238,7 +3919,17 @@
    "timeText": "開場 18:30 開演 19:00",
    "price": "前売一般 ¥3,500(税込/整理番号付) 別途Drink代￥700",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-55614",
@@ -3279,7 +3970,17 @@
    "timeText": "",
    "price": "【チケット】（各+1D代） SSチケット：¥20,000（SS限定グッズ・最前SSエリア入場・メンバー分チェキ券・囲みチェキ券1枚） Sチケット：¥10,000（Sエリア入場・メンバー分チェキ券） Aチケット：¥2,000 手売りチケット：¥500別途Drink代¥700",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56376",
@@ -3327,7 +4028,17 @@
      "url": "https://l-tike.com/amber-s/"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-55850",
@@ -3368,7 +4079,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥8,000/￥9,000（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-vijon-56961",
@@ -3409,7 +4130,17 @@
    "timeText": "",
    "price": "tiket ¥3,300 (1d別)※通しチケット¥6000",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-bangboo-55873",
@@ -3450,7 +4181,17 @@
    "timeText": "",
    "price": "FIRST CLASS¥5,000 一般¥3,500 当日¥4,000 (別途1Drink¥700)",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-53417",
@@ -3492,7 +4233,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥7,500/￥8,500（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56638",
@@ -3538,7 +4289,17 @@
      "url": "https://ticketdive.com/event/9Dayz_2289"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-54936",
@@ -3580,7 +4341,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥6,000/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-58211",
@@ -3630,7 +4401,17 @@
      "url": "https://t-dv.com/SkaPunCelt_001"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-52377",
@@ -3691,7 +4472,17 @@
      "url": "https://w.pia.jp/t/miminoko-osaka-2027/"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56676",
@@ -3737,7 +4528,17 @@
      "url": "https://livepocket.jp/e/psyche0330"
     }
    ],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-52525",
@@ -3778,7 +4579,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥5,000/￥6,000（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-56709",
@@ -3819,7 +4630,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥5,000/￥6,000（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-56561",
@@ -3860,7 +4681,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥4,000/￥4,500（入場時別途1D代金¥700-必要）※2026.12.05 10:00発売開始",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-55218",
@@ -3901,7 +4732,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥--/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-clubdrop-54384",
@@ -3943,7 +4784,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥--/￥--（入場時別途1D代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   },
   {
    "id": "auto-beyond-57064",
@@ -3985,7 +4836,17 @@
    "timeText": "",
    "price": "ADV/DOOR ￥5,500/￥6,000（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
-   "detailParsed": true
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
   }
  ]
 }
