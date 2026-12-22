@@ -3981,14 +3981,6 @@
         const reqBtn = document.getElementById("top-req-btn");
         if (reqMeta) reqMeta.textContent = lang === "ja" ? "25分ごとに自動更新 · 全イベントは最新版で" : "25분마다 자동 갱신 · 전체 일정은 최신판에서";
         if (reqBtn) reqBtn.textContent = lang === "ja" ? "🌐 最新版を見る" : "🌐 최신판 보기";
-        document.querySelectorAll("[data-ko][data-ja]").forEach(el => {
-          el.textContent = lang === "ja" ? el.dataset.ja : el.dataset.ko;
-        });
-        // data-ko-html / data-ja-html: <mark> 등 중첩 태그가 있는 블록 텍스트(공연명·팁·접근 안내)
-        document.querySelectorAll("[data-ko-html]").forEach(el => {
-          const v = lang === "ja" ? el.dataset.jaHtml : el.dataset.koHtml;
-          if (v !== undefined) el.innerHTML = v;
-        });
         if (t.affs) {
           document.querySelectorAll("[data-aff]").forEach(el => {
             const k = el.dataset.aff;
@@ -4100,6 +4092,14 @@
           }
         });
 
+        document.querySelectorAll("[data-ko][data-ja]").forEach(el => {
+          el.textContent = lang === "ja" ? el.dataset.ja : el.dataset.ko;
+        });
+        // data-ko-html / data-ja-html: <mark> 등 중첩 태그가 있는 블록 텍스트(공연명·팁·접근 안내)
+        document.querySelectorAll("[data-ko-html]").forEach(el => {
+          const v = lang === "ja" ? el.dataset.jaHtml : el.dataset.koHtml;
+          if (v !== undefined) el.innerHTML = v;
+        });
         // Translate every ticket card UI label/badge/button between KO and JA
         const exactMap = lang === "ja" ? {
           "진행 중": "開催中",
