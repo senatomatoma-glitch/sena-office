@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:57:33+09:00",
+ "generatedAt": "2026-12-22T12:00:58+09:00",
  "today": "2026-12-22",
- "inputHash": "b35daf870232838d",
+ "inputHash": "86b6f8765a26fec8",
  "meta": {
   "expireDays": 14,
   "reportHideThreshold": 3,
   "counts": {
    "active": 1,
    "closed": 0,
-   "teams": 1,
-   "events": 1,
-   "verified": 1,
+   "teams": 0,
+   "events": 0,
+   "verified": 0,
    "pendingVerifications": 0
   },
   "forms": {
@@ -62,72 +62,16 @@
    "note": "動作確認用のテスト投稿です",
    "status": "active",
    "reportCount": 0,
-   "badge": "公式",
-   "badgeTeam": "テストアイドルグループ",
-   "verifiedAt": "2026-12-22",
-   "verifyMethod": "X post",
-   "verifyUrl": "https://x.com/test_idol_official/status/123456"
+   "badge": null,
+   "badgeTeam": null,
+   "verifiedAt": null,
+   "verifyMethod": null,
+   "verifyUrl": null
   }
  ],
- "teams": [
-  {
-   "key": "テストアイドルグループ",
-   "nameJa": "テストアイドルグループ",
-   "nameKo": "테스트 아이돌",
-   "officialX": "@test_idol_official",
-   "officialXUrl": "https://x.com/test_idol_official",
-   "officialSite": "https://test-idol.example.jp/",
-   "youtube": "",
-   "region": "osaka",
-   "regionKo": "오사카",
-   "regionJa": "大阪",
-   "badge": "公式",
-   "verifiedAt": "2026-12-22",
-   "verifyMethod": "X post",
-   "verifyUrl": "https://x.com/test_idol_official/status/123456",
-   "sourceUrl": "https://x.com/test_idol_official/status/123456",
-   "sources": [
-    "test_idol_official",
-    "https://x.com/test_idol_official/status/123456"
-   ],
-   "updatedAt": "2026-12-22"
-  }
- ],
- "events": [
-  {
-   "id": "user-38112dc0",
-   "date": "2027-01-20",
-   "time": "19:00",
-   "name": "[テスト] 定期公演 Vol.1",
-   "venue": "大阪 MUSE",
-   "region": "osaka",
-   "teamKey": "テストアイドルグループ",
-   "team": {
-    "nameJa": "テストアイドルグループ",
-    "nameKo": "테스트 아이돌"
-   },
-   "ticketInfo": "前売 ¥3,000",
-   "ticketUrl": "https://ticket.example.com/test1",
-   "sourceUrl": "https://x.com/test_idol_official/status/123456",
-   "sourceUrls": [
-    "https://x.com/test_idol_official/status/123456"
-   ],
-   "submitterHandle": "@fan_tester",
-   "badge": "公式",
-   "badgeTeam": "公式",
-   "createdAt": "2026-12-22"
-  }
- ],
- "badges": [
-  {
-   "handle": "@test_idol_official",
-   "team": "テストアイドルグループ",
-   "badge": "公式",
-   "verifiedAt": "2026-12-22",
-   "method": "X post",
-   "url": "https://x.com/test_idol_official/status/123456"
-  }
- ],
+ "teams": [],
+ "events": [],
+ "badges": [],
  "verifications": [],
  "postStats": {
   "rows": 1,
@@ -138,13 +82,13 @@
   "reasons": {}
  },
  "submissionStats": {
-  "rows": 1,
-  "applied": 1,
+  "rows": 0,
+  "applied": 0,
   "pending": 0,
   "hidden": 0,
   "skipped": 0,
-  "events": 1,
-  "teams": 1,
+  "events": 0,
+  "teams": 0,
   "merged_events": 0
  }
 }
