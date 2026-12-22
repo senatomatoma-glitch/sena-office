@@ -57,6 +57,8 @@ import unicodedata
 import urllib.request
 from urllib.parse import quote
 
+from idol_ja_ko import ja_to_ko, has_ja, has_ko
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -119,9 +121,9 @@ VENUE_MASTER = {
     "아메리카무라 DROP": {
         "name_ja": "アメリカ村 DROP",
         "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B1F",
-        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ko": "욧츠바시역 5번 출구 도보 3분 · 신사이바시역 7번 출구 도보 6분",
         "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
-        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ko": "욧츠바시·신사이바시",
         "nearest_ja": "四ツ橋・心斎橋",
         "note_ko": "BEYOND와 같은 건물의 위층(B1F).",
         "note_ja": "BEYONDと同じビルの上階（B1F）。",
@@ -130,20 +132,20 @@ VENUE_MASTER = {
     "아메리카무라 BEYOND": {
         "name_ja": "アメリカ村 BEYOND",
         "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B2F",
-        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ko": "욧츠바시역 5번 출구 도보 3분 · 신사이바시역 7번 출구 도보 6분",
         "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
-        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ko": "욧츠바시·신사이바시",
         "nearest_ja": "四ツ橋・心斎橋",
-        "note_ko": "DROPと同じ 건물의 아래층(B2F).",
+        "note_ko": "DROP과 같은 건물의 아래층(B2F).",
         "note_ja": "DROPと同じビルの下階（B2F）。",
         "url": "https://www.beyond-osaka.jp/",
     },
     "아메리카무라 BEYOND 외": {
         "name_ja": "アメリカ村 BEYOND ほか",
         "address": "大阪市中央区西心斎橋2-18-9 リアライズ西心斎橋 B2F",
-        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분",
+        "access_ko": "욧츠바시역 5번 출구 도보 3분 · 신사이바시역 7번 출구 도보 6분",
         "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分",
-        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ko": "욧츠바시·신사이바시",
         "nearest_ja": "四ツ橋・心斎橋",
         "note_ko": "메인 회장은 BEYOND. 상세 일정은 공식 페이지 확인.",
         "note_ja": "メイン会場はBEYOND。詳細は公式ページを確認。",
@@ -152,20 +154,20 @@ VENUE_MASTER = {
     "아메리카무라 FANJ twice": {
         "name_ja": "americamura FANJ twice",
         "address": "大阪市中央区西心斎橋2-18-10 アメ村ガーデンホテル B1F",
-        "access_ko": "四ツ橋駅 5번 출구 도보 3분 · 心斎橋駅 7번 출구 도보 6분(7번 출구는 2026년 9월부터 폐쇄 중 → 四ツ橋駅 5번 출구 권장)",
+        "access_ko": "욧츠바시역 5번 출구 도보 3분 · 신사이바시역 7번 출구 도보 6분(7번 출구는 2026년 9월부터 폐쇄 중 → 욧츠바시역 5번 출구 권장)",
         "access_ja": "四ツ橋駅5番出口から徒歩3分・心斎橋駅7番出口から徒歩6分（7番出口は2026年9月から閉鎖中→四ツ橋駅5番出口推奨）",
-        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ko": "욧츠바시·신사이바시",
         "nearest_ja": "四ツ橋・心斎橋",
-        "note_ko": "三角公園 바로 앞, 타코야키 甲賀流 옆.",
+        "note_ko": "산카쿠 공원 바로 앞, 타코야키 고가류 옆.",
         "note_ja": "三角公園の斜め前、たこ焼き甲賀流の並び。",
         "url": "http://www.fanj-twice.com/",
     },
     "신사이바시 VARON": {
         "name_ja": "心斎橋 VARON",
         "address": "大阪市中央区南船場4-4-10 辰野心斎橋ビル B1F",
-        "access_ko": "心斎橋駅 北11번 출구 에스컬레이터 바로 옆(도보 1분)",
+        "access_ko": "신사이바시역 북쪽 11번 출구 에스컬레이터 바로 옆(도보 1분)",
         "access_ja": "心斎橋駅 北11番出口エスカレーターすぐ横（徒歩1分）",
-        "nearest_ko": "心斎橋",
+        "nearest_ko": "신사이바시",
         "nearest_ja": "心斎橋",
         "note_ko": "",
         "note_ja": "",
@@ -174,9 +176,9 @@ VENUE_MASTER = {
     "우메다 Zeela": {
         "name_ja": "梅田 Zeela",
         "address": "大阪市北区堂山町1-5 三共梅田ビル B1F",
-        "access_ko": "阪急大阪梅田駅·御堂筋線梅田駅 도보권 · 東梅田駅 인근",
+        "access_ko": "한큐 오사카우메다역·미도스지선 우메다역 도보권 · 히가시우메다역 인근",
         "access_ja": "阪急大阪梅田駅・御堂筋線梅田駅から徒歩圏内・東梅田駅近く",
-        "nearest_ko": "梅田·東梅田",
+        "nearest_ko": "우메다·히가시우메다",
         "nearest_ja": "梅田・東梅田",
         "note_ko": "",
         "note_ja": "",
@@ -185,9 +187,9 @@ VENUE_MASTER = {
     "기타호리에 club vijon": {
         "name_ja": "北堀江 club vijon",
         "address": "大阪市西区北堀江1-22-3 マインズ北堀江 B1F",
-        "access_ko": "長堀鶴見緑地線 西大橋駅 4번 출구 도보 2분",
+        "access_ko": "나가호리쓰루미료쿠치선 니시오하시역 4번 출구 도보 2분",
         "access_ja": "長堀鶴見緑地線 西大橋駅4番出口から徒歩2分",
-        "nearest_ko": "西大橋",
+        "nearest_ko": "니시오하시",
         "nearest_ja": "西大橋",
         "note_ko": "",
         "note_ja": "",
@@ -196,9 +198,9 @@ VENUE_MASTER = {
     "우메다 BANGBOO": {
         "name_ja": "梅田 BANGBOO",
         "address": "大阪市北区堂山町6-5 ペンギンスクエアビル B1·B2F",
-        "access_ko": "谷町線 東梅田駅 도보 4분 · 御堂筋線 梅田駅 도보 7분 · 阪急大阪梅田駅 도보 8분",
+        "access_ko": "다니마치선 히가시우메다역 도보 4분 · 미도스지선 우메다역 도보 7분 · 한큐 오사카우메다역 도보 8분",
         "access_ja": "谷町線 東梅田駅から徒歩4分・御堂筋線 梅田駅から徒歩7分・阪急大阪梅田駅から徒歩8分",
-        "nearest_ko": "東梅田·梅田",
+        "nearest_ko": "히가시우메다·우메다",
         "nearest_ja": "東梅田・梅田",
         "note_ko": "",
         "note_ja": "",
@@ -207,9 +209,9 @@ VENUE_MASTER = {
     "OSAKA MUSE": {
         "name_ja": "OSAKA MUSE",
         "address": "大阪市中央区心斎橋筋1-5-6 ミューズ389ビル",
-        "access_ko": "心斎橋駅 6번 출구 도보 5분 (心斎橋筋商店街 안쪽)",
+        "access_ko": "신사이바시역 6번 출구 도보 5분 (신사이바시스지 상점가 안쪽)",
         "access_ja": "心斎橋駅6番出口から徒歩5分（心斎橋筋商店街沿い）",
-        "nearest_ko": "心斎橋",
+        "nearest_ko": "신사이바시",
         "nearest_ja": "心斎橋",
         "note_ko": "",
         "note_ja": "",
@@ -218,42 +220,42 @@ VENUE_MASTER = {
     "신사이바시 BIGCAT": {
         "name_ja": "心斎橋 BIGCAT",
         "address": "大阪市中央区西心斎橋1-6-14 BIGSTEP 4F",
-        "access_ko": "心斎橋駅 7번 출구 도보 3~5분 · 四ツ橋駅 5번 출구 도보 3~5분",
+        "access_ko": "신사이바시역 7번 출구 도보 3~5분 · 욧츠바시역 5번 출구 도보 3~5분",
         "access_ja": "心斎橋駅7番出口から徒歩3〜5分・四ツ橋駅5番出口から徒歩3〜5分",
-        "nearest_ko": "心斎橋・四ツ橋",
+        "nearest_ko": "신사이바시·욧츠바시",
         "nearest_ja": "心斎橋・四ツ橋",
-        "note_ko": "BIGSTEP 4층. 心斎橋駅 7번 출구도 2026년 9월부터 공사로 폐쇄 중이니 四ツ橋駅 5번 출구나 心斎橋駅 다른 출구 이용.",
+        "note_ko": "BIGSTEP 4층. 신사이바시역 7번 출구도 2026년 9월부터 공사로 폐쇄 중이니 욧츠바시역 5번 출구나 신사이바시역 다른 출구를 이용.",
         "note_ja": "BIGSTEP 4F。心斎橋駅7番出口も2026年9月から閉鎖工事中のため、四ツ橋駅5番出口か心斎橋駅の別出口を利用。",
         "url": "https://bigcat-live.com/",
     },
     "Zepp Namba (OSAKA)": {
         "name_ja": "Zepp Namba (OSAKA)",
         "address": "大阪市浪速区敷津東2-1-39",
-        "access_ko": "大国町駅 1번 출구 도보 7분 · 恵美須町駅 1-B 출구 도보 10분 · なんば駅 도보 12분",
+        "access_ko": "다이코쿠초역 1번 출구 도보 7분 · 에비스초역 1-B 출구 도보 10분 · 난바역 도보 12분",
         "access_ja": "大国町駅1番出口から徒歩7分・恵美須町駅1-B出口から徒歩10分・なんば駅から徒歩12分",
-        "nearest_ko": "大国町・なんば",
+        "nearest_ko": "다이코쿠초·난바",
         "nearest_ja": "大国町・なんば",
-        "note_ko": "로커: 건물 밖 500円 690개(開場前 이용 가능) · 건물 안 500円 480개. 드링크代 ¥600 별도(공연별). 짐은 난바 숙소에 두고 오기.",
+        "note_ko": "락커: 건물 밖 500엔 690개(개장 전 이용 가능) · 건물 안 500엔 480개. 드링크비 ¥600 별도(공연별). 짐은 난바 숙소에 두고 오기.",
         "note_ja": "ロッカー：建物外500円690個（開場前利用可）・建物内500円480個。ドリンク代¥600別途（公演による）。スーツケースは難波の宿に預けてから。",
         "url": "https://www.zepp.co.jp/hall/namba/",
     },
     "교세라돔 오사카": {
         "name_ja": "京セラドーム大阪",
         "address": "大阪市西区千代崎3-中2-1",
-        "access_ko": "ドーム前千代崎駅(長堀鶴見緑地線) 바로 · ドーム前駅(阪神なんば線) 바로 · JR大正駅 도보 7분 · 九条駅 도보 9분",
+        "access_ko": "돔마에지요자키역(나가호리쓰루미료쿠치선) 바로 · 돔마에역(한신난바선) 바로 · JR 다이쇼역 도보 7분 · 구조역 도보 9분",
         "access_ja": "ドーム前千代崎駅（長堀鶴見緑地線）すぐ・ドーム前駅（阪神なんば線）すぐ・JR大正駅から徒歩7分・九条駅から徒歩9分",
-        "nearest_ko": "ドーム前・大正",
+        "nearest_ko": "돔마에·다이쇼",
         "nearest_ja": "ドーム前・大正",
-        "note_ko": "난바역에서 한신難波線으로 2정거장(도보 15~20분). 공연 종료 후 역 혼잡 — 난바 숙소가 편함.",
+        "note_ko": "난바역에서 한신난바선으로 2정거장(도보 15~20분). 공연 종료 후 역 혼잡 — 난바 숙소가 편함.",
         "note_ja": "難波駅から阪神なんば線で2駅（徒歩15〜20分）。終演後の駅は混雑するので難波の宿が便利。",
         "url": "https://www.kyoceradome-osaka.jp/",
     },
     "도쿄돔 (Tokyo Dome)": {
         "name_ja": "東京ドーム",
         "address": "東京都文京区後楽1-3-61",
-        "access_ko": "JR水道橋駅 도보 3~5분 · 東京メトロ後楽園駅 도보 5분 · 都営水道橋駅 A2 출구",
+        "access_ko": "JR 스이도바시역 도보 3~5분 · 도쿄메트로 고라쿠엔역 도보 5분 · 도에이 스이도바시역 A2 출구",
         "access_ja": "JR水道橋駅から徒歩3〜5分・東京メトロ後楽園駅から徒歩5分・都営水道橋駅A2出口",
-        "nearest_ko": "水道橋・後楽園",
+        "nearest_ko": "스이도바시·고라쿠엔",
         "nearest_ja": "水道橋・後楽園",
         "note_ko": "",
         "note_ja": "",
@@ -262,9 +264,9 @@ VENUE_MASTER = {
     "반테린 돔 나고야": {
         "name_ja": "バンテリンドーム ナゴヤ",
         "address": "名古屋市東区大幸南1-1-1",
-        "access_ko": "地下鉄名城線 ナゴヤドーム前矢田駅 1번 출구 도보 5분 · JR大曽根駅 도보 15분",
+        "access_ko": "지하철 메이조선 나고야돔마에야다역 1번 출구 도보 5분 · JR 오조네역 도보 15분",
         "access_ja": "地下鉄名城線 ナゴヤドーム前矢田駅1番出口から徒歩5分・JR大曽根駅から徒歩15分",
-        "nearest_ko": "ナゴヤドーム前矢田",
+        "nearest_ko": "나고야돔마에야다",
         "nearest_ja": "ナゴヤドーム前矢田",
         "note_ko": "",
         "note_ja": "",
@@ -273,9 +275,9 @@ VENUE_MASTER = {
     "아리아케 아레나": {
         "name_ja": "有明アリーナ",
         "address": "東京都江東区有明1-11-1",
-        "access_ko": "ゆりかもめ 新豊洲駅·有明テニスの森駅 도보 8분 · りんかい線 国際展示場駅 도보 17분",
+        "access_ko": "유리카모메 신토요스역·아리아케테니스노모리역 도보 8분 · 린카이선 고쿠사이텐지조역 도보 17분",
         "access_ja": "ゆりかもめ 新豊洲駅・有明テニスの森駅から徒歩8分・りんかい線 国際展示場駅から徒歩17分",
-        "nearest_ko": "新豊洲・有明テニスの森",
+        "nearest_ko": "신토요스·아리아케테니스노모리",
         "nearest_ja": "新豊洲・有明テニスの森",
         "note_ko": "",
         "note_ja": "",
@@ -284,20 +286,20 @@ VENUE_MASTER = {
     "GLION ARENA KOBE": {
         "name_ja": "GLION ARENA KOBE",
         "address": "神戸市中央区新港町2-1",
-        "access_ko": "阪急·阪神 神戸三宮駅 도보 17~18분 · JR三ノ宮駅 도보 20분 · ポートライナー ポートターミナル駅 도보 13분",
+        "access_ko": "한큐·한신 고베산노미야역 도보 17~18분 · JR 산노미야역 도보 20분 · 포트라이너 포트터미널역 도보 13분",
         "access_ja": "阪急・阪神 神戸三宮駅から徒歩17〜18分・JR三ノ宮駅から徒歩20分・ポートライナー ポートターミナル駅から徒歩13分",
-        "nearest_ko": "三宮・ポートターミナル",
+        "nearest_ko": "산노미야·포트터미널",
         "nearest_ja": "三宮・ポートターミナル",
-        "note_ko": "三宮駅前からアリーナシャトル(약 5분, 大人 ¥230)와 ポートループ가 편함. 주차장 없음.",
+        "note_ko": "산노미야역 앞 아리나 셔틀(약 5분, 성인 ¥230)과 포트루프가 편함. 주차장 없음.",
         "note_ja": "三宮駅前からアリーナシャトル（約5分・大人¥230）やポートループが便利。駐車場なし。",
         "url": "https://www.totteikobe.jp/",
     },
     "우메다 HEP FIVE B1F FIVELAB": {
         "name_ja": "梅田 HEP FIVE B1F FIVE LAB",
         "address": "大阪市北区角田町5-15 HEP FIVE B1F",
-        "access_ko": "阪急大阪梅田駅 도보 3분 · JR大阪駅 도보 4분 · 御堂筋線梅田駅 도보 5분",
+        "access_ko": "한큐 오사카우메다역 도보 3분 · JR 오사카역 도보 4분 · 미도스지선 우메다역 도보 5분",
         "access_ja": "阪急大阪梅田駅から徒歩3分・JR大阪駅から徒歩4分・御堂筋線梅田駅から徒歩5分",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "빨간 관람차 HEP FIVE 지하 1층.",
         "note_ja": "赤い観覧車のHEP FIVE 地下1階。",
@@ -306,9 +308,9 @@ VENUE_MASTER = {
     "난바CITY 본관 B1F POP UP NEXT": {
         "name_ja": "なんばCITY 本館B1F POP UP NEXT",
         "address": "大阪市中央区難波5-1-60 なんばCITY 本館B1F",
-        "access_ko": "南海なんば駅 직결 · 御堂筋線なんば駅 도보 3~5분",
+        "access_ko": "난카이 난바역 직결 · 미도스지선 난바역 도보 3~5분",
         "access_ja": "南海なんば駅直結・御堂筋線なんば駅から徒歩3〜5分",
-        "nearest_ko": "なんば",
+        "nearest_ko": "난바",
         "nearest_ja": "なんば",
         "note_ko": "",
         "note_ja": "",
@@ -317,9 +319,9 @@ VENUE_MASTER = {
     "우메다 스카이빌딩 공중정원 전망대": {
         "name_ja": "梅田スカイビル 空中庭園展望台",
         "address": "大阪市北区大淀中1-1-88 梅田スカイビル",
-        "access_ko": "JR大阪駅 도보 7분 · 阪急大阪梅田駅·御堂筋線梅田駅 도보 9분",
+        "access_ko": "JR 오사카역 도보 7분 · 한큐 오사카우메다역·미도스지선 우메다역 도보 9분",
         "access_ja": "JR大阪駅から徒歩7分・阪急大阪梅田駅・御堂筋線梅田駅から徒歩9分",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "전망대 39F. 영업 9:30~22:30(최종 입장 22:00).",
         "note_ja": "展望台39F。営業9:30〜22:30（最終入場22:00）。",
@@ -328,9 +330,9 @@ VENUE_MASTER = {
     "시로구치 빌딩 1–2F (오사카 키타구)": {
         "name_ja": "シログチビル 1–2F",
         "address": "大阪市北区角田町2-15",
-        "access_ko": "阪急大阪梅田駅 茶屋町口 도보 5분 · 御堂筋線梅田駅 도보 5분",
+        "access_ko": "한큐 오사카우메다역 차야마치 출구 도보 5분 · 미도스지선 우메다역 도보 5분",
         "access_ja": "阪急大阪梅田駅 茶屋町口から徒歩5分・御堂筋線梅田駅から徒歩5分",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "입장은 계단 이용(휠체어·유아차는 스태프에게 문의).",
         "note_ja": "入場は階段を利用（車椅子・ベビーカーはスタッフへ相談）。",
@@ -339,9 +341,9 @@ VENUE_MASTER = {
     "시로구치 빌딩 1-2F (오사카 키타구)": {
         "name_ja": "シログチビル 1–2F",
         "address": "大阪市北区角田町2-15",
-        "access_ko": "阪急大阪梅田駅 茶屋町口 도보 5분 · 御堂筋線梅田駅 도보 5분",
+        "access_ko": "한큐 오사카우메다역 차야마치 출구 도보 5분 · 미도스지선 우메다역 도보 5분",
         "access_ja": "阪急大阪梅田駅 茶屋町口から徒歩5分・御堂筋線梅田駅から徒歩5分",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "입장은 계단 이용(휠체어·유아차는 스태프에게 문의).",
         "note_ja": "入場は階段を利用（車椅子・ベビーカーはスタッフへ相談）。",
@@ -350,11 +352,11 @@ VENUE_MASTER = {
     "난바 로프트 5F (난바 파크스)": {
         "name_ja": "なんばロフト（なんばパークス5F）",
         "address": "大阪市浪速区難波中2-10-70 なんばパークス 5F",
-        "access_ko": "南海なんば駅 직결 · 御堂筋線なんば駅 도보 7분",
+        "access_ko": "난카이 난바역 직결 · 미도스지선 난바역 도보 7분",
         "access_ja": "南海なんば駅直結・御堂筋線なんば駅から徒歩7分",
-        "nearest_ko": "なんば",
+        "nearest_ko": "난바",
         "nearest_ja": "なんば",
-        "note_ko": "営業 11:00~21:00.",
+        "note_ko": "영업 11:00~21:00.",
         "note_ja": "営業11:00〜21:00。",
         "url": "https://www.loft.co.jp/shop_list/detail.php?shop_id=47",
     },
@@ -372,9 +374,9 @@ VENUE_MASTER = {
     "신사이바시 PARCO 6F": {
         "name_ja": "心斎橋PARCO 6F（THE GUEST cafe＆diner）",
         "address": "大阪市中央区心斎橋筋1-8-3 心斎橋PARCO 6F",
-        "access_ko": "御堂筋線心斎橋駅 4번 출구 직결",
+        "access_ko": "미도스지선 신사이바시역 4번 출구 직결",
         "access_ja": "御堂筋線心斎橋駅4番出口直結",
-        "nearest_ko": "心斎橋",
+        "nearest_ko": "신사이바시",
         "nearest_ja": "心斎橋",
         "note_ko": "",
         "note_ja": "",
@@ -383,9 +385,9 @@ VENUE_MASTER = {
     "스위파라 우메다점 등 전국 10점": {
         "name_ja": "スイーツパラダイス 梅田店 ほか全国10店舗",
         "address": "大阪市北区角田町5-1 梅田楽天地ビル2F（梅田店）",
-        "access_ko": "各線梅田駅 도보 약 7분 · 阪急大阪梅田駅 228m",
+        "access_ko": "각 노선 우메다역 도보 약 7분 · 한큐 오사카우메다역 228m",
         "access_ja": "各線梅田駅から徒歩約7分・阪急大阪梅田駅228m",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "콜라보 예약은 전용 앱에서.",
         "note_ja": "コラボ予約は専用アプリから。",
@@ -394,9 +396,9 @@ VENUE_MASTER = {
     "DROP · FANJ twice · BEYOND": {
         "name_ja": "アメリカ村 DROP / FANJ twice / BEYOND",
         "address": "大阪市中央区西心斎橋2-18-9〜10（3会場とも徒歩1〜3分）",
-        "access_ko": "四ツ橋駅 5번 출구 도보 3분 (3개 회장 모두 도보권)",
+        "access_ko": "욧츠바시역 5번 출구 도보 3분 (3개 회장 모두 도보권)",
         "access_ja": "四ツ橋駅5番出口から徒歩3分（3会場とも徒歩圏内）",
-        "nearest_ko": "四ツ橋・心斎橋",
+        "nearest_ko": "욧츠바시·신사이바시",
         "nearest_ja": "四ツ橋・心斎橋",
         "note_ko": "서킷 이벤트 — 회장 간 이동이 있으니 팔찌 교환 장소를 먼저 확인.",
         "note_ja": "サーキット形式—会場移動があるのでリストバンド交換場所を先に確認。",
@@ -405,9 +407,9 @@ VENUE_MASTER = {
     "난바 마루이 1F": {
         "name_ja": "なんばマルイ 1F",
         "address": "大阪市中央区難波3-8-9 なんばマルイ 1F",
-        "access_ko": "御堂筋線なんば駅 1번 출구 도보 1분 · 南海なんば駅 도보 2~4분",
+        "access_ko": "미도스지선 난바역 1번 출구 도보 1분 · 난카이 난바역 도보 2~4분",
         "access_ja": "御堂筋線なんば駅1番出口から徒歩1分・南海なんば駅から徒歩2〜4分",
-        "nearest_ko": "なんば",
+        "nearest_ko": "난바",
         "nearest_ja": "なんば",
         "note_ko": "",
         "note_ja": "",
@@ -416,9 +418,9 @@ VENUE_MASTER = {
     "일본 무도관": {
         "name_ja": "日本武道館",
         "address": "東京都千代田区北の丸公園2-3",
-        "access_ko": "東京メトロ東西線·半蔵門線·都営新宿線 九段下駅 2번 출구 도보 5분",
+        "access_ko": "도쿄메트로 도자이선·한조몬선·도에이 신주쿠선 구단시타역 2번 출구 도보 5분",
         "access_ja": "東京メトロ東西線・半蔵門線・都営新宿線 九段下駅2番出口から徒歩5分",
-        "nearest_ko": "九段下",
+        "nearest_ko": "구단시타",
         "nearest_ja": "九段下",
         "note_ko": "주차장 없음.",
         "note_ja": "駐車場なし。",
@@ -427,9 +429,9 @@ VENUE_MASTER = {
     "그랜드 큐브 오사카": {
         "name_ja": "グランキューブ大阪（大阪国際会議場）",
         "address": "大阪市北区中之島5-3-51",
-        "access_ko": "京阪中之島線 中之島駅 2번 출구 바로 · JR大阪駅에서 シャトルバス 약 15분",
+        "access_ko": "게이한 나카노시마선 나카노시마역 2번 출구 바로 · JR 오사카역에서 셔틀버스 약 15분",
         "access_ja": "京阪中之島線 中之島駅2番出口すぐ・JR大阪駅からシャトルバス約15分",
-        "nearest_ko": "中之島",
+        "nearest_ko": "나카노시마",
         "nearest_ja": "中之島",
         "note_ko": "",
         "note_ja": "",
@@ -438,9 +440,9 @@ VENUE_MASTER = {
     "요요기 국립경기장 제1체육관": {
         "name_ja": "国立代々木競技場 第一体育館",
         "address": "東京都渋谷区神南2-1-1",
-        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ko": "JR 하라주쿠역 도보 5분 · 도쿄메트로 메이지진구마에역 도보 5분 · 시부야역 도보 15분",
         "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
-        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ko": "하라주쿠·메이지진구마에",
         "nearest_ja": "原宿・明治神宮前",
         "note_ko": "",
         "note_ja": "",
@@ -449,9 +451,9 @@ VENUE_MASTER = {
     "요요기 제1체육관": {
         "name_ja": "国立代々木競技場 第一体育館",
         "address": "東京都渋谷区神南2-1-1",
-        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ko": "JR 하라주쿠역 도보 5분 · 도쿄메트로 메이지진구마에역 도보 5분 · 시부야역 도보 15분",
         "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
-        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ko": "하라주쿠·메이지진구마에",
         "nearest_ja": "原宿・明治神宮前",
         "note_ko": "",
         "note_ja": "",
@@ -460,9 +462,9 @@ VENUE_MASTER = {
     "요요기 국립경기장": {
         "name_ja": "国立代々木競技場 第一体育館",
         "address": "東京都渋谷区神南2-1-1",
-        "access_ko": "JR原宿駅 도보 5분 · 東京メトロ明治神宮前駅 도보 5분 · 渋谷駅 도보 15분",
+        "access_ko": "JR 하라주쿠역 도보 5분 · 도쿄메트로 메이지진구마에역 도보 5분 · 시부야역 도보 15분",
         "access_ja": "JR原宿駅から徒歩5分・東京メトロ明治神宮前駅から徒歩5分・渋谷駅から徒歩15分",
-        "nearest_ko": "原宿・明治神宮前",
+        "nearest_ko": "하라주쿠·메이지진구마에",
         "nearest_ja": "原宿・明治神宮前",
         "note_ko": "",
         "note_ja": "",
@@ -471,9 +473,9 @@ VENUE_MASTER = {
     "요코하마 아레나": {
         "name_ja": "横浜アリーナ",
         "address": "横浜市港北区新横浜3-10",
-        "access_ko": "新横浜駅 7·8번 출구 도보 4분 · JR新横浜駅 北口 도보 5분",
+        "access_ko": "신요코하마역 7·8번 출구 도보 4분 · JR 신요코하마역 북쪽 출구 도보 5분",
         "access_ja": "新横浜駅7・8番出口から徒歩4分・JR新横浜駅 北口から徒歩5分",
-        "nearest_ko": "新横浜",
+        "nearest_ko": "신요코하마",
         "nearest_ja": "新横浜",
         "note_ko": "",
         "note_ja": "",
@@ -482,9 +484,9 @@ VENUE_MASTER = {
     "카나데비아 홀": {
         "name_ja": "Kanadevia Hall（東京ドームシティ）",
         "address": "東京都文京区後楽1-3-61 ミーツポート 1F",
-        "access_ko": "JR水道橋駅 東口 도보 3~5분 · 東京メトロ後楽園駅 도보 5분",
+        "access_ko": "JR 스이도바시역 동쪽 출구 도보 3~5분 · 도쿄메트로 고라쿠엔역 도보 5분",
         "access_ja": "JR水道橋駅 東口から徒歩3〜5分・東京メトロ後楽園駅から徒歩5分",
-        "nearest_ko": "水道橋・後楽園",
+        "nearest_ko": "스이도바시·고라쿠엔",
         "nearest_ja": "水道橋・後楽園",
         "note_ko": "",
         "note_ja": "",
@@ -493,20 +495,20 @@ VENUE_MASTER = {
     "JANUS · MUSE · SOMA · CLAPPER": {
         "name_ja": "心斎橋JANUS / OSAKA MUSE / THE LIVE HOUSE soma / 心斎橋CLAPPER",
         "address": "大阪市中央区東心斎橋・心斎橋筋（4会場）",
-        "access_ko": "長堀橋駅·心斎橋駅 도보 3~8분 (4개 회장 모두 도보권)",
+        "access_ko": "나가호리바시역·신사이바시역 도보 3~8분 (4개 회장 모두 도보권)",
         "access_ja": "長堀橋駅・心斎橋駅から徒歩3〜8分（4会場とも徒歩圏内）",
-        "nearest_ko": "長堀橋・心斎橋",
+        "nearest_ko": "나가호리바시·신사이바시",
         "nearest_ja": "長堀橋・心斎橋",
-        "note_ko": "서킷 이벤트 — 리스트밴드 교환은 OSAKA MUSE가 있는 ミューズ389ビル 앞에서.",
+        "note_ko": "서킷 이벤트 — 리스트밴드 교환은 OSAKA MUSE가 있는 뮤즈389 빌딩 앞에서.",
         "note_ja": "サーキット形式—リストバンド交換はOSAKA MUSEのミューズ389ビル前で。",
         "url": "https://janusosaka.com/",
     },
     "LUCUA SOUTH 11F SUKI PLACE": {
         "name_ja": "ルクア サウス 11F SUKI PLACE",
         "address": "大阪市北区梅田3-1-1 ルクア サウス 11F",
-        "access_ko": "JR大阪駅 직결 도보 1분 · 御堂筋線梅田駅 도보 2분",
+        "access_ko": "JR 오사카역 직결 도보 1분 · 미도스지선 우메다역 도보 2분",
         "access_ja": "JR大阪駅直結 徒歩1分・御堂筋線梅田駅から徒歩2分",
-        "nearest_ko": "大阪梅田",
+        "nearest_ko": "오사카 우메다",
         "nearest_ja": "大阪梅田",
         "note_ko": "",
         "note_ja": "",
@@ -515,20 +517,20 @@ VENUE_MASTER = {
     "미즈호 PayPay 돔 후쿠오카": {
         "name_ja": "みずほPayPayドーム福岡",
         "address": "福岡市中央区地行浜2-2-2",
-        "access_ko": "福岡市地下鉄 唐人町駅 3번 출구 도보 15분",
+        "access_ko": "후쿠오카시 지하철 도진마치역 3번 출구 도보 15분",
         "access_ja": "福岡市地下鉄 唐人町駅3番出口から徒歩15分",
-        "nearest_ko": "唐人町",
+        "nearest_ko": "도진마치",
         "nearest_ja": "唐人町",
-        "note_ko": "콘서트날 天神·博多 버스터미널에서 직행 임시버스 운행.",
+        "note_ko": "콘서트 당일 텐진·하카타 버스터미널에서 직행 임시버스 운행.",
         "note_ja": "コンサート開催日は天神・博多バスターミナルから直行臨時バスを運行。",
         "url": "https://www.softbankhawks.co.jp/stadium/",
     },
     "마쿠하리 이벤트홀": {
         "name_ja": "幕張メッセ イベントホール",
         "address": "千葉市美浜区中瀬2-1 幕張メッセ",
-        "access_ko": "JR京葉線 海浜幕張駅 도보 약 5분",
+        "access_ko": "JR 게이요선 가이힌마쿠하리역 도보 약 5분",
         "access_ja": "JR京葉線 海浜幕張駅から徒歩約5分",
-        "nearest_ko": "海浜幕張",
+        "nearest_ko": "가이힌마쿠하리",
         "nearest_ja": "海浜幕張",
         "note_ko": "",
         "note_ja": "",
@@ -537,9 +539,9 @@ VENUE_MASTER = {
     "오사카조 홀": {
         "name_ja": "大阪城ホール",
         "address": "大阪市中央区大阪城3-1",
-        "access_ko": "JR大阪城公園駅 도보 5분 · 長堀鶴見緑地線 大阪ビジネスパーク駅 도보 5분",
+        "access_ko": "JR 오사카조코엔역 도보 5분 · 나가호리쓰루미료쿠치선 오사카비즈니스파크역 도보 5분",
         "access_ja": "JR大阪城公園駅から徒歩5分・長堀鶴見緑地線 大阪ビジネスパーク駅から徒歩5分",
-        "nearest_ko": "大阪城公園・大阪ビジネスパーク",
+        "nearest_ko": "오사카조코엔·오사카비즈니스파크",
         "nearest_ja": "大阪城公園・大阪ビジネスパーク",
         "note_ko": "주차장 없음.",
         "note_ja": "駐車場なし。",
@@ -627,9 +629,30 @@ def venue_map_url(venue: str, region: str = "") -> str:
 MAP_LABEL_KO = "📍 지도"
 MAP_LABEL_JA = "🗺️ Googleマップ"
 
+# 미니앱은 고유 링크 100개 상한이 있어 Google Maps 칩을 핵심 회장 7곳만 싣는다
+# (기존 미니앱 카드에 들어 있던 회장과 동일한 목록).
+MINI_MAP_VENUE_KEYS = {
+    "아메리카무라 BEYOND", "아메리카무라 DROP", "Zepp Namba (OSAKA)",
+    "아메리카무라 FANJ twice", "교세라돔 오사카",
+}
 
-def venue_map_chip(venue: str, region: str = "", cls: str = "") -> str:
+
+def _mini_map_allowed(venue) -> bool:
+    v = str(venue or "").strip()
+    if v in MINI_MAP_VENUE_KEYS:
+        return True
+    info = venue_info(v)
+    if info:
+        for k, val in VENUE_MASTER.items():
+            if val is info:
+                return k in MINI_MAP_VENUE_KEYS
+    return False
+
+
+def venue_map_chip(venue: str, region: str = "", cls: str = "", mini: bool = False) -> str:
     """Google Maps 로 열기 미니 칩. 지도로 열 수 없는 회장이면 빈 문자열."""
+    if mini and not _mini_map_allowed(venue):
+        return ""
     url = venue_map_url(venue, region)
     if not url:
         return ""
@@ -657,6 +680,178 @@ def esc(value) -> str:
 def load_json(path):
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+# --------------------------------------------------------------------------- 언어 표시 레이어 (KO ↔ JA)
+EVENT_I18N_PATH = os.path.join(BASE, "data", "idol_events_i18n.json")
+_EVENT_I18N = None
+
+# sync 스크립트가 생성하는 한국어 문구의 일본어 표시(JA 모드). 자동 수집 데이터의 일본어 원문은 그대로 JA.
+GEN_JA = {
+    "자동 수집 · 최신 정보는 공식 페이지에서 확인": "自動収集・最新情報は公式ページで確認",
+    "공식 스케줄 확인": "公式スケジュール確認",
+    "전국 아이돌 일정 포털 자동 수집": "全国アイドル日程ポータル自動収集",
+    "공식 스케줄 자동 수집": "公式スケジュール自動収集",
+    "지하아이돌": "地下アイドル", "일본 아이돌": "日本アイドル", "오시카츠": "推し活", "K-POP": "K-POP",
+    "아메무라": "アメ村", "우메다": "梅田", "기타호리에": "北堀江", "신사이바시": "신사이바시",
+    "난바": "難波", "오사카": "大阪", "고베": "神戸", "도쿄": "東京", "도쿄권": "東京圏",
+    "요코하마": "横浜", "나고야": "名古屋", "후쿠오카": "福岡", "오사카·도쿄": "大阪・東京",
+    "우메다·신주쿠": "梅田・新宿", "교토": "京都", "사이타마": "埼玉", "지바": "千葉",
+    "회장 미확인": "会場未確認", "공식 페이지": "公式ページ", "티켓": "チケット",
+    "공식 일정 확인": "公式スケジュール確認", "시간 미확인": "時間未確認", "팀 정보": "チーム情報",
+    "지하": "地下", "메이저": "メジャー", "남성": "男性", "여성": "女性", "혼성": "混成",
+    "추천 숙소 · 이동 포인트": "おすすめ宿・アクセス",
+}
+_GEN_JA_KEYS = sorted(GEN_JA, key=len, reverse=True)
+
+
+def load_event_i18n() -> dict:
+    """data/idol_events_i18n.json — 수동 일정 KO→JA 표시 번역표."""
+    global _EVENT_I18N
+    if _EVENT_I18N is None:
+        try:
+            doc = load_json(EVENT_I18N_PATH)
+        except Exception:  # noqa: BLE001 - 번역표가 없어도 페이지는 생성
+            doc = {}
+        _EVENT_I18N = doc if isinstance(doc, dict) else {}
+    return _EVENT_I18N
+
+
+def _gen_ja(text: str) -> str:
+    """생성 한국어 문구를 JA 표시로 바꾼다(부분 치환 포함)."""
+    s = "" if text is None else str(text)
+    if not s:
+        return ""
+    if s in GEN_JA:
+        return GEN_JA[s]
+    out = s
+    for k in _GEN_JA_KEYS:
+        if k in out:
+            out = out.replace(k, GEN_JA[k])
+    if "자동 수집" in s or "일정 포털" in s:
+        out = out.replace("(", "（").replace(")", "）").replace(" （", "（")
+    return out
+
+
+_HG_INIT = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+_HG_VOW = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
+_HG_KANA_INIT = ["カ", "ッカ", "ナ", "タ", "ッタ", "ラ", "マ", "パ", "ッパ", "サ", "ッサ", "", "チャ", "ッチャ", "チャ", "カ", "タ", "パ", "ハ"]
+_HG_KANA_VOW = ["ア", "エ", "ヤ", "イェ", "オ", "エ", "ヨ", "イェ", "オ", "ワ", "ウェ", "ウェ", "ヨ", "ウ", "ウォ", "ウェ", "ウィ", "ユ", "ウ", "ウィ", "イ"]
+# カ行/タ行/ハ行は母音別に字形を変える
+_HG_ROW = {
+    "カ": ["カ", "キ", "ク", "ケ", "コ", "キャ", "キュ", "キョ"],
+    "タ": ["タ", "チ", "ツ", "テ", "ト", "チャ", "チュ", "チョ"],
+    "ハ": ["ハ", "ヒ", "フ", "ヘ", "ホ", "ヒャ", "ヒュ", "ヒョ"],
+    "ナ": ["ナ", "ニ", "ヌ", "ネ", "ノ", "ニャ", "ニュ", "ニョ"],
+    "マ": ["マ", "ミ", "ム", "メ", "モ", "ミャ", "ミュ", "ミョ"],
+    "ラ": ["ラ", "リ", "ル", "レ", "ロ", "リャ", "リュ", "リョ"],
+    "サ": ["サ", "シ", "ス", "セ", "ソ", "シャ", "シュ", "ショ"],
+    "ア": ["ア", "イ", "ウ", "エ", "オ", "ヤ", "ユ", "ヨ"],
+}
+_HG_VOW_IDX = {"ㅏ": 0, "ㅓ": 0, "ㅗ": 0, "ㅐ": 1, "ㅔ": 1, "ㅣ": 1, "ㅚ": 1, "ㅟ": 1, "ㅡ": 2,
+               "ㅜ": 2, "ㅘ": 3, "ㅝ": 3, "ㅚ2": 3, "ㅙ": 3, "ㅞ": 3, "ㅢ": 1,
+               "ㅑ": 5, "ㅕ": 5, "ㅛ": 5, "ㅠ": 6, "ㅒ": 5, "ㅖ": 5}
+_HG_VOW_SPECIAL = {"ㅘ": "ワ", "ㅙ": "ウェ", "ㅚ": "ウェ", "ㅝ": "ウォ", "ㅞ": "ウェ", "ㅟ": "ウィ", "ㅢ": "イ", "ㅒ": "イェ", "ㅖ": "イェ"}
+_HG_FINAL = {1: "ク", 2: "ク", 3: "ク", 4: "ン", 5: "ン", 6: "ン", 7: "ン", 8: "ル", 9: "ル", 10: "ル", 11: "ル",
+             12: "ル", 13: "ル", 14: "ル", 15: "ル", 16: "ム", 17: "プ", 18: "プ", 19: "ツ", 20: "ツ", 21: "ン", 22: "ツ",
+             23: "ツ", 24: "ツ", 25: "ツ", 26: "ツ", 27: "ツ"}
+
+
+def _hangul_syllable_to_kana(ch: str) -> str:
+    code = ord(ch) - 0xAC00
+    if code < 0 or code >= 11172:
+        return ch
+    ini = code // 588
+    vow = (code % 588) // 28
+    fin = code % 28
+    ini_ch = _HG_INIT[ini]
+    vow_ch = _HG_VOW[vow]
+    special = _HG_VOW_SPECIAL.get(vow_ch)
+    if special and ini_ch in ("ㅇ", "ㄱ", "ㅋ", "ㄷ", "ㅌ", "ㅂ", "ㅍ", "ㅎ"):
+        if ini_ch == "ㅇ":
+            base = special
+        elif ini_ch in ("ㄱ", "ㅋ"):
+            base = {"ワ": "クヮ", "ウェ": "クェ", "ウィ": "クィ", "ウォ": "クォ"}.get(special, special)
+        elif ini_ch in ("ㄷ", "ㅌ"):
+            base = special
+        elif ini_ch in ("ㅂ", "ㅍ"):
+            base = {"ワ": "パ", "ウェ": "ペ", "ウィ": "ピ", "ウォ": "ポ"}.get(special, special)
+        else:
+            base = special
+        return base + _HG_FINAL.get(fin, "")
+    if ini_ch == "ㅇ":
+        base = _HG_KANA_VOW[vow]
+        if fin:
+            base += _HG_FINAL.get(fin, "")
+        return base
+    # ㄲ/ㄸ/ㅃ/ㅆ/ㅉ → ッ + 기본
+    doubled = ini_ch in ("ㄲ", "ㄸ", "ㅃ", "ㅆ", "ㅉ")
+    plain = {"ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ"}.get(ini_ch, ini_ch)
+    row = {"ㄱ": "カ", "ㅋ": "カ", "ㄴ": "ナ", "ㄷ": "タ", "ㅌ": "タ", "ㄹ": "ラ", "ㅁ": "マ", "ㅂ": "ハ", "ㅍ": "ハ",
+           "ㅅ": "サ", "ㅈ": "タ", "ㅊ": "タ", "ㅎ": "ハ"}.get(plain, "ア")
+    idx = _HG_VOW_IDX.get(vow_ch, 0)
+    if plain in ("ㅈ", "ㅊ"):
+        jmap = {"ㅏ": "チャ", "ㅐ": "チェ", "ㅑ": "チャ", "ㅓ": "チョ", "ㅔ": "チェ", "ㅕ": "チョ",
+                "ㅗ": "チョ", "ㅛ": "チョ", "ㅜ": "チュ", "ㅠ": "チュ", "ㅡ": "チュ", "ㅣ": "チ", "ㅢ": "チ",
+                "ㅘ": "チャ", "ㅝ": "チョ", "ㅟ": "チ", "ㅚ": "チェ", "ㅙ": "チェ", "ㅞ": "チェ", "ㅒ": "チェ", "ㅖ": "チェ"}
+        base = jmap.get(vow_ch, "チャ")
+        if vow_ch in ("ㅘ", "ㅝ"):
+            base = ("チャ" if vow_ch == "ㅘ" else "チョ")
+        return ("ッ" if doubled else "") + base + _HG_FINAL.get(fin, "")
+    syl = _HG_ROW[row][min(idx, 7)]
+    if doubled:
+        syl = "ッ" + syl
+    # カ行 ㅔ/ㅐ → ケ, ハ行 ㅔ/ㅐ → ヘ
+    if vow_ch in ("ㅐ", "ㅔ"):
+        syl = {"カ": "ケ", "タ": "テ", "ハ": "ヘ", "ナ": "ネ", "マ": "メ", "ラ": "レ", "サ": "セ", "ア": "エ"}.get(row, syl)
+    if fin:
+        syl += _HG_FINAL.get(fin, "")
+    return syl
+
+
+def hangul_to_kana(text: str) -> str:
+    """한글 음절(일본어 원문에 섞인 예외 표기)을 가타카나 발음으로 옮긴다."""
+    return "".join(_hangul_syllable_to_kana(ch) if 0xAC00 <= ord(ch) <= 0xD7A3 else ch for ch in str(text or ""))
+
+
+def _pair(value, field=None, ja=None):
+    """표시 문자열 → (KO 표시, JA 표시).
+
+    - 원문이 일본어(자동 수집 데이터)면: KO는 한국어 음역, JA는 원문 그대로.
+    - 원문이 한국어(수동 일정)면: JA는 번역표 값, KO는 원문(일본어 토큰만 음역).
+    - 자동 수집 원문 제목 자체에 한글이 섞인 예외(예: 'なんキニ！ 진짜開心アジアツアー')는
+      원본 데이터를 건드리지 않고 JA 표시 레이어에서만 가나로 옮긴다.
+    """
+    v = "" if value is None else str(value)
+    if not v.strip():
+        return "", ""
+    j = ("" if ja is None else str(ja)).strip()
+    if not j and field:
+        j = (load_event_i18n().get(field) or {}).get(v.strip(), "")
+    if not j:
+        j = _gen_ja(v) if has_ko(v) else v
+    if has_ko(j):
+        j = hangul_to_kana(j)
+    ko = ja_to_ko(v)
+    return ko, j
+
+
+def _search_text(ev: dict) -> str:
+    """카드 data-search 값: 원본 검색어 + 일본어 부분의 한국어 음역(둘 다 매칭)."""
+    base = str(ev.get("search") or "")
+    if not base or not has_ja(base):
+        return base
+    extra = ja_to_ko(base)
+    return base if extra == base else "%s %s" % (base, extra.lower())
+
+
+def _pair_attrs(ko: str, ja: str) -> str:
+    """data-ko/data-ja 속성 문자열 (이미 esc 된 값을 받는다)."""
+    return 'data-ko="%s" data-ja="%s"' % (ko, ja)
+
+
+def _html_attrs(ko_html: str, ja_html: str) -> str:
+    return 'data-ko-html="%s" data-ja-html="%s"' % (esc(ko_html), esc(ja_html))
 
 
 # --------------------------------------------------------------------------- rooms
@@ -2105,6 +2300,12 @@ def build_teams_doc(events: list, profiles: dict, now: datetime.datetime):
                     val = ""
             if val not in (None, "", [], {}):
                 row[opt] = val
+        # KO 표시용 이름 음역(원본 name·members 는 일본어 그대로 두고 표시 레이어만 추가)
+        if has_ja(name):
+            row["nameKo"] = ja_to_ko(name)
+        mem = row.get("members")
+        if isinstance(mem, list) and any(has_ja(str(m)) for m in mem):
+            row["membersKo"] = [ja_to_ko(str(m)) for m in mem]
         teams.append(row)
         index[key] = row
     teams.sort(key=lambda r: (-r["eventCount"], r["name"]))
@@ -2219,23 +2420,31 @@ _DETAIL_PLACEHOLDER_TIME = ("공식 안내 확인", "공식 일정 확인", "공
 
 
 def _info_chip(label, url, cls=""):
-    return ('<a class="info-chip%s" href="%s" target="_blank" rel="noopener">%s ↗</a>'
-            % ((" " + cls) if cls else "", esc(url), esc(label)))
+    lab_ko, lab_ja = _pair(label, "ticketLabel")
+    t_ko, t_ja = "%s ↗" % lab_ko, "%s ↗" % lab_ja
+    return ('<a class="info-chip%s" href="%s" target="_blank" rel="noopener" %s>%s</a>'
+            % ((" " + cls) if cls else "", esc(url), _pair_attrs(esc(t_ko), esc(t_ja)), esc(t_ko)))
 
 
-def _artist_link_chips(artist_links) -> str:
-    """출연팀 공식 사이트·X·YouTube 링크 칩. 확인된 URL만 넘어온다."""
+def _artist_link_chips(artist_links, mini: bool = False) -> str:
+    """출연팀 공식 사이트·X·YouTube 링크 칩. 확인된 URL만 넘어온다.
+
+    미니앱은 고유 링크 100개 상한이 있어 X 링크만 싣는다(기존 미니앱 카드와 동일).
+    """
     out = []
     for al in artist_links or []:
         if not isinstance(al, dict):
             continue
         name = str(al.get("name") or "").strip()
+        nm_ko, nm_ja = _pair(name, "artist")
         for kind, word_ko, word_ja in (("site", "공식 사이트", "公式サイト"), ("x", "X", "X"),
                                        ("youtube", "YouTube", "YouTube")):
+            if mini and kind != "x":
+                continue
             url = str(al.get(kind) or "").strip()
             if not url.startswith("http"):
                 continue
-            prefix = esc(name) + " " if name else ""
+            prefix = ('<span data-ko="%s" data-ja="%s">%s</span> ' % (esc(nm_ko), esc(nm_ja), esc(nm_ko))) if name else ""
             if word_ko == word_ja:
                 inner = prefix + esc(word_ja)
             else:
@@ -2269,63 +2478,81 @@ def _ei_row(key_ko, key_ja, val_html, cls=""):
             % (esc(key_ko), esc(key_ja), esc(key_ko), (" " + cls) if cls else "", val_html))
 
 
-def render_event_info(ev: dict) -> str:
-    """티켓 상세 안 「공연 정보」 블록. 값이 없는 줄은 아예 넣지 않는다."""
+def render_event_info(ev: dict, mini: bool = False) -> str:
+    """티켓 상세 안 「공연 정보」 블록. 값이 없는 줄은 아예 넣지 않는다.
+
+    모든 값은 KO/JA 표시 쌍(data-ko/data-ja)으로 싣는다 — KO에 일본어, JA에 한글이 남지 않게.
+    """
     rows = []
 
     lineup = [str(a).strip() for a in (ev.get("lineup") or []) if str(a).strip()]
-    artist_chips = _artist_link_chips(ev.get("artistLinks"))
+    artist_chips = _artist_link_chips(ev.get("artistLinks"), mini=mini)
     if lineup or artist_chips:
-        acts_html = "".join(
-            '<button type="button" class="act-chip team-link" data-team="%s" aria-haspopup="dialog" title="%s">%s</button>'
-            % (esc(_team_clean(a) or a), esc(a), esc(a)) for a in lineup)
+        bits = []
+        for a in lineup:
+            nm_ko, nm_ja = _pair(a)
+            if mini:
+                bits.append('<span class="act-chip" %s>%s</span>'
+                            % (_pair_attrs(esc(nm_ko), esc(nm_ja)), esc(nm_ko)))
+            else:
+                bits.append('<button type="button" class="act-chip team-link" data-team="%s" aria-haspopup="dialog" title="%s" %s>%s</button>'
+                            % (esc(_team_clean(a) or a), esc(a), _pair_attrs(esc(nm_ko), esc(nm_ja)), esc(nm_ko)))
+        acts_html = "".join(bits)
         if artist_chips:
             acts_html += '<span class="artist-links">%s</span>' % artist_chips
         rows.append(_ei_row("출연", "出演", acts_html))
 
-    team_row = render_team_row(ev) if "render_team_row" in globals() else ""
+    team_row = "" if mini else (render_team_row(ev) if "render_team_row" in globals() else "")
     if team_row:
         rows.append(team_row)
 
     time_val, time_ok = _time_display(ev)
     if time_ok:
-        rows.append(_ei_row("OPEN/START", "OPEN/START", esc(time_val), "mono"))
+        tv_ko, tv_ja = _pair(time_val, "time")
+        rows.append(_ei_row("OPEN/START", "OPEN/START",
+                            '<span %s>%s</span>' % (_pair_attrs(esc(tv_ko), esc(tv_ja)), esc(tv_ko)), "mono"))
     elif ev.get("auto"):
         rows.append(_ei_row("OPEN/START", "OPEN/START",
                             '<span data-ko="시간 미확인" data-ja="時間未確認">시간 미확인</span>', "muted"))
 
     price = (ev.get("price") or "").strip()
     if price:
-        price_ja = (ev.get("price_ja") or price).strip()
+        price_ja = (ev.get("price_ja") or "").strip()
+        p_ko, p_ja = _pair(price, "price", ja=price_ja or None)
         rows.append(_ei_row("요금", "料金",
-                            '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(price), esc(price_ja), esc(price))))
+                            '<span %s>%s</span>' % (_pair_attrs(esc(p_ko), esc(p_ja)), esc(p_ko))))
 
     v = venue_info(ev.get("venue"))
     if v:
-        venue_ko = ev.get("venue") or ""
-        venue_ja = v.get("name_ja") or venue_ko
-        venue_bits = '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(venue_ko), esc(venue_ja), esc(venue_ko))
-        venue_bits += venue_map_chip(ev.get("venue"), ev.get("region"))
+        venue_raw = ev.get("venue") or ""
+        venue_ko, venue_ja = _pair(venue_raw, "venue", ja=v.get("name_ja") or venue_raw)
+        venue_bits = '<span %s>%s</span>' % (_pair_attrs(esc(venue_ko), esc(venue_ja)), esc(venue_ko))
+        venue_bits += venue_map_chip(ev.get("venue"), ev.get("region"), mini=mini)
         if v.get("address"):
-            venue_bits += '<span class="ei-sub">%s</span>' % esc(v["address"])
+            addr_ko = ja_to_ko(v["address"])
+            venue_bits += '<span class="ei-sub" %s>%s</span>' % (_pair_attrs(esc(addr_ko), esc(v["address"])), esc(addr_ko))
         note = v.get("note_ko") or v.get("note_ja") or ""
         if note:
-            note_ja = v.get("note_ja") or note
-            venue_bits += '<span class="ei-sub" data-ko="%s" data-ja="%s">%s</span>' % (esc(note), esc(note_ja), esc(note))
+            note_ko, note_ja = _pair(note, ja=v.get("note_ja") or note)
+            venue_bits += '<span class="ei-sub" %s>%s</span>' % (_pair_attrs(esc(note_ko), esc(note_ja)), esc(note_ko))
         rows.append(_ei_row("회장", "会場", venue_bits))
     elif ev.get("venue"):
         # 마스터에 없는 회장도 Google Maps 검색 링크가 있으면 회장 줄을 보여 준다.
-        map_chip = venue_map_chip(ev.get("venue"), ev.get("region"))
+        map_chip = venue_map_chip(ev.get("venue"), ev.get("region"), mini=mini)
         if map_chip:
-            rows.append(_ei_row("회장", "会場", '<span>%s</span>%s' % (esc(ev.get("venue")), map_chip)))
+            v_ko, v_ja = _pair(ev.get("venue"), "venue")
+            rows.append(_ei_row("회장", "会場",
+                                '<span %s>%s</span>%s' % (_pair_attrs(esc(v_ko), esc(v_ja)), esc(v_ko), map_chip)))
 
     if v and (v.get("access_ko") or v.get("access_ja")):
-        access_ko = "・".join(x for x in ((v.get("nearest_ko") or "").strip(), (v.get("access_ko") or "").strip()) if x)
+        access_ko_raw = "・".join(x for x in ((v.get("nearest_ko") or "").strip(), (v.get("access_ko") or "").strip()) if x)
         access_ja = "・".join(x for x in ((v.get("nearest_ja") or "").strip(), (v.get("access_ja") or "").strip()) if x)
+        access_ko = ja_to_ko(access_ko_raw)
         rows.append(_ei_row("최근접역", "最寄駅",
-                            '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(access_ko), esc(access_ja), esc(access_ko))))
+                            '<span %s>%s</span>' % (_pair_attrs(esc(access_ko), esc(access_ja)), esc(access_ko))))
     elif ev.get("station"):
-        rows.append(_ei_row("최근접역", "最寄駅", esc(ev["station"])))
+        st_ko, st_ja = _pair(ev["station"])
+        rows.append(_ei_row("최근접역", "最寄駅", '<span %s>%s</span>' % (_pair_attrs(esc(st_ko), esc(st_ja)), esc(st_ko))))
 
     ticket_chips = "".join(_info_chip(l.get("label") or "티켓", l.get("url"), "ticket-chip")
                            for l in (ev.get("ticketLinks") or [])
@@ -2413,8 +2640,11 @@ def render_aff_strip(kind: str) -> str:
          esc(spec["note_ko"]), esc(spec["note_ja"]), esc(spec["note_ko"]))
 
 
-def render_nook_status(ev: dict, av: dict, today: datetime.date) -> str:
-    """카드 안 빈방 안내 블록. 난바 연계(오사카) 일정이 아니면 빈 문자열."""
+def render_nook_status(ev: dict, av: dict, today: datetime.date, mini: bool = False) -> str:
+    """카드 안 빈방 안내 블록. 난바 연계(오사카) 일정이 아니면 빈 문자열.
+
+    미니앱(mini=True)은 고유 링크 100개 상한 때문에 방을 링크 대신 칩으로 보여 준다.
+    """
     status = av["status"]
     if status not in ("open", "full", "unknown"):
         return ""
@@ -2422,10 +2652,13 @@ def render_nook_status(ev: dict, av: dict, today: datetime.date) -> str:
     co = datetime.date.fromisoformat(av["stay"]["checkout"])
     span = "%s~%s" % (md(ci), md(co))
     if status == "open":
-        chips = " ".join(
-            '<a class="mini-room-link" href="%s">%s</a>' % (esc(r["bookingUrl"]), esc(r["label"]))
-            for r in av["freeRooms"]
-        )
+        if mini:
+            chips = " ".join('<span class="mini-room-chip">%s</span>' % esc(r["label"]) for r in av["freeRooms"])
+        else:
+            chips = " ".join(
+                '<a class="mini-room-link" href="%s">%s</a>' % (esc(r["bookingUrl"]), esc(r["label"]))
+                for r in av["freeRooms"]
+            )
         return ('<div class="nook-status open-room"><strong>난바 추천 숙소 가능 %d실 (%s):</strong>'
                 '<div class="mini-room-list">%s</div></div>' % (av["freeCount"], esc(span), chips))
     if status == "full":
@@ -2435,13 +2668,18 @@ def render_nook_status(ev: dict, av: dict, today: datetime.date) -> str:
             '옆 버튼으로 주변 숙소를 볼 수 있어.</div>' % esc(span))
 
 
-def render_actions(ev: dict, av: dict, today: datetime.date) -> str:
+def render_actions(ev: dict, av: dict, today: datetime.date, mini: bool = False) -> str:
     eid = esc(ev["id"])
     nights = av["stay"]["nights"]
     nearby = esc(av["nearbySearchUrl"])
     detail = '<button class="btn-detail" type="button" data-toggle="%s">상세 · 팁</button>' % eid
     status = av["status"]
     if status == "open":
+        if mini:
+            # 미니앱은 링크 100개 상한 때문에 '주변 검색' 링크를 생략한다.
+            return (detail + "\n"
+                    '            <a class="btn-airbnb nook-direct" href="%s">★ 추천 숙소 (%d실 가능)</a>'
+                    % (esc(av["bookingUrl"]), av["freeCount"]))
         return (detail + "\n"
                 '            <a class="btn-airbnb nook-direct" href="%s">★ 추천 숙소 (%d실 가능)</a>\n'
                 '            <a class="btn-airbnb sub-search" href="%s">주변 검색</a>'
@@ -2468,7 +2706,7 @@ def date_label_html(label: str) -> str:
     return '<span class="nw">%s</span>' % esc(s)
 
 
-def render_card(ev: dict, av: dict, today: datetime.date) -> str:
+def render_card(ev: dict, av: dict, today: datetime.date, mini: bool = False) -> str:
     eid = esc(ev["id"])
     cat = esc(ev["cat"])
     cat_label = esc(ev.get("catLabel") or CAT_LABEL.get(ev["cat"], ev["cat"]))
@@ -2487,12 +2725,12 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
                      % ("honnin" if ev["fanBadge"] == "本人" else "official", esc(str(ev["fanBadge"]))))
     kw_kw = has_idol_keyword(ev)
     kw_pill = ('\n              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>'
-               if kw_kw else "")
-    event_info = render_event_info(ev)
+               if (kw_kw and not mini) else "")
+    event_info = render_event_info(ev, mini=mini)
     info_pill = ('\n              <span class="info-pill" data-ko="ℹ️ 상세" data-ja="ℹ️ 詳細">ℹ️ 상세</span>'
                  if event_info else "")
     official_link = ""
-    if ev.get("detailUrl"):
+    if ev.get("detailUrl") and not mini:
         if is_user:
             official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
                              'data-ko="🔗 출처(공식) 링크에서 확인" data-ja="🔗 出典（公式）リンクで確認">'
@@ -2504,8 +2742,11 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
 
     overlap_box = ""
     if ev.get("overlapNote"):
-        overlap_box = ('<div class="overlap-box">🔥 <strong>같은 날 동시 개최 · 수요 집중:</strong> %s</div>\n            '
-                       % esc(ev["overlapNote"]))
+        on_ko, on_ja = _pair(ev["overlapNote"], "overlapNote")
+        ob_ko = '🔥 <strong>같은 날 동시 개최 · 수요 집중:</strong> %s' % esc(on_ko)
+        ob_ja = '🔥 <strong>同日開催・需要集中：</strong> %s' % esc(on_ja)
+        overlap_box = ('<div class="overlap-box" %s>%s</div>\n            '
+                       % (_html_attrs(ob_ko, ob_ja), ob_ko))
 
     # 자동 수집·팬 제보 카드의 출처 설명·일반론 박스(추천 숙소·이동 포인트)는 싣지 않는다.
     # 손으로 고른 일정의 이동 포인트 팁만 그대로 유지한다.
@@ -2514,39 +2755,69 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     if is_auto or is_user:
         tip_box = ""
     elif tip_title:
+        tt_ko, tt_ja = _pair(tip_title, "tipTitle")
+        if tip_text:
+            tp_ko, tp_ja = _pair(tip_text, "tip")
+            tip_inner = '<div %s>%s</div>' % (_pair_attrs(esc(tp_ko), esc(tp_ja)), esc(tp_ko))
+        else:
+            tip_inner = ""
         tip_box = ('<div class="access-box namba">\n'
-                   '              <div class="access-title">%s</div>\n'
-                   '              <div>%s</div>\n'
-                   '            </div>\n            ' % (esc(tip_title), esc(tip_text)))
+                   '              <div class="access-title" %s>%s</div>\n'
+                   '              %s\n'
+                   '            </div>\n            ' % (_pair_attrs(esc(tt_ko), esc(tt_ja)), esc(tt_ko), tip_inner))
     elif tip_text:
+        tp_ko, tp_ja = _pair(tip_text, "tip")
         tip_box = ('<div class="access-box">\n'
-                   '              <div>%s</div>\n'
-                   '            </div>\n            ' % esc(tip_text))
+                   '              <div %s>%s</div>\n'
+                   '            </div>\n            ' % (_pair_attrs(esc(tp_ko), esc(tp_ja)), esc(tp_ko)))
     else:
         tip_box = ""
 
-    nook_status = render_nook_status(ev, av, today)
+    nook_status = render_nook_status(ev, av, today, mini=mini)
     if nook_status:
         nook_status += "\n            "
 
     ci = datetime.date.fromisoformat(av["stay"]["checkin"])
     co = datetime.date.fromisoformat(av["stay"]["checkout"])
     nights = av["stay"]["nights"]
-    stay_txt = "%s → %s (%d박, 성인 2명 기본)" % (ci.isoformat(), co.isoformat(), nights)
+    stay_ko = "%s → %s (%d박, 성인 2명 기본)" % (ci.isoformat(), co.isoformat(), nights)
+    stay_ja = "%s → %s（%d泊・大人2名基本）" % (ci.isoformat(), co.isoformat(), nights)
+
+    time_ko, time_ja = _pair(ev.get("time") or "", "time")
+    note_ko, note_ja = _pair(ev.get("ticketNote") or "", "ticketNote")
+    box_ko = ('<strong>시간:</strong> %s · <strong>메모:</strong> %s<br>\n'
+              '              <strong>연동 숙박:</strong> %s' % (esc(time_ko), esc(note_ko), esc(stay_ko)))
+    box_ja = ('<strong>時間：</strong> %s · <strong>メモ：</strong> %s<br>\n'
+              '              <strong>連携宿泊：</strong> %s' % (esc(time_ja), esc(note_ja), esc(stay_ja)))
+    detail_box_attrs = _html_attrs(box_ko, box_ja)
 
     alt_btn = ""
-    if nights > 1:
+    if nights > 1 and not mini:
         alt_url = search_url(ev.get("searchQuery") or ev["venue"], ci, ci + datetime.timedelta(days=1), 2)
         alt_btn = ('<a class="btn-airbnb alt" href="%s">첫날 1박 (%s)</a>\n            '
                    % (esc(alt_url), md(ci)))
 
-    map_chip = venue_map_chip(ev.get("venue"), ev.get("region"), "meta-map")
+    map_chip = venue_map_chip(ev.get("venue"), ev.get("region"), "meta-map", mini=mini)
     venue_map = ('\n              ' + map_chip) if map_chip else ""
     ta = ev.get("teamAttrs") or {}
     ta_gender = esc("|".join(ta.get("genders") or []))
     ta_category = esc("|".join(ta.get("categories") or []))
     ta_genres = esc("|".join(ta.get("genres") or []))
     ta_target = esc("|".join(ta.get("targets") or ["idol"]))
+
+    # --- 표시 텍스트 KO/JA 쌍 ---
+    artist_ko, artist_ja = _pair(ev["artist"], "artist")
+    artist_ko_html = esc(artist_ko)
+    artist_ja_html = highlight_idol_keyword(artist_ja) if kw_kw else esc(artist_ja)
+    artist_attrs = _html_attrs(artist_ko_html, artist_ja_html)
+
+    tour_ko, tour_ja = _pair(ev.get("tour") or "", "tour")
+    tour_attrs = _pair_attrs(esc(tour_ko), esc(tour_ja))
+
+    vinfo = venue_info(ev.get("venue"))
+    venue_ko, venue_ja = _pair(ev.get("venue") or "", "venue",
+                               ja=(vinfo.get("name_ja") if vinfo else None) or None)
+    venue_attrs = _pair_attrs(esc(venue_ko), esc(venue_ja))
 
     return """      <article class="ticket%(auto_cls)s%(user_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-user="%(user_flag)s" data-search="%(search)s" data-gender="%(ta_gender)s" data-category="%(ta_category)s" data-genres="%(ta_genres)s" data-target="%(ta_target)s" data-month="%(month)s">
         <div class="ticket-main" data-toggle="%(eid)s">
@@ -2558,8 +2829,8 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
             </div>
             <button class="star-btn" type="button" data-fav="%(eid)s" aria-label="관심 일정 찜하기">☆</button>
           </div>
-          <h2 class="artist">%(artist)s</h2>
-          <p class="tour">%(tour)s</p>
+          <h2 class="artist" %(artist_attrs)s>%(artist_html)s</h2>
+          <p class="tour" %(tour_attrs)s>%(tour)s</p>
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-lbl">날짜 · 기간</div>
@@ -2567,15 +2838,14 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
-              <div class="meta-val">%(venue)s</div>%(venue_map)s
+              <div class="meta-val" %(venue_attrs)s>%(venue)s</div>%(venue_map)s
             </div>
           </div>
         </div>
         <div class="ticket-stub">
           <div class="ticket-detail">
-            %(event_info)s%(overlap_box)s%(tip_box)s%(nook_status)s%(official_link)s<div class="access-box">
-              <strong>시간:</strong> %(time)s · <strong>메모:</strong> %(note)s<br>
-              <strong>연동 숙박:</strong> %(stay_txt)s
+            %(event_info)s%(overlap_box)s%(tip_box)s%(nook_status)s%(official_link)s<div class="access-box" %(detail_box_attrs)s>
+              %(detail_box_ko)s
             </div>
             %(alt_btn)s
           </div>
@@ -2599,7 +2869,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "official_link": official_link,
         "region": esc(ev["region"]),
         "nook_flag": "1" if ev.get("nook") else "0",
-        "search": esc(ev.get("search") or ""),
+        "search": esc(_search_text(ev)),
         "ta_gender": ta_gender,
         "ta_category": ta_category,
         "ta_genres": ta_genres,
@@ -2611,19 +2881,21 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "region_label": esc(ev.get("regionLabel") or ev["region"]),
         "nook_pill": nook_pill,
         "overlap_pill": overlap_pill,
-        "artist": highlight_idol_keyword(ev["artist"]) if kw_kw else esc(ev["artist"]),
-        "tour": esc(ev.get("tour") or ""),
+        "artist_attrs": artist_attrs,
+        "artist_html": artist_ko_html,
+        "tour_attrs": tour_attrs,
+        "tour": esc(tour_ko),
         "date_label": date_label_html(ev.get("dateLabel") or ev["start"]),
-        "venue": esc(ev["venue"]),
+        "venue_attrs": venue_attrs,
+        "venue": esc(venue_ko),
         "venue_map": venue_map,
         "overlap_box": overlap_box,
         "tip_box": tip_box,
         "nook_status": nook_status,
-        "time": esc(ev.get("time") or ""),
-        "note": esc(ev.get("ticketNote") or ""),
-        "stay_txt": esc(stay_txt),
+        "detail_box_attrs": detail_box_attrs,
+        "detail_box_ko": box_ko,
         "alt_btn": alt_btn,
-        "actions": render_actions(ev, av, today),
+        "actions": render_actions(ev, av, today, mini=mini),
     }
 
 

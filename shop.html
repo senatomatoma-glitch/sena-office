@@ -53,14 +53,15 @@
     .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 20px clamp(14px, 4vw, 22px) 0; }
     .hero { padding: 6px 2px 12px; display: flex; flex-direction: column; gap: 8px; }
     .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero-brand { display: flex; align-items: center; gap: 1px; min-width: 0; }
+    .hero-logo { height: 36px; width: auto; display: block; flex: 0 0 auto; margin-right: -2px; transform: translateY(-1.5px); }
     .hero h1 {
-      margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); letter-spacing: -0.01em; line-height: 1.15;
+      margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); letter-spacing: -0.02em; line-height: 1.15; font-weight: 800;
       background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+    html[data-lang="ja"] .hero h1 { font-size: clamp(22px, 5.2vw, 32px); word-break: keep-all; }
     .lang-btn { border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: var(--shadow-sm); }
     .lang-btn:active { transform: scale(0.97); }
     .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

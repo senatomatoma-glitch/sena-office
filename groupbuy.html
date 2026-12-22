@@ -7,9 +7,9 @@
   <title>오시스테 · 생일·기념일 공동구매 (모금 현황)</title>
   <link rel="icon" type="image/png" href="assets/oshiste-mark.png">
   <meta property="og:title" content="오시스테 · 생일·기념일 공동구매 (모금 현황)">
-  <meta property="og:description" content="공식 계정 인증(公式)이 확인된 팀의 생일 광고·축하 화환·배너 공동구매 진행률을 보여주는 판입니다.">
+  <meta property="og:description" content="공식 계정 인증(공식)이 확인된 팀의 생일 광고·축하 화환·배너 공동구매 진행률을 보여주는 판입니다.">
   <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
-  <meta name="description" content="공식 계정 인증(公式)이 확인된 아이돌 팀의 생일 광고·축하 화환·배너 공동구매 진행률과 정산 내역을 보여주는 게시판. 송금·환불은 팬과 팀이 직접 진행합니다.">
+  <meta name="description" content="공식 계정 인증(공식)이 확인된 아이돌 팀의 생일 광고·축하 화환·배너 공동구매 진행률과 정산 내역을 보여주는 게시판. 송금·환불은 팬과 팀이 직접 진행합니다.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://senatomatoma-glitch.github.io/sena-office/groupbuy.html">
   <meta property="og:type" content="website">
@@ -42,14 +42,15 @@
     .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 20px clamp(14px, 4vw, 22px) 0; }
     .hero { padding: 6px 2px 12px; display: flex; flex-direction: column; gap: 8px; }
     .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero-brand { display: flex; align-items: center; gap: 1px; min-width: 0; }
+    .hero-logo { height: 36px; width: auto; display: block; flex: 0 0 auto; margin-right: -2px; transform: translateY(-1.5px); }
     .hero h1 {
-      margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); letter-spacing: -0.01em; line-height: 1.15;
+      margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); letter-spacing: -0.02em; line-height: 1.15; font-weight: 800;
       background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+    html[data-lang="ja"] .hero h1 { font-size: clamp(21px, 5vw, 31px); word-break: keep-all; }
     .lang-btn { border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: var(--shadow-sm); }
     .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
     .nav-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); background: var(--bg-elev); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-sm); }
@@ -119,7 +120,7 @@
     <section class="rules" aria-label="공동구매 규칙">
       <h2 data-ko="🔒 안전 규칙" data-ja="🔒 安全ルール">🔒 안전 규칙</h2>
       <ul>
-        <li data-ko="팀 공식 계정 인증(公式)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요." data-ja="チームの公式アカウント認証（公式）が確認された募金のみ掲載します。認証のない募金には絶対に送金しないでください。">팀 공식 계정 인증(公式)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요.</li>
+        <li data-ko="팀 공식 계정 인증(공식)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요." data-ja="チームの公式アカウント認証（公式）が確認された募金のみ掲載します。認証のない募金には絶対に送金しないでください。">팀 공식 계정 인증(공식)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요.</li>
         <li data-ko="오시스테는 돈을 받지 않습니다. 송금은 팀이 지정한 계정으로 팬이 직접 합니다." data-ja="オシステはお金を受け取りません。送金はチーム指定の口座へファンが直接行います。">오시스테는 돈을 받지 않습니다. 송금은 팀이 지정한 계정으로 팬이 직접 합니다.</li>
         <li data-ko="모인 금액은 운영자가 확인해 갱신하며, 마감 뒤 정산 내역은 팀 계정으로 공지됩니다." data-ja="集まった金額は運営者が確認して更新し、締切後の精算内容はチームのアカウントで発表されます。">모인 금액은 운영자가 확인해 갱신하며, 마감 뒤 정산 내역은 팀 계정으로 공지됩니다.</li>
         <li data-ko="모금·송금의 당사자는 팬과 팀입니다. 개인 간 송금이니 상대 계정을 꼭 확인해 주세요." data-ja="募金・送金の当事者はファンとチームです。個人間送金ですので、相手のアカウントを必ず確認してください。">모금·송금의 당사자는 팬과 팀입니다. 개인 간 송금이니 상대 계정을 꼭 확인해 주세요.</li>
@@ -127,7 +128,7 @@
     </section>
 
     <h2 class="sec-title" data-ko="🎂 모금 중인 공동구매" data-ja="🎂 募集中の共同購入">🎂 모금 중인 공동구매</h2>
-    <p class="sec-sub" data-ko="공식 인증(公式) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다." data-ja="公式認証（公式）チームの募金のみ表示されます。進捗率はチームが確認した金額に基づきます。">공식 인증(公式) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다.</p>
+    <p class="sec-sub" data-ko="공식 인증(공식) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다." data-ja="公式認証（公式）チームの募金のみ表示されます。進捗率はチームが確認した金額に基づきます。">공식 인증(공식) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다.</p>
     <div id="groupbuys" class="gb-list"></div>
     <div id="groupbuys-empty" class="empty" hidden data-ko="지금 진행 중인 공동구매가 없어요. 팀이 공식 인증을 마치고 등록하면 여기에 표시됩니다." data-ja="現在進行中の共同購入はありません。チームが公式認証を済ませて登録するとここに表示されます。">지금 진행 중인 공동구매가 없어요. 팀이 공식 인증을 마치고 등록하면 여기에 표시됩니다.</div>
 
@@ -138,7 +139,7 @@
 
     <section class="cta" aria-label="공동구매 등록">
       <h2 data-ko="공동구매를 등록하고 싶은 팀·운영자라면" data-ja="共同購入を登録したいチーム・運営者の方へ">공동구매를 등록하고 싶은 팀·운영자라면</h2>
-      <p data-ko="등록 폼을 보내면 운영자가 팀 공식 계정 인증(公式)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다." data-ja="登録フォームを送信すると、運営者がチームの公式アカウント認証（公式）を確認してから掲載します。認証がない場合は掲載されません。">등록 폼을 보내면 운영자가 팀 공식 계정 인증(公式)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다.</p>
+      <p data-ko="등록 폼을 보내면 운영자가 팀 공식 계정 인증(공식)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다." data-ja="登録フォームを送信すると、運営者がチームの公式アカウント認証（公式）を確認してから掲載します。認証がない場合は掲載されません。">등록 폼을 보내면 운영자가 팀 공식 계정 인증(공식)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다.</p>
       <a class="btn mint" href="https://docs.google.com/forms/d/e/1FAIpQLSc060egEL48x_vUPeCA8OPN5cinfUkR3KKy1kF358yXsZ4xkg/viewform" target="_blank" rel="noopener" data-ko="공동구매 등록 폼 열기 ↗" data-ja="共同購入 登録フォームを開く ↗">공동구매 등록 폼 열기 ↗</a>
     </section>
 

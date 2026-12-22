@@ -974,6 +974,7 @@
     }
     html[data-lang="ja"] .artist { line-height: 1.35; }
     html[data-lang="ja"] .ticket.auto .artist { line-height: 1.4; }
+    html[data-lang="ja"] .hero h1 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
 
     /* IDOL_EVENT_INFO */
     .event-info {
@@ -1079,8 +1080,8 @@
         radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.45), transparent 72%);
       color: var(--ink);
     }
-    .hero-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .hero-logo { height: clamp(32px, 7.9vw, 49px); width: auto; display: block; flex: 0 0 auto; filter: drop-shadow(0 2px 5px rgba(196, 61, 104, 0.18)); }
+    .hero-brand { display: flex; align-items: center; gap: 1px; min-width: 0; }
+    .hero-logo { height: clamp(38px, 9.6vw, 56px); width: auto; display: block; flex: 0 0 auto; margin-right: -2px; transform: translateY(-1.5px); filter: drop-shadow(0 2px 5px rgba(196, 61, 104, 0.18)); }
     .hero h1 {
       background: linear-gradient(180deg, #E4688F 0%, #C43D68 58%, #AB2E56 100%);
       -webkit-background-clip: text;
@@ -1157,7 +1158,7 @@
     .chip.multi.active { background: var(--pink); border-color: var(--accent); color: #4A3F44; box-shadow: 0 4px 10px rgba(242, 120, 155, 0.22); }
     .chip.soon { border-style: dashed; color: var(--muted); }
     .chip.soon.active { background: var(--pink-soft); border-color: var(--accent); color: var(--accent-strong); }
-    .month-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-width: 0; }
+    .month-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 8px 10px; margin: 0 -8px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-padding-left: 8px; min-width: 0; }
     .month-tabs::-webkit-scrollbar { display: none; }
     .month-tab { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--line); background: #FFFFFF; color: var(--ink); font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; }
     .month-tab.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #FFFFFF; box-shadow: 0 6px 14px rgba(196, 61, 104, 0.22); }
@@ -1166,7 +1167,7 @@
     /* OSHISTE_HEADER_FIX */
     .hero-brand { min-width: 0; flex: 1 1 auto; }
     .hero-right { gap: 5px; }
-    .hero h1 { font-size: clamp(26px, 6.4vw, 40px); white-space: nowrap; }
+    .hero h1 { font-size: clamp(27px, 6.8vw, 42px); font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
     .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .hero-meta .hero-badge { font-size: 11px; padding: 4px 9px; }
     .fav-toggle { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #FFFFFF; color: var(--ink); font-family: var(--font-body); font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -1244,22 +1245,6 @@
         <button class="chip multi" type="button" data-gender="male" data-ko="남성" data-ja="男性">남성</button>
         <button class="chip multi" type="button" data-gender="mixed" data-ko="혼성" data-ja="混成">혼성</button>
       </div>
-      <div class="filter-strip" id="category-filters" role="group" aria-label="구분 필터">
-        <span class="filter-lbl" data-ko="구분" data-ja="区分">구분</span>
-        <button class="chip multi" type="button" data-category="underground" data-ko="지하" data-ja="地下">지하</button>
-        <button class="chip multi" type="button" data-category="major" data-ko="메이저" data-ja="メジャー">메이저</button>
-      </div>
-      <div class="filter-strip" id="genre-filters" role="group" aria-label="장르 필터">
-        <span class="filter-lbl" data-ko="장르" data-ja="ジャンル">장르</span>
-        <button class="chip multi" type="button" data-genre="ロック" data-ko="록" data-ja="ロック">록</button>
-        <button class="chip multi" type="button" data-genre="ガールズロック" data-ko="걸즈록" data-ja="ガールズロック">걸즈록</button>
-        <button class="chip multi" type="button" data-genre="アイドルロック" data-ko="아이돌록" data-ja="アイドルロック">아이돌록</button>
-        <button class="chip multi" type="button" data-genre="かわいい系" data-ko="귀여운 계" data-ja="かわいい系">귀여운 계</button>
-        <button class="chip multi" type="button" data-genre="王道系" data-ko="왕도계" data-ja="王道系">왕도계</button>
-        <button class="chip multi" type="button" data-genre="エモ" data-ko="에모" data-ja="エモ">에모</button>
-        <button class="chip multi" type="button" data-genre="ダンス" data-ko="댄스" data-ja="ダンス">댄스</button>
-        <button class="chip multi" type="button" data-genre="ボーカル" data-ko="보컬" data-ja="ボーカル">보컬</button>
-      </div>
       <div class="filter-strip" id="target-filters" role="group" aria-label="대상 구분 필터">
         <span class="filter-lbl" data-ko="대상" data-ja="対象">대상</span>
         <button class="chip multi" type="button" data-target="idol" data-ko="실재 아이돌" data-ja="実在アイドル">실재 아이돌</button>
@@ -1269,11 +1254,11 @@
       <!-- /OSHISTE_FILTERS_HTML -->
       <div class="filter-strip" id="source-filters" role="group" aria-label="자동 수집 포함">
         <button class="chip toggle on" type="button" id="auto-toggle" aria-pressed="true"
-          data-on-ko="자동 수집 포함 (__IDOL_AUTO__)" data-on-ja="自動収集あり（__IDOL_AUTO__）"
-          data-off-ko="수동 큐레이션만" data-off-ja="手動のみ">자동 수집 포함 (__IDOL_AUTO__)</button>
+          data-on-ko="전체 일정 (__IDOL_AUTO__)" data-on-ja="全日程 (__IDOL_AUTO__)"
+          data-off-ko="추천 일정만" data-off-ja="厳選のみ">전체 일정 (__IDOL_AUTO__)</button>
         <button class="chip toggle on" type="button" id="user-toggle" aria-pressed="true"
-          data-on-ko="팬 제보 포함 (__IDOL_USER__)" data-on-ja="ファン投稿あり（__IDOL_USER__）"
-          data-off-ko="팬 제보 숨김" data-off-ja="ファン投稿なし">팬 제보 포함 (__IDOL_USER__)</button>
+          data-on-ko="팬 제보 (__IDOL_USER__)" data-on-ja="ファン情報 (__IDOL_USER__)"
+          data-off-ko="팬 제보 숨김" data-off-ja="ファン情報オフ">팬 제보 (__IDOL_USER__)</button>
         <a class="chip board-link" href="board.html" data-ko="🎟️ 티켓 양도·교환 게시판" data-ja="🎟️ チケット譲渡・交換 掲示板">🎟️ 티켓 양도·교환 게시판</a>
       </div>
     </section>
@@ -1287,7 +1272,7 @@
 
     <section class="footer-card">
       <div class="footer-links">
-        <a class="btn-prompt secondary" href="board.html" data-ko="🎟️ 정가양도·同行 게시판" data-ja="🎟️ 定価譲渡・同行 掲示板">🎟️ 정가양도·同行 게시판</a>
+        <a class="btn-prompt secondary" href="board.html" data-ko="🎟️ 정가양도·동행 게시판" data-ja="🎟️ 定価譲渡・同行 掲示板">🎟️ 정가양도·동행 게시판</a>
         <a class="btn-prompt secondary" href="shop.html" data-ko="🛍 굿즈·체키 주문" data-ja="🛍 グッズ・チェキ注文">🛍 굿즈·체키 주문</a>
         <a class="btn-prompt secondary" href="groupbuy.html" data-ko="🎂 생일·기념일 공동구매" data-ja="🎂 生誕祭・記念日 共同購入">🎂 생일·기념일 공동구매</a>
       </div>
@@ -1343,8 +1328,6 @@
     let includeAuto = true;
     let includeUser = true;
     const activeGenders = new Set();
-    const activeCategories = new Set();
-    const activeGenres = new Set();
     const activeTargets = new Set();
     let activeMonth = "";
     {
@@ -1359,16 +1342,46 @@
       return m + (ja ? "月" : "월");
     }
 
-    function renderMonthTabs() {
-      const el = document.getElementById("month-tabs");
-      if (!el) return;
+    function monthUnit() {
+      return document.documentElement.getAttribute("data-lang") === "ja" ? "件" : "건";
+    }
+
+    // 현재 필터(월 선택은 제외)에 맞는 카드인지 판정 — 월별 탭 건수 실시간 계산과 카드 숨김에 공용.
+    function cardMatchesFilters(card, ignoreMonth) {
+      const fav = isFav(card.dataset.id);
+      if (activeCat === "fav") {
+        if (!fav) return false;
+      } else if (activeCat !== "all" && card.dataset.cat !== activeCat) {
+        return false;
+      }
+      if (activeRegion !== "all" && card.dataset.region !== activeRegion) return false;
+      if (!includeAuto && card.dataset.auto === "1") return false;
+      if (!includeUser && card.dataset.user === "1") return false;
+      if (!ignoreMonth && activeMonth && (card.dataset.month || "") !== activeMonth) return false;
+      if (!matchFilterSet(card.dataset.gender, activeGenders)) return false;
+      if (!matchFilterSet(card.dataset.target || "idol", activeTargets)) return false;
+      if (searchTerm && !card.dataset.search.includes(searchTerm)) return false;
+      return true;
+    }
+
+    function monthCounts() {
       const counts = {};
       cards.forEach(card => {
+        if (!cardMatchesFilters(card, true)) return;
         const ym = card.dataset.month || "";
         if (!ym) return;
         counts[ym] = (counts[ym] || 0) + 1;
       });
-      const months = Object.keys(counts).sort();
+      return counts;
+    }
+
+    function renderMonthTabs() {
+      const el = document.getElementById("month-tabs");
+      if (!el) return;
+      const counts = monthCounts();
+      const monthSet = {};
+      cards.forEach(card => { const ym = card.dataset.month || ""; if (ym) monthSet[ym] = 1; });
+      const months = Object.keys(monthSet).sort();
       if (months.length && months.indexOf(activeMonth) < 0) activeMonth = months[0];
       el.innerHTML = "";
       months.forEach(ym => {
@@ -1378,8 +1391,18 @@
         b.dataset.month = ym;
         b.setAttribute("role", "tab");
         b.setAttribute("aria-selected", ym === activeMonth ? "true" : "false");
-        b.innerHTML = monthLabel(ym) + '<span class="m-count">' + counts[ym] + "</span>";
+        b.innerHTML = monthLabel(ym) + '<span class="m-count">' + (counts[ym] || 0) + monthUnit() + "</span>";
         el.appendChild(b);
+      });
+    }
+
+    function updateMonthCounts() {
+      const el = document.getElementById("month-tabs");
+      if (!el) return;
+      const counts = monthCounts();
+      el.querySelectorAll(".month-tab").forEach(b => {
+        const span = b.querySelector(".m-count");
+        if (span) span.textContent = String(counts[b.dataset.month] || 0) + monthUnit();
       });
     }
 
@@ -1403,8 +1426,6 @@
     }
 
     bindMultiFilter("gender-filters", "gender", activeGenders);
-    bindMultiFilter("category-filters", "category", activeCategories);
-    bindMultiFilter("genre-filters", "genre", activeGenres);
     bindMultiFilter("target-filters", "target", activeTargets);
 
     {
@@ -1471,34 +1492,18 @@
           star.textContent = fav ? "★" : "☆";
         }
 
-        let ok = true;
-        if (activeCat === "fav") {
-          if (!fav) ok = false;
-        } else if (activeCat !== "all" && card.dataset.cat !== activeCat) {
-          ok = false;
-        }
-
-        if (ok && activeRegion !== "all" && card.dataset.region !== activeRegion) ok = false;
-        if (ok && !includeAuto && card.dataset.auto === "1") ok = false;
-        if (ok && !includeUser && card.dataset.user === "1") ok = false;
-        if (ok && activeMonth && (card.dataset.month || "") !== activeMonth) ok = false;
-        if (ok && !matchFilterSet(card.dataset.gender, activeGenders)) ok = false;
-        if (ok && !matchFilterSet(card.dataset.category, activeCategories)) ok = false;
-        if (ok && !matchFilterSet(card.dataset.genres, activeGenres)) ok = false;
-        if (ok && !matchFilterSet(card.dataset.target || "idol", activeTargets)) ok = false;
-
-        if (ok && searchTerm && !card.dataset.search.includes(searchTerm)) ok = false;
-
+        const ok = cardMatchesFilters(card, false);
         card.hidden = !ok;
         if (ok) shown += 1;
       });
 
       // 필터·검색 중에는 인라인 제휴 스트립을 숨겨 카드 흐름을 깔끔하게 유지한다.
-      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm || activeGenders.size > 0 || activeCategories.size > 0 || activeGenres.size > 0 || activeTargets.size > 0 || !includeUser;
+      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm || activeGenders.size > 0 || activeTargets.size > 0 || !includeUser;
       strips.forEach(strip => { strip.hidden = filtering; });
 
       statFavEl.textContent = String(favCount);
       emptyEl.hidden = shown > 0;
+      updateMonthCounts();
       refreshAutoToggleLabel();
       refreshUserToggleLabel();
       syncFavToggle(favCount);
@@ -1779,6 +1784,7 @@
           "고베": "神戸",
           "우메다": "梅田",
           "아메무라": "アメ村",
+          "기타호리에": "北堀江",
           "신사이바시": "心斎橋",
           "난바": "難波",
           "도쿄": "東京",
@@ -1821,6 +1827,7 @@
           "神戸": "고베",
           "梅田": "우메다",
           "アメ村": "아메무라",
+          "北堀江": "기타호리에",
           "心斎橋": "신사이바시",
           "難波": "난바",
           "東京": "도쿄",
@@ -1880,6 +1887,11 @@
         // data-ko / data-ja 가 함께 있는 요소(인라인 제휴 스트립 제목·PR·고지, 배지, 안내문)
         document.querySelectorAll("[data-ko][data-ja]").forEach(el => {
           el.textContent = lang === "ja" ? el.dataset.ja : el.dataset.ko;
+        });
+        // data-ko-html / data-ja-html: <mark> 등 중첩 태그가 있는 블록 텍스트(공연명·팁·접근 안내)
+        document.querySelectorAll("[data-ko-html]").forEach(el => {
+          const v = lang === "ja" ? el.dataset.jaHtml : el.dataset.koHtml;
+          if (v !== undefined) el.innerHTML = v;
         });
 
         document.querySelectorAll(".btn-detail").forEach(el => {

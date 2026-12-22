@@ -20,16 +20,23 @@ class MiniAppSyncTests(unittest.TestCase):
         if os.path.exists(os.path.join(here, "miniapp_placeholder")):
             self.skipTest("skip")
         src = open(os.path.join(BASE, "miniapp", "idol-stay", "index.html"), encoding="utf-8").read()
-        for needle in ('id="idol-events-data"', 'id="gender-filters"', 'id="category-filters"',
-                       'id="genre-filters"', 'id="target-filters"', 'id="month-tabs"',
-                       'id="target-filters"', 'data-month=', 'data-gender=', 'data-category=', 'data-genres=', 'data-target='):
+        for needle in ('id="idol-events-data"', 'id="gender-filters"', 'id="target-filters"',
+                       'id="month-tabs"', 'id="target-filters"', 'data-month=', 'data-gender=',
+                       'data-target='):
             self.assertIn(needle, src)
+        # 구분(지하/메이저)·장르 필터 줄은 UI에서 제거됐다(카드 data 속성은 유지)
+        for gone in ('id="category-filters"', 'id="genre-filters"'):
+            self.assertNotIn(gone, src)
+        for kept in ('data-category=', 'data-genres='):
+            self.assertIn(kept, src)
 
     def test_web_template_has_same_filters(self):
         tpl = open(os.path.join(BASE, "config", "idol_stay_template.html"), encoding="utf-8").read()
-        for needle in ('id="gender-filters"', 'id="category-filters"', 'id="genre-filters"',
-                       'id="target-filters"', 'id="month-tabs"', '__IDOL_MONTH__', 'card.dataset.month'):
+        for needle in ('id="gender-filters"', 'id="target-filters"',
+                       'id="month-tabs"', '__IDOL_MONTH__', 'card.dataset.month'):
             self.assertIn(needle, tpl)
+        for gone in ('id="category-filters"', 'id="genre-filters"', 'activeCategories', 'activeGenres'):
+            self.assertNotIn(gone, tpl)
 
     def test_miniapp_stays_within_link_budget_and_has_maps_chips(self):
         import re

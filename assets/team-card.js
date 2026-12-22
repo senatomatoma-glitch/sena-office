@@ -308,6 +308,8 @@
     var lang = getLang();
     var tr = I18N[lang] || I18N.ko;
     var hero = el("div", "tc-hero");
+    // KO 모드에서는 일본어 팀명을 한국어 음역(nameKo)으로 보여 준다.
+    var displayName = (lang === "ko" && team && team.nameKo) ? team.nameKo : name;
 
     var ava = el("div", "tc-ava");
     var photo = team ? safeUrl(team.photo) : "";
@@ -323,12 +325,12 @@
       ava.classList.add("tc-ava-fallback");
     }
     ava.appendChild(img);
-    ava.appendChild(el("span", "tc-initials", initialsOf(name)));
+    ava.appendChild(el("span", "tc-initials", initialsOf(displayName)));
     hero.appendChild(ava);
 
     var head = el("div", "tc-head");
     head.appendChild(el("div", "tc-kicker", tr.kicker));
-    var title = el("h2", "tc-name", name);
+    var title = el("h2", "tc-name", displayName);
     title.id = "tc-name";
     head.appendChild(title);
 
@@ -474,7 +476,8 @@
     if (bio) body.appendChild(el("p", "tc-bio", bio));
 
     var base = lang === "ja" ? (team.base || team.baseKo) : (team.baseKo || team.base);
-    var members = membersView(team.members, lang);
+    var memberList = (lang === "ko" && Array.isArray(team.membersKo)) ? team.membersKo : team.members;
+    var members = membersView(memberList, lang);
     if (base || members) {
       var meta = el("dl", "tc-meta");
       if (base) {
