@@ -903,9 +903,19 @@
     }
 
     .footer-links {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 8px;
+    }
+
+    .footer-links .btn-prompt {
+      width: 100%;
+      border-radius: 14px;
+      padding: 0 14px;
+    }
+
+    @media (min-width: 640px) {
+      .footer-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     .btn-prompt {
@@ -929,10 +939,10 @@
     }
 
     .note {
-      margin: 14px 4px 0;
-      font-size: 12px;
+      margin: 12px 4px 0;
+      font-size: 11.5px;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.5;
     }
 
     /* Cute, rounded Japanese typography when JA mode is active */
@@ -1065,16 +1075,16 @@
         radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.45), transparent 72%);
       color: var(--ink);
     }
-    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hero-logo { height: clamp(32px, 7.9vw, 49px); width: auto; display: block; flex: 0 0 auto; filter: drop-shadow(0 2px 5px rgba(196, 61, 104, 0.18)); }
     .hero h1 {
-      background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
+      background: linear-gradient(180deg, #E4688F 0%, #C43D68 58%, #AB2E56 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
     .hero-badge { background: var(--pink-soft); color: var(--accent-strong); border-color: var(--pink); }
-    .lang-btn { background: #FFFFFF; border-color: var(--line); color: var(--ink); }
+    .lang-btn { background: #FFFFFF; border-color: var(--line); color: var(--ink); min-height: 38px; }
     .stat { background: var(--bg-elev); border-color: var(--line); box-shadow: var(--shadow-sm); }
     .stat-num.accent { color: var(--accent-strong); }
     .stat-num.mint { color: var(--mint-strong); }
@@ -19475,19 +19485,14 @@
     <div class="empty" id="empty" hidden data-ko="조건에 맞는 일정이 없어. 필터를 바꿔 볼래?" data-ja="条件に合うイベントがないよ。フィルターを変えてみてね">조건에 맞는 일정이 없어. 필터를 바꿔 볼래?</div>
 
     <section class="footer-card">
-      <h2 class="footer-title" data-ko="자동 갱신 안내" data-ja="自動更新のご案内">자동 갱신 안내</h2>
-      <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 12:45 JST" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：2026-12-22 12:45 JST">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 12:45 JST</p>
       <div class="footer-links">
-        <a class="btn-prompt secondary" href="data/idol_availability.json" data-ko="빈방 데이터 JSON 보기" data-ja="空室データ JSON を見る">빈방 데이터 JSON 보기</a>
         <a class="btn-prompt secondary" href="board.html" data-ko="🎟️ 정가양도·同行 게시판" data-ja="🎟️ 定価譲渡・同行 掲示板">🎟️ 정가양도·同行 게시판</a>
-        <a class="btn-prompt secondary" href="shop.html" data-ko="🛍 굿즈·체키 주문 (사전주문·통판)" data-ja="🛍 グッズ・チェキ注文（事前・通販）">🛍 굿즈·체키 주문 (사전주문·통판)</a>
+        <a class="btn-prompt secondary" href="shop.html" data-ko="🛍 굿즈·체키 주문" data-ja="🛍 グッズ・チェキ注文">🛍 굿즈·체키 주문</a>
         <a class="btn-prompt secondary" href="groupbuy.html" data-ko="🎂 생일·기념일 공동구매" data-ja="🎂 生誕祭・記念日 共同購入">🎂 생일·기념일 공동구매</a>
       </div>
     </section>
 
-    <p class="note">
-      기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 12:45 JST)
-    </p>
+    <p class="note">기준일: 2026-12-22 · 난바 추천 숙소 빈방 연계</p>
   </div>
 
   <script>
@@ -19801,7 +19806,7 @@
           detailOpen: "상세 · 팁",
           detailClose: "접기",
           btnToggle: "JA",
-          note: "기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 12:45 JST)"
+          note: "기준일: 2026-12-22 · 난바 추천 숙소 빈방 연계"
         },
         ja: {
           title: "推しステ",
@@ -19825,7 +19830,7 @@
           detailOpen: "詳細・ヒント",
           detailClose: "閉じる",
           btnToggle: "KO",
-          note: "更新基準日：2026-12-22 · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 2026-12-22 12:45 JST)"
+          note: "基準日: 2026-12-22 · 難波おすすめ宿 空室連携"
         }
       };
 

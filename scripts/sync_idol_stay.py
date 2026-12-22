@@ -2596,7 +2596,6 @@ def render_page(template: str, events: list, availability: list, today: datetime
         "__IDOL_OSAKA_LABEL_JA__": "大阪（神戸 %d）" % kobe,
         "__IDOL_CHIKA__": str(chika),
         "__IDOL_DATE__": today.isoformat(),
-        "__IDOL_UPDATED__": updated,
         "__IDOL_MONTH__": today.strftime("%Y-%m"),
     }
     out = template
@@ -2604,6 +2603,8 @@ def render_page(template: str, events: list, availability: list, today: datetime
         if token not in out:
             raise SourceError("template placeholder missing: %s" % token)
         out = out.replace(token, value)
+    # 푸터 자동 갱신 문구가 빠지면서 갱신 시각 토큰은 선택값이 됐다(남아 있으면 채워 준다).
+    out = out.replace("__IDOL_UPDATED__", updated)
     return out
 
 
