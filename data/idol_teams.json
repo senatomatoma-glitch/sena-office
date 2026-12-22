@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T19:38:01+09:00",
+ "generatedAt": "2026-12-22T20:07:54+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 537,
+  "teams": 541,
   "gender": {
    "male": 13,
    "female": 21,
    "mixed": 0,
-   "null": 503
+   "null": 507
   },
   "category": {
-   "underground": 519,
+   "underground": 523,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 537,
+   "idol": 541,
    "character": 0,
    "celebrity": 0
   },
@@ -3601,6 +3601,18 @@
    "evidence": ""
   },
   {
+   "name": "ASH FRAST",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "ASTROFES 2027 -OSAKA-",
    "gender": null,
    "category": "underground",
@@ -4010,6 +4022,18 @@
    "target_type": "idol",
    "sources": [
     "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "ES-TRUS",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -4479,6 +4503,18 @@
   },
   {
    "name": "MUJINA",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "Machinearhythm",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -6713,6 +6749,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "오시마하루나"
+  },
+  {
+   "name": "大石裕太郎(BAND SET)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "다이시히로시타로(BAND SET)"
   },
   {
    "name": "大阪24区ガールズ～2027お正月特別編成～",
