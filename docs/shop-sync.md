@@ -81,6 +81,13 @@ GitHub Actions 에서는 `GOOGLE_SA_JSON`(office-viewer 서비스 계정)으로 
 
 ## 폼 URL
 
+**JA (일본어 폼)**
 - 체키·굿즈 사전주문(공연장 픽업): https://docs.google.com/forms/d/e/1FAIpQLSc9v1S_ISJYsSgstO86ewlGp8vPTCWQ5bZKMYDiH95XYS23Jw/viewform
 - 통판 체키(배송): https://docs.google.com/forms/d/e/1FAIpQLSchj7xxcTorhv-O6_3hhf-BUbFWIzAiatUZscU3SdcFOy8pyQ/viewform
 - 생일·기념일 공동구매 등록: https://docs.google.com/forms/d/e/1FAIpQLSc060egEL48x_vUPeCA8OPN5cinfUkR3KKy1kF358yXsZ4xkg/viewform
+
+**KO (한국어 폼)** — 사이트 KO 모드에서 열린다. 응답은 `ko_orders` · `ko_orders_tomohan` · `ko_groupbuys` 탭에 쌓이고 sync_shop 이 JA 탭과 함께 읽는다.
+- 체키·굿즈 사전주문(공연장 픽업): https://docs.google.com/forms/d/e/1FAIpQLSebepHCIhuF-L5SAtV3hD1jBQMmhU32fx7Ke5dSxFIaYBLHNw/viewform
+- 통판 체키(배송): https://docs.google.com/forms/d/e/1FAIpQLSdTMQi7WzYly5nVEdcpqG8_9Xb_K716IHeiB7EZbV6YrUGRfw/viewform
+- 생일·기념일 공동구매 등록: https://docs.google.com/forms/d/e/1FAIpQLSfy32gshQ6agC2DHkgBNR2NnU6uB0raAaqvZjOzmnc8hkdFog/viewform
+

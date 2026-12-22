@@ -31,10 +31,11 @@ def apply_from_workbook(workbook: dict, *, dry: bool = False) -> dict:
     today = datetime.now(sb.JST).date()
     tables = sb.detect_tables(workbook)
     badges_by_handle, badges_by_teamkey, _pending, _verified = sb.build_verifications(
-        tables.get("verifications"), today)
+        tables.get("verifications"), today, ko_tab=tables.get("ko_verifications"))
     events_doc, teams_doc, stats = sb.build_user_documents(
         tables.get("submissions"), today=today,
-        badges_by_handle=badges_by_handle, badges_by_teamkey=badges_by_teamkey)
+        badges_by_handle=badges_by_handle, badges_by_teamkey=badges_by_teamkey,
+        ko_sub_tab=tables.get("ko_submissions"))
     texts = {
         sb.USER_EVENTS_JSON: json.dumps(events_doc, ensure_ascii=False, indent=1) + "\n",
         sb.TEAMS_JSON: json.dumps(teams_doc, ensure_ascii=False, indent=1) + "\n",

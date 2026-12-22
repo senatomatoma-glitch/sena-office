@@ -7,8 +7,14 @@
   "use strict";
 
   var DATA_URL = "data/idol_teams.json";
-  var SUBMIT_FORM_URL =
-    "https://docs.google.com/forms/d/e/1FAIpQLSfGY_mfImCZCNV07A-0_dr1XdZcYJvfKLwjx_r_TARjZhWDHw/viewform";
+  // 팀·공연 정보 제공(제보) 폼 — JA·KO 분리.
+  var SUBMIT_FORM_URLS = {
+    ja: "https://docs.google.com/forms/d/e/1FAIpQLSfGY_mfImCZCNV07A-0_dr1XdZcYJvfKLwjx_r_TARjZhWDHw/viewform",
+    ko: "https://docs.google.com/forms/d/e/1FAIpQLSd1yY03unu7jd47t-vM6_wJbeZUxZnGIydfYOcnZ_qrkrmQfg/viewform"
+  };
+  function submitFormUrl() {
+    return SUBMIT_FORM_URLS[getLang()] || SUBMIT_FORM_URLS.ja;
+  }
   var GENRE_KO = {
     "ロック": "록",
     "ガールズロック": "걸즈록",
@@ -380,7 +386,7 @@
     xLink.appendChild(el("span", null, tr.xSearch));
 
     var report = el("a", "tc-aux-btn tc-report");
-    report.href = SUBMIT_FORM_URL;
+    report.href = submitFormUrl();
     report.target = "_blank";
     report.rel = "noopener noreferrer";
     report.appendChild(el("span", null, "💡"));

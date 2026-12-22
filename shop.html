@@ -168,13 +168,13 @@
         <span class="pill" data-ko="공연장 픽업" data-ja="会場受け取り">공연장 픽업</span>
         <h2 data-ko="체키·굿즈 사전주문" data-ja="チェキ・グッズ事前注文">체키·굿즈 사전주문</h2>
         <p data-ko="공연에 갈 때 미리 주문하고, 당일 회장에서 팀에게 결제하고 받아 가요. 현금 준비·대기줄을 줄일 수 있어요." data-ja="公演に行く前に注文して、当日会場でチームへお支払い・受け取り。現金の準備や待ち時間を減らせます。">공연에 갈 때 미리 주문하고, 당일 회장에서 팀에게 결제하고 받아 가요. 현금 준비·대기줄을 줄일 수 있어요.</p>
-        <a class="btn primary" href="https://docs.google.com/forms/d/e/1FAIpQLSc9v1S_ISJYsSgstO86ewlGp8vPTCWQ5bZKMYDiH95XYS23Jw/viewform" target="_blank" rel="noopener" data-ko="사전주문 폼 열기 ↗" data-ja="事前注文フォームを開く ↗">사전주문 폼 열기 ↗</a>
+        <a class="btn primary" href="https://docs.google.com/forms/d/e/1FAIpQLSebepHCIhuF-L5SAtV3hD1jBQMmhU32fx7Ke5dSxFIaYBLHNw/viewform" data-ko-href="https://docs.google.com/forms/d/e/1FAIpQLSebepHCIhuF-L5SAtV3hD1jBQMmhU32fx7Ke5dSxFIaYBLHNw/viewform" data-ja-href="https://docs.google.com/forms/d/e/1FAIpQLSc9v1S_ISJYsSgstO86ewlGp8vPTCWQ5bZKMYDiH95XYS23Jw/viewform" target="_blank" rel="noopener" data-ko="사전주문 폼 열기 ↗" data-ja="事前注文フォームを開く ↗">사전주문 폼 열기 ↗</a>
       </article>
       <article class="ord-card mint">
         <span class="pill mint" data-ko="집으로 배송" data-ja="自宅へお届け">집으로 배송</span>
         <h2 data-ko="통판 체키 주문" data-ja="通販チェキ注文">통판 체키 주문</h2>
         <p data-ko="공연에 못 가는 팬도 OK. 체키를 집으로 받아요. 배송지 정보는 발송 목적으로만 팀에 전달되고 사이트에 공개되지 않아요." data-ja="公演に行けないファンもOK。チェキを自宅へお届けします。配送先情報は発送目的でのみチームへ共有され、サイトには公開されません。">공연에 못 가는 팬도 OK. 체키를 집으로 받아요. 배송지 정보는 발송 목적으로만 팀에 전달되고 사이트에 공개되지 않아요.</p>
-        <a class="btn mint" href="https://docs.google.com/forms/d/e/1FAIpQLSchj7xxcTorhv-O6_3hhf-BUbFWIzAiatUZscU3SdcFOy8pyQ/viewform" target="_blank" rel="noopener" data-ko="통판 주문 폼 열기 ↗" data-ja="通販注文フォームを開く ↗">통판 주문 폼 열기 ↗</a>
+        <a class="btn mint" href="https://docs.google.com/forms/d/e/1FAIpQLSdTMQi7WzYly5nVEdcpqG8_9Xb_K716IHeiB7EZbV6YrUGRfw/viewform" data-ko-href="https://docs.google.com/forms/d/e/1FAIpQLSdTMQi7WzYly5nVEdcpqG8_9Xb_K716IHeiB7EZbV6YrUGRfw/viewform" data-ja-href="https://docs.google.com/forms/d/e/1FAIpQLSchj7xxcTorhv-O6_3hhf-BUbFWIzAiatUZscU3SdcFOy8pyQ/viewform" target="_blank" rel="noopener" data-ko="통판 주문 폼 열기 ↗" data-ja="通販注文フォームを開く ↗">통판 주문 폼 열기 ↗</a>
       </article>
     </section>
 
@@ -244,6 +244,8 @@
         document.documentElement.setAttribute("data-lang", lang);
         document.querySelectorAll("[data-ko][data-ja]").forEach(function (el) {
           el.textContent = el.getAttribute(lang === "ko" ? "data-ko" : "data-ja");
+          var href = el.getAttribute(lang === "ko" ? "data-ko-href" : "data-ja-href");
+          if (href) el.setAttribute("href", href);
         });
         document.getElementById("lang-toggle").textContent = lang === "ko" ? "JA" : "KO";
         render();

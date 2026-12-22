@@ -133,13 +133,25 @@ def _tabs_from_sheet() -> dict:
         "groupbuys": fetch_values(token, SHOP_SHEET_ID, "groupbuys!A1:Z2000"),
         "order_items": fetch_values(token, SHOP_SHEET_ID, "order_items!A1:Z2000"),
     }
+    # 한국어(KO) 폼 탭. 아직 없거나 비어 있으면 빈 목록으로 계속 간다(에러 아님).
+    for tab_name in ("ko_orders", "ko_orders_tomohan", "ko_groupbuys"):
+        try:
+            tabs[tab_name] = fetch_values(token, SHOP_SHEET_ID, f"{tab_name}!A1:Z2000")
+        except SourceError as exc:
+            print(f"SHOP_WARN {tab_name} unavailable: {exc}")
+            tabs[tab_name] = []
     # 인증(公式) 탭은 게시판 시트에 있다. 아직 없거나 비어 있으면 배지 없음으로 계속 가되 로그를 남긴다.
-    try:
-        tabs["verifications"] = fetch_values(token, BOARD_SHEET_ID, "verifications!A1:Z2000")
-    except SourceError as exc:
-        print(f"SHOP_WARN verifications unavailable: {exc}")
-        tabs["verifications"] = []
+    for tab_name in ("verifications", "ko_verifications"):
+        try:
+            tabs[tab_name] = fetch_values(token, BOARD_SHEET_ID, f"{tab_name}!A1:Z2000")
+        except SourceError as exc:
+            print(f"SHOP_WARN {tab_name} unavailable: {exc}")
+            tabs[tab_name] = []
     return tabs
+
+
+SHOP_TAB_KEYS = ("orders", "orders_tomohan", "groupbuys", "order_items", "verifications",
+                 "ko_orders", "ko_orders_tomohan", "ko_groupbuys", "ko_verifications")
 
 
 def load_tabs() -> dict:
@@ -149,8 +161,7 @@ def load_tabs() -> dict:
         with open(offline, encoding="utf-8") as handle:
             doc = json.load(handle)
         tabs = doc.get("tabs", doc) if isinstance(doc, dict) else {}
-        return {k: (tabs.get(k) or []) for k in
-                ("orders", "orders_tomohan", "groupbuys", "order_items", "verifications")}
+        return {k: (tabs.get(k) or []) for k in SHOP_TAB_KEYS}
     return _tabs_from_sheet()
 
 
@@ -205,33 +216,34 @@ def _colmap(headers: list, spec: dict) -> dict:
 
 ORDER_SPEC = {
     "created": ["타임스탬프", "timestamp"],
-    "kind": ["種類"],
-    "team": ["チーム名"],
-    "eventDate": ["公演日"],
-    "venue": ["会場"],
-    "item": ["注文アイテム"],
-    "qty": ["数量"],
-    "amount": ["合計金額"],
-    "method": ["受け取り方法"],
-    "handle": ["SNS 핸들"],
-    "name": ["氏名"],
-    "postal": ["郵便番号"],
-    "address": ["住所"],
-    "phone": ["電話番号"],
+    "kind": ["種類", "종류"],
+    "team": ["チーム名", "팀명"],
+    "eventDate": ["公演日", "공연일"],
+    "venue": ["会場", "회장"],
+    "item": ["注文アイテム", "주문 아이템"],
+    "qty": ["数量", "수량"],
+    "amount": ["合計金額", "합계 금액"],
+    "method": ["受け取り方法", "수령 방법"],
+    # JA 새 헤더 `SNSハンドル（X / Instagram）` · KO `SNS 핸들(X / Instagram)`
+    "handle": ["SNSハンドル", "SNS 핸들", "SNS핸들"],
+    "name": ["氏名", "받는 분 이름"],
+    "postal": ["郵便番号", "우편번호"],
+    "address": ["住所", "주소"],
+    "phone": ["電話番号", "전화번호"],
     "status": ["status"],
-    "tracking": ["追跡"],
+    "tracking": ["追跡", "추적"],
     "note": ["admin_note"],
 }
 
 GROUPBUY_SPEC = {
     "created": ["타임스탬프", "timestamp"],
-    "team": ["チーム名"],
-    "officialX": ["公式 X"],
-    "anniversary": ["記念日"],
-    "goal": ["目標金額"],
-    "deadline": ["集金締切"],
-    "paymentNote": ["入金先"],
-    "opHandle": ["運営ハンドル"],
+    "team": ["チーム名", "팀명"],
+    "officialX": ["公式 X", "공식 X"],
+    "anniversary": ["記念日", "기념일"],
+    "goal": ["目標金額", "목표 금액"],
+    "deadline": ["集金締切", "모금 마감일"],
+    "paymentNote": ["入金先", "입금 계좌"],
+    "opHandle": ["運営ハンドル", "운영 핸들"],
     "status": ["status"],
     "raised": ["모인금액"],
     "teamKey": ["team_key"],
@@ -254,9 +266,9 @@ ITEM_SPEC = {
 
 VERIFY_SPEC = {
     "teamKey": ["team_key"],
-    "team": ["認証したいチーム名", "チーム名"],
-    "handle": ["申請ハンドル"],
-    "badgeKind": ["認証の種類"],
+    "team": ["認証したいチーム名", "チーム名", "인증하려는 팀명"],
+    "handle": ["申請ハンドル", "신청 핸들"],
+    "badgeKind": ["認証の種類", "인증 종류"],
     "badge": ["badge"],
     "status": ["status"],
     "verifiedAt": ["verified_at"],
@@ -366,7 +378,8 @@ def build_orders(tabs: dict, today: datetime.date) -> tuple:
     private = []
     counts = {"受付": 0, "確定": 0, "発送済": 0, "完了": 0, "キャンセル": 0}
     cancelled = 0
-    for tab_name, is_tomohan in (("orders", False), ("orders_tomohan", True)):
+    for tab_name, is_tomohan, is_ko in (("orders", False, False), ("orders_tomohan", True, False),
+                                        ("ko_orders", False, True), ("ko_orders_tomohan", True, True)):
         rows = tabs.get(tab_name) or []
         if not rows:
             continue
@@ -387,8 +400,9 @@ def build_orders(tabs: dict, today: datetime.date) -> tuple:
             status = norm_order_status(_cell(row, cols["status"]))
             kind = norm_kind(_cell(row, cols["kind"]), default="통판체키" if is_tomohan else "")
             method = _cell(row, cols["method"]) or ("配送" if is_tomohan else "会場受取")
+            # JA/KO 같은 날 같은 행 번호라도 주문번호가 겹치지 않게 KO는 접두 K를 붙인다.
             order = {
-                "orderId": f"OS-{_compact_date(created)}-{'T' if is_tomohan else ''}{idx:03d}",
+                "orderId": f"OS-{_compact_date(created)}-{'T' if is_tomohan else ''}{'K' if is_ko else ''}{idx:03d}",
                 "kind": kind,
                 "team": team,
                 "eventDate": parse_date(_cell(row, cols["eventDate"])),
@@ -467,17 +481,18 @@ def _verify_badge(row: list, cols: dict) -> str:
     """公式/本人 배지. 운영자가 적은 badge 열이 있으면 우선하고, 없으면 폼의 '認証の種類'에서 읽는다.
 
     게시판 시트의 인증 신청 폼 선택지: '公式 / 팀 공식 계정・사무소' · '本人 / 멤버 본인 계정'.
+    한국어 폼(ko_verifications)은 '공식(팀 공식 계정·사무소)' · '본인(멤버 본인 계정)'.
     """
     badge = _cell(row, cols["badge"])
     if badge:
-        if "公式" in badge:
+        if "公式" in badge or "공식" in badge:
             return "公式"
-        if "本人" in badge:
+        if "本人" in badge or "본인" in badge:
             return "本人"
     kind = _cell(row, cols["badgeKind"])
-    if "公式" in kind:
+    if "公式" in kind or "공식" in kind:
         return "公式"
-    if "本人" in kind:
+    if "本人" in kind or "본인" in kind:
         return "本人"
     return ""
 
@@ -488,34 +503,40 @@ def _norm_handle(text) -> str:
 
 
 def verified_keys(tabs: dict) -> dict:
-    """게시판 시트 verifications 탭에서 'status=確認済·承認(정확 일치) + 公式'인 팀의 키를 모은다."""
+    """게시판 시트 verifications(JA) · ko_verifications(KO) 탭에서 'status=確認済·承認·승인(정확 일치) + 公式'인 팀의 키를 모은다."""
     keys = {"teamKey": set(), "handle": set(), "verifiedAt": {}}
-    rows = tabs.get("verifications") or []
-    if len(rows) < 2:
-        return keys
-    cols = _colmap(rows[0], VERIFY_SPEC)
-    if cols["status"] is None:
-        print("SHOP_WARN verifications tab has no status column; badges disabled")
-        return keys
-    for row in rows[1:]:
-        status = _s(_cell(row, cols["status"]))
-        if "解除" in status or "非表示" in status or "却下" in status:
+    for tab_name in ("verifications", "ko_verifications"):
+        rows = tabs.get(tab_name) or []
+        if len(rows) < 2:
             continue
-        # 한국어 '확인' 부분일치(‘확인중’·‘확인 필요’ 등)를 승인으로 오인하지 않는다.
-        if status not in ("確認済", "承認"):
+        cols = _colmap(rows[0], VERIFY_SPEC)
+        if cols["status"] is None:
+            print(f"SHOP_WARN {tab_name} tab has no status column; badges disabled")
             continue
-        badge = _verify_badge(row, cols)
-        if badge != "公式":
-            continue  # 本人 배지·미지정은 公式 배지가 아니다
-        tk = _s(_cell(row, cols["teamKey"])).lower()
-        hd = _norm_handle(_cell(row, cols["handle"]))
-        at = _cell(row, cols["verifiedAt"])
-        if tk:
-            keys["teamKey"].add(tk)
-            keys["verifiedAt"].setdefault(("k", tk), at)
-        if hd:
-            keys["handle"].add(hd)
-            keys["verifiedAt"].setdefault(("h", hd), at)
+        if cols["teamKey"] is None and cols["handle"] is None:
+            print(f"SHOP_WARN {tab_name} tab has no team_key/handle column; badges disabled")
+            continue
+        for row in rows[1:]:
+            status = _s(_cell(row, cols["status"]))
+            if "解除" in status or "非表示" in status or "却下" in status:
+                continue
+            if any(w in status for w in ("비표시", "해제", "거부", "숨김")):
+                continue
+            # 한국어 '확인' 부분일치(‘확인중’·‘확인 필요’ 등)를 승인으로 오인하지 않는다.
+            if status not in ("確認済", "承認", "승인"):
+                continue
+            badge = _verify_badge(row, cols)
+            if badge != "公式":
+                continue  # 本人 배지·미지정은 公式 배지가 아니다
+            tk = _s(_cell(row, cols["teamKey"])).lower()
+            hd = _norm_handle(_cell(row, cols["handle"]))
+            at = _cell(row, cols["verifiedAt"])
+            if tk:
+                keys["teamKey"].add(tk)
+                keys["verifiedAt"].setdefault(("k", tk), at)
+            if hd:
+                keys["handle"].add(hd)
+                keys["verifiedAt"].setdefault(("h", hd), at)
     return keys
 
 
@@ -535,85 +556,86 @@ def _is_official(keys: dict, team_key: str, official_x: str, team: str = "") -> 
 
 # ---------------------------------------------------------------- 공동구매
 def build_groupbuys(tabs: dict, today: datetime.date) -> tuple:
-    """groupbuys 탭 → 공개용 모금 목록. 공식 인증(公式)이 있는 팀의 募集中/完了만 게시한다."""
-    rows = tabs.get("groupbuys") or []
+    """groupbuys(JA) + ko_groupbuys(KO) 탭 → 공개용 모금 목록. 공식 인증(公式)이 있는 팀의 募集中/完了만 게시한다."""
     keys = verified_keys(tabs)
     active, settled, private = [], [], []
     hidden = {"unverified": 0, "pending": 0, "hidden": 0, "cancelled": 0, "expired": 0, "pii": 0}
-    if not rows:
-        return active, settled, hidden, private
-    cols = _colmap(rows[0], GROUPBUY_SPEC)
-    if cols["team"] is None or cols["goal"] is None:
-        raise SourceError("groupbuys: required headers are missing (팀명/목표액)")
-    for idx, row in enumerate(rows[1:], start=2):
-        team = _cell(row, cols["team"])
-        if not team:
+    for tab_name, is_ko in (("groupbuys", False), ("ko_groupbuys", True)):
+        rows = tabs.get(tab_name) or []
+        if len(rows) < 2:
             continue
-        op_handle = _cell(row, cols["opHandle"])
-        if len(op_handle) >= 3:
-            private.append(op_handle)
-        status = norm_groupbuy_status(_cell(row, cols["status"]))
-        official_x = _cell(row, cols["officialX"])
-        the_official_x = unicodedata.normalize("NFKC", official_x).strip().lstrip("@").strip()
-        team_key = _cell(row, cols["teamKey"])
-        if status == "非表示":
-            hidden["hidden"] += 1
-            continue
-        if status == "申請":
-            hidden["pending"] += 1
-            continue
-        ok, verified_at = _is_official(keys, team_key, official_x, team)
-        if not ok:
-            hidden["unverified"] += 1
-            continue
-        created = parse_timestamp(_cell(row, cols["created"]))
-        goal = _int(_cell(row, cols["goal"]))
-        raised = _int(_cell(row, cols["raised"]))
-        deadline = parse_date(_cell(row, cols["deadline"]))
-        if status == GROUPBUY_STATUS_SHOW and deadline and deadline < today.isoformat():
-            # 마감일이 지난 募集中 행은 입금 안내(paymentNote)가 계속 노출되지 않게 공개 목록에서 숨긴다.
-            hidden["expired"] += 1
-            continue
-        days_left = (datetime.date.fromisoformat(deadline) - today).days if deadline else None
-        progress = min(999, max(0, round(raised * 100 / goal))) if goal > 0 else 0
-        anniversary = _cell(row, cols["anniversary"])[:120]
-        payment_note = _cell(row, cols["paymentNote"])[:600]
-        pii_bad = None
-        for field_name, field_value in (("team", team), ("anniversary", anniversary),
-                                        ("paymentNote", payment_note)):
-            pii_bad = contact_violation(field_name, field_value)
+        cols = _colmap(rows[0], GROUPBUY_SPEC)
+        if cols["team"] is None or cols["goal"] is None:
+            raise SourceError(f"{tab_name}: required headers are missing (팀명/목표액)")
+        for idx, row in enumerate(rows[1:], start=2):
+            team = _cell(row, cols["team"])
+            if not team:
+                continue
+            op_handle = _cell(row, cols["opHandle"])
+            if len(op_handle) >= 3:
+                private.append(op_handle)
+            status = norm_groupbuy_status(_cell(row, cols["status"]))
+            official_x = _cell(row, cols["officialX"])
+            the_official_x = unicodedata.normalize("NFKC", official_x).strip().lstrip("@").strip()
+            team_key = _cell(row, cols["teamKey"])
+            if status == "非表示":
+                hidden["hidden"] += 1
+                continue
+            if status == "申請":
+                hidden["pending"] += 1
+                continue
+            ok, verified_at = _is_official(keys, team_key, official_x, team)
+            if not ok:
+                hidden["unverified"] += 1
+                continue
+            created = parse_timestamp(_cell(row, cols["created"]))
+            goal = _int(_cell(row, cols["goal"]))
+            raised = _int(_cell(row, cols["raised"]))
+            deadline = parse_date(_cell(row, cols["deadline"]))
+            if status == GROUPBUY_STATUS_SHOW and deadline and deadline < today.isoformat():
+                # 마감일이 지난 募集中 행은 입금 안내(paymentNote)가 계속 노출되지 않게 공개 목록에서 숨긴다.
+                hidden["expired"] += 1
+                continue
+            days_left = (datetime.date.fromisoformat(deadline) - today).days if deadline else None
+            progress = min(999, max(0, round(raised * 100 / goal))) if goal > 0 else 0
+            anniversary = _cell(row, cols["anniversary"])[:120]
+            payment_note = _cell(row, cols["paymentNote"])[:600]
+            pii_bad = None
+            for field_name, field_value in (("team", team), ("anniversary", anniversary),
+                                            ("paymentNote", payment_note)):
+                pii_bad = contact_violation(field_name, field_value)
+                if pii_bad:
+                    break
             if pii_bad:
-                break
-        if pii_bad:
-            print("SHOP_REJECTED groupbuys row=%d %s" % (idx, pii_bad))
-            hidden["pii"] += 1
-            continue
-        entry = {
-            "id": f"GB-{_compact_date(created)}-{idx:03d}",
-            "team": team,
-            "teamKey": team_key,
-            "official": True,
-            "badge": "公式",
-            "verifiedAt": verified_at,
-            "officialX": ("@" + the_official_x) if the_official_x else "",
-            "anniversary": anniversary,
-            "goal": goal,
-            "raised": raised,
-            "progress": progress,
-            "deadline": deadline,
-            "daysLeft": days_left,
-            "paymentNote": payment_note,
-            "status": status,
-            "createdAt": created,
-        }
-        if status == GROUPBUY_STATUS_DONE:
-            settled.append(entry)
-        elif status == GROUPBUY_STATUS_SHOW:  # 募集中만
-            active.append(entry)
-        else:
-            # 오타·미지정 상태(예: '募集終了')는 모집중으로 오인해 게시하지 않는다.
-            hidden["hidden"] += 1
-            print("SHOP_GROUPBUYS unknown status row=%d hidden" % idx)
+                print("SHOP_REJECTED groupbuys row=%d %s" % (idx, pii_bad))
+                hidden["pii"] += 1
+                continue
+            entry = {
+                "id": f"GB-{_compact_date(created)}-{'K' if is_ko else ''}{idx:03d}",
+                "team": team,
+                "teamKey": team_key,
+                "official": True,
+                "badge": "公式",
+                "verifiedAt": verified_at,
+                "officialX": ("@" + the_official_x) if the_official_x else "",
+                "anniversary": anniversary,
+                "goal": goal,
+                "raised": raised,
+                "progress": progress,
+                "deadline": deadline,
+                "daysLeft": days_left,
+                "paymentNote": payment_note,
+                "status": status,
+                "createdAt": created,
+            }
+            if status == GROUPBUY_STATUS_DONE:
+                settled.append(entry)
+            elif status == GROUPBUY_STATUS_SHOW:  # 募集中만
+                active.append(entry)
+            else:
+                # 오타·미지정 상태(예: '募集終了')는 모집중으로 오인해 게시하지 않는다.
+                hidden["hidden"] += 1
+                print("SHOP_GROUPBUYS unknown status row=%d hidden" % idx)
     active.sort(key=lambda g: (g["deadline"] or "9999-99-99", g["id"]))
     settled.sort(key=lambda g: (g["deadline"] or "", g["id"]), reverse=True)
     return active, settled, hidden, private

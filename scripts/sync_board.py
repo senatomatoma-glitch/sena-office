@@ -62,18 +62,20 @@ DEFAULT_REPORT_HIDE = 3
 DEFAULT_BOARD_URL = "https://senatomatoma-glitch.github.io/sena-office/board.html"
 DEFAULT_SITE_URL = "https://senatomatoma-glitch.github.io/sena-office/idol-stay.html"
 
-# 種類 (종류) 라디오 선택지 → 코드/라벨
+# 種類 (종류) 라디오 선택지 → (코드, 한국어 라벨, 일본어 라벨, 매칭 키워드).
+# JA 폼(`posts`)과 KO 폼(`ko_posts`)의 선택지 문구를 함께 인식한다.
 KIND_MAP = (
-    ("定価譲渡", "face_transfer", "정가양도", "定価譲渡"),
-    ("定価交換", "face_exchange", "정가교환", "定価交換"),
-    ("無料譲渡", "free", "무료양도", "無料譲渡"),
-    ("同行募集", "buddy", "같이 가기", "同行募集"),
-    ("求む", "wanted", "구함", "求む"),
+    ("face_transfer", "정가양도", "定価譲渡", ("定価譲渡", "정가양도", "정가 양도")),
+    ("face_exchange", "정가교환", "定価交換", ("定価交換", "정가교환", "정가 교환")),
+    ("free", "무료양도", "無料譲渡", ("無料譲渡", "무료양도", "무료 양도")),
+    ("buddy", "같이 가기", "同行募集", ("同行募集", "같이 가기", "같이가기")),
+    ("wanted", "구함", "求む", ("求む", "구함")),
 )
 
 # 게시글 관리 열 status 허용값(정확 일치). 그 밖의 값·오타는 안전하게 숨김 처리한다.
-ADMIN_STATUS_CLOSED = frozenset({"成立", "取引完了", "完了"})
-ADMIN_STATUS_ACTIVE = frozenset({"募集中", "募集"})
+# JA(일본어)와 KO(한국어) 운영 표기를 모두 허용한다.
+ADMIN_STATUS_CLOSED = frozenset({"成立", "取引完了", "完了", "성립", "거래완료", "거래 완료", "완료"})
+ADMIN_STATUS_ACTIVE = frozenset({"募集中", "募集", "모집중", "모집 중", "모집"})
 
 REGION_LABELS = {
     "osaka": ("오사카", "大阪"),
@@ -86,17 +88,19 @@ REGION_LABELS = {
 }
 
 _REGION_KEYWORDS = (
-    ("kobe", ("神戸", "兵庫", "三宮", "GLION", "ワールド記念", "ポートライナー", "神戸文化ホール")),
-    ("yokohama", ("横浜", "神奈川", "パシフィコ", "ぴあアリーナ", "BAY HALL", "KT Zepp", "関内", "アリーナ横浜")),
-    ("nagoya", ("名古屋", "愛知", "栄", "今池", "バンテリン", "センチュリー", "Zepp Nagoya", "ell FITSALL", "大須")),
-    ("fukuoka", ("福岡", "博多", "天神", "小倉", "北九州", "PayPayドーム", "マリンメッセ", "Zepp Fukuoka", "union")),
+    ("kobe", ("神戸", "兵庫", "三宮", "GLION", "ワールド記念", "ポートライナー", "神戸文化ホール", "고베", "효고")),
+    ("yokohama", ("横浜", "神奈川", "パシフィコ", "ぴあアリーナ", "BAY HALL", "KT Zepp", "関内", "アリーナ横浜",
+                  "요코하마", "가나가와")),
+    ("nagoya", ("名古屋", "愛知", "栄", "今池", "バンテリン", "センチュリー", "Zepp Nagoya", "ell FITSALL", "大須", "나고야")),
+    ("fukuoka", ("福岡", "博多", "天神", "小倉", "北九州", "PayPayドーム", "マリンメッセ", "Zepp Fukuoka", "union", "후쿠오카")),
     ("tokyo", ("東京", "渋谷", "新宿", "池袋", "秋葉原", "六本木", "有明", "代々木", "武道館", "豊洲", "品川",
                "Zepp DiverCity", "Zepp Shinjuku", "Zepp Haneda", "中野", "大塚", "赤坂", "錦糸町", "台場",
-               "TOKYO DOME", "東京ドーム", "日本武道館", "幕張", "Kアリーナ")),
+               "TOKYO DOME", "東京ドーム", "日本武道館", "幕張", "Kアリーナ", "도쿄")),
     ("osaka", ("大阪", "難波", "なんば", "心斎橋", "アメ村", "アメリカ村", "梅田", "京セラ", "大阪城",
                "Zeela", "DROP", "BEYOND", "FANJ", "BIGCAT", "JANUS", "SOMA", "CLAPPER", "MUSE", "VARON",
                "Zepp Namba", "グランキューブ", "フェスティバルホール", "Hatch", "ESAKA", "TRAD", "vijon",
-               "BANGBOO", "服部緑地", "桃谷", "堺筋本町", "日本橋", "難波", "万博", "吹田")),
+               "BANGBOO", "服部緑地", "桃谷", "堺筋本町", "日本橋", "難波", "万博", "吹田",
+               "오사카", "난바", "신사이바시")),
 )
 
 # PII 검사에 쓰는 구분자 집합 (NFKC 정규화 뒤 아스키 하이픈·전각 하이픈·장음표시·점·슬래시·괄호·공백).
@@ -227,6 +231,12 @@ def detect_tables(workbook: dict) -> dict:
     out["verifications"] = pick("verifications", ("認証の種類", "申請ハンドル"))
     out["reports"] = pick("reports", ("対象の投稿ID",))
     out["config"] = pick("config", ("key", "value"))
+    # 한국어 폼이 연결된 ko_* 탭. 없으면 None(기존 동작과 동일).
+    # 헤더 서명은 JA 탭과 겹치지 않는 한국어 전용 헤더로만 찾는다(탭 제목이 바뀌어도 안전).
+    out["ko_posts"] = pick("ko_posts", ("양도가(엔)", "좌석·티켓 종류"))
+    out["ko_submissions"] = pick("ko_submissions", ("출처 URL", "팀명(일본어"))
+    out["ko_verifications"] = pick("ko_verifications", ("인증하려는 팀명", "신청 핸들"))
+    out["ko_reports"] = pick("ko_reports", ("대상 게시글 ID", "사유"))
     return out
 
 
@@ -329,9 +339,10 @@ def parse_int_value(raw):
 
 def parse_kind(raw):
     s = _clean(raw)
-    for needle, code, ko, ja in KIND_MAP:
-        if needle in s:
-            return {"code": code, "ko": ko, "ja": ja}
+    for code, ko, ja, needles in KIND_MAP:
+        for needle in needles:
+            if needle in s:
+                return {"code": code, "ko": ko, "ja": ja}
     return None
 
 
@@ -500,6 +511,75 @@ ADMIN_EXACT_KEYS = frozenset({
     "method", "url", "reviewed_at",
 })
 
+# 한국어 폼 응답 탭(ko_*)의 헤더. JA 탭과 같은 field 키로 매핑해 같은 검증 로직을 쓴다.
+POST_COLS_KO = {
+    "timestamp": ("타임스탬프", "timestamp"),
+    "kind": ("종류",),
+    "concert": ("공연명",),
+    "event_date": ("공연일",),
+    "venue": ("회장",),
+    "qty": ("매수",),
+    "face": ("정가",),
+    "price": ("양도가",),
+    "seat": ("좌석",),
+    "handle": ("연락 핸들", "핸들"),
+    "note": ("메모",),
+    "agree": ("동의",),
+    "status": ("status",),
+    "admin_note": ("admin_note",),
+}
+
+REPORT_COLS_KO = {
+    "timestamp": ("타임스탬프", "timestamp"),
+    "post_id": ("대상 게시글 ID", "대상"),
+    "action": ("종류",),
+    "reason": ("사유",),
+    "reporter": ("신고자",),
+}
+
+SUB_COLS_KO = {
+    "timestamp": ("타임스탬프", "timestamp"),
+    "team_ja": ("팀명(일본어", "팀명（일본어"),
+    "team_ko": ("팀명(한국어", "팀명（한국어"),
+    "official_x": ("공식 X",),
+    "official_site": ("공식 사이트",),
+    "region": ("활동 거점",),
+    "event_name": ("공연명",),
+    "event_dt": ("공연 일시",),
+    "venue": ("회장",),
+    "ticket_info": ("티켓 정보",),
+    "ticket_url": ("티켓 판매 URL",),
+    "source_url": ("출처 URL",),
+    "submitter": ("제보자",),
+    "team_key": ("team_key",),
+    "status": ("status",),
+    "reviewed_at": ("reviewed_at",),
+    "admin_note": ("admin_note",),
+}
+
+VERIFY_COLS_KO = {
+    "timestamp": ("타임스탬프", "timestamp"),
+    "team": ("인증하려는 팀명",),
+    "badge_kind": ("인증 종류",),
+    "handle": ("신청 핸들",),
+    "site": ("공식 사이트",),
+    "contact": ("연락용",),
+    "agree": ("동의",),
+    "team_key": ("team_key",),
+    "code": ("code",),
+    "status": ("status",),
+    "requested_at": ("requested_at",),
+    "verified_at": ("verified_at",),
+    "method": ("method",),
+    "url": ("url",),
+    "admin_note": ("admin_note",),
+}
+
+# 한국어 운영 표기 상태값(정확 일치).
+VERIFY_APPROVED = frozenset({"確認済", "承認", "승인"})
+SUBMISSION_APPLIED_EXACT = frozenset({"반영", "반영됨", "게시", "승인"})
+SUBMISSION_HIDDEN_EXACT = frozenset({"비표시", "숨김", "거부", "제외"})
+
 
 def find_columns(header, spec: dict, exact_only=None) -> dict:
     """헤더에서 열을 찾는다. {key: index}.
@@ -543,100 +623,109 @@ def _cell(row, cols, key):
 
 # --------------------------------------------------------------------- reports
 
-def build_report_index(tab) -> dict:
-    """reports 탭 → {post_id: {"report": n, "done": n, "unverified": n}}.
+def build_report_index(tab, ko_tab=None) -> dict:
+    """reports(JA) + ko_reports(KO) 탭 → {post_id: {"report": n, "done": n, "unverified": n}}.
 
-    - 通報는 (post_id, 신고자 핸들) 조합이 유일할 때만 1건으로 센다(같은 신고자 도배 무효).
+    - 通報/신고는 (post_id, 신고자 핸들) 조합이 유일할 때만 1건으로 센다(같은 신고자 도배 무효).
     - 신고자 핸들이 비었거나 형식이 틀리면 unverified 로만 세고 자동 숨김 트리거(report)에 넣지 않는다.
-    - 取引完了/成立 은 done 으로 세기만 한다. 자동 종료는 하지 않는다(운영자 status=成立 만 종료).
+    - 取引完了/成立/거래 완료은 done 으로 세기만 한다. 자동 종료는 하지 않는다(운영자 status=成立 만 종료).
     """
     out = {}
-    if not tab or not tab.get("values"):
-        return out
-    cols = find_columns(tab["values"][0], REPORT_COLS)
-    if "post_id" not in cols:
-        return out
     seen_reporters = {}
-    for row in tab["values"][1:]:
-        if not any(_clean(c) for c in row):
+    for cur_tab, spec in ((tab, REPORT_COLS), (ko_tab, REPORT_COLS_KO)):
+        if not cur_tab or not cur_tab.get("values"):
             continue
-        raw_id = _cell(row, cols, "post_id")
-        m = re.search(r"post-[0-9a-f]{6,12}", raw_id, re.I)
-        if not m:
+        cols = find_columns(cur_tab["values"][0], spec)
+        if "post_id" not in cols:
             continue
-        pid = m.group(0).lower()
-        action = _cell(row, cols, "action")
-        rec = out.setdefault(pid, {"report": 0, "done": 0, "unverified": 0})
-        if "取引完了" in action or "成立" in action:
-            rec["done"] += 1
-        elif "通報" in action or "通報" in _cell(row, cols, "reason"):
-            raw_reporter = _cell(row, cols, "reporter")
-            parsed = normalize_handle(raw_reporter) if raw_reporter else None
-            if not parsed:
-                rec["unverified"] += 1
+        for row in cur_tab["values"][1:]:
+            if not any(_clean(c) for c in row):
                 continue
-            reporter = parsed[0]
-            seen = seen_reporters.setdefault(pid, set())
-            if reporter in seen:
-                continue  # 같은 신고자의 중복 제출은 1건으로
-            seen.add(reporter)
-            rec["report"] += 1
+            raw_id = _cell(row, cols, "post_id")
+            m = re.search(r"post-[0-9a-f]{6,12}", raw_id, re.I)
+            if not m:
+                continue
+            pid = m.group(0).lower()
+            action = _cell(row, cols, "action")
+            reason = _cell(row, cols, "reason")
+            rec = out.setdefault(pid, {"report": 0, "done": 0, "unverified": 0})
+            if any(w in action for w in ("取引完了", "成立", "거래", "완료")):
+                rec["done"] += 1
+            elif any(w in action for w in ("通報", "신고")) or "通報" in reason or "신고" in reason:
+                raw_reporter = _cell(row, cols, "reporter")
+                parsed = normalize_handle(raw_reporter) if raw_reporter else None
+                if not parsed:
+                    rec["unverified"] += 1
+                    continue
+                reporter = parsed[0]
+                seen = seen_reporters.setdefault(pid, set())
+                if reporter in seen:
+                    continue  # 같은 신고자의 중복 제출은 1건으로
+                seen.add(reporter)
+                rec["report"] += 1
     return out
 
 
 # --------------------------------------------------------------- verifications
 
-def build_verifications(tab, today: date):
-    """verifications 탭을 읽어 (badges_by_handle, badges_by_teamkey, pending, verified_rows).
+def build_verifications(tab, today: date, ko_tab=None):
+    """verifications(JA) + ko_verifications(KO) 탭 → (badges_by_handle, badges_by_teamkey, pending, verified_rows).
 
-    status: 빈칸/申請中 = pending, 確認済 = verified, 解除/非表示 = inactive.
+    status: 빈칸/申請中 = pending, 確認済/承認/승인 = verified, 解除/非表示/비표시 = inactive.
     """
     badges_by_handle, badges_by_teamkey, pending, verified = {}, {}, [], []
-    if not tab or not tab.get("values"):
-        return badges_by_handle, badges_by_teamkey, pending, verified
-    cols = find_columns(tab["values"][0], VERIFY_COLS)
-    has_status = "status" in cols
-    if not has_status:
-        print("BOARD_VERIFY status column missing; no verification can be approved")
-    for idx, row in enumerate(tab["values"][1:], start=2):
-        if not any(_clean(c) for c in row):
+    for cur_tab, spec in ((tab, VERIFY_COLS), (ko_tab, VERIFY_COLS_KO)):
+        if not cur_tab or not cur_tab.get("values"):
             continue
-        team = _cell(row, cols, "team")
-        raw_handle = _cell(row, cols, "handle")
-        parsed = normalize_handle(raw_handle)
-        handle = ("@" + parsed[0]) if parsed else _clean(raw_handle)
-        badge_kind_raw = _cell(row, cols, "badge_kind")
-        badge = "本人" if "本人" in badge_kind_raw else ("公式" if "公式" in badge_kind_raw else "")
-        if not team or not parsed or not badge:
-            print("BOARD_VERIFY skipped row=%d bad_fields=1" % idx)
-            continue
-        handle_lower = parsed[0]
-        status_raw = _cell(row, cols, "status")  # status 열이 없으면 "" → 전부 대기(미승인)
-        code_raw = _cell(row, cols, "code")
-        code = code_raw if re.fullmatch(r"OSHISTE-[0-9A-Z]{5}", code_raw) else verify_code_for_row(idx)
-        requested_dt = parse_datetime_value(_cell(row, cols, "timestamp"))
-        requested_at = _cell(row, cols, "requested_at") or (requested_dt.strftime("%Y-%m-%d") if requested_dt else "")
-        team_key = _cell(row, cols, "team_key") or team_key_of(team)
-        base = {
-            "handle": handle, "handleLower": handle_lower, "team": team, "teamKey": team_key,
-            "badge": badge, "code": code, "requestedAt": requested_at,
-            "site": _cell(row, cols, "site"),
-        }
-        if "解除" in status_raw or "非表示" in status_raw or "却下" in status_raw:
-            continue
-        if status_raw in ("確認済", "承認"):  # 정확 일치만(공백 trim) — '確認中'·'確認' 부분일치 불인정
-            verified_at = _cell(row, cols, "verified_at")
-            method = _cell(row, cols, "method")
-            url = _cell(row, cols, "url")
-            rec = dict(base, verifiedAt=verified_at, method=method, url=url)
-            badges_by_handle[handle_lower] = rec
-            if team_key:
-                badges_by_teamkey[team_key] = rec
-            verified.append({k: rec[k] for k in ("handle", "handleLower", "team", "teamKey", "badge")} |
-                            {"verifiedAt": verified_at, "method": method, "url": url})
-        else:
-            # 빈칸 / 申請中 → 코드 조회용 대기 목록
-            pending.append({k: base[k] for k in ("handle", "team", "badge", "code", "requestedAt")})
+        cols = find_columns(cur_tab["values"][0], spec)
+        has_status = "status" in cols
+        if not has_status:
+            print("BOARD_VERIFY status column missing; no verification can be approved")
+        for idx, row in enumerate(cur_tab["values"][1:], start=2):
+            if not any(_clean(c) for c in row):
+                continue
+            team = _cell(row, cols, "team")
+            raw_handle = _cell(row, cols, "handle")
+            parsed = normalize_handle(raw_handle)
+            handle = ("@" + parsed[0]) if parsed else _clean(raw_handle)
+            badge_kind_raw = _cell(row, cols, "badge_kind")
+            if "本人" in badge_kind_raw or "본인" in badge_kind_raw:
+                badge = "本人"
+            elif "公式" in badge_kind_raw or "공식" in badge_kind_raw:
+                badge = "公式"
+            else:
+                badge = ""
+            if not team or not parsed or not badge:
+                print("BOARD_VERIFY skipped row=%d bad_fields=1" % idx)
+                continue
+            handle_lower = parsed[0]
+            status_raw = _cell(row, cols, "status")  # status 열이 없으면 "" → 전부 대기(미승인)
+            code_raw = _cell(row, cols, "code")
+            code = code_raw if re.fullmatch(r"OSHISTE-[0-9A-Z]{5}", code_raw) else verify_code_for_row(idx)
+            requested_dt = parse_datetime_value(_cell(row, cols, "timestamp"))
+            requested_at = _cell(row, cols, "requested_at") or (requested_dt.strftime("%Y-%m-%d") if requested_dt else "")
+            team_key = _cell(row, cols, "team_key") or team_key_of(team)
+            base = {
+                "handle": handle, "handleLower": handle_lower, "team": team, "teamKey": team_key,
+                "badge": badge, "code": code, "requestedAt": requested_at,
+                "site": _cell(row, cols, "site"),
+            }
+            if ("解除" in status_raw or "非表示" in status_raw or "却下" in status_raw
+                    or any(w in status_raw for w in ("비표시", "해제", "거부", "숨김"))):
+                continue
+            if status_raw in VERIFY_APPROVED:  # 정확 일치만(공백 trim) — '確認中'·'確認' 부분일치 불인정
+                verified_at = _cell(row, cols, "verified_at")
+                method = _cell(row, cols, "method")
+                url = _cell(row, cols, "url")
+                rec = dict(base, verifiedAt=verified_at, method=method, url=url)
+                badges_by_handle[handle_lower] = rec
+                if team_key:
+                    badges_by_teamkey[team_key] = rec
+                verified.append({k: rec[k] for k in ("handle", "handleLower", "team", "teamKey", "badge")} |
+                                {"verifiedAt": verified_at, "method": method, "url": url})
+            else:
+                # 빈칸 / 申請中 → 코드 조회용 대기 목록
+                pending.append({k: base[k] for k in ("handle", "team", "badge", "code", "requestedAt")})
     pending.sort(key=lambda x: x.get("requestedAt") or "", reverse=True)
     return badges_by_handle, badges_by_teamkey, pending, verified
 
@@ -782,38 +871,40 @@ def evaluate_post_row(row, cols, *, cfg, today, reports, badges_by_handle, sheet
     return post, ("closed" if closed else "ok")
 
 
-def build_posts(tab, *, cfg, today, reports, badges_by_handle, sheet_tz="Asia/Tokyo"):
-    """posts 탭 전체 → (posts, stats)."""
+def build_posts(tab, *, cfg, today, reports, badges_by_handle, sheet_tz="Asia/Tokyo", ko_tab=None):
+    """posts(JA) + ko_posts(KO) 탭 전체 → (posts, stats)."""
     expire_days = config_int(cfg, "expire_days", DEFAULT_EXPIRE_DAYS)
     report_hide = config_int(cfg, "report_hide_threshold", DEFAULT_REPORT_HIDE)
     stats = {"rows": 0, "ok": 0, "closed": 0, "rejected": 0, "hidden": 0, "reasons": {}}
     posts = []
-    if not tab or not tab.get("values"):
-        return posts, stats
-    cols = find_columns(tab["values"][0], POST_COLS)
-    missing = [k for k in ("timestamp", "kind", "concert", "event_date", "venue", "qty",
-                           "face", "price", "handle", "agree") if k not in cols]
-    if missing:
-        raise BoardError("posts 헤더에서 열을 찾지 못했습니다: " + ",".join(missing))
-    for row in tab["values"][1:]:
-        if not any(_clean(c) for c in row):
+    required = ("timestamp", "kind", "concert", "event_date", "venue", "qty",
+                "face", "price", "handle", "agree")
+    for cur_tab, spec, label in ((tab, POST_COLS, "posts"), (ko_tab, POST_COLS_KO, "ko_posts")):
+        if not cur_tab or not cur_tab.get("values"):
             continue
-        stats["rows"] += 1
-        post, outcome = evaluate_post_row(
-            row, cols, cfg=cfg, today=today, reports=reports,
-            badges_by_handle=badges_by_handle, sheet_tz=sheet_tz,
-            expire_days=expire_days, report_hide_threshold=report_hide)
-        if post is None:
-            if outcome.startswith("rejected"):
-                stats["rejected"] += 1
-                stats["reasons"][outcome] = stats["reasons"].get(outcome, 0) + 1
-                print("BOARD_REJECTED %s" % outcome)
-            elif outcome.startswith("hidden"):
-                stats["hidden"] += 1
-                stats["reasons"][outcome] = stats["reasons"].get(outcome, 0) + 1
-            continue
-        stats[outcome] = stats.get(outcome, 0) + 1
-        posts.append(post)
+        cols = find_columns(cur_tab["values"][0], spec)
+        missing = [k for k in required if k not in cols]
+        if missing:
+            raise BoardError("%s 헤더에서 열을 찾지 못했습니다: %s" % (label, ",".join(missing)))
+        for row in cur_tab["values"][1:]:
+            if not any(_clean(c) for c in row):
+                continue
+            stats["rows"] += 1
+            post, outcome = evaluate_post_row(
+                row, cols, cfg=cfg, today=today, reports=reports,
+                badges_by_handle=badges_by_handle, sheet_tz=sheet_tz,
+                expire_days=expire_days, report_hide_threshold=report_hide)
+            if post is None:
+                if outcome.startswith("rejected"):
+                    stats["rejected"] += 1
+                    stats["reasons"][outcome] = stats["reasons"].get(outcome, 0) + 1
+                    print("BOARD_REJECTED %s" % outcome)
+                elif outcome.startswith("hidden"):
+                    stats["hidden"] += 1
+                    stats["reasons"][outcome] = stats["reasons"].get(outcome, 0) + 1
+                continue
+            stats[outcome] = stats.get(outcome, 0) + 1
+            posts.append(post)
 
     # 정렬: 募集中 먼저 → 인증 배지 글 상단 우대 → 공연일 빠른 순 → 최신 글 먼저(안정 정렬 2패스).
     posts.sort(key=lambda p: p.get("createdAt") or "", reverse=True)
@@ -855,8 +946,8 @@ def _is_http_url(value: str) -> bool:
     return bool(re.search(r"\.[A-Za-z]{2,}$", host))
 
 
-def build_user_documents(sub_tab, *, today, badges_by_handle, badges_by_teamkey):
-    """submissions(反映済만) → (events_doc, teams_doc, stats).
+def build_user_documents(sub_tab, *, today, badges_by_handle, badges_by_teamkey, ko_sub_tab=None):
+    """submissions + ko_submissions(反映済/반영만) → (events_doc, teams_doc, stats).
 
     - 反映済 상태인 행만 반영한다. 新着·빈칸·非表示는 절대 자동 반영하지 않는다.
     - 같은 team_key + 같은 날짜의 제보는 한 공연으로 병합(빈 필드만 채움).
@@ -901,17 +992,19 @@ def build_user_documents(sub_tab, *, today, badges_by_handle, badges_by_teamkey)
         rec["region"] = region
         rec["regionKo"], rec["regionJa"] = region_labels(region)
 
-    if sub_tab and sub_tab.get("values"):
-        cols = find_columns(sub_tab["values"][0], SUB_COLS)
-        for idx, row in enumerate(sub_tab["values"][1:], start=2):
+    for cur_tab, spec in ((sub_tab, SUB_COLS), (ko_sub_tab, SUB_COLS_KO)):
+        if not cur_tab or not cur_tab.get("values"):
+            continue
+        cols = find_columns(cur_tab["values"][0], spec)
+        for idx, row in enumerate(cur_tab["values"][1:], start=2):
             if not any(_clean(c) for c in row):
                 continue
             stats["rows"] += 1
             status = _cell(row, cols, "status")
-            if "非表示" in status:
+            if "非表示" in status or status in SUBMISSION_HIDDEN_EXACT:
                 stats["hidden"] += 1
                 continue
-            if "反映済" not in status:
+            if "反映済" not in status and status not in SUBMISSION_APPLIED_EXACT:
                 stats["pending"] += 1
                 continue
             stats["applied"] += 1
@@ -1063,6 +1156,12 @@ def build_board_document(*, posts, stats, teams_doc, events_doc, pending_verific
         "verify": cfg.get("verify_form_url", ""),
         "report": cfg.get("report_form_url", ""),
         "reportEntryPostId": cfg.get("report_entry_post_id", ""),
+        # 한국어(KO) 폼 URL — config 탭의 *_ko 키. 없으면 빈 문자열(사이트는 기본값으로 대체).
+        "postKo": cfg.get("board_form_url_ko", ""),
+        "submissionKo": cfg.get("submission_form_url_ko", ""),
+        "verifyKo": cfg.get("verify_form_url_ko", ""),
+        "reportKo": cfg.get("report_form_url_ko", ""),
+        "reportEntryPostIdKo": cfg.get("report_entry_post_id_ko", ""),
     }
     active = [p for p in posts if p["status"] == "active"]
     closed = [p for p in posts if p["status"] == "closed"]
@@ -1106,15 +1205,16 @@ def build_all(workbook: dict, *, today: date) -> dict:
     tables = detect_tables(workbook)
     cfg = parse_config(tables.get("config"))
     sheet_tz = workbook.get("timezone") or "Asia/Tokyo"
-    reports = build_report_index(tables.get("reports"))
+    reports = build_report_index(tables.get("reports"), tables.get("ko_reports"))
     badges_by_handle, badges_by_teamkey, pending, verified_rows = build_verifications(
-        tables.get("verifications"), today)
+        tables.get("verifications"), today, ko_tab=tables.get("ko_verifications"))
     posts, stats = build_posts(
         tables.get("posts"), cfg=cfg, today=today, reports=reports,
-        badges_by_handle=badges_by_handle, sheet_tz=sheet_tz)
+        badges_by_handle=badges_by_handle, sheet_tz=sheet_tz, ko_tab=tables.get("ko_posts"))
     events_doc, teams_doc, sub_stats = build_user_documents(
         tables.get("submissions"), today=today,
-        badges_by_handle=badges_by_handle, badges_by_teamkey=badges_by_teamkey)
+        badges_by_handle=badges_by_handle, badges_by_teamkey=badges_by_teamkey,
+        ko_sub_tab=tables.get("ko_submissions"))
     board_doc = build_board_document(
         posts=posts, stats=stats, teams_doc=teams_doc, events_doc=events_doc,
         pending_verifications=pending, verified_rows=verified_rows,

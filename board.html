@@ -267,9 +267,9 @@
     </section>
 
     <nav class="cta-row" aria-label="바로가기">
-      <a class="cta-btn primary" id="cta-post" href="#" target="_blank" rel="noopener" data-i18n="ctaPost">🎟️ 게시글 등록</a>
-      <a class="cta-btn mint" id="cta-submit" href="#" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a>
-      <a class="cta-btn gold" id="cta-verify" href="#" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a>
+      <a class="cta-btn primary" id="cta-post" href="https://docs.google.com/forms/d/e/1FAIpQLSdpkpQry3GA89FId8qaaoVxSuWMHFWv_iDk1ecBomOru-agQg/viewform" target="_blank" rel="noopener" data-i18n="ctaPost">🎟️ 게시글 등록</a>
+      <a class="cta-btn mint" id="cta-submit" href="https://docs.google.com/forms/d/e/1FAIpQLSd1yY03unu7jd47t-vM6_wJbeZUxZnGIydfYOcnZ_qrkrmQfg/viewform" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a>
+      <a class="cta-btn gold" id="cta-verify" href="https://docs.google.com/forms/d/e/1FAIpQLSf5_4hQIoaDcHDlXRDOCnIG49pa3ADDqkV8EPfmAnw3Wy1kJQ/viewform" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a>
     </nav>
 
     <section class="stats" aria-label="요약">
@@ -319,7 +319,7 @@
       </div>
       <div class="card-grid" id="event-list"></div>
       <div class="empty" id="events-empty" hidden data-i18n="emptyEvents">아직 제보된 공연이 없어요.</div>
-      <div class="cta-row"><a class="cta-btn mint" id="cta-submit2" href="#" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a></div>
+      <div class="cta-row"><a class="cta-btn mint" id="cta-submit2" href="https://docs.google.com/forms/d/e/1FAIpQLSd1yY03unu7jd47t-vM6_wJbeZUxZnGIydfYOcnZ_qrkrmQfg/viewform" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a></div>
     </section>
 
     <section class="tab-panel" id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
@@ -331,7 +331,7 @@
           <li data-i18n-html="vstep3">운영자(미카·미유)가 게시물 URL을 직접 열어 확인한 뒤 승인하면 <strong>공식 / 본인</strong> 배지가 붙어요. <strong>자동 승인은 없습니다.</strong></li>
           <li data-i18n-html="vstep4">코드 게시물이 삭제되면 인증은 <strong>해제</strong>돼 배지가 내려가요. 인증 계정의 글은 목록 상단 정렬 우대(유료 노출 아님).</li>
         </ol>
-        <div class="cta-row"><a class="cta-btn gold" id="cta-verify2" href="#" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a></div>
+        <div class="cta-row"><a class="cta-btn gold" id="cta-verify2" href="https://docs.google.com/forms/d/e/1FAIpQLSf5_4hQIoaDcHDlXRDOCnIG49pa3ADDqkV8EPfmAnw3Wy1kJQ/viewform" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a></div>
       </div>
 
       <div class="verify-card">
@@ -354,7 +354,7 @@
       <div class="footer-links">
         <a class="link-chip site" href="idol-stay.html" data-i18n="navSite">공연 일정 →</a>
         <a class="link-chip" href="data/board.json" data-i18n="jsonLink">게시판 데이터 JSON</a>
-        <a class="link-chip" href="#" id="footer-report" target="_blank" rel="noopener" data-i18n="footerReport">신고 · 거래 완료</a>
+        <a class="link-chip" href="https://docs.google.com/forms/d/e/1FAIpQLSdoeDLOKrVHHdVbO74CBY2ThHVzALsPbDwlnYn0kLiVnkt8wg/viewform" id="footer-report" target="_blank" rel="noopener" data-i18n="footerReport">신고 · 거래 완료</a>
         <a class="link-chip" href="legal.html#terms" data-i18n="legalTerms">이용약관</a>
         <a class="link-chip" href="legal.html#privacy" data-i18n="legalPrivacy">개인정보</a>
         <a class="link-chip" href="legal.html#tokushoho" data-i18n="legalTokushoho">특상법</a>
@@ -368,6 +368,38 @@
     "use strict";
     var DATA = null;
     var state = { lang: "ko", tab: "posts", kind: "all", region: "all", search: "", showClosed: false };
+
+    // 폼 링크 정본 — JA 7종·KO 7종 분리(게시판 4종). board.json meta.forms(config 탭)가 비어 있을 때의 대체값.
+    var JA_FORMS = {
+      post: "https://docs.google.com/forms/d/e/1FAIpQLSc8afR2I_dPYC8W6zALVxEJ_dwZer7N3tW1cKz431Urwb6RBA/viewform",
+      submission: "https://docs.google.com/forms/d/e/1FAIpQLSfGY_mfImCZCNV07A-0_dr1XdZcYJvfKLwjx_r_TARjZhWDHw/viewform",
+      verify: "https://docs.google.com/forms/d/e/1FAIpQLSddsVgRpInzW_--TSXSy6kPyzdpRJLAHI9_5oy1zYkBxm5s0Q/viewform",
+      report: "https://docs.google.com/forms/d/e/1FAIpQLSf6XWtU1sjim3zNu6fh2DbRjeQSvNS-k2shNfx9nbJRNloz7A/viewform",
+      reportEntryPostId: "283328137"
+    };
+    var KO_FORMS = {
+      post: "https://docs.google.com/forms/d/e/1FAIpQLSdpkpQry3GA89FId8qaaoVxSuWMHFWv_iDk1ecBomOru-agQg/viewform",
+      submission: "https://docs.google.com/forms/d/e/1FAIpQLSd1yY03unu7jd47t-vM6_wJbeZUxZnGIydfYOcnZ_qrkrmQfg/viewform",
+      verify: "https://docs.google.com/forms/d/e/1FAIpQLSf5_4hQIoaDcHDlXRDOCnIG49pa3ADDqkV8EPfmAnw3Wy1kJQ/viewform",
+      report: "https://docs.google.com/forms/d/e/1FAIpQLSdoeDLOKrVHHdVbO74CBY2ThHVzALsPbDwlnYn0kLiVnkt8wg/viewform",
+      reportEntryPostId: "7835dde8"
+    };
+    // 현재 언어(KO/JA)의 폼 링크 세트. config 값이 있으면 그것을 우선하고, 없으면 정본 상수로 대체한다.
+    function activeForms() {
+      var f = (DATA && DATA.meta && DATA.meta.forms) || {};
+      if (state.lang === "ja") {
+        return {
+          post: f.post || JA_FORMS.post, submission: f.submission || JA_FORMS.submission,
+          verify: f.verify || JA_FORMS.verify, report: f.report || JA_FORMS.report,
+          reportEntryPostId: f.reportEntryPostId || JA_FORMS.reportEntryPostId
+        };
+      }
+      return {
+        post: f.postKo || KO_FORMS.post, submission: f.submissionKo || KO_FORMS.submission,
+        verify: f.verifyKo || KO_FORMS.verify, report: f.reportKo || KO_FORMS.report,
+        reportEntryPostId: f.reportEntryPostIdKo || KO_FORMS.reportEntryPostId
+      };
+    }
 
     var I18N = {
       ko: {
@@ -429,7 +461,8 @@
         footNote: "게시판 글은 등록자가 적은 내용이며 운영자가 보증하지 않습니다. 정가 초과·개인정보·사기 의심 글은 신고해 주세요. 인증 배지는 공식 X 게시물 또는 공식 페이지로 확인한 계정에만 붙습니다.",
         noData: "데이터를 불러오지 못했어요. 잠시 후 다시 열어 주세요.",
         verifyCodeLabel: "인증 코드", requestedAt: "신청일",
-        verifiedAt: "확인일"
+        verifiedAt: "확인일",
+        submitterPrefix: "제보: ", verifyPostLink: "확인 게시물 ↗"
       },
       ja: {
         brand: "推しステ", boardTitle: "掲示板",
@@ -462,10 +495,10 @@
         vstep2: "申請者が<strong>公式Xアカウント</strong>にコードを含む投稿をするか、公式サイト・プロフィールにコードを記載してください。",
         vstep3: "運営（ミカ・ミユ）が投稿URLを直接開いて確認し承認すると<strong>公式 / 本人</strong>バッジが付きます。<strong>自動承認はありません。</strong>",
         vstep4: "コードの投稿が削除されたら認証は<strong>解除</strong>され、バッジが外れます。認証アカウントの投稿は上位表示（有料表示ではありません）。",
-        pendingTitle: "🔑 인증 코드 신청 중",
+        pendingTitle: "🔑 申請中の認証コード",
         pendingNote: "申請したハンドル・チームを探してコードをコピーし、公式Xの投稿に載せてください。（画面は自動更新）",
-        emptyPending: "신청 중인 인증이 없어요.",
-        verifiedTitle: "🏅 인증된 계정",
+        emptyPending: "申請中の認証はありません。",
+        verifiedTitle: "🏅 認証済みアカウント",
         emptyVerified: "まだ認証済みのアカウントはありません。",
         footerTitle: "自動更新のご案内",
         footerDesc: "このページは GitHub Actions がシートの掲示板回答を読み、自動で作り直しています。",
@@ -481,7 +514,7 @@
         postId: "ID",
         badgeTip: "{kind} — 公式Xの投稿で確認済み{date}",
         badgeTipDate: "（確認日 {date}）",
-        badgeOfficial: "공식", badgeHonin: "본인",
+        badgeOfficial: "公式", badgeHonin: "本人",
         teamEvents: "掲載中の公演 {n}件", teamNoEvents: "掲載中の公演なし",
         officialX: "公式 X ↗", officialSite: "公式サイト ↗", youtube: "YouTube ↗",
         sourceLink: "出典（公式）↗", ticketLink: "チケットページ ↗",
@@ -490,7 +523,8 @@
         footNote: "掲示板の投稿は投稿者の記載内容で、運営が保証するものではありません。定価超え・個人情報・詐欺が疑われる投稿は通報してください。認証バッジは公式Xの投稿または公式ページで確認したアカウントにのみ付きます。",
         noData: "データを読み込めませんでした。少ししてから開き直してください。",
         verifyCodeLabel: "認証コード", requestedAt: "申請日",
-        verifiedAt: "確認日"
+        verifiedAt: "確認日",
+        submitterPrefix: "情報提供: ", verifyPostLink: "確認投稿 ↗"
       }
     };
 
@@ -636,8 +670,8 @@
       if (xl) foot.appendChild(xl);
       var il = linkChip("ig handle-link", links.instagram, "IG");
       if (il) foot.appendChild(il);
-      var rid = (DATA.meta && DATA.meta.forms && DATA.meta.forms.reportEntryPostId) || "";
-      var reportUrl = DATA.meta && DATA.meta.forms && DATA.meta.forms.report;
+      var rid = activeForms().reportEntryPostId || "";
+      var reportUrl = activeForms().report;
       if (reportUrl) {
         var prefill = reportUrl + (reportUrl.indexOf("?") >= 0 ? "&" : "?") + "usp=pp_url&entry." + encodeURIComponent(rid) + "=" + encodeURIComponent(p.id);
         var rep = el("a", { class: "report-link", href: prefill, target: "_blank", rel: "noopener", title: t("reportBtnTip"), text: "🚩 " + t("reportBtn") });
@@ -710,7 +744,7 @@
         if (chips.children.length) c.appendChild(chips);
         if (e.submitterHandle) {
           var b2 = badgeNode(e.badge, null);
-          c.appendChild(el("div", { class: "event-sub", text: "제보: " + e.submitterHandle }));
+          c.appendChild(el("div", { class: "event-sub", text: t("submitterPrefix") + e.submitterHandle }));
         }
         eventList.appendChild(c);
       });
@@ -743,7 +777,7 @@
         meta.appendChild(el("div", { class: "code-team", text: b.team + " · " + b.handle }));
         meta.appendChild(el("div", { class: "code-meta", text: t("verifiedAt") + " " + (b.verifiedAt || "-") }));
         row.appendChild(meta);
-        if (b.url) { var lc = linkChip("x", b.url, "확인 게시물 ↗"); if (lc) row.appendChild(lc); }
+        if (b.url) { var lc = linkChip("x", b.url, t("verifyPostLink")); if (lc) row.appendChild(lc); }
         verifiedEl.appendChild(row);
       });
     }
@@ -761,7 +795,7 @@
         at: at, today: DATA.today || "", a: counts.active || 0, c: counts.closed || 0,
         t: counts.teams || 0, e: counts.events || 0
       }) + " — " + t("footNote");
-      var forms = (DATA.meta && DATA.meta.forms) || {};
+      var forms = activeForms();
       [["cta-post", forms.post], ["cta-submit", forms.submission], ["cta-submit2", forms.submission],
        ["cta-verify", forms.verify], ["cta-verify2", forms.verify], ["footer-report", forms.report]].forEach(function (pair) {
         var elx = document.getElementById(pair[0]);
