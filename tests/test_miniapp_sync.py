@@ -31,6 +31,18 @@ class MiniAppSyncTests(unittest.TestCase):
                        'id="target-filters"', 'id="month-tabs"', '__IDOL_MONTH__', 'card.dataset.month'):
             self.assertIn(needle, tpl)
 
+    def test_miniapp_stays_within_link_budget_and_has_maps_chips(self):
+        import re
+        src = open(os.path.join(BASE, "miniapp", "idol-stay", "index.html"), encoding="utf-8").read()
+        http = []
+        for h in re.findall(r'href="([^"]+)"', src):
+            if h.startswith("http") and h not in http:
+                http.append(h)
+        self.assertLessEqual(len(http), 100, "미니앱 서로 다른 링크 100개 상한")
+        self.assertTrue([h for h in http if "google.com/maps" in h])
+        for needle in ('class="venue-map-link meta-map"', 'data-ko="📍 지도" data-ja="🗺️ Googleマップ"'):
+            self.assertIn(needle, src)
+
 
 if __name__ == "__main__":
     unittest.main()

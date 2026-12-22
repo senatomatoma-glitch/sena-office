@@ -561,6 +561,83 @@ def venue_info(venue: str):
     return None
 
 
+# --------------------------------------------------------------------------- Google Maps
+# 회장(venue) → Google Maps 검색 링크. 마스터에 주소(address)가 있으면 「주소 + 회장명」,
+# 없으면 「회장명 + 지역」으로 검색 질의를 만든다. 온라인·미정·복수 회장·비공개 등
+# 지도로 열 수 없는 표기는 링크를 만들지 않는다(엉뚱한 지도 링크 금지).
+_VENUE_MAP_SKIP = re.compile(
+    r"(미확인|미정|추후|발표|온라인|オンライン|配信|某所|付近|참가자|参加者|会場詳細|비공개|非公開"
+    r"|ほか| 등 |복수|여러\s*곳| · |\s외$|\s外$)")
+_REGION_MAP_HINT = {"osaka": "大阪", "kobe": "兵庫", "tokyo": "東京"}
+_VENUE_ADDRESS_LIKE = re.compile(r"(都|道|府|県).*(市|区|町|村)")
+# 회장 이름에 이미 지역 단서가 있으면 이벤트 분류(region)보다 그것을 우선한다.
+_AREA_HINTS = (
+    (re.compile(r"(原宿|秋葉原|渋谷|新宿|池袋|東京|横浜|新横浜|品川|上野|下北沢|有明|水道橋|後楽園|九段下|お台場)"), "東京"),
+    (re.compile(r"(神戸|三ノ宮|三宮|尼崎|新長田)"), "兵庫"),
+    (re.compile(r"(名古屋|ナゴヤ|今池|大須|金山)"), "名古屋"),
+    (re.compile(r"(福岡|博多|天神|唐人町)"), "福岡"),
+    (re.compile(r"(大阪|心斎橋|梅田|難波|なんば|堺筋|堺東|阿倍野|十三|江坂|長堀|堀江|日本橋|天王寺|住之江|淡路町)"), "大阪"),
+)
+MAP_SEARCH_ENDPOINT = "https://www.google.com/maps/search/?api=1&query="
+
+
+def _venue_area_hint(venue: str, region: str = "") -> str:
+    """회장 이름에 보이는 지역명 → 없으면 이벤트 region 기준 지역명."""
+    for rx, hint in _AREA_HINTS:
+        if rx.search(venue):
+            return hint
+    reg = str(region or "").strip().lower()
+    return _REGION_MAP_HINT.get(reg, "日本")
+
+
+def venue_map_query(venue: str, region: str = "") -> str:
+    """회장 문자열 → Google Maps 검색 질의. 지도로 열 수 없으면 빈 문자열."""
+    v = str(venue or "").strip()
+    if not v or _VENUE_MAP_SKIP.search(v):
+        return ""
+    vinfo = venue_info(v)
+    if vinfo:
+        address = (vinfo.get("address") or "").strip()
+        if not address:
+            return ""  # 마스터에 있지만 주소 미확인(복수 지점 등) → 생략
+        name = (vinfo.get("name_ja") or v).strip()
+        return ("%s %s" % (address, name)).strip()
+    if _VENUE_ADDRESS_LIKE.search(v):
+        return v  # 회장 문자열 자체가 주소
+    hint = _venue_area_hint(v, region)
+    if hint in v:
+        return v
+    return ("%s %s" % (v, hint)).strip()
+
+
+def venue_map_url(venue: str, region: str = "") -> str:
+    """회장 → Google Maps 검색 URL(공식 map_url 이 있으면 그것). 없으면 빈 문자열."""
+    v = str(venue or "").strip()
+    if not v or _VENUE_MAP_SKIP.search(v):
+        return ""
+    vinfo = venue_info(v)
+    if vinfo and str(vinfo.get("map_url") or "").startswith("https://"):
+        return vinfo["map_url"]
+    q = venue_map_query(v, region)
+    if not q:
+        return ""
+    return MAP_SEARCH_ENDPOINT + quote(q, safe="")
+
+
+MAP_LABEL_KO = "📍 지도"
+MAP_LABEL_JA = "🗺️ Googleマップ"
+
+
+def venue_map_chip(venue: str, region: str = "", cls: str = "") -> str:
+    """Google Maps 로 열기 미니 칩. 지도로 열 수 없는 회장이면 빈 문자열."""
+    url = venue_map_url(venue, region)
+    if not url:
+        return ""
+    return ('<a class="venue-map-link%s" href="%s" target="_blank" rel="noopener noreferrer">'
+            '<span data-ko="%s" data-ja="%s">%s</span></a>'
+            % ((" " + cls) if cls else "", esc(url), MAP_LABEL_KO, MAP_LABEL_JA, MAP_LABEL_KO))
+
+
 
 class SourceError(RuntimeError):
     """빈방 원본(시트/iCal)을 믿을 수 없을 때. 시트·파일을 건드리지 않고 멈춘다."""
@@ -2186,6 +2263,7 @@ def render_event_info(ev: dict) -> str:
         venue_ko = ev.get("venue") or ""
         venue_ja = v.get("name_ja") or venue_ko
         venue_bits = '<span data-ko="%s" data-ja="%s">%s</span>' % (esc(venue_ko), esc(venue_ja), esc(venue_ko))
+        venue_bits += venue_map_chip(ev.get("venue"), ev.get("region"))
         if v.get("address"):
             venue_bits += '<span class="ei-sub">%s</span>' % esc(v["address"])
         note = v.get("note_ko") or v.get("note_ja") or ""
@@ -2193,6 +2271,11 @@ def render_event_info(ev: dict) -> str:
             note_ja = v.get("note_ja") or note
             venue_bits += '<span class="ei-sub" data-ko="%s" data-ja="%s">%s</span>' % (esc(note), esc(note_ja), esc(note))
         rows.append(_ei_row("회장", "会場", venue_bits))
+    elif ev.get("venue"):
+        # 마스터에 없는 회장도 Google Maps 검색 링크가 있으면 회장 줄을 보여 준다.
+        map_chip = venue_map_chip(ev.get("venue"), ev.get("region"))
+        if map_chip:
+            rows.append(_ei_row("회장", "会場", '<span>%s</span>%s' % (esc(ev.get("venue")), map_chip)))
 
     if v and (v.get("access_ko") or v.get("access_ja")):
         access_ko = "・".join(x for x in ((v.get("nearest_ko") or "").strip(), (v.get("access_ko") or "").strip()) if x)
@@ -2395,6 +2478,8 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
                    % (esc(alt_url), md(ci)))
 
     transit_box = ('<div class="transit-box">%s</div>' % esc(ev.get("transit"))) if ev.get("transit") else ""
+    map_chip = venue_map_chip(ev.get("venue"), ev.get("region"), "meta-map")
+    venue_map = ('\n              ' + map_chip) if map_chip else ""
     ta = ev.get("teamAttrs") or {}
     ta_gender = esc("|".join(ta.get("genders") or []))
     ta_category = esc("|".join(ta.get("categories") or []))
@@ -2420,7 +2505,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
             </div>
             <div class="meta-item">
               <div class="meta-lbl">장소</div>
-              <div class="meta-val">%(venue)s</div>
+              <div class="meta-val">%(venue)s</div>%(venue_map)s
             </div>
           </div>
         </div>
@@ -2468,6 +2553,7 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "tour": esc(ev.get("tour") or ""),
         "date_label": esc(ev.get("dateLabel") or ev["start"]),
         "venue": esc(ev["venue"]),
+        "venue_map": venue_map,
         "overlap_box": overlap_box,
         "tip_box": tip_box,
         "nook_status": nook_status,

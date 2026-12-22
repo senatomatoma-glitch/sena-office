@@ -1,18 +1,18 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T12:38:00+09:00",
+ "generatedAt": "2026-12-22T12:45:21+09:00",
  "today": "2026-12-22",
- "inputHash": "989d8edbc46b31f6",
- "source": "ics",
+ "inputHash": "ec873fbcf28f69f4",
+ "source": "csv",
  "sourceWindow": {
-  "from": "2026-12-22",
-  "to": "2027-04-27"
+  "from": "2026-12-01",
+  "to": "2027-02-28"
  },
  "summary": {
   "events": 368,
-  "open": 75,
-  "full": 271,
-  "unknown": 0,
+  "open": 62,
+  "full": 267,
+  "unknown": 17,
   "ended": 0,
   "na": 22,
   "auto": 316,
@@ -5372,23 +5372,7 @@
     "checkout": "2027-03-03",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 2,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-02&check_out=2027-03-03&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-02&check_out=2027-03-03&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-02&check_out=2027-03-03&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-02&checkout=2027-03-03&adults=2"
   },
   {
@@ -5398,29 +5382,7 @@
     "checkout": "2027-03-05",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 3,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-04&check_out=2027-03-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-04&check_out=2027-03-05&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-04&check_out=2027-03-05&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-04&check_out=2027-03-05&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-03-04&checkout=2027-03-05&adults=2"
   },
   {
@@ -5450,10 +5412,7 @@
     "checkout": "2027-03-13",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-12&checkout=2027-03-13&adults=2"
   },
   {
@@ -5463,17 +5422,7 @@
     "checkout": "2027-03-14",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-13&check_out=2027-03-14&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-13&check_out=2027-03-14&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-13&checkout=2027-03-14&adults=2"
   },
   {
@@ -5483,10 +5432,7 @@
     "checkout": "2027-03-22",
     "nights": 2
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Osaka-jo%20Hall%20Osaka%20Japan/homes?checkin=2027-03-20&checkout=2027-03-22&adults=2"
   },
   {
@@ -5496,10 +5442,7 @@
     "checkout": "2027-03-22",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-21&checkout=2027-03-22&adults=2"
   },
   {
@@ -5509,29 +5452,7 @@
     "checkout": "2027-03-24",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 3,
-   "freeRooms": [
-    {
-     "slug": "america",
-     "label": "누쿠하우스 2 · 아메리카무라 뷰",
-     "short": "누쿠하우스 2",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-03-23&check_out=2027-03-24&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-23&check_out=2027-03-24&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-23&check_out=2027-03-24&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-03-23&check_out=2027-03-24&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-23&checkout=2027-03-24&adults=2"
   },
   {
@@ -5541,10 +5462,7 @@
     "checkout": "2027-03-28",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-27&checkout=2027-03-28&adults=2"
   },
   {
@@ -5554,23 +5472,7 @@
     "checkout": "2027-03-29",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 2,
-   "freeRooms": [
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-28&check_out=2027-03-29&adults=2"
-    },
-    {
-     "slug": "terrace",
-     "label": "누쿠하우스 4 · 달빛 테라스",
-     "short": "누쿠하우스 4",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-28&check_out=2027-03-29&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-28&check_out=2027-03-29&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-28&checkout=2027-03-29&adults=2"
   },
   {
@@ -5580,17 +5482,7 @@
     "checkout": "2027-03-31",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "terrace",
-     "label": "누쿠하우스 4 · 달빛 테라스",
-     "short": "누쿠하우스 4",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-30&check_out=2027-03-31&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-30&check_out=2027-03-31&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-30&checkout=2027-03-31&adults=2"
   },
   {
@@ -5600,17 +5492,7 @@
     "checkout": "2027-04-05",
     "nights": 2
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-05&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-05&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Kyocera%20Dome%20Osaka%20Japan/homes?checkin=2027-04-03&checkout=2027-04-05&adults=2"
   },
   {
@@ -5620,17 +5502,7 @@
     "checkout": "2027-04-04",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-04&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-04&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&checkout=2027-04-04&adults=2"
   },
   {
@@ -5640,17 +5512,7 @@
     "checkout": "2027-04-04",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-04&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&check_out=2027-04-04&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&checkout=2027-04-04&adults=2"
   },
   {
@@ -5660,29 +5522,7 @@
     "checkout": "2027-04-09",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 3,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-08&check_out=2027-04-09&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-08&check_out=2027-04-09&adults=2"
-    },
-    {
-     "slug": "terrace",
-     "label": "누쿠하우스 4 · 달빛 테라스",
-     "short": "누쿠하우스 4",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-08&check_out=2027-04-09&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-08&check_out=2027-04-09&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-08&checkout=2027-04-09&adults=2"
   },
   {
@@ -5692,23 +5532,7 @@
     "checkout": "2027-04-10",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 2,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-09&check_out=2027-04-10&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-09&check_out=2027-04-10&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-09&check_out=2027-04-10&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-09&checkout=2027-04-10&adults=2"
   },
   {
@@ -5718,23 +5542,7 @@
     "checkout": "2027-04-17",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 2,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-16&check_out=2027-04-17&adults=2"
-    },
-    {
-     "slug": "terrace",
-     "label": "누쿠하우스 4 · 달빛 테라스",
-     "short": "누쿠하우스 4",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-16&check_out=2027-04-17&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-16&check_out=2027-04-17&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-16&checkout=2027-04-17&adults=2"
   },
   {
@@ -5744,29 +5552,7 @@
     "checkout": "2027-04-28",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 3,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-27&check_out=2027-04-28&adults=2"
-    },
-    {
-     "slug": "america",
-     "label": "누쿠하우스 2 · 아메리카무라 뷰",
-     "short": "누쿠하우스 2",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-04-27&check_out=2027-04-28&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-27&check_out=2027-04-28&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-27&check_out=2027-04-28&adults=2",
+   "status": "unknown",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-27&checkout=2027-04-28&adults=2"
   }
  ]

@@ -1,19 +1,19 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T11:56:45+09:00",
+ "generatedAt": "2026-12-22T12:45:21+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 536,
+  "teams": 535,
   "gender": {
    "male": 13,
    "female": 14,
    "mixed": 0,
-   "null": 509
+   "null": 508
   },
   "category": {
    "underground": 517,
    "major": 17,
-   "null": 2
+   "null": 1
   },
   "genres": {
    "ロック": 3,
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 536,
+   "idol": 535,
    "character": 0,
    "celebrity": 0
   },
@@ -2429,18 +2429,6 @@
    "sources": [
     "livehouse",
     "portal"
-   ],
-   "eventCount": 2,
-   "evidence": ""
-  },
-  {
-   "name": "テストアイドルグループ",
-   "gender": null,
-   "category": null,
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated"
    ],
    "eventCount": 2,
    "evidence": ""

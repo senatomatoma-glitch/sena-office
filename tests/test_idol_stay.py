@@ -386,5 +386,69 @@ class LivehouseTests(unittest.TestCase):
                 self.assertIsNone(idol._gate_age_minutes(now))
 
 
+class VenueMapTests(unittest.TestCase):
+    """회장 → Google Maps 검색 링크(주소 우선 · 없으면 회장명+지역 · 지도 불가 항목은 생략)."""
+
+    def _query(self, url):
+        from urllib.parse import unquote
+        self.assertTrue(url.startswith("https://www.google.com/maps/search/?api=1&query="), url)
+        return unquote(url.split("query=", 1)[1])
+
+    def test_master_venue_uses_address_plus_name(self):
+        q = self._query(idol.venue_map_url("아메리카무라 DROP", "osaka"))
+        self.assertIn("大阪市中央区西心斎橋2-18-9", q)
+        self.assertIn("アメリカ村 DROP", q)
+        q = self._query(idol.venue_map_url("교세라돔 오사카", "osaka"))
+        self.assertIn("大阪市西区千代崎3-中2-1", q)
+        self.assertIn("京セラドーム大阪", q)
+
+    def test_unknown_venue_falls_back_to_name_and_region(self):
+        self.assertEqual(self._query(idol.venue_map_url("梅田amHALL", "osaka")), "梅田amHALL 大阪")
+        self.assertEqual(self._query(idol.venue_map_url("神戸Harbor Studio", "kobe")), "神戸Harbor Studio 兵庫")
+        # 이벤트 분류가 틀려도 회장 이름의 지역 단서를 우선한다
+        self.assertEqual(self._query(idol.venue_map_url("原宿AF GALLERY", "osaka")), "原宿AF GALLERY 東京")
+        self.assertEqual(self._query(idol.venue_map_url("秋葉原ハンドレッド2", "osaka")), "秋葉原ハンドレッド2 東京")
+        # 주소 자체가 회장 문자열이면 그대로
+        self.assertEqual(self._query(idol.venue_map_url("大阪府大阪市浪速区元町1-2-2", "kobe")),
+                         "大阪府大阪市浪速区元町1-2-2")
+
+    def test_unmappable_venues_are_skipped(self):
+        for venue, region in (
+            ("회장 미확인", "osaka"),
+            ("大阪・心斎橋付近", "osaka"),
+            ("大阪・心斎橋 ※会場詳細は参加者のみにお知らせいたします。", "osaka"),
+            ("!_大阪府内某所", "osaka"),
+            ("なんば付近（参加者にのみ連絡）", "osaka"),
+            ("고베 (세부 공연장 추후 발표)", "kobe"),
+            ("아메리카무라 BEYOND 외", "osaka"),
+            ("DROP · FANJ twice · BEYOND", "osaka"),
+            ("JANUS · MUSE · SOMA · CLAPPER", "osaka"),
+            ("스위파라 우메다점 등 전국 10점", "osaka"),
+            ("타워레코드 카페 (오사카/이케부쿠로)", "osaka"),
+            ("", "osaka"),
+        ):
+            self.assertEqual(idol.venue_map_url(venue, region), "", venue)
+
+    def test_card_and_event_info_carry_map_chip(self):
+        template = (ROOT / "config" / "idol_stay_template.html").read_text(encoding="utf-8")
+        ev = dict(EV, venue="교세라돔 오사카")
+        av = [{"id": ev["id"], "status": "na",
+               "stay": {"checkin": ev["stay"]["checkin"], "checkout": ev["stay"]["checkout"],
+                        "nights": ev["stay"]["nights"]},
+               "nearbySearchUrl": "https://www.airbnb.co.kr/s/x/homes"}]
+        page = idol.render_page(template, [ev], av, TODAY, "2026-12-22 10:00 JST")
+        self.assertIn('class="venue-map-link meta-map"', page)
+        self.assertIn('target="_blank" rel="noopener noreferrer"', page)
+        self.assertIn('data-ko="📍 지도" data-ja="🗺️ Googleマップ"', page)
+        self.assertIn("api=1&amp;query=", page)
+        self.assertEqual(page.count('class="venue-map-link'), 2)  # 카드 장소 줄 + 상세 회장 줄
+
+        ev2 = dict(EV, venue="회장 미확인")
+        av2 = [dict(av[0], id=ev2["id"])]
+        page2 = idol.render_page(template, [ev2], av2, TODAY, "2026-12-22 10:00 JST")
+        self.assertNotIn('class="venue-map-link', page2)
+        self.assertNotIn("google.com/maps", page2)
+
+
 if __name__ == "__main__":
     unittest.main()
