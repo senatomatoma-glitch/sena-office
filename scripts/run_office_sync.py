@@ -3218,7 +3218,7 @@ def _run_board_sync():
 
     별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소와 같은 경로).
     파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
-    자체 게이트(BOARD_GATE_MINUTES, 기본 5분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    자체 게이트(BOARD_GATE_MINUTES, 기본 4분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
     """
     try:
         import sync_board

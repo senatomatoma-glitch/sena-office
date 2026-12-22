@@ -27,7 +27,7 @@
 환경변수
   GOOGLE_SA_JSON      서비스 계정 키 JSON (GitHub Secrets). 없으면 건너뛴다.
   BOARD_SHEET_ID      스프레드시트 ID (기본: 오시스테 掲示板)
-  BOARD_GATE_MINUTES  갱신 게이트(분, 기본 5). 0이면 항상 실행.
+  BOARD_GATE_MINUTES  갱신 게이트(분, 기본 4). 0이면 항상 실행.
   BOARD_FORCE=1       게이트 무시
   DRY_RUN=1           파일을 쓰지 않고 결과만 출력
 """
@@ -1119,9 +1119,9 @@ def main(argv=None) -> int:
         dry = os.environ.get("DRY_RUN", "") == "1"
         cur_hash = inputs_hash()
         try:
-            gate = int(os.environ.get("BOARD_GATE_MINUTES", "5"))
+            gate = int(os.environ.get("BOARD_GATE_MINUTES", "4"))
         except ValueError:
-            gate = 5
+            gate = 4
         if gate > 0 and not dry and os.environ.get("BOARD_FORCE", "") != "1":
             age, prev_hash = _gate_age_minutes(now)
             if age is not None and 0 <= age < gate and prev_hash == cur_hash:

@@ -37,7 +37,7 @@
 | `scripts/run_office_sync.py` | 끝의 `_run_board_sync()` 훅에서 `sync_board.main()` 호출 |
 
 별도 워크플로 파일은 만들지 않는다(GitHub App 에 workflows 권한 없음). 기존 `office-sync.yml`(5분 크론 + 수동 dispatch)
-안에서 돌고, 게시는 공통 `publish_sync.py office` 단계가 맡는다. `BOARD_GATE_MINUTES`(기본 5분) 게이트로 제한한다.
+안에서 돌고, 게시는 공통 `publish_sync.py office` 단계가 맡는다. `BOARD_GATE_MINUTES`(기본 4분) 게이트로 제한한다.
 내용이 그대로면 `generatedAt`을 유지해 불필요한 커밋을 만들지 않는다.
 
 ## 게시글 규칙 (등록 단계 · 시트 수식 · 스크립트 3중 차단)
