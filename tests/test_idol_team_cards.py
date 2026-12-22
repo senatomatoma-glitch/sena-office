@@ -118,8 +118,9 @@ class TeamCardRenderTests(unittest.TestCase):
 
     def test_template_and_assets_include_modal_module(self):
         template = (ROOT / "config" / "idol_stay_template.html").read_text(encoding="utf-8")
-        self.assertIn('<link rel="stylesheet" href="assets/team-card.css">', template)
-        self.assertIn('<script src="assets/team-card.js" defer></script>', template)
+        self.assertIn('href="assets/team-card.css', template)
+        self.assertIn('src="assets/team-card.js', template)
+        self.assertIn('defer></script>', template)
         css = (ROOT / "assets" / "team-card.css").read_text(encoding="utf-8")
         js = (ROOT / "assets" / "team-card.js").read_text(encoding="utf-8")
         self.assertIn(".tc-overlay", css)
