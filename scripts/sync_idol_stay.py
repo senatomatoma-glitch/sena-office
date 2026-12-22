@@ -809,9 +809,16 @@ def _hangul_syllable_to_kana(ch: str) -> str:
     return syl
 
 
+_HANGUL_PHRASE = {"진짜": "チンチャ"}
+
+
 def hangul_to_kana(text: str) -> str:
     """한글 음절(일본어 원문에 섞인 예외 표기)을 가타카나 발음으로 옮긴다."""
-    return "".join(_hangul_syllable_to_kana(ch) if 0xAC00 <= ord(ch) <= 0xD7A3 else ch for ch in str(text or ""))
+    t = str(text or "")
+    for ko, ja in _HANGUL_PHRASE.items():
+        if ko in t:
+            t = t.replace(ko, ja)
+    return "".join(_hangul_syllable_to_kana(ch) if 0xAC00 <= ord(ch) <= 0xD7A3 else ch for ch in t)
 
 
 def _pair(value, field=None, ja=None):

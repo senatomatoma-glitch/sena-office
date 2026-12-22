@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T15:14:35+09:00",
+ "generatedAt": "2026-12-22T15:24:40+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 185,
-  "kept": 85,
+  "entries": 186,
+  "kept": 86,
   "dropped_past": 89,
   "dropped_curated": 9,
   "dropped_same": 2,
   "detail_cached": 85,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 201,
   "skipped": [],
@@ -1923,6 +1923,55 @@
      "url": "https://livepocket.jp/e/48_kt"
     }
    ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-54484",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/54484",
+   "artist": "星宮きらり生誕祭 (昼公演)",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "OPEN 15:00 / START 15:20",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "星宮きらり生誕祭 (昼公演) 아메리카무라 beyond 아메무라 osaka 2027-01-09 지하아이돌 자동수집 うぃるめり！ [guest] ちっぽけほのか",
+   "lineup": [
+    "うぃるめり！",
+    "[Guest] ちっぽけほのか"
+   ],
+   "openTime": "15:00",
+   "startTime": "15:20",
+   "timeText": "",
+   "price": "詳細欄をご確認下さい。",
+   "ticketLinks": [],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],

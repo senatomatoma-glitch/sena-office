@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T15:14:35+09:00",
+ "generatedAt": "2026-12-22T15:24:40+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 535,
+  "teams": 536,
   "gender": {
    "male": 13,
    "female": 21,
    "mixed": 0,
-   "null": 501
+   "null": 502
   },
   "category": {
-   "underground": 517,
+   "underground": 518,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 535,
+   "idol": 536,
    "character": 0,
    "celebrity": 0
   },
@@ -853,6 +853,21 @@
    "evidence": ""
   },
   {
+   "name": "うぃるめり！",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 7,
+   "evidence": "",
+   "nameKo": "위루메리！"
+  },
+  {
    "name": "ちょこみんと",
    "gender": null,
    "category": "underground",
@@ -1054,20 +1069,6 @@
    ],
    "eventCount": 6,
    "evidence": ""
-  },
-  {
-   "name": "うぃるめり！",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": "",
-   "nameKo": "위루메리！"
   },
   {
    "name": "にぃよん！",
@@ -5374,6 +5375,19 @@
    ],
    "eventCount": 1,
    "evidence": ""
+  },
+  {
+   "name": "[Guest] ちっぽけほのか",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "[Guest] 칩포케호노카"
   },
   {
    "name": "[STAGE] Spot LIGHT+",
