@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-22T11:41:38+09:00",
+ "today": "2026-12-22",
+ "inputHash": "634d8a8c5c0292a5",
+ "summary": {
+  "active": 0,
+  "settled": 0,
+  "hiddenUnverified": 0,
+  "hiddenPending": 0,
+  "hidden": 1
+ },
+ "groupbuys": [],
+ "settled": []
+}

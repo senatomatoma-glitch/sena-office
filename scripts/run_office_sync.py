@@ -3213,6 +3213,27 @@ def _run_idol_stay_sync():
         print("IDOL_STAY error", type(e).__name__, str(e)[:200])
 
 
+def _run_shop_sync():
+    """오시스테 굿즈·체키 주문 / 공동구매 시트 → data/shop.json · data/groupbuys.json 을 이 5분 크론에 얹어 갱신한다.
+
+    별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소·게시판과 같은 경로).
+    파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
+    자체 게이트(SHOP_GATE_MINUTES, 기본 25분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    """
+    try:
+        import sync_shop
+    except Exception as e:
+        print("SHOP import_error", type(e).__name__)
+        return
+    try:
+        rc = sync_shop.main([])
+        print("SHOP rc=%s" % rc)
+    except SystemExit as e:
+        print("SHOP exit", e)
+    except Exception as e:
+        print("SHOP error", type(e).__name__, str(e)[:200])
+
+
 if __name__ == "__main__":
     started = time.monotonic()
     try:
@@ -3221,6 +3242,7 @@ if __name__ == "__main__":
         _run_weather_sync()
         _run_nook_availability()
         _run_idol_stay_sync()
+        _run_shop_sync()
         print("OFFICE_METRICS", json.dumps({
             **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),
         }, sort_keys=True))

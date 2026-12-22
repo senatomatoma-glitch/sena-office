@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDFB">
+  <title>오시스테 · 생일·기념일 공동구매 (모금 현황)</title>
+  <link rel="icon" type="image/png" href="assets/oshiste-mark.png">
+  <meta property="og:title" content="오시스테 · 생일·기념일 공동구매 (모금 현황)">
+  <meta property="og:description" content="공식 계정 인증(公式)이 확인된 팀의 생일 광고·축하 화환·배너 공동구매 진행률을 보여주는 판입니다.">
+  <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
+  <style>
+    /* 오시스테(推しステ) 팔레트 — 파스텔 핑크 #FFB8CE · 진한 핑크 #F2789B · 민트 #A8E6CF · 크림 #FFFDFB · 본문 #4A3F44 */
+    :root {
+      --bg: #FFFDFB; --bg-elev: #FFFFFF; --bg-soft: #FFF4F8; --line: #F3E4E9;
+      --ink: #4A3F44; --muted: #7A6B70;
+      --pink: #FFB8CE; --pink-soft: #FFE6EE; --accent: #F2789B; --accent-strong: #C43D68;
+      --mint: #A8E6CF; --mint-soft: #EAF9F3; --mint-strong: #2E7D64;
+      --shadow: 0 12px 26px rgba(242, 120, 155, 0.16); --shadow-sm: 0 4px 12px rgba(242, 120, 155, 0.12);
+      --radius: 20px;
+      --font-body: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "M PLUS Rounded 1c", "Malgun Gothic", sans-serif;
+      --font-display: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Pretendard", "M PLUS Rounded 1c", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.55; overflow-x: hidden; }
+    body {
+      min-height: 100svh; padding-bottom: calc(36px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(640px 300px at 100% -60px, rgba(255, 184, 206, 0.50), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.45), transparent 72%);
+      background-repeat: no-repeat;
+    }
+    .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 20px clamp(14px, 4vw, 22px) 0; }
+    .hero { padding: 6px 2px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hero-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero h1 {
+      margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); letter-spacing: -0.01em; line-height: 1.15;
+      background: linear-gradient(100deg, #4A3F44 20%, var(--accent-strong) 72%, var(--mint-strong) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .lang-btn { border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: var(--shadow-sm); }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .nav-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); background: var(--bg-elev); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-sm); }
+    .nav-btn.active { background: var(--mint-strong); border-color: var(--mint-strong); color: #fff; }
+    .rules { margin-top: 14px; border: 1px solid var(--pink); background: var(--pink-soft); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; line-height: 1.7; }
+    .rules h2 { margin: 0 0 6px; font-size: 14.5px; color: var(--accent-strong); }
+    .rules ul { margin: 0; padding-left: 18px; }
+    .rules strong { color: var(--accent-strong); }
+    .sec-title { margin: 26px 2px 4px; font-size: 19px; font-family: var(--font-display); display: flex; align-items: center; gap: 8px; }
+    .sec-sub { margin: 0 2px 12px; color: var(--muted); font-size: 12.5px; }
+    .gb-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .gb { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .gb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .badge-official { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--mint); color: #1F4A3B; border: 1px solid var(--mint-strong); }
+    .team { font-size: 17px; font-weight: 800; }
+    .xlink { font-size: 12px; color: var(--accent-strong); text-decoration: none; font-weight: 700; }
+    .anniversary { margin-top: 6px; font-size: 14px; font-weight: 700; }
+    .progress-wrap { margin-top: 12px; }
+    .bar { height: 14px; border-radius: 999px; background: var(--pink-soft); overflow: hidden; border: 1px solid var(--line); }
+    .bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--accent)); }
+    .bar.done > span { background: linear-gradient(90deg, var(--mint), var(--mint-strong)); }
+    .nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
+    .nums .raised { font-size: 18px; font-weight: 800; color: var(--accent-strong); }
+    .nums .goal { font-size: 12.5px; color: var(--muted); }
+    .nums .pct { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--mint-strong); }
+    .deadline { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+    .dday { display: inline-flex; font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #4A3F44; color: #FFFFFF; }
+    .dday.soon { background: var(--accent-strong); }
+    .dday.ended { background: #7A6B70; }
+    .pay { margin-top: 10px; background: var(--bg-soft); border: 1px dashed var(--pink); border-radius: 14px; padding: 10px 12px; font-size: 12.8px; white-space: pre-wrap; word-break: break-word; }
+    .pay-label { font-size: 11px; font-weight: 800; color: var(--accent-strong); margin-bottom: 4px; }
+    .direct-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+    .empty { background: var(--bg-elev); border: 1px dashed var(--line); border-radius: 16px; padding: 20px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .settled { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .srow { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; box-shadow: var(--shadow-sm); }
+    .srow b { font-size: 13px; }
+    .srow .amt { margin-left: auto; font-weight: 800; color: var(--mint-strong); }
+    .cta { margin-top: 22px; background: var(--bg-elev); border: 1px solid var(--mint); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .cta h2 { margin: 0 0 6px; font-size: 16px; }
+    .cta p { margin: 0 0 10px; font-size: 12.8px; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-weight: 800; border-radius: 14px; padding: 12px 16px; font-size: 14px; border: 1px solid transparent; }
+    .btn.mint { background: var(--mint-strong); color: #fff; box-shadow: 0 8px 18px rgba(46, 125, 100, 0.22); }
+    .foot { margin-top: 26px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .foot a { color: var(--accent-strong); font-weight: 700; text-decoration: none; }
+    .updated { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="hero-brand">
+          <img class="hero-logo" src="assets/oshiste-mark.png" alt="오시스테">
+          <h1 data-ko="생일·기념일 공동구매" data-ja="生誕祭・記念日 共同購入">생일·기념일 공동구매</h1>
+        </div>
+        <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
+      </div>
+      <p class="hero-sub" data-ko="팬이 모여 생일 광고·축하 화환·배너를 사 주는 팀 공식 공동구매의 진행률 판입니다." data-ja="ファンが集まって生誕広告・お祝いフラワー・バナーを贈る、チーム公式の共同購入の進捗ボードです。">팬이 모여 생일 광고·축하 화환·배너를 사 주는 팀 공식 공동구매의 진행률 판입니다.</p>
+      <nav class="nav" aria-label="오시스테 메뉴">
+        <a class="nav-btn" href="shop.html" data-ko="🛍 굿즈·체키 주문" data-ja="🛍 グッズ・チェキ注文">🛍 굿즈·체키 주문</a>
+        <a class="nav-btn active" href="groupbuy.html" data-ko="🎂 공동구매" data-ja="🎂 共同購入">🎂 공동구매</a>
+        <a class="nav-btn" href="idol-stay.html" data-ko="🎤 공연 일정·숙소" data-ja="🎤 公演日程・宿泊">🎤 공연 일정·숙소</a>
+      </nav>
+    </header>
+
+    <section class="rules" aria-label="공동구매 규칙">
+      <h2 data-ko="🔒 안전 규칙" data-ja="🔒 安全ルール">🔒 안전 규칙</h2>
+      <ul>
+        <li data-ko="팀 공식 계정 인증(公式)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요." data-ja="チームの公式アカウント認証（公式）が確認された募金のみ掲載します。認証のない募金には絶対に送金しないでください。">팀 공식 계정 인증(公式)이 확인된 모금만 게시합니다. 인증 없는 모금에는 절대 송금하지 마세요.</li>
+        <li data-ko="오시스테는 돈을 받지 않습니다. 송금은 팀이 지정한 계정으로 팬이 직접 합니다." data-ja="オシステはお金を受け取りません。送金はチーム指定の口座へファンが直接行います。">오시스테는 돈을 받지 않습니다. 송금은 팀이 지정한 계정으로 팬이 직접 합니다.</li>
+        <li data-ko="모인 금액은 운영자가 확인해 갱신하며, 마감 뒤 정산 내역은 팀 계정으로 공지됩니다." data-ja="集まった金額は運営者が確認して更新し、締切後の精算内容はチームのアカウントで発表されます。">모인 금액은 운영자가 확인해 갱신하며, 마감 뒤 정산 내역은 팀 계정으로 공지됩니다.</li>
+        <li data-ko="모금·송금의 당사자는 팬과 팀입니다. 개인 간 송금이니 상대 계정을 꼭 확인해 주세요." data-ja="募金・送金の当事者はファンとチームです。個人間送金ですので、相手のアカウントを必ず確認してください。">모금·송금의 당사자는 팬과 팀입니다. 개인 간 송금이니 상대 계정을 꼭 확인해 주세요.</li>
+      </ul>
+    </section>
+
+    <h2 class="sec-title" data-ko="🎂 모금 중인 공동구매" data-ja="🎂 募集中の共同購入">🎂 모금 중인 공동구매</h2>
+    <p class="sec-sub" data-ko="공식 인증(公式) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다." data-ja="公式認証（公式）チームの募金のみ表示されます。進捗率はチームが確認した金額に基づきます。">공식 인증(公式) 팀의 모금만 표시됩니다. 진행률은 팀이 확인한 모인 금액 기준입니다.</p>
+    <div id="groupbuys" class="gb-list"></div>
+    <div id="groupbuys-empty" class="empty" hidden data-ko="지금 진행 중인 공동구매가 없어요. 팀이 공식 인증을 마치고 등록하면 여기에 표시됩니다." data-ja="現在進行中の共同購入はありません。チームが公式認証を済ませて登録するとここに表示されます。">지금 진행 중인 공동구매가 없어요. 팀이 공식 인증을 마치고 등록하면 여기에 표시됩니다.</div>
+
+    <h2 class="sec-title" data-ko="📦 정산 내역 (완료)" data-ja="📦 精算履歴（完了）">📦 정산 내역 (완료)</h2>
+    <p class="sec-sub" data-ko="마감된 모금의 목표액과 모인 금액입니다." data-ja="締切済みの募金の目標金額と集まった金額です。">마감된 모금의 목표액과 모인 금액입니다.</p>
+    <div id="settled" class="settled"></div>
+    <div id="settled-empty" class="empty" hidden data-ko="아직 완료된 공동구매가 없어요." data-ja="まだ完了した共同購入はありません。">아직 완료된 공동구매가 없어요.</div>
+
+    <section class="cta" aria-label="공동구매 등록">
+      <h2 data-ko="공동구매를 등록하고 싶은 팀·운영자라면" data-ja="共同購入を登録したいチーム・運営者の方へ">공동구매를 등록하고 싶은 팀·운영자라면</h2>
+      <p data-ko="등록 폼을 보내면 운영자가 팀 공식 계정 인증(公式)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다." data-ja="登録フォームを送信すると、運営者がチームの公式アカウント認証（公式）を確認してから掲載します。認証がない場合は掲載されません。">등록 폼을 보내면 운영자가 팀 공식 계정 인증(公式)을 확인한 뒤 게시합니다. 인증이 없으면 게시되지 않습니다.</p>
+      <a class="btn mint" href="https://docs.google.com/forms/d/e/1FAIpQLSc060egEL48x_vUPeCA8OPN5cinfUkR3KKy1kF358yXsZ4xkg/viewform" target="_blank" rel="noopener" data-ko="공동구매 등록 폼 열기 ↗" data-ja="共同購入 登録フォームを開く ↗">공동구매 등록 폼 열기 ↗</a>
+    </section>
+
+    <footer class="foot">
+      <div data-ko="오시스테는 공동구매의 진행률·마감·정산 내역을 보여주는 판만 제공합니다. 송금·환불 등 거래는 팬과 팀 사이에 직접 이루어집니다." data-ja="オシステは共同購入の進捗・締切・精算履歴を表示するボードのみ提供します。送金・返金などの取引はファンとチームの間で直接行われます。">오시스테는 공동구매의 진행률·마감·정산 내역을 보여주는 판만 제공합니다. 송금·환불 등 거래는 팬과 팀 사이에 직접 이루어집니다.</div>
+      <div style="margin-top:6px">
+        <a href="shop.html" data-ko="🛍 굿즈·체키 주문 보기" data-ja="🛍 グッズ・チェキ注文を見る">🛍 굿즈·체키 주문 보기</a>
+        <span> · </span>
+        <a href="idol-stay.html" data-ko="🎤 공연 일정·숙소 보기" data-ja="🎤 公演日程・宿泊を見る">🎤 공연 일정·숙소 보기</a>
+      </div>
+      <div class="updated" id="updated"></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var LANG_KEY = "oshiste_lang";
+      var lang = "ko";
+      try { lang = localStorage.getItem(LANG_KEY) || "ko"; } catch (e) {}
+      var DATA = null;
+
+      var T = {
+        ko: { raised: "모인 금액", goal: "목표", deadline: "마감", dday: "D-", ddayToday: "D-DAY", ended: "마감됨", payLabel: "💸 입금 안내 (팀 지정 계정으로 직접 송금)", directNote: "※ 오시스테는 금액을 받지 않습니다. 송금은 팀이 지정한 계정으로 직접 해 주세요.", officialTitle: "공식 계정 인증됨", verifiedOn: "확인일", updated: "갱신", settledAt: "완료", target: "목표", result: "모인 금액" },
+        ja: { raised: "集まった金額", goal: "目標", deadline: "締切", dday: "D-", ddayToday: "D-DAY", ended: "締切済み", payLabel: "💸 入金案内（チーム指定口座へ直接送金）", directNote: "※ オシステはお金を受け取りません。送金はチーム指定の口座へ直接お願いします。", officialTitle: "公式アカウント認証済み", verifiedOn: "確認日", updated: "更新", settledAt: "完了", target: "目標", result: "集まった金額" }
+      };
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function yen(n) { return "¥" + Number(n || 0).toLocaleString("ja-JP"); }
+      function t(key) { return T[lang][key]; }
+
+      function applyLang() {
+        document.documentElement.setAttribute("lang", lang === "ko" ? "ko" : "ja");
+        document.documentElement.setAttribute("data-lang", lang);
+        document.querySelectorAll("[data-ko][data-ja]").forEach(function (el) {
+          el.textContent = el.getAttribute(lang === "ko" ? "data-ko" : "data-ja");
+        });
+        document.getElementById("lang-toggle").textContent = lang === "ko" ? "JA" : "KO";
+        render();
+      }
+
+      function ddayLabel(g) {
+        if (g.daysLeft === null || g.daysLeft === undefined) return "";
+        if (g.daysLeft > 0) return t("dday") + g.daysLeft;
+        if (g.daysLeft === 0) return t("ddayToday");
+        return t("ended");
+      }
+
+      function gbCard(g) {
+        var pct = Math.max(0, Math.min(100, g.progress || 0));
+        var dl = ddayLabel(g);
+        var cls = g.daysLeft === null || g.daysLeft === undefined ? "" : (g.daysLeft < 0 ? " ended" : (g.daysLeft <= 3 ? " soon" : ""));
+        var x = g.officialX ? ' <a class="xlink" href="https://x.com/' + encodeURIComponent(String(g.officialX).replace(/^@/, "")) + '" target="_blank" rel="noopener">' + esc(g.officialX) + ' ↗</a>' : '';
+        var ver = g.verifiedAt ? ' title="' + esc(t("verifiedOn")) + " " + esc(g.verifiedAt) + '"' : "";
+        return '<article class="gb">' +
+          '<div class="gb-head"><span class="badge-official"' + ver + '>✔ 公式</span><span class="team">' + esc(g.team) + '</span>' + x + '</div>' +
+          '<div class="anniversary">' + esc(g.anniversary || "") + '</div>' +
+          '<div class="progress-wrap">' +
+            '<div class="bar"><span style="width:' + pct + '%"></span></div>' +
+            '<div class="nums"><span class="raised">' + esc(yen(g.raised)) + '</span><span class="goal">/ ' + esc(t("goal")) + ' ' + esc(yen(g.goal)) + '</span><span class="pct">' + esc(g.progress) + '%</span></div>' +
+          '</div>' +
+          '<div class="deadline"><span>' + esc(t("deadline")) + ' ' + esc(g.deadline || "-") + '</span>' + (dl ? '<span class="dday' + cls + '">' + esc(dl) + '</span>' : '') + '</div>' +
+          (g.paymentNote ? '<div class="pay"><div class="pay-label">' + esc(t("payLabel")) + '</div>' + esc(g.paymentNote) + '</div>' : '') +
+          '<div class="direct-note">' + esc(t("directNote")) + '</div>' +
+          '</article>';
+      }
+
+      function settledRow(g) {
+        return '<div class="srow"><span class="badge-official">✔ 公式</span><b>' + esc(g.team) + '</b><span>' + esc(g.anniversary || "") + '</span>' +
+          '<span class="amt">' + esc(yen(g.raised)) + ' / ' + esc(yen(g.goal)) + '</span></div>';
+      }
+
+      function render() {
+        var box = document.getElementById("groupbuys");
+        var empty = document.getElementById("groupbuys-empty");
+        var list = (DATA && DATA.groupbuys) || [];
+        if (!list.length) { box.innerHTML = ""; empty.hidden = false; } else { empty.hidden = true; box.innerHTML = list.map(gbCard).join(""); }
+        var sbox = document.getElementById("settled");
+        var sempty = document.getElementById("settled-empty");
+        var settled = (DATA && DATA.settled) || [];
+        if (!settled.length) { sbox.innerHTML = ""; sempty.hidden = false; } else { sempty.hidden = true; sbox.innerHTML = settled.map(settledRow).join(""); }
+        var up = document.getElementById("updated");
+        if (up && DATA && DATA.generatedAt) {
+          up.textContent = t("updated") + ": " + String(DATA.generatedAt).replace("T", " ").slice(0, 16);
+        }
+      }
+
+      document.getElementById("lang-toggle").addEventListener("click", function () {
+        lang = lang === "ko" ? "ja" : "ko";
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+        applyLang();
+      });
+
+      fetch("data/groupbuys.json", { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (doc) { DATA = doc; applyLang(); })
+        .catch(function () { DATA = { groupbuys: [], settled: [] }; applyLang(); });
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

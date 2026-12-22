@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-22T11:41:38+09:00",
+ "today": "2026-12-22",
+ "inputHash": "634d8a8c5c0292a5",
+ "summary": {
+  "orders": 0,
+  "ordersPickup": 0,
+  "ordersShipping": 0,
+  "cancelled": 2,
+  "items": 0,
+  "itemTeams": 0,
+  "byStatus": {
+   "受付": 0,
+   "確定": 0,
+   "発送済": 0,
+   "完了": 0,
+   "キャンセル": 2
+  }
+ },
+ "items": [],
+ "orders": []
+}
