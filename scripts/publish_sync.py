@@ -32,7 +32,8 @@ import urllib.request
 
 OUTPUTS = {
     "office": ("index.html", "assets/office-enc.js", ".office_sync_hash", ".office_sync_state.json", "data/weather.json", "data/revenue_state.json",
-               "idol-stay.html", "data/idol_availability.json", "data/idol_events_auto.json",
+               "idol-stay.html", "data/idol_availability.json", "data/idol_events_auto.json", "data/idol_events_user.json",
+               "data/board.json", "data/teams_user.json",
                "data/shop.json", "data/groupbuys.json"),
     "secret": ("secret_enc.json",),
 }

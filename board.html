@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFFDFB">
+  <title>오시스테 掲示板 · 정가양도 · 同行募集 · 팬 제보</title>
+  <link rel="icon" type="image/png" href="assets/oshiste-mark.png">
+  <meta property="og:title" content="오시스테 掲示板 · 推しステ 掲示板">
+  <meta property="og:description" content="アイドルのチケット定価譲渡・交換・同行募集と、ファン投稿のチーム・公演情報。">
+  <meta property="og:image" content="https://senatomatoma-glitch.github.io/sena-office/assets/oshiste-wordmark.png">
+  <style>
+    :root {
+      /* 오시스테(推しステ) 팔레트 — 파스텔 핑크·민트·크림 (idol-stay.html 과 동일) */
+      --bg: #FFFDFB;
+      --bg-elev: #FFFFFF;
+      --bg-soft: #FFF4F8;
+      --line: #F3E4E9;
+      --ink: #4A3F44;
+      --muted: #7A6B70;
+      --accent: #F2789B;
+      --accent-strong: #C43D68;
+      --accent-ink: #FFFFFF;
+      --pink: #FFB8CE;
+      --pink-soft: #FFE6EE;
+      --mint: #A8E6CF;
+      --mint-soft: #EAF9F3;
+      --mint-strong: #2E7D64;
+      --gold-strong: #8A5A00;
+      --gold-soft: #FFF4D6;
+      --gold-line: #E9C46A;
+      --warn-strong: #9B2C2C;
+      --warn-soft: #FFF1F1;
+      --shadow: 0 12px 26px rgba(242, 120, 155, 0.16);
+      --shadow-sm: 0 4px 12px rgba(242, 120, 155, 0.12);
+      --radius: 20px;
+      --font: "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Pretendard", -apple-system,
+        BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.55; overflow-x: hidden; }
+    body {
+      min-height: 100svh;
+      padding-bottom: calc(34px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(640px 300px at 100% -60px, rgba(242, 120, 155, 0.18), transparent 70%),
+        radial-gradient(520px 280px at -10% 120px, rgba(168, 230, 207, 0.16), transparent 72%);
+      background-repeat: no-repeat;
+    }
+    a { color: var(--accent-strong); }
+    button { font: inherit; color: inherit; }
+    .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 18px clamp(14px, 4vw, 22px) 0; }
+
+    /* header */
+    .hero { padding: 4px 2px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hero-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .hero-logo { height: 30px; width: auto; display: block; flex: 0 0 auto; }
+    .hero h1 { margin: 0; font-size: clamp(22px, 5.4vw, 30px); letter-spacing: -0.01em; line-height: 1.15; font-weight: 800; }
+    .hero h1 .sub { color: var(--accent-strong); }
+    .hero-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .lang-btn, .hero-link {
+      border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+      border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+      text-decoration: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center;
+    }
+    .lang-btn:hover, .hero-link:hover { border-color: var(--accent); }
+    .hero-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    /* rules box (top fixed text) */
+    .rules-box {
+      background: linear-gradient(180deg, #FFF8FB, #FFFFFF);
+      border: 2px solid var(--pink);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px 12px;
+      margin: 4px 0 14px;
+    }
+    .rules-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15.5px; font-weight: 800; color: var(--accent-strong); }
+    .rules-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .rules-list li { font-size: 13.5px; display: flex; gap: 8px; align-items: flex-start; }
+    .rules-list li .ico { flex: 0 0 auto; line-height: 1.35; }
+    .rules-list li strong { color: var(--accent-strong); }
+    .rules-list li .warn { color: var(--warn-strong); font-weight: 700; }
+
+    /* CTA row */
+    .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+      border-radius: 999px; padding: 11px 16px; font-size: 14px; font-weight: 800; min-height: 44px;
+      border: 1.5px solid var(--line); background: var(--bg-elev); color: var(--ink); box-shadow: var(--shadow-sm);
+    }
+    .cta-btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .cta-btn.mint { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-strong); }
+    .cta-btn.gold { background: var(--gold-soft); border-color: var(--gold-line); color: var(--gold-strong); }
+    .cta-btn:hover { transform: translateY(-1px); }
+
+    /* stats */
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+    .stat { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow-sm); min-width: 0; }
+    .stat-num { font-size: clamp(20px, 5vw, 26px); font-weight: 800; color: var(--ink); line-height: 1.15; }
+    .stat-num.accent { color: var(--accent-strong); }
+    .stat-num.mint { color: var(--mint-strong); }
+    .stat-lbl { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* tabs */
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 8px; scrollbar-width: thin; }
+    .tab-btn {
+      flex: 0 0 auto; border: 1.5px solid var(--line); background: var(--bg-elev); color: var(--muted);
+      border-radius: 999px; padding: 9px 14px; font-size: 13.5px; font-weight: 800; cursor: pointer; min-height: 40px;
+    }
+    .tab-btn[aria-selected="true"] { border-color: var(--accent-strong); background: var(--pink-soft); color: var(--accent-strong); }
+    .tab-panel[hidden] { display: none; }
+
+    /* controls */
+    .controls { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow-sm); margin: 0 0 14px; }
+    .search-box { position: relative; margin-bottom: 8px; }
+    .search-box input {
+      width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink);
+      font-size: 15px; padding: 10px 36px 10px 12px; min-height: 44px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; width: 34px; height: 34px; border-radius: 999px; display: none; }
+    .search-clear.show { display: block; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; align-items: center; }
+    .filter-label { font-size: 11.5px; color: var(--muted); font-weight: 700; flex: 0 0 auto; padding-right: 2px; }
+    .chip {
+      border: 1.2px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 11px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; min-height: 34px; white-space: nowrap;
+    }
+    .chip.active { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-strong); }
+    .chip.toggle.on { background: var(--pink-soft); border-color: var(--pink); color: var(--accent-strong); }
+
+    /* post cards */
+    .post-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+    .post {
+      background: var(--bg-elev); border: 1.5px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0;
+    }
+    .post.closed { opacity: 0.72; background: #FAF7F5; }
+    .post-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .kind-badge { font-size: 12px; font-weight: 800; border-radius: 999px; padding: 4px 10px; border: 1.5px solid; white-space: nowrap; }
+    .kind-face_transfer { background: var(--pink-soft); border-color: var(--pink); color: var(--accent-strong); }
+    .kind-face_exchange { background: #EEF3FF; border-color: #B9C8F2; color: #33509B; }
+    .kind-free { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-strong); }
+    .kind-buddy { background: #FFF4E5; border-color: #F2C879; color: #8A5A00; }
+    .kind-wanted { background: #F4EDFF; border-color: #CDB8E8; color: #5E3D91; }
+    .region-pill { font-size: 11.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+    .dday { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--accent-strong); white-space: nowrap; }
+    .post.closed .dday { color: var(--muted); }
+    .post h3 { margin: 0; font-size: 17px; line-height: 1.32; word-break: break-word; }
+    .post-date { font-size: 14px; font-weight: 800; color: var(--accent-strong); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+    .post-date .time { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+    .post-venue { font-size: 13.5px; color: var(--ink); display: flex; gap: 5px; align-items: flex-start; }
+    .post-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--muted); }
+    .post-meta .pill { background: var(--bg-soft); border-radius: 8px; padding: 2px 7px; }
+    .price-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 1px; }
+    .price-face { font-size: 12.5px; color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(122, 107, 112, 0.55); }
+    .price-main { font-size: 20px; font-weight: 800; color: var(--accent-strong); }
+    .price-main.zero { color: var(--mint-strong); }
+    .price-note { font-size: 11.5px; color: var(--muted); }
+    .post-note { font-size: 13px; white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px dashed var(--line); border-radius: 10px; padding: 7px 9px; color: var(--ink); }
+    .post-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+    .handle-link { font-size: 13px; font-weight: 800; text-decoration: none; border-radius: 10px; padding: 6px 9px; border: 1px solid var(--line); background: var(--bg); min-height: 34px; display: inline-flex; align-items: center; gap: 4px; }
+    .handle-link.x { color: #1D1D1F; }
+    .handle-link.ig { color: #9B2C6F; }
+    .report-link { margin-left: auto; font-size: 11.5px; color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--muted); padding: 4px 2px; }
+    .post-id { font-size: 10.5px; color: var(--muted); font-family: var(--font-mono); }
+    .post-actions { display: flex; gap: 6px; align-items: center; }
+
+    /* verification badge */
+    .vbadge {
+      position: relative; display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800;
+      border-radius: 999px; padding: 3px 8px; border: 1.5px solid; cursor: help; outline: none;
+    }
+    .vbadge.official { background: var(--gold-soft); border-color: var(--gold-line); color: var(--gold-strong); }
+    .vbadge.honnin { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-strong); }
+    .vbadge::after {
+      content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30;
+      background: #3B3035; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.4;
+      padding: 6px 9px; border-radius: 8px; width: max-content; max-width: 240px; white-space: normal;
+      opacity: 0; pointer-events: none; transition: opacity 0.12s ease;
+    }
+    .vbadge:hover::after, .vbadge:focus::after { opacity: 1; }
+    .fanbadge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 8px; background: #F4EDFF; border: 1.5px solid #CDB8E8; color: #5E3D91; white-space: nowrap; }
+    .closed-badge { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 8px; background: #EEE9E6; border: 1.5px solid #D9CFC9; color: #6B5E58; white-space: nowrap; }
+
+    /* teams & events */
+    .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 6px 2px 8px; }
+    .sec-head h2 { margin: 0; font-size: 18px; }
+    .sec-head p { margin: 0; font-size: 12px; color: var(--muted); }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; margin-bottom: 14px; }
+    .team-card, .event-card {
+      background: var(--bg-elev); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm);
+      padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    }
+    .team-name { font-size: 16px; font-weight: 800; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .team-name .ko { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+    .link-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .link-chip { font-size: 12.5px; font-weight: 700; text-decoration: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--bg); color: var(--accent-strong); min-height: 34px; display: inline-flex; align-items: center; gap: 4px; }
+    .link-chip.x { color: #1D1D1F; }
+    .link-chip.site { color: var(--mint-strong); }
+    .link-chip.yt { color: #B3261E; }
+    .event-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .event-date { font-size: 13.5px; font-weight: 800; color: var(--accent-strong); }
+    .event-name { font-size: 15.5px; font-weight: 800; margin: 0; word-break: break-word; }
+    .event-sub { font-size: 12.5px; color: var(--muted); word-break: break-word; }
+    .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 26px 10px; background: var(--bg-elev); border: 1px dashed var(--line); border-radius: 16px; }
+
+    /* verification */
+    .verify-card { background: var(--bg-elev); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm); padding: 14px; margin-bottom: 14px; }
+    .verify-card h2 { margin: 0 0 8px; font-size: 17px; }
+    .steps { margin: 0 0 10px; padding-left: 20px; font-size: 13.5px; display: grid; gap: 5px; }
+    .code-list { display: grid; gap: 8px; }
+    .code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--bg); }
+    .code-value { font-family: var(--font-mono); font-weight: 800; font-size: 16px; letter-spacing: 0.04em; color: var(--accent-strong); background: var(--pink-soft); border-radius: 8px; padding: 3px 8px; }
+    .code-meta { font-size: 12.5px; color: var(--muted); }
+    .code-team { font-weight: 800; font-size: 13.5px; }
+
+    .footer-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); margin-top: 10px; }
+    .footer-card h2 { margin: 0 0 6px; font-size: 15px; }
+    .footer-card p { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .note { font-size: 11.5px; color: var(--muted); padding: 10px 2px 0; margin: 0; }
+    .loading { text-align: center; color: var(--muted); padding: 30px 10px; }
+    [hidden] { display: none !important; }
+    @media (min-width: 720px) {
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .post-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="hero-brand">
+          <img class="hero-logo" src="assets/oshiste-mark.png" alt="오시스테">
+          <h1><span data-i18n="brand">오시스테</span> <span class="sub" data-i18n="boardTitle">掲示板</span></h1>
+        </div>
+        <div class="hero-right">
+          <a class="hero-link" href="idol-stay.html" data-i18n="navSite">공연 일정 →</a>
+          <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
+        </div>
+      </div>
+      <p class="hero-sub" data-i18n="heroSub">팬끼리 표를 정가로 양도·교환하고 같이 갈 사람을 구하는 게시판 + 팬 제보 팀·공연 정보</p>
+    </header>
+
+    <section class="rules-box" aria-label="정가양도 규칙">
+      <h2 class="rules-title"><span aria-hidden="true">🎫</span><span data-i18n="rulesTitle">정가양도 · 안전 거래 규칙</span></h2>
+      <ul class="rules-list">
+        <li><span class="ico" aria-hidden="true">✅</span><span data-i18n-html="rule1"><strong>정가 이하</strong> 양도·교환·무료 양도·같이 가기만 올릴 수 있어요. 정가를 넘는 글은 등록 단계에서 자동으로 거부됩니다. (일본 <strong>チケット不正転売禁止法</strong>)</span></li>
+        <li><span class="ico" aria-hidden="true">🔒</span><span data-i18n-html="rule2">연락은 <strong>공개 SNS 핸들(X · Instagram)</strong>만. 전화번호·주소·본명·메일주소, 티켓에 찍힌 이름·QR은 절대 올리지 마세요.</span></li>
+        <li><span class="ico" aria-hidden="true">⚠️</span><span data-i18n-html="rule3"><span class="warn">거래는 당사자 책임이에요.</span> 조금이라도 불안하면 거래하지 말고 <strong>통報</strong> 버튼으로 알려 주세요. 노쇼·사기는 신고해 주세요.</span></li>
+      </ul>
+    </section>
+
+    <nav class="cta-row" aria-label="바로가기">
+      <a class="cta-btn primary" id="cta-post" href="#" target="_blank" rel="noopener" data-i18n="ctaPost">🎟️ 게시글 등록</a>
+      <a class="cta-btn mint" id="cta-submit" href="#" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a>
+      <a class="cta-btn gold" id="cta-verify" href="#" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a>
+    </nav>
+
+    <section class="stats" aria-label="요약">
+      <div class="stat"><div class="stat-num accent" id="stat-active">–</div><div class="stat-lbl" data-i18n="statActive">募集中の投稿</div></div>
+      <div class="stat"><div class="stat-num mint" id="stat-badges">–</div><div class="stat-lbl" data-i18n="statBadges">認証アカウント</div></div>
+      <div class="stat"><div class="stat-num" id="stat-parties">–</div><div class="stat-lbl" data-i18n="statParties">チーム・公演（ファン投稿）</div></div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="게시판 섹션">
+      <button class="tab-btn" type="button" role="tab" id="tab-posts" aria-selected="true" aria-controls="panel-posts" data-tab="posts" data-i18n="tabPosts">🎟️ 티켓 게시판</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-teams" aria-selected="false" aria-controls="panel-teams" data-tab="teams" data-i18n="tabTeams">💡 팀·공연 제보</button>
+      <button class="tab-btn" type="button" role="tab" id="tab-verify" aria-selected="false" aria-controls="panel-verify" data-tab="verify" data-i18n="tabVerify">✅ 公式·本人 인증</button>
+    </div>
+
+    <section class="tab-panel" id="panel-posts" role="tabpanel" aria-labelledby="tab-posts">
+      <div class="controls">
+        <div class="search-box">
+          <input id="search" type="search" autocomplete="off" data-i18n-placeholder="searchPh" placeholder="공연명 · 회장 · 핸들 검색 (예: 오사카, 心斎橋, BTS)">
+          <button id="clear-search" class="search-clear" type="button" aria-label="검색어 지우기">×</button>
+        </div>
+        <div class="filter-row" id="kind-filters" role="group" aria-label="종류">
+          <span class="filter-label" data-i18n="fKind">종류</span>
+        </div>
+        <div class="filter-row" id="region-filters" role="group" aria-label="지역">
+          <span class="filter-label" data-i18n="fRegion">지역</span>
+        </div>
+        <div class="filter-row">
+          <button class="chip toggle" type="button" id="closed-toggle" aria-pressed="false" data-i18n="showClosed">成立・取引完了も表示</button>
+        </div>
+      </div>
+      <div class="loading" id="posts-loading" data-i18n="loading">불러오는 중…</div>
+      <div class="post-list" id="post-list"></div>
+      <div class="empty" id="posts-empty" hidden data-i18n="emptyPosts">조건에 맞는 글이 없어요. 필터를 바꿔 보세요.</div>
+    </section>
+
+    <section class="tab-panel" id="panel-teams" role="tabpanel" aria-labelledby="tab-teams" hidden>
+      <div class="sec-head">
+        <h2 data-i18n="teamsTitle">💡 팀·공연（팬 제보）</h2>
+        <p data-i18n="teamsNote">운영자가 확인한 제보만 실려요 (자동 반영 아님 · 出典 링크 표시)</p>
+      </div>
+      <div class="card-grid" id="team-list"></div>
+      <div class="empty" id="teams-empty" hidden data-i18n="emptyTeams">아직 등록된 제보가 없어요. 여러분의 최애 팀을 알려 주세요!</div>
+
+      <div class="sec-head">
+        <h2 data-i18n="eventsTitle">📅 제보된 공연 일정</h2>
+        <p data-i18n="eventsNote">같은 팀·같은 날짜는 하나로 합쳐 표시돼요</p>
+      </div>
+      <div class="card-grid" id="event-list"></div>
+      <div class="empty" id="events-empty" hidden data-i18n="emptyEvents">아직 제보된 공연이 없어요.</div>
+      <div class="cta-row"><a class="cta-btn mint" id="cta-submit2" href="#" target="_blank" rel="noopener" data-i18n="ctaSubmit">💡 팀·공연 제보</a></div>
+    </section>
+
+    <section class="tab-panel" id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
+      <div class="verify-card">
+        <h2 data-i18n="verifyTitle">✅ 公式 · 本人 アカウント認証</h2>
+        <ol class="steps">
+          <li data-i18n="vstep1">인증 신청 폼을 보내면 <strong>1회용 인증 코드</strong>(예: OSHISTE-7F3K2)가 발급돼요. 코드는 아래 “申請中の認証コード”에 표시됩니다.</li>
+          <li data-i18n="vstep2">신청자가 <strong>자기 공식 X 계정</strong>에 그 코드를 포함한 게시물을 올리거나, 공식 사이트·프로필에 코드를 적어요.</li>
+          <li data-i18n="vstep3">운영자(미카·미유)가 게시물 URL을 직접 열어 확인한 뒤 승인하면 <strong>公式 / 本人</strong> 배지가 붙어요. <strong>자동 승인은 없습니다.</strong></li>
+          <li data-i18n="vstep4">코드 게시물이 삭제되면 인증은 <strong>解除</strong>돼 배지가 내려가요. 인증 계정의 글은 목록 상단 정렬 우대(유료 노출 아님).</li>
+        </ol>
+        <div class="cta-row"><a class="cta-btn gold" id="cta-verify2" href="#" target="_blank" rel="noopener" data-i18n="ctaVerify">✅ 인증 신청</a></div>
+      </div>
+
+      <div class="verify-card">
+        <h2 data-i18n="pendingTitle">🔑 申請中の認証コード</h2>
+        <p class="code-meta" data-i18n="pendingNote">신청한 핸들·팀을 찾아 코드를 복사한 뒤 공식 X 게시물에 올려 주세요. (화면 갱신은 자동)</p>
+        <div class="code-list" id="pending-codes"></div>
+        <div class="empty" id="pending-empty" hidden data-i18n="emptyPending">申請中の認証はありません。</div>
+      </div>
+
+      <div class="verify-card">
+        <h2 data-i18n="verifiedTitle">🏅 認証済みアカウント</h2>
+        <div class="code-list" id="verified-list"></div>
+        <div class="empty" id="verified-empty" hidden data-i18n="emptyVerified">아직 인증된 계정이 없어요.</div>
+      </div>
+    </section>
+
+    <section class="footer-card">
+      <h2 data-i18n="footerTitle">자동 갱신 안내</h2>
+      <p id="footer-desc" data-i18n="footerDesc">이 페이지는 GitHub Actions가 시트의 게시판 응답을 읽어 자동으로 다시 만듭니다.</p>
+      <div class="footer-links">
+        <a class="link-chip site" href="idol-stay.html" data-i18n="navSite">공연 일정 →</a>
+        <a class="link-chip" href="data/board.json" data-i18n="jsonLink">게시판 데이터 JSON</a>
+        <a class="link-chip" href="#" id="footer-report" target="_blank" rel="noopener" data-i18n="footerReport">신고 · 거래 완료</a>
+      </div>
+    </section>
+    <p class="note" id="foot-note"></p>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    var DATA = null;
+    var state = { lang: "ko", tab: "posts", kind: "all", region: "all", search: "", showClosed: false };
+
+    var I18N = {
+      ko: {
+        brand: "오시스테", boardTitle: "掲示板",
+        docTitle: "오시스테 掲示板 · 정가양도 · 同行募集 · 팬 제보",
+        navSite: "공연 일정 →",
+        heroSub: "팬끼리 표를 정가로 양도·교환하고 같이 갈 사람을 구하는 게시판 + 팬 제보 팀·공연 정보",
+        rulesTitle: "정가양도 · 안전 거래 규칙",
+        rule1: "<strong>정가 이하</strong> 양도·교환·무료 양도·같이 가기만 올릴 수 있어요. 정가를 넘는 글은 등록 단계에서 자동으로 거부됩니다. (일본 <strong>チケット不正転売禁止法</strong>)",
+        rule2: "연락은 <strong>공개 SNS 핸들(X · Instagram)</strong>만. 전화번호·주소·본명·메일주소, 티켓에 찍힌 이름·QR은 절대 올리지 마세요.",
+        rule3: "<span class=\"warn\">거래는 당사자 책임이에요.</span> 조금이라도 불안하면 거래하지 말고 <strong>통報</strong> 버튼으로 알려 주세요. 노쇼·사기는 신고해 주세요.",
+        ctaPost: "🎟️ 게시글 등록", ctaSubmit: "💡 팀·공연 제보", ctaVerify: "✅ 인증 신청",
+        statActive: "募集中の投稿", statBadges: "認証アカウント", statParties: "チーム・公演（팬 제보）",
+        tabPosts: "🎟️ 티켓 게시판", tabTeams: "💡 팀·공연 제보", tabVerify: "✅ 公式·本人 인증",
+        searchPh: "공연명 · 회장 · 핸들 검색 (예: 오사카, 心斎橋)",
+        fKind: "종류", fRegion: "지역",
+        all: "전체",
+        kind_face_transfer: "정가양도", kind_face_exchange: "정가교환", kind_free: "무료양도", kind_buddy: "같이 가기", kind_wanted: "구함",
+        region_osaka: "오사카", region_kobe: "고베", region_tokyo: "도쿄", region_yokohama: "요코하마", region_nagoya: "나고야", region_fukuoka: "후쿠오카", region_other: "기타",
+        showClosed: "成立·取引完了も表示",
+        loading: "불러오는 중…",
+        emptyPosts: "조건에 맞는 글이 없어요. 필터를 바꿔 보세요.",
+        teamsTitle: "💡 팀·공연（팬 제보）",
+        teamsNote: "운영자가 확인한 제보만 실려요 (자동 반영 아님 · 出典 링크 표시)",
+        emptyTeams: "아직 등록된 제보가 없어요. 여러분의 최애 팀을 알려 주세요!",
+        eventsTitle: "📅 제보된 공연 일정",
+        eventsNote: "같은 팀·같은 날짜는 하나로 합쳐 표시돼요",
+        emptyEvents: "아직 제보된 공연이 없어요.",
+        verifyTitle: "✅ 公式 · 本人 アカウント認証",
+        vstep1: "인증 신청 폼을 보내면 <strong>1회용 인증 코드</strong>(예: OSHISTE-7F3K2)가 발급돼요. 코드는 아래 “申請中の認証コード”에 표시됩니다.",
+        vstep2: "신청자가 <strong>자기 공식 X 계정</strong>에 그 코드를 포함한 게시물을 올리거나, 공식 사이트·프로필에 코드를 적어요.",
+        vstep3: "운영자(미카·미유)가 게시물 URL을 직접 열어 확인한 뒤 승인하면 <strong>公式 / 本人</strong> 배지가 붙어요. <strong>자동 승인은 없습니다.</strong>",
+        vstep4: "코드 게시물이 삭제되면 인증은 <strong>解除</strong>돼 배지가 내려가요. 인증 계정의 글은 목록 상단 정렬 우대(유료 노출 아님).",
+        pendingTitle: "🔑 申請中の認証コード",
+        pendingNote: "신청한 핸들·팀을 찾아 코드를 복사한 뒤 공식 X 게시물에 올려 주세요. (화면 갱신은 자동)",
+        emptyPending: "申請中の認証はありません。",
+        verifiedTitle: "🏅 認証済みアカウント",
+        emptyVerified: "아직 인증된 계정이 없어요.",
+        footerTitle: "자동 갱신 안내",
+        footerDesc: "이 페이지는 GitHub Actions가 시트의 게시판 응답을 읽어 자동으로 다시 만듭니다.",
+        jsonLink: "게시판 데이터 JSON", footerReport: "신고 · 거래 완료",
+        ddayToday: "오늘 마감", dday: "D-{n}", closedLabel: "成立 · 거래 완료",
+        qty: "{n}매", seat: "좌석",
+        face: "정가", price: "양도가", freeLabel: "무료", zeroLabel: "¥0",
+        mate: "{n}명 같이", wanted: "구해요",
+        xLink: "X에서 보기 ↗", igLink: "Instagram에서 보기 ↗",
+        reportBtn: "通報", doneBtn: "거래 완료 표시",
+        reportBtnTip: "신고·거래 완료 폼이 열립니다 (게시글 ID가 미리 입력돼요)",
+        postId: "ID",
+        badgeTip: "{kind} — 공식 X 게시물로 확인됨{date}",
+        badgeTipDate: " (확인일 {date})",
+        badgeOfficial: "公式", badgeHonin: "本人",
+        teamEvents: "게시된 공연 {n}건", teamNoEvents: "게시된 공연 없음",
+        officialX: "공식 X ↗", officialSite: "공식 사이트 ↗", youtube: "YouTube ↗",
+        sourceLink: "출처(공식) ↗", ticketLink: "티켓 페이지 ↗",
+        fanPost: "팬 제보", fanEventBadge: "팬 제보 공연",
+        footerUpdated: "마지막 갱신: {at} · 기준일: {today} · 募集中 {a}건 / 成立 {c}건 / チーム {t} / 公演 {e}",
+        footNote: "게시판 글은 등록자가 적은 내용이며 운영자가 보증하지 않습니다. 정가 초과·개인정보·사기 의심 글은 통報해 주세요. 인증 배지는 공식 X 게시물 또는 공식 페이지로 확인한 계정에만 붙습니다.",
+        noData: "데이터를 불러오지 못했어요. 잠시 후 다시 열어 주세요.",
+        verifyCodeLabel: "인증 코드", requestedAt: "신청일",
+        verifiedAt: "확인일"
+      },
+      ja: {
+        brand: "推しステ", boardTitle: "掲示板",
+        docTitle: "推しステ 掲示板 · 定価譲渡 · 同行募集 · ファン投稿",
+        navSite: "公演予定 →",
+        heroSub: "ファン同士でチケットを定価で譲渡・交換、一緒に行く人を募集。ファン投稿のチーム・公演情報も。",
+        rulesTitle: "定価譲渡・安全取引ルール",
+        rule1: "<strong>定価以下</strong>の譲渡・交換・無料譲渡・同行募集のみ掲載できます。定価を超える投稿は登録段階で自動的に拒否されます（<strong>チケット不正転売禁止法</strong>）。",
+        rule2: "連絡は<strong>公開SNSハンドル（X・Instagram）</strong>のみ。電話番号・住所・本名・メールアドレス、チケットに印字された氏名・QRは絶対に書かないでください。",
+        rule3: "<span class=\"warn\">取引は当事者間の自己責任です。</span>少しでも不安なら取引せず、<strong>通報</strong>ボタンで知らせてください。ドタキャン・詐欺は通報を。",
+        ctaPost: "🎟️ 投稿する", ctaSubmit: "💡 チーム・公演を情報提供", ctaVerify: "✅ 認証を申請",
+        statActive: "募集中の投稿", statBadges: "認証アカウント", statParties: "チーム・公演（ファン投稿）",
+        tabPosts: "🎟️ チケット掲示板", tabTeams: "💡 チーム・公演", tabVerify: "✅ 公式・本人認証",
+        searchPh: "公演名・会場・ハンドルで検索（例: 大阪、心斎橋）",
+        fKind: "種類", fRegion: "地域",
+        all: "すべて",
+        kind_face_transfer: "定価譲渡", kind_face_exchange: "定価交換", kind_free: "無料譲渡", kind_buddy: "同行募集", kind_wanted: "求む",
+        region_osaka: "大阪", region_kobe: "神戸", region_tokyo: "東京", region_yokohama: "横浜", region_nagoya: "名古屋", region_fukuoka: "福岡", region_other: "その他",
+        showClosed: "成立・取引完了も表示",
+        loading: "読み込み中…",
+        emptyPosts: "条件に合う投稿がないよ。フィルターを変えてみてね。",
+        teamsTitle: "💡 チーム・公演（ファン投稿）",
+        teamsNote: "運営が確認した投稿だけ掲載しています（自動掲載なし・出典リンク表示）",
+        emptyTeams: "まだ投稿がありません。推しのチームを教えてください！",
+        eventsTitle: "📅 投稿された公演予定",
+        eventsNote: "同じチーム・同じ日付はまとめて表示します",
+        emptyEvents: "まだ投稿された公演がありません。",
+        verifyTitle: "✅ 公式・本人アカウント認証",
+        vstep1: "認証申請フォームを送ると<strong>使い捨て認証コード</strong>（例: OSHISTE-7F3K2）が発行されます。コードは下の「申請中の認証コード」に表示されます。",
+        vstep2: "申請者が<strong>公式Xアカウント</strong>にコードを含む投稿をするか、公式サイト・プロフィールにコードを記載してください。",
+        vstep3: "運営（ミカ・ミユ）が投稿URLを直接開いて確認し承認すると<strong>公式 / 本人</strong>バッジが付きます。<strong>自動承認はありません。</strong>",
+        vstep4: "コードの投稿が削除されたら認証は<strong>解除</strong>され、バッジが外れます。認証アカウントの投稿は上位表示（有料表示ではありません）。",
+        pendingTitle: "🔑 申請中の認証コード",
+        pendingNote: "申請したハンドル・チームを探してコードをコピーし、公式Xの投稿に載せてください。（画面は自動更新）",
+        emptyPending: "申請中の認証はありません。",
+        verifiedTitle: "🏅 認証済みアカウント",
+        emptyVerified: "まだ認証済みのアカウントはありません。",
+        footerTitle: "自動更新のご案内",
+        footerDesc: "このページは GitHub Actions がシートの掲示板回答を読み、自動で作り直しています。",
+        jsonLink: "掲示板データ JSON", footerReport: "通報・取引完了",
+        ddayToday: "今日まで", dday: "あと{n}日", closedLabel: "成立・取引完了",
+        qty: "{n}枚", seat: "席種",
+        face: "定価", price: "譲渡価格", freeLabel: "無料", zeroLabel: "¥0",
+        mate: "{n}名同行", wanted: "求む",
+        xLink: "Xで見る ↗", igLink: "Instagramで見る ↗",
+        reportBtn: "通報", doneBtn: "取引完了を伝える",
+        reportBtnTip: "通報・取引完了フォームが開きます（投稿IDは入力済み）",
+        postId: "ID",
+        badgeTip: "{kind} — 公式Xの投稿で確認済み{date}",
+        badgeTipDate: "（確認日 {date}）",
+        badgeOfficial: "公式", badgeHonin: "本人",
+        teamEvents: "掲載中の公演 {n}件", teamNoEvents: "掲載中の公演なし",
+        officialX: "公式 X ↗", officialSite: "公式サイト ↗", youtube: "YouTube ↗",
+        sourceLink: "出典（公式）↗", ticketLink: "チケットページ ↗",
+        fanPost: "ファン投稿", fanEventBadge: "ファン投稿の公演",
+        footerUpdated: "最終更新: {at} · 基準日: {today} · 募集中 {a}件 / 成立 {c}件 / チーム {t} / 公演 {e}",
+        footNote: "掲示板の投稿は投稿者の記載内容で、運営が保証するものではありません。定価超え・個人情報・詐欺が疑われる投稿は通報してください。認証バッジは公式Xの投稿または公式ページで確認したアカウントにのみ付きます。",
+        noData: "データを読み込めませんでした。少ししてから開き直してください。",
+        verifyCodeLabel: "認証コード", requestedAt: "申請日",
+        verifiedAt: "確認日"
+      }
+    };
+
+    function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ko[key] || key; }
+    function fmt(str, vars) { return String(str).replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] !== undefined ? vars[k] : ""; }); }
+    function el(tag, attrs, children) {
+      var node = document.createElement(tag);
+      if (attrs) Object.keys(attrs).forEach(function (k) {
+        if (k === "text") node.textContent = attrs[k];
+        else if (k === "html") node.innerHTML = attrs[k];
+        else if (k === "class") node.className = attrs[k];
+        else if (attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, attrs[k]);
+      });
+      (children || []).forEach(function (c) { if (c) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+      return node;
+    }
+    function safeUrl(u) {
+      if (!u) return null;
+      try { var x = new URL(String(u), location.href); if (x.protocol === "http:" || x.protocol === "https:") return x.href; } catch (e) {}
+      return null;
+    }
+    function yen(n) { return "¥" + Number(n || 0).toLocaleString("ja-JP"); }
+    function parseDate(iso) {
+      var p = String(iso || "").split("-"); if (p.length !== 3) return null;
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    }
+    var DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+    var DOW_JA = ["日", "月", "火", "水", "木", "金", "土"];
+    function fmtDate(iso) {
+      var d = parseDate(iso); if (!d) return iso || "";
+      if (state.lang === "ja") return (d.getMonth() + 1) + "月" + d.getDate() + "日(" + DOW_JA[d.getDay()] + ")";
+      return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + DOW_KO[d.getDay()] + ")";
+    }
+    function txt(obj, base) {
+      if (state.lang === "ja") return obj[base + "Ja"] || obj[base + "Ko"] || "";
+      return obj[base + "Ko"] || obj[base + "Ja"] || "";
+    }
+    function applyStaticLang() {
+      document.documentElement.setAttribute("data-lang", state.lang);
+      document.documentElement.lang = state.lang;
+      document.title = t("docTitle");
+      document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.getAttribute("data-i18n")); });
+      document.querySelectorAll("[data-i18n-html]").forEach(function (n) { n.innerHTML = t(n.getAttribute("data-i18n-html")); });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(function (n) { n.setAttribute("placeholder", t(n.getAttribute("data-i18n-placeholder"))); });
+      var langBtn = document.getElementById("lang-toggle");
+      if (langBtn) langBtn.textContent = state.lang === "ko" ? "JA" : "KO";
+      buildFilterChips();
+    }
+
+    // ---------------- filters
+    var KIND_CODES = ["face_transfer", "face_exchange", "free", "buddy", "wanted"];
+    var REGION_CODES = ["osaka", "kobe", "tokyo", "yokohama", "nagoya", "fukuoka", "other"];
+    function buildFilterChips() {
+      var kf = document.getElementById("kind-filters");
+      var rf = document.getElementById("region-filters");
+      if (!kf || !rf) return;
+      while (kf.children.length > 1) kf.removeChild(kf.lastChild);
+      while (rf.children.length > 1) rf.removeChild(rf.lastChild);
+      function add(container, value, label, current, onPick) {
+        var b = el("button", { type: "button", class: "chip" + (current === value ? " active" : ""), text: label });
+        b.addEventListener("click", function () { onPick(value); });
+        container.appendChild(b);
+      }
+      add(kf, "all", t("all"), state.kind, function (v) { state.kind = v; buildFilterChips(); renderPosts(); });
+      KIND_CODES.forEach(function (k) { add(kf, k, t("kind_" + k), state.kind, function (v) { state.kind = v; buildFilterChips(); renderPosts(); }); });
+      add(rf, "all", t("all"), state.region, function (v) { state.region = v; buildFilterChips(); renderPosts(); });
+      REGION_CODES.forEach(function (r) { add(rf, r, t("region_" + r), state.region, function (v) { state.region = v; buildFilterChips(); renderPosts(); }); });
+    }
+
+    function badgeNode(badge, verifiedAt) {
+      if (!badge) return null;
+      var kind = badge === "本人" ? t("badgeHonin") : t("badgeOfficial");
+      var tip = fmt(t("badgeTip"), { kind: kind, date: verifiedAt ? fmt(t("badgeTipDate"), { date: verifiedAt }) : "" });
+      return el("span", {
+        class: "vbadge " + (badge === "本人" ? "honnin" : "official"),
+        tabindex: "0", role: "note", "data-tip": tip, "aria-label": tip,
+        text: kind + " ✓"
+      });
+    }
+    function linkChip(cls, href, label) {
+      var u = safeUrl(href); if (!u) return null;
+      return el("a", { class: "link-chip " + cls, href: u, target: "_blank", rel: "noopener", text: label });
+    }
+
+    function renderPosts() {
+      var list = document.getElementById("post-list");
+      var empty = document.getElementById("posts-empty");
+      var loading = document.getElementById("posts-loading");
+      if (!list) return;
+      loading.hidden = true;
+      list.textContent = "";
+      if (!DATA) { empty.hidden = false; empty.textContent = t("noData"); return; }
+      var q = state.search.trim().toLowerCase();
+      var posts = (DATA.posts || []).filter(function (p) {
+        if (!state.showClosed && p.status !== "active") return false;
+        if (state.kind !== "all" && p.kind !== state.kind) return false;
+        if (state.region !== "all" && p.region !== state.region) return false;
+        if (q) {
+          var hay = [p.concert, p.venue, p.handle, p.seat, p.note, p.badgeTeam, txt(p, "region")].join(" ").toLowerCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+      posts.forEach(function (p) { list.appendChild(renderPostCard(p)); });
+      empty.hidden = posts.length > 0;
+    }
+
+    function renderPostCard(p) {
+      var card = el("article", { class: "post" + (p.status === "closed" ? " closed" : ""), "data-id": p.id });
+      var top = el("div", { class: "post-top" });
+      top.appendChild(el("span", { class: "kind-badge kind_" + p.kind, text: txt(p, "kind") }));
+      top.appendChild(el("span", { class: "region-pill", text: txt(p, "region") }));
+      var bn = badgeNode(p.badge, p.verifiedAt);
+      if (bn) top.appendChild(bn);
+      if (p.status === "closed") top.appendChild(el("span", { class: "closed-badge", text: t("closedLabel") }));
+      top.appendChild(el("span", { class: "dday", text: p.status === "closed" ? "" : (p.daysLeft <= 0 ? t("ddayToday") : fmt(t("dday"), { n: p.daysLeft })) }));
+      card.appendChild(top);
+
+      card.appendChild(el("h3", { text: p.concert }));
+      card.appendChild(el("div", { class: "post-date", text: fmtDate(p.eventDate) }));
+      card.appendChild(el("div", { class: "post-venue", text: "📍 " + p.venue }));
+
+      var meta = el("div", { class: "post-meta" });
+      meta.appendChild(el("span", { class: "pill", text: fmt(t("qty"), { n: p.qty }) }));
+      if (p.seat) meta.appendChild(el("span", { class: "pill", text: p.seat }));
+      card.appendChild(meta);
+
+      var priceRow = el("div", { class: "price-row" });
+      if (p.kind === "free" || p.price === 0) {
+        priceRow.appendChild(el("span", { class: "price-main zero", text: p.kind === "buddy" || p.kind === "wanted" ? (p.kind === "buddy" ? fmt(t("mate"), { n: p.qty }) : t("wanted")) : t("freeLabel") }));
+        if (p.face > 0) priceRow.appendChild(el("span", { class: "price-face", text: t("face") + " " + yen(p.face) }));
+      } else {
+        if (p.face > 0) priceRow.appendChild(el("span", { class: "price-face", text: t("face") + " " + yen(p.face) }));
+        priceRow.appendChild(el("span", { class: "price-main", text: yen(p.price) }));
+      }
+      card.appendChild(priceRow);
+
+      if (p.note) card.appendChild(el("div", { class: "post-note", text: p.note }));
+
+      var foot = el("div", { class: "post-foot" });
+      var links = p.links || {};
+      var xl = linkChip("x handle-link", links.x, "𝕏 " + p.handle);
+      if (xl) foot.appendChild(xl);
+      var il = linkChip("ig handle-link", links.instagram, "IG");
+      if (il) foot.appendChild(il);
+      var rid = (DATA.meta && DATA.meta.forms && DATA.meta.forms.reportEntryPostId) || "";
+      var reportUrl = DATA.meta && DATA.meta.forms && DATA.meta.forms.report;
+      if (reportUrl) {
+        var prefill = reportUrl + (reportUrl.indexOf("?") >= 0 ? "&" : "?") + "usp=pp_url&entry." + encodeURIComponent(rid) + "=" + encodeURIComponent(p.id);
+        var rep = el("a", { class: "report-link", href: prefill, target: "_blank", rel: "noopener", title: t("reportBtnTip"), text: "🚩 " + t("reportBtn") });
+        foot.appendChild(rep);
+      }
+      card.appendChild(foot);
+
+      var actions = el("div", { class: "post-actions" });
+      if (p.status !== "closed" && reportUrl) {
+        var prefill2 = reportUrl + (reportUrl.indexOf("?") >= 0 ? "&" : "?") + "usp=pp_url&entry." + encodeURIComponent(rid) + "=" + encodeURIComponent(p.id);
+        actions.appendChild(el("a", { class: "report-link", href: prefill2, target: "_blank", rel: "noopener", title: t("reportBtnTip"), text: "✅ " + t("doneBtn") }));
+      }
+      actions.appendChild(el("span", { class: "post-id", text: t("postId") + " " + p.id }));
+      card.appendChild(actions);
+      return card;
+    }
+
+    function renderTeams() {
+      var teamList = document.getElementById("team-list");
+      var eventList = document.getElementById("event-list");
+      teamList.textContent = ""; eventList.textContent = "";
+      if (!DATA) return;
+      var teams = DATA.teams || [];
+      var events = DATA.events || [];
+      document.getElementById("teams-empty").hidden = teams.length > 0;
+      document.getElementById("events-empty").hidden = events.length > 0;
+      var eventCount = {};
+      events.forEach(function (e) { eventCount[e.teamKey] = (eventCount[e.teamKey] || 0) + 1; });
+      teams.forEach(function (tm) {
+        var c = el("div", { class: "team-card" });
+        var name = el("h3", { class: "team-name" });
+        name.appendChild(document.createTextNode(tm.nameJa || tm.key));
+        if (tm.nameKo && tm.nameKo !== tm.nameJa) name.appendChild(el("span", { class: "ko", text: tm.nameKo }));
+        var b = badgeNode(tm.badge, tm.verifiedAt);
+        if (b) name.appendChild(b);
+        c.appendChild(name);
+        var sub = el("div", { class: "event-sub" });
+        sub.textContent = (tm.regionKo ? txt(tm, "region") : "") + " · " + fmt(t("teamEvents"), { n: eventCount[tm.key] || 0 });
+        c.appendChild(sub);
+        var chips = el("div", { class: "link-chips" });
+        if (tm.officialXUrl) { var cx = linkChip("x", tm.officialXUrl, t("officialX")); if (cx) chips.appendChild(cx); }
+        if (tm.officialSite) { var cs = linkChip("site", tm.officialSite, t("officialSite")); if (cs) chips.appendChild(cs); }
+        if (tm.youtube && tm.youtube !== tm.officialSite) { var cy = linkChip("yt", tm.youtube, t("youtube")); if (cy) chips.appendChild(cy); }
+        if (tm.sourceUrl) { var csrc = linkChip("site", tm.sourceUrl, t("sourceLink")); if (csrc) chips.appendChild(csrc); }
+        if (chips.children.length) c.appendChild(chips);
+        teamList.appendChild(c);
+      });
+
+      // 제보 공연: 인증(배지) 있는 제보 먼저, 그다음 날짜순
+      var sorted = events.slice().sort(function (a, b) {
+        var ba = a.badge ? 0 : 1, bb = b.badge ? 0 : 1;
+        if (ba !== bb) return ba - bb;
+        return String(a.date).localeCompare(String(b.date));
+      });
+      sorted.forEach(function (e) {
+        var c = el("div", { class: "event-card" });
+        var top = el("div", { class: "event-top" });
+        top.appendChild(el("span", { class: "event-date", text: fmtDate(e.date) + (e.time ? " " + e.time : "") }));
+        top.appendChild(el("span", { class: "fanbadge", text: t("fanEventBadge") }));
+        var eb = badgeNode(e.badge, null);
+        if (eb) top.appendChild(eb);
+        c.appendChild(top);
+        c.appendChild(el("h3", { class: "event-name", text: e.name }));
+        var tmName = e.team ? ((state.lang === "ja" ? e.team.nameJa : (e.team.nameKo || e.team.nameJa)) || "") : "";
+        c.appendChild(el("div", { class: "event-sub", text: "🎤 " + tmName + (e.venue ? " · 📍 " + e.venue : "") }));
+        if (e.ticketInfo) c.appendChild(el("div", { class: "event-sub", text: "🎫 " + e.ticketInfo }));
+        var chips = el("div", { class: "link-chips" });
+        if (e.ticketUrl) { var ct = linkChip("site", e.ticketUrl, t("ticketLink")); if (ct) chips.appendChild(ct); }
+        if (e.sourceUrl) { var cs = linkChip("x", e.sourceUrl, t("sourceLink")); if (cs) chips.appendChild(cs); }
+        if (chips.children.length) c.appendChild(chips);
+        if (e.submitterHandle) {
+          var b2 = badgeNode(e.badge, null);
+          c.appendChild(el("div", { class: "event-sub", text: "제보: " + e.submitterHandle }));
+        }
+        eventList.appendChild(c);
+      });
+    }
+
+    function renderVerify() {
+      var pendingEl = document.getElementById("pending-codes");
+      var verifiedEl = document.getElementById("verified-list");
+      pendingEl.textContent = ""; verifiedEl.textContent = "";
+      if (!DATA) return;
+      var pending = DATA.verifications || [];
+      var badges = DATA.badges || [];
+      document.getElementById("pending-empty").hidden = pending.length > 0;
+      document.getElementById("verified-empty").hidden = badges.length > 0;
+      pending.forEach(function (v) {
+        var row = el("div", { class: "code-row" });
+        row.appendChild(el("span", { class: "code-value", text: v.code }));
+        var meta = el("div");
+        meta.appendChild(el("div", { class: "code-team", text: v.handle + " · " + v.team }));
+        var kind = v.badge === "本人" ? t("badgeHonin") : t("badgeOfficial");
+        meta.appendChild(el("div", { class: "code-meta", text: kind + " · " + t("requestedAt") + " " + (v.requestedAt || "-") }));
+        row.appendChild(meta);
+        pendingEl.appendChild(row);
+      });
+      badges.forEach(function (b) {
+        var row = el("div", { class: "code-row" });
+        var bn = badgeNode(b.badge, b.verifiedAt);
+        if (bn) row.appendChild(bn);
+        var meta = el("div");
+        meta.appendChild(el("div", { class: "code-team", text: b.team + " · " + b.handle }));
+        meta.appendChild(el("div", { class: "code-meta", text: t("verifiedAt") + " " + (b.verifiedAt || "-") }));
+        row.appendChild(meta);
+        if (b.url) { var lc = linkChip("x", b.url, "확인 게시물 ↗"); if (lc) row.appendChild(lc); }
+        verifiedEl.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      if (!DATA) return;
+      var counts = (DATA.meta && DATA.meta.counts) || {};
+      document.getElementById("stat-active").textContent = counts.active !== undefined ? counts.active : "0";
+      document.getElementById("stat-badges").textContent = counts.verified !== undefined ? counts.verified : "0";
+      document.getElementById("stat-parties").textContent = counts.teams !== undefined ? counts.teams : "0";
+      renderPosts(); renderTeams(); renderVerify();
+      var at = DATA.generatedAt ? DATA.generatedAt.replace("T", " ").slice(0, 16) : "";
+      document.getElementById("footer-desc").textContent = t("footerDesc");
+      document.getElementById("foot-note").textContent = fmt(t("footerUpdated"), {
+        at: at, today: DATA.today || "", a: counts.active || 0, c: counts.closed || 0,
+        t: counts.teams || 0, e: counts.events || 0
+      }) + " — " + t("footNote");
+      var forms = (DATA.meta && DATA.meta.forms) || {};
+      [["cta-post", forms.post], ["cta-submit", forms.submission], ["cta-submit2", forms.submission],
+       ["cta-verify", forms.verify], ["cta-verify2", forms.verify], ["footer-report", forms.report]].forEach(function (pair) {
+        var elx = document.getElementById(pair[0]);
+        if (elx && safeUrl(pair[1])) elx.href = safeUrl(pair[1]);
+      });
+    }
+
+    // ---------------- events
+    document.getElementById("lang-toggle").addEventListener("click", function () {
+      state.lang = state.lang === "ko" ? "ja" : "ko";
+      try { localStorage.setItem("oshiste:board:lang", state.lang); } catch (e) {}
+      applyStaticLang(); renderAll();
+    });
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.tab = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+        [["tab-posts", "panel-posts"], ["tab-teams", "panel-teams"], ["tab-verify", "panel-verify"]].forEach(function (p) {
+          document.getElementById(p[1]).hidden = p[0] !== btn.id;
+        });
+      });
+    });
+    var searchEl = document.getElementById("search");
+    var clearBtn = document.getElementById("clear-search");
+    searchEl.addEventListener("input", function () {
+      state.search = searchEl.value;
+      clearBtn.classList.toggle("show", state.search.length > 0);
+      renderPosts();
+    });
+    clearBtn.addEventListener("click", function () {
+      searchEl.value = ""; state.search = ""; clearBtn.classList.remove("show"); renderPosts(); searchEl.focus();
+    });
+    var closedToggle = document.getElementById("closed-toggle");
+    closedToggle.addEventListener("click", function () {
+      state.showClosed = !state.showClosed;
+      closedToggle.classList.toggle("on", state.showClosed);
+      closedToggle.setAttribute("aria-pressed", state.showClosed ? "true" : "false");
+      renderPosts();
+    });
+
+    try {
+      var saved = localStorage.getItem("oshiste:board:lang");
+      if (saved === "ja" || saved === "ko") state.lang = saved;
+    } catch (e) {}
+    applyStaticLang();
+
+    fetch("data/board.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (doc) { DATA = doc; renderAll(); })
+      .catch(function () {
+        document.getElementById("posts-loading").hidden = true;
+        var empty = document.getElementById("posts-empty");
+        empty.hidden = false; empty.textContent = t("noData");
+      });
+  })();
+  </script>
+</body>
+</html>

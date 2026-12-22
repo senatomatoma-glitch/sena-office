@@ -443,6 +443,55 @@
       border: 1px dashed #b6a4dc;
     }
 
+    /* 팬 제보(반영済) 카드 · 인증 배지(公式/本人) — 오시스테 게시판(board.html)과 동일한 색
+       배지 팔레트 */
+    .fan-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #f4edff;
+      color: #5e3d91;
+      border: 1.5px solid #cdb8e8;
+    }
+    .vbadge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1.5px solid;
+      white-space: nowrap;
+    }
+    .vbadge.official { background: #fff4d6; border-color: #e9c46a; color: #8a5a00; }
+    .vbadge.honnin { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-strong); }
+    .cat-pill.fan { background: #7a5aa8; }
+    .ticket.user { border-color: var(--pink); }
+    .hero-board {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 38px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--pink);
+      background: var(--pink-soft);
+      color: var(--accent-strong);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.board-link {
+      color: var(--accent-strong);
+      border-color: var(--pink);
+      background: var(--pink-soft);
+      text-decoration: none;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+    }
+
     .kw-pill {
       font-size: 11px;
       font-weight: 800;
@@ -1095,6 +1144,7 @@
         </div>
         <div class="hero-right">
           <span class="hero-badge">__IDOL_SPAN__</span>
+          <a class="hero-board" href="board.html" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
           <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
         </div>
       </div>
@@ -1173,6 +1223,10 @@
         <button class="chip toggle on" type="button" id="auto-toggle" aria-pressed="true"
           data-on-ko="자동 수집 포함 (__IDOL_AUTO__)" data-on-ja="自動収集あり（__IDOL_AUTO__）"
           data-off-ko="수동 큐레이션만" data-off-ja="手動のみ">자동 수집 포함 (__IDOL_AUTO__)</button>
+        <button class="chip toggle on" type="button" id="user-toggle" aria-pressed="true"
+          data-on-ko="팬 제보 포함 (__IDOL_USER__)" data-on-ja="ファン投稿あり（__IDOL_USER__）"
+          data-off-ko="팬 제보 숨김" data-off-ja="ファン投稿なし">팬 제보 포함 (__IDOL_USER__)</button>
+        <a class="chip board-link" href="board.html" data-ko="🎟️ 티켓 양도·교환 게시판" data-ja="🎟️ チケット譲渡・交換 掲示板">🎟️ 티켓 양도·교환 게시판</a>
       </div>
     </section>
 
@@ -1188,6 +1242,7 @@
       <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：__IDOL_UPDATED__">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: __IDOL_UPDATED__</p>
       <div class="footer-links">
         <a class="btn-prompt secondary" href="data/idol_availability.json" data-ko="빈방 데이터 JSON 보기" data-ja="空室データ JSON を見る">빈방 데이터 JSON 보기</a>
+        <a class="btn-prompt secondary" href="board.html" data-ko="🎟️ 정가양도·同行 게시판" data-ja="🎟️ 定価譲渡・同行 掲示板">🎟️ 정가양도·同行 게시판</a>
       </div>
     </section>
 
@@ -1202,10 +1257,12 @@
     const emptyEl = document.getElementById("empty");
     const statFavEl = document.getElementById("stat-fav");
     const autoToggle = document.getElementById("auto-toggle");
+    const userToggle = document.getElementById("user-toggle");
     let activeCat = "all";
     let activeRegion = "all";
     let searchTerm = "";
     let includeAuto = true;
+    let includeUser = true;
     const activeGenders = new Set();
     const activeCategories = new Set();
     const activeGenres = new Set();
@@ -1311,6 +1368,15 @@
       autoToggle.setAttribute("aria-pressed", includeAuto ? "true" : "false");
     }
 
+    function refreshUserToggleLabel() {
+      if (!userToggle) return;
+      const lang = currentLang() === "ja" ? "Ja" : "Ko";
+      const key = includeUser ? "on" : "off";
+      userToggle.textContent = userToggle.dataset[key + lang] || "";
+      userToggle.classList.toggle("on", includeUser);
+      userToggle.setAttribute("aria-pressed", includeUser ? "true" : "false");
+    }
+
     function syncFavsAndFilter() {
       let favCount = 0;
       let shown = 0;
@@ -1335,6 +1401,7 @@
 
         if (ok && activeRegion !== "all" && card.dataset.region !== activeRegion) ok = false;
         if (ok && !includeAuto && card.dataset.auto === "1") ok = false;
+        if (ok && !includeUser && card.dataset.user === "1") ok = false;
         if (ok && activeMonth && (card.dataset.month || "") !== activeMonth) ok = false;
         if (ok && !matchFilterSet(card.dataset.gender, activeGenders)) ok = false;
         if (ok && !matchFilterSet(card.dataset.category, activeCategories)) ok = false;
@@ -1348,12 +1415,13 @@
       });
 
       // 필터·검색 중에는 인라인 제휴 스트립을 숨겨 카드 흐름을 깔끔하게 유지한다.
-      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm || activeGenders.size > 0 || activeCategories.size > 0 || activeGenres.size > 0 || activeTargets.size > 0;
+      const filtering = activeCat !== "all" || activeRegion !== "all" || !!searchTerm || activeGenders.size > 0 || activeCategories.size > 0 || activeGenres.size > 0 || activeTargets.size > 0 || !includeUser;
       strips.forEach(strip => { strip.hidden = filtering; });
 
       statFavEl.textContent = String(favCount);
       emptyEl.hidden = shown > 0;
       refreshAutoToggleLabel();
+      refreshUserToggleLabel();
     }
 
     document.getElementById("list").addEventListener("click", (e) => {
@@ -1402,6 +1470,13 @@
     if (autoToggle) {
       autoToggle.addEventListener("click", () => {
         includeAuto = !includeAuto;
+        syncFavsAndFilter();
+      });
+    }
+
+    if (userToggle) {
+      userToggle.addEventListener("click", () => {
+        includeUser = !includeUser;
         syncFavsAndFilter();
       });
     }
@@ -1709,6 +1784,7 @@
           el.textContent = detailLabel(!!el.closest(".ticket")?.classList.contains("open"));
         });
         if (typeof refreshAutoToggleLabel === "function") refreshAutoToggleLabel();
+        if (typeof refreshUserToggleLabel === "function") refreshUserToggleLabel();
       }
 
       const saved = localStorage.getItem("pref:lang") || "ko";

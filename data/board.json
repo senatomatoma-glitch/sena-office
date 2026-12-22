@@ -1,0 +1,59 @@
+{
+ "schema": 1,
+ "generatedAt": "2026-12-22T11:44:09+09:00",
+ "today": "2026-12-22",
+ "inputHash": "466811ff1f5ea666",
+ "meta": {
+  "expireDays": 14,
+  "reportHideThreshold": 3,
+  "counts": {
+   "active": 0,
+   "closed": 0,
+   "teams": 0,
+   "events": 0,
+   "verified": 0,
+   "pendingVerifications": 0
+  },
+  "forms": {
+   "post": "https://docs.google.com/forms/d/e/1FAIpQLSc8afR2I_dPYC8W6zALVxEJ_dwZer7N3tW1cKz431Urwb6RBA/viewform",
+   "submission": "https://docs.google.com/forms/d/e/1FAIpQLSfGY_mfImCZCNV07A-0_dr1XdZcYJvfKLwjx_r_TARjZhWDHw/viewform",
+   "verify": "https://docs.google.com/forms/d/e/1FAIpQLSddsVgRpInzW_--TSXSy6kPyzdpRJLAHI9_5oy1zYkBxm5s0Q/viewform",
+   "report": "https://docs.google.com/forms/d/e/1FAIpQLSf6XWtU1sjim3zNu6fh2DbRjeQSvNS-k2shNfx9nbJRNloz7A/viewform",
+   "reportEntryPostId": "283328137"
+  },
+  "links": {
+   "board": "https://senatomatoma-glitch.github.io/sena-office/board.html",
+   "site": "https://senatomatoma-glitch.github.io/sena-office/idol-stay.html"
+  },
+  "postStats": {
+   "rows": 0,
+   "ok": 0,
+   "closed": 0,
+   "rejected": 0,
+   "hidden": 0
+  }
+ },
+ "posts": [],
+ "teams": [],
+ "events": [],
+ "badges": [],
+ "verifications": [],
+ "postStats": {
+  "rows": 0,
+  "ok": 0,
+  "closed": 0,
+  "rejected": 0,
+  "hidden": 0,
+  "reasons": {}
+ },
+ "submissionStats": {
+  "rows": 0,
+  "applied": 0,
+  "pending": 0,
+  "hidden": 0,
+  "skipped": 0,
+  "events": 0,
+  "teams": 0,
+  "merged_events": 0
+ }
+}

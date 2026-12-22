@@ -69,6 +69,8 @@ TEMPLATE_PATH = os.path.join(BASE, "config", "idol_stay_template.html")
 OUT_JSON = os.path.join(BASE, "data", "idol_availability.json")
 OUT_HTML = os.path.join(BASE, "idol-stay.html")
 AUTO_EVENTS_PATH = os.path.join(BASE, "data", "idol_events_auto.json")
+# 팬 제보(운영 확인 反映済) 공연 — scripts/apply_submissions.py 가 쓴다.
+USER_EVENTS_PATH = os.path.join(BASE, "data", "idol_events_user.json")
 
 CAT_LABEL = {"kpop": "K-POP", "jidol": "일본 아이돌", "chika": "지하아이돌", "oshi": "오시카츠"}
 DOW = ["월", "화", "수", "목", "금", "토", "일"]
@@ -1767,6 +1769,103 @@ def merge_all_events(curated: list, live_auto: list, portal_events: list):
     return out, {"portal_kept": kept, "portal_dropped": dropped}
 
 
+# --------------------------------------------------------------------------- 팬 제보 (data/idol_events_user.json)
+
+_FAN_REGION_MAP = {"osaka": "osaka", "kobe": "kobe", "tokyo": "tokyo", "yokohama": "tokyo",
+                   "nagoya": "other", "fukuoka": "other", "other": "other"}
+
+
+def load_user_events(today: datetime.date) -> list:
+    """팬 제보(反映済) 공연 data/idol_events_user.json → 카드용 이벤트 dict 목록.
+
+    파일에는 운영자가 확인해 反映済 로 바꾼 제보만 들어 있다(자동 반영 없음).
+    오늘 이후 일정만 카드로 쓴다. 출처(공식 링크)는 detailUrl 로 표시된다.
+    """
+    doc = load_json(USER_EVENTS_PATH)
+    out = []
+    for e in (doc.get("events") or []):
+        if not isinstance(e, dict):
+            continue
+        d = str(e.get("date") or "")
+        if not d or d < today.isoformat():
+            continue
+        try:
+            day = datetime.date.fromisoformat(d)
+        except ValueError:
+            continue
+        region = _FAN_REGION_MAP.get(str(e.get("region") or "other"), "other")
+        team = e.get("team") or {}
+        name_ja = str(team.get("nameJa") or "").strip()
+        name_ko = str(team.get("nameKo") or "").strip()
+        artist = name_ja or name_ko or str(e.get("name") or "팬 제보 공연").strip()
+        title = str(e.get("name") or artist).strip()
+        venue = str(e.get("venue") or "").strip() or "회장 미확인"
+        time_val = str(e.get("time") or "").strip()
+        if time_val:
+            time_val = "OPEN/START %s" % time_val
+        ticket_links = []
+        if str(e.get("ticketUrl") or "").startswith("http"):
+            ticket_links.append({"label": "티켓 페이지", "url": e["ticketUrl"]})
+        source = str(e.get("sourceUrl") or "").strip()
+        digest = hashlib.sha1(("%s|%s|%s" % (d, artist, title)).encode("utf-8")).hexdigest()[:10]
+        ev = {
+            "id": "fan-%s" % digest,
+            "cat": "fan",
+            "catLabel": "팬 제보",
+            "region": region,
+            "regionLabel": REGION_LABEL.get(region, "전국"),
+            "nook": region == "osaka",
+            "auto": False,
+            "user": True,
+            "fanBadge": e.get("badge") or None,
+            "sourceSite": "fan",
+            "detailUrl": source,
+            "artist": artist,
+            "tour": "팬이 제보하고 운영이 확인한 공연 · %s" % title,
+            "venue": venue,
+            "start": d,
+            "end": d,
+            "dateLabel": "%d.%d.%d(%s)" % (day.year, day.month, day.day, DOW[day.weekday()]),
+            "time": time_val or "공식 정보 확인",
+            "lineup": [name_ja or name_ko] if (name_ja or name_ko) else [],
+            "price": str(e.get("ticketInfo") or "").strip(),
+            "ticketNote": "팬 제보 · 운영 확인済 · 출처(공식) 링크에서 확인",
+            "tipTitle": "추천 숙소 · 이동 포인트",
+            "tip": "팬이 제보하고 운영이 확인한 일정이야. 공식 출처 링크에서 최신 정보를 확인해 줘.",
+            "transit": "",
+            "overlapNote": None,
+            "stay": {"mode": "fixed", "checkin": d,
+                     "checkout": (day + datetime.timedelta(days=1)).isoformat(),
+                     "nights": 1, "adults": 2},
+            "searchQuery": "Namba Osaka Japan" if region == "osaka" else "Japan",
+            "search": " ".join([artist, title, venue, "팬제보"]).lower(),
+        }
+        if ticket_links:
+            ev["ticketLinks"] = ticket_links
+        out.append(ev)
+    out.sort(key=lambda x: (x["start"], 0 if x.get("fanBadge") else 1))
+    return out
+
+
+def merge_user_events(events: list, user_events: list):
+    """수동·자동 일정 + 팬 제보를 (날짜+회장+공연명) 기준 중복 제거로 합친다."""
+    seen = set()
+    for e in events:
+        seen.add((e["start"], _venue_key(e.get("venue") or ""), _norm_name(e.get("artist") or "")))
+    out = list(events)
+    kept = dropped = 0
+    for e in user_events:
+        key = (e["start"], _venue_key(e.get("venue") or ""), _norm_name(e.get("artist") or ""))
+        if key in seen:
+            dropped += 1
+            continue
+        seen.add(key)
+        out.append(e)
+        kept += 1
+    out.sort(key=lambda x: (x["start"], 1 if x.get("auto") else 0))
+    return out, {"user_kept": kept, "user_dropped": dropped}
+
+
 # --------------------------------------------------------------------------- teams (성별·구분·장르·target_type)
 
 TEAMS_PATH = os.path.join(BASE, "data", "idol_teams.json")
@@ -2235,6 +2334,13 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     is_auto = bool(ev.get("auto"))
     auto_pill = ('\n              <span class="auto-pill" data-ko="자동 수집" data-ja="自動収集">자동 수집</span>'
                  if is_auto else "")
+    is_user = bool(ev.get("user"))
+    user_pill = ('\n              <span class="fan-pill" data-ko="팬 제보" data-ja="ファン投稿">팬 제보</span>'
+                 if is_user else "")
+    fan_badge = ""
+    if is_user and ev.get("fanBadge"):
+        fan_badge = ('\n              <span class="vbadge %s" title="공식 X 게시물로 확인됨 / 公式Xの投稿で確認済み">%s ✓</span>'
+                     % ("honnin" if ev["fanBadge"] == "本人" else "official", esc(str(ev["fanBadge"]))))
     kw_kw = has_idol_keyword(ev)
     kw_pill = ('\n              <span class="kw-pill" data-ko="🎤 아이돌 키워드" data-ja="🎤 アイドル系">🎤 아이돌 키워드</span>'
                if kw_kw else "")
@@ -2243,9 +2349,14 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
                  if event_info else "")
     official_link = ""
     if ev.get("detailUrl"):
-        official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
-                         'data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">'
-                         '🔗 공식 스케줄 페이지에서 확인</a>\n            ' % esc(ev["detailUrl"]))
+        if is_user:
+            official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
+                             'data-ko="🔗 출처(공식) 링크에서 확인" data-ja="🔗 出典（公式）リンクで確認">'
+                             '🔗 출처(공식) 링크에서 확인</a>\n            ' % esc(ev["detailUrl"]))
+        else:
+            official_link = ('<a class="official-link" href="%s" target="_blank" rel="noopener" '
+                             'data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">'
+                             '🔗 공식 스케줄 페이지에서 확인</a>\n            ' % esc(ev["detailUrl"]))
 
     overlap_box = ""
     if ev.get("overlapNote"):
@@ -2285,13 +2396,13 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
     ta_genres = esc("|".join(ta.get("genres") or []))
     ta_target = esc("|".join(ta.get("targets") or ["idol"]))
 
-    return """      <article class="ticket%(auto_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-search="%(search)s" data-gender="%(ta_gender)s" data-category="%(ta_category)s" data-genres="%(ta_genres)s" data-target="%(ta_target)s" data-month="%(month)s">
+    return """      <article class="ticket%(auto_cls)s%(user_cls)s" data-id="%(eid)s" data-cat="%(cat)s" data-region="%(region)s" data-nook="%(nook_flag)s" data-auto="%(auto_flag)s" data-user="%(user_flag)s" data-search="%(search)s" data-gender="%(ta_gender)s" data-category="%(ta_category)s" data-genres="%(ta_genres)s" data-target="%(ta_target)s" data-month="%(month)s">
         <div class="ticket-main" data-toggle="%(eid)s">
           <div class="ticket-row-top">
             <div class="tags">
               <span class="dday %(dd_class)s">%(dd_label)s</span>
               <span class="cat-pill %(cat)s">%(cat_label)s</span>
-              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s%(auto_pill)s%(kw_pill)s%(info_pill)s
+              <span class="region-pill">%(region_label)s</span>%(nook_pill)s%(overlap_pill)s%(auto_pill)s%(user_pill)s%(fan_badge)s%(kw_pill)s%(info_pill)s
             </div>
             <button class="star-btn" type="button" data-fav="%(eid)s" aria-label="관심 일정 찜하기">☆</button>
           </div>
@@ -2324,8 +2435,12 @@ def render_card(ev: dict, av: dict, today: datetime.date) -> str:
         "eid": eid,
         "cat": cat,
         "auto_cls": " auto" if is_auto else "",
+        "user_cls": " user" if is_user else "",
         "auto_flag": "1" if is_auto else "0",
+        "user_flag": "1" if is_user else "0",
         "auto_pill": auto_pill,
+        "user_pill": user_pill,
+        "fan_badge": fan_badge,
         "kw_pill": kw_pill,
         "info_pill": info_pill,
         "event_info": event_info,
@@ -2377,12 +2492,14 @@ def render_page(template: str, events: list, availability: list, today: datetime
     kobe = sum(1 for e in events if e["region"] == "kobe")
     chika = sum(1 for e in events if e["cat"] in ("chika", "oshi"))
     auto_count = sum(1 for e in events if e.get("auto"))
+    user_count = sum(1 for e in events if e.get("user"))
 
     tokens = {
         "<!--IDOL_CARDS-->": cards,
         "__IDOL_SPAN__": span,
         "__IDOL_TOTAL__": str(len(events)),
         "__IDOL_AUTO__": str(auto_count),
+        "__IDOL_USER__": str(user_count),
         "__IDOL_OSAKA__": str(osaka),
         "__IDOL_OSAKA_LABEL__": "오사카 (고베 %d)" % kobe,
         "__IDOL_OSAKA_LABEL_JA__": "大阪（神戸 %d）" % kobe,
@@ -2532,6 +2649,17 @@ def main(argv=None) -> int:
         events, merge_report = merge_all_events(curated, auto_events, portal_events)
         print("IDOL_MERGE portal_kept=%d portal_dropped=%d total=%d" % (
             merge_report["portal_kept"], merge_report["portal_dropped"], len(events)))
+        # 팬 제보(반영済) 공연 — 운영이 확인한 것만. 실패해도 기본 일정은 그대로.
+        user_report = {"user_kept": 0, "user_dropped": 0}
+        if os.environ.get("IDOL_USER_EVENTS", "1").strip() != "0":
+            try:
+                user_events = load_user_events(today)
+                if user_events:
+                    events, user_report = merge_user_events(events, user_events)
+            except Exception as exc:  # noqa: BLE001 - 제보 파일 문제로 페이지 전체가 멈추지 않게
+                print("IDOL_USER error %s" % type(exc).__name__)
+        print("IDOL_USER kept=%d dropped=%d total=%d" % (
+            user_report["user_kept"], user_report["user_dropped"], len(events)))
 
         # 팀 속성(성별·구분·장르·target_type) → data/idol_teams.json + 카드 data-* 속성
         teams_doc, teams_index = build_teams_doc(events, load_team_profiles(), now)
@@ -2561,6 +2689,7 @@ def main(argv=None) -> int:
         summary = summarize(events, availability)
         summary["auto"] = sum(1 for e in events if e.get("auto"))
         summary["portal"] = len(portal_events)
+        summary["user"] = sum(1 for e in events if e.get("user"))
         doc = {
             "schema": 1,
             "generatedAt": now.isoformat(timespec="seconds"),

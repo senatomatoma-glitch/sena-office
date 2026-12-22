@@ -3213,6 +3213,27 @@ def _run_idol_stay_sync():
         print("IDOL_STAY error", type(e).__name__, str(e)[:200])
 
 
+def _run_board_sync():
+    """오시스테 掲示板·팀 제보·인증 시트 → data/board.json 등을 이 5분 크론에 얹어 갱신한다.
+
+    별도 워크플로 파일 없이 Office 작업에 통합했다(날씨·Nook 달력·아이돌 숙소와 같은 경로).
+    파일 생성만 하고, 저장소 반영은 워크플로의 공통 게시 단계(publish_sync office)가 맡는다.
+    자체 게이트(BOARD_GATE_MINUTES, 기본 10분)로 제한하며, 여기서 실패해도 사무실 동기화는 막지 않는다.
+    """
+    try:
+        import sync_board
+    except Exception as e:
+        print("BOARD import_error", type(e).__name__)
+        return
+    try:
+        rc = sync_board.main([])
+        print("BOARD rc=%s" % rc)
+    except SystemExit as e:
+        print("BOARD exit", e)
+    except Exception as e:
+        print("BOARD error", type(e).__name__, str(e)[:200])
+
+
 def _run_shop_sync():
     """오시스테 굿즈·체키 주문 / 공동구매 시트 → data/shop.json · data/groupbuys.json 을 이 5분 크론에 얹어 갱신한다.
 
@@ -3242,6 +3263,7 @@ if __name__ == "__main__":
         _run_weather_sync()
         _run_nook_availability()
         _run_idol_stay_sync()
+        _run_board_sync()
         _run_shop_sync()
         print("OFFICE_METRICS", json.dumps({
             **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),
