@@ -1,13 +1,13 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-22T12:00:58+09:00",
+ "generatedAt": "2026-12-22T12:06:19+09:00",
  "today": "2026-12-22",
  "inputHash": "86b6f8765a26fec8",
  "meta": {
   "expireDays": 14,
   "reportHideThreshold": 3,
   "counts": {
-   "active": 1,
+   "active": 0,
    "closed": 0,
    "teams": 0,
    "events": 0,
@@ -26,56 +26,21 @@
    "site": "https://senatomatoma-glitch.github.io/sena-office/idol-stay.html"
   },
   "postStats": {
-   "rows": 1,
-   "ok": 1,
+   "rows": 0,
+   "ok": 0,
    "closed": 0,
    "rejected": 0,
    "hidden": 0
   }
  },
- "posts": [
-  {
-   "id": "post-06b35df9",
-   "createdAt": "2026-12-22 11:51",
-   "createdDate": "2026-12-22",
-   "expiresAt": "2027-01-05",
-   "daysLeft": 14,
-   "kind": "face_transfer",
-   "kindKo": "정가양도",
-   "kindJa": "定価譲渡",
-   "concert": "[テスト] 定期公演 Vol.1",
-   "eventDate": "2027-01-20",
-   "venue": "大阪 MUSE",
-   "region": "osaka",
-   "regionKo": "오사카",
-   "regionJa": "大阪",
-   "qty": 1,
-   "face": 3000,
-   "price": 3000,
-   "seat": "整理番号 A 100番台",
-   "handle": "@test_idol_official",
-   "handlePlatform": "x",
-   "links": {
-    "x": "https://x.com/test_idol_official",
-    "instagram": "https://www.instagram.com/test_idol_official/"
-   },
-   "note": "動作確認用のテスト投稿です",
-   "status": "active",
-   "reportCount": 0,
-   "badge": null,
-   "badgeTeam": null,
-   "verifiedAt": null,
-   "verifyMethod": null,
-   "verifyUrl": null
-  }
- ],
+ "posts": [],
  "teams": [],
  "events": [],
  "badges": [],
  "verifications": [],
  "postStats": {
-  "rows": 1,
-  "ok": 1,
+  "rows": 0,
+  "ok": 0,
   "closed": 0,
   "rejected": 0,
   "hidden": 0,
