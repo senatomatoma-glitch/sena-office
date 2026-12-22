@@ -756,6 +756,19 @@
       white-space: nowrap;
     }
     .top-req-btn:active { transform: scale(0.96); opacity: 0.85; }
+    .top-req-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-req-btn.board-btn {
+      background: var(--pink-soft);
+      border-color: var(--pink);
+      color: var(--accent-strong);
+      font-weight: 800;
+    }
+    .top-req-bar { flex-wrap: wrap; }
 
 
     .aff-inline {
@@ -937,6 +950,17 @@
     .footer-card { background: var(--bg-elev); border-color: var(--line); }
     .empty { background: var(--bg-elev); border-color: var(--line); }
     .note { color: var(--muted); }
+    /* OSHISTE_HEADER_FIX */
+    .hero-brand { min-width: 0; flex: 1 1 auto; }
+    .hero-right { gap: 5px; }
+    .hero h1 { font-size: clamp(26px, 6.4vw, 40px); white-space: nowrap; }
+    .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .hero-meta .hero-badge { font-size: 11px; padding: 4px 9px; }
+    .fav-toggle { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #FFFFFF; color: var(--ink); font-family: var(--font-body); font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .fav-toggle.active { background: var(--pink); border-color: var(--accent); color: #4A3F44; box-shadow: 0 4px 10px rgba(242, 120, 155, 0.22); }
+    .fav-toggle:active { transform: scale(0.95); }
+    .hero-board { min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+    /* /OSHISTE_HEADER_FIX */
     /* /OSHISTE_THEME */
     /* IDOL_EVENT_INFO */
     .event-info {
@@ -1030,24 +1054,27 @@
           <h1>오시스테</h1>
         </div>
         <div class="hero-right">
-          <span class="hero-badge">2026.12–2027.04</span>
+          <button id="fav-toggle" class="fav-toggle" type="button" aria-pressed="false">★ 찜</button>
           <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
         </div>
+      </div>
+      <div class="hero-meta">
+        <span class="hero-badge">2026.12–2027.04</span>
       </div>
       <p class="hero-sub">K-POP · 일본 아이돌 · 지하아이돌 · 오시카츠 일정과 에어비앤비 체크인/아웃 날짜를 한 번에!</p>
     </header>
 
     <section class="stats" aria-label="요약">
       <div class="stat">
-        <div class="stat-num" id="stat-total">46</div>
+        <div class="stat-num" id="stat-total">52</div>
         <div class="stat-lbl">전체</div>
       </div>
       <div class="stat">
-        <div class="stat-num mint" id="stat-osaka">29</div>
+        <div class="stat-num mint" id="stat-osaka">34</div>
         <div class="stat-lbl">오사카 (고베 3)</div>
       </div>
       <div class="stat">
-        <div class="stat-num amber" id="stat-chika">17</div>
+        <div class="stat-num amber" id="stat-chika">23</div>
         <div class="stat-lbl">지하·오시카츠</div>
       </div>
       <div class="stat">
@@ -1067,7 +1094,6 @@
         <button class="chip" type="button" data-cat="jidol">일본 아이돌</button>
         <button class="chip" type="button" data-cat="chika">지하아이돌</button>
         <button class="chip" type="button" data-cat="oshi">오시카츠</button>
-        <button class="chip" type="button" data-cat="fav">★ 관심 찜</button>
       </div>
       <div class="filter-strip" id="region-filters">
         <button class="chip sub" type="button" data-region="osaka">오사카</button>
@@ -1109,7 +1135,10 @@
 
     <div class="top-req-bar">
       <span class="top-req-meta" id="top-req-meta">기준일: 2026-12-22 · 총 52건</span>
-      <a class="top-req-btn" id="top-req-btn" href="https://senatomatoma-glitch.github.io/sena-office/idol-stay.html" rel="noopener">🌐 최신판 보기</a>
+      <span class="top-req-actions">
+        <a class="top-req-btn board-btn" id="top-board-btn" href="https://senatomatoma-glitch.github.io/sena-office/board.html" rel="noopener" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
+        <a class="top-req-btn" id="top-req-btn" href="https://senatomatoma-glitch.github.io/sena-office/idol-stay.html" rel="noopener">🌐 최신판 보기</a>
+      </span>
     </div>
 
     <div class="month-tabs" id="month-tabs" role="tablist" aria-label="월별 보기" data-default="2026-12"></div>
@@ -3542,6 +3571,33 @@
     const emptyEl = document.getElementById("empty");
     const statFavEl = document.getElementById("stat-fav");
     let activeCat = "all";
+    const favToggleEl = document.getElementById("fav-toggle");
+
+    function syncFavToggle(favCount) {
+      if (!favToggleEl) return;
+      const on = activeCat === "fav";
+      favToggleEl.classList.toggle("active", on);
+      favToggleEl.setAttribute("aria-pressed", on ? "true" : "false");
+      const ja = document.documentElement.getAttribute("data-lang") === "ja";
+      favToggleEl.textContent = "★ " + (ja ? "保存" : "찜") + (favCount > 0 ? " " + favCount : "");
+    }
+
+    function updateStats() {
+      const total = cards.length;
+      const osaka = cards.filter(c => (c.dataset.region || "") === "osaka").length;
+      const kobe = cards.filter(c => (c.dataset.region || "") === "kobe").length;
+      const chika = cards.filter(c => c.dataset.cat === "chika" || c.dataset.cat === "oshi").length;
+      const st = document.getElementById("stat-total"); if (st) st.textContent = String(total);
+      const so = document.getElementById("stat-osaka"); if (so) so.textContent = String(osaka);
+      const sc = document.getElementById("stat-chika"); if (sc) sc.textContent = String(chika);
+      const lbl = document.querySelectorAll(".stats .stat-lbl");
+      if (lbl.length >= 2) {
+        const ja = document.documentElement.getAttribute("data-lang") === "ja";
+        lbl[1].textContent = ja ? "大阪（神戸 " + kobe + "）" : "오사카 (고베 " + kobe + ")";
+      }
+      return { total: total, osaka: osaka, kobe: kobe, chika: chika };
+    }
+
     let activeRegion = "all";
     let searchTerm = "";
     const activeGenders = new Set();
@@ -3669,6 +3725,7 @@
 
       statFavEl.textContent = String(favCount);
       emptyEl.hidden = shown > 0;
+      syncFavToggle(favCount);
     }
 
     document.getElementById("list").addEventListener("click", (e) => {
@@ -3714,6 +3771,14 @@
       syncFavsAndFilter();
     });
 
+    if (favToggleEl) {
+      favToggleEl.addEventListener("click", () => {
+        activeCat = activeCat === "fav" ? "all" : "fav";
+        document.querySelectorAll("#cat-filters .chip").forEach(c => c.classList.toggle("active", activeCat === "all" && c.dataset.cat === "all"));
+        syncFavsAndFilter();
+      });
+    }
+
     const searchInput = document.getElementById("search");
     const clearBtn = document.getElementById("clear-search");
     searchInput.addEventListener("input", () => {
@@ -3728,6 +3793,7 @@
       syncFavsAndFilter();
     });
 
+    updateStats();
     renderMonthTabs();
     syncFavsAndFilter();
   </script>
@@ -3845,6 +3911,10 @@
         });
         btn.textContent = t.btnToggle;
         if (typeof renderMonthTabs === "function") renderMonthTabs();
+        if (typeof updateStats === "function") updateStats();
+        if (typeof syncFavToggle === "function" && typeof isFav === "function") {
+          syncFavToggle(cards.filter(c => isFav(c.dataset.id)).length);
+        }
 
 
         // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)

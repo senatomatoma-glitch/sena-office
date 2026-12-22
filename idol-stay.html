@@ -1131,6 +1131,17 @@
     .month-tab.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #FFFFFF; box-shadow: 0 6px 14px rgba(196, 61, 104, 0.22); }
     .month-tab .m-count { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; margin-left: 4px; opacity: .85; }
     /* /OSHISTE_FILTERS */
+    /* OSHISTE_HEADER_FIX */
+    .hero-brand { min-width: 0; flex: 1 1 auto; }
+    .hero-right { gap: 5px; }
+    .hero h1 { font-size: clamp(26px, 6.4vw, 40px); white-space: nowrap; }
+    .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .hero-meta .hero-badge { font-size: 11px; padding: 4px 9px; }
+    .fav-toggle { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #FFFFFF; color: var(--ink); font-family: var(--font-body); font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .fav-toggle.active { background: var(--pink); border-color: var(--accent); color: #4A3F44; box-shadow: 0 4px 10px rgba(242, 120, 155, 0.22); }
+    .fav-toggle:active { transform: scale(0.95); }
+    .hero-board { min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+    /* /OSHISTE_HEADER_FIX */
     /* /OSHISTE_THEME */
   </style>
 </head>
@@ -1143,10 +1154,13 @@
           <h1>오시스테</h1>
         </div>
         <div class="hero-right">
-          <span class="hero-badge">2026.12–2027.04</span>
-          <a class="hero-board" href="board.html" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
+          <button id="fav-toggle" class="fav-toggle" type="button" aria-pressed="false">★ 찜</button>
           <button id="lang-toggle" class="lang-btn" type="button" aria-label="언어 전환">JA</button>
         </div>
+      </div>
+      <div class="hero-meta">
+        <span class="hero-badge">2026.12–2027.04</span>
+        <a class="hero-board" href="board.html" data-ko="🎟️ 게시판" data-ja="🎟️ 掲示板">🎟️ 게시판</a>
       </div>
       <p class="hero-sub">K-POP · 일본 아이돌 · 지하아이돌 · 오시카츠 일정과 에어비앤비 체크인/아웃 날짜를 한 번에!</p>
     </header>
@@ -1181,7 +1195,6 @@
         <button class="chip" type="button" data-cat="jidol">일본 아이돌</button>
         <button class="chip" type="button" data-cat="chika">지하아이돌</button>
         <button class="chip" type="button" data-cat="oshi">오시카츠</button>
-        <button class="chip" type="button" data-cat="fav">★ 관심 찜</button>
       </div>
       <div class="filter-strip" id="region-filters" role="group" aria-label="지역">
         <button class="chip sub" type="button" data-region="osaka">오사카</button>
@@ -18323,7 +18336,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>난바 숙소 도보권! 공연 후 도톤보리 야식까지 동선이 완벽해.</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (3/2~3/3):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-02&amp;check_out=2027-03-03&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-02&amp;check_out=2027-03-03&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/2~3/3). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <div class="access-box">
               <strong>시간:</strong> 공식 안내 확인 · <strong>메모:</strong> 평일 화요일<br>
               <strong>연동 숙박:</strong> 2027-03-02 → 2027-03-03 (1박, 성인 2명 기본)
@@ -18332,8 +18345,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sf9-osaka-20270302">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-02&amp;check_out=2027-03-03&amp;adults=2">★ 추천 숙소 (2실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-02&amp;checkout=2027-03-03&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-02&amp;checkout=2027-03-03&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18371,7 +18383,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>梅田BANGBOO 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (3/4~3/5):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-04&amp;check_out=2027-03-05&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-04&amp;check_out=2027-03-05&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-04&amp;check_out=2027-03-05&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/4~3/5). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://bangboo.jp/schedule/detail/55873" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:30 / START 19:30 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18381,8 +18393,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-bangboo-55873">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-03-04&amp;check_out=2027-03-05&amp;adults=2">★ 추천 숙소 (3실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-03-04&amp;checkout=2027-03-05&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-03-04&amp;checkout=2027-03-05&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18507,7 +18518,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status full-room">추천 숙소는 해당 날짜(3/12~3/13)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/12~3/13). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/53417" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:30 / START 19:00 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18517,7 +18528,6 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-53417">상세 · 팁</button>
-            <span class="btn-airbnb full-badge">추천 숙소 마감</span>
             <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-12&amp;checkout=2027-03-13&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
@@ -18555,7 +18565,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (3/13~3/14):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-13&amp;check_out=2027-03-14&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/13~3/14). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56638" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:45 / START 19:30 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18565,8 +18575,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-56638">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-13&amp;check_out=2027-03-14&amp;adults=2">★ 추천 숙소 (1실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-13&amp;checkout=2027-03-14&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-13&amp;checkout=2027-03-14&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18602,7 +18611,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>난바 숙소 → 오사카조 홀(모리노미야/오사카조코엔) 약 20~25분. 봄 연휴 핵심 수요!</div>
             </div>
-            <div class="nook-status full-room">추천 숙소는 해당 날짜(3/20~3/22)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/20~3/22). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <div class="access-box">
               <strong>시간:</strong> 토 17:30 / 일 15:30 · <strong>메모:</strong> 지정석 ¥11,000<br>
               <strong>연동 숙박:</strong> 2027-03-20 → 2027-03-22 (2박, 성인 2명 기본)
@@ -18612,7 +18621,6 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="sakura-osaka-20270320">상세 · 팁</button>
-            <span class="btn-airbnb full-badge">추천 숙소 마감</span>
             <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Osaka-jo%20Hall%20Osaka%20Japan/homes?checkin=2027-03-20&amp;checkout=2027-03-22&amp;adults=2">에어비앤비 (2박)</a>
           </div>
         </div>
@@ -18650,7 +18658,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status full-room">추천 숙소는 해당 날짜(3/21~3/22)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/21~3/22). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/54936" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:30 / START 19:00 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18660,7 +18668,6 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-54936">상세 · 팁</button>
-            <span class="btn-airbnb full-badge">추천 숙소 마감</span>
             <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-21&amp;checkout=2027-03-22&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
@@ -18698,7 +18705,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 BEYOND 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (3/23~3/24):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/23~3/24). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/58211" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18708,8 +18715,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-beyond-58211">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-03-23&amp;check_out=2027-03-24&amp;adults=2">★ 추천 숙소 (3실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-23&amp;checkout=2027-03-24&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-23&amp;checkout=2027-03-24&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18747,7 +18753,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status full-room">추천 숙소는 해당 날짜(3/27~3/28)에 예약 마감됐어. 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/27~3/28). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/52377" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 11:30 / START 12:00 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18757,7 +18763,6 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-52377">상세 · 팁</button>
-            <span class="btn-airbnb full-badge">추천 숙소 마감</span>
             <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-27&amp;checkout=2027-03-28&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
@@ -18794,7 +18799,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>벚꽃 시즌 주말 + Zepp Namba! 난바 숙소 요금·공실 미리 챙기기 딱 좋아.</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (3/28~3/29):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-28&amp;check_out=2027-03-29&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-28&amp;check_out=2027-03-29&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/28~3/29). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <div class="access-box">
               <strong>시간:</strong> 18:00 · <strong>메모:</strong> 벚꽃 시즌 일요일<br>
               <strong>연동 숙박:</strong> 2027-03-28 → 2027-03-29 (1박, 성인 2명 기본)
@@ -18803,8 +18808,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="izna-osaka-20270328">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-03-28&amp;check_out=2027-03-29&amp;adults=2">★ 추천 숙소 (2실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-28&amp;checkout=2027-03-29&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-03-28&amp;checkout=2027-03-29&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18841,7 +18845,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 BEYOND 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (3/30~3/31):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-30&amp;check_out=2027-03-31&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(3/30~3/31). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56676" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:00 / START 18:30 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18851,8 +18855,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-beyond-56676">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-03-30&amp;check_out=2027-03-31&amp;adults=2">★ 추천 숙소 (1실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-30&amp;checkout=2027-03-31&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-03-30&amp;checkout=2027-03-31&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18888,7 +18891,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>벚꽃 절정 시즌 + 에스파 교세라돔! 난바 숙소 최고 성수기.</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (4/3~4/5):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-05&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/3~4/5). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <div class="access-box">
               <strong>시간:</strong> 토 18:30 / 일 16:00 · <strong>메모:</strong> 벚꽃 시즌 돔 2회<br>
               <strong>연동 숙박:</strong> 2027-04-03 → 2027-04-05 (2박, 성인 2명 기본)
@@ -18898,8 +18901,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="aespa-osaka-20270403">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-05&amp;adults=2">★ 추천 숙소 (1실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Kyocera%20Dome%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-05&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Kyocera%20Dome%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-05&amp;adults=2">에어비앤비 (2박)</a>
           </div>
         </div>
       </article>
@@ -18937,7 +18939,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 BEYOND 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (4/3~4/4):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/3~4/4). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/52525" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 14:00 / START 14:30 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18947,8 +18949,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-beyond-52525">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">★ 추천 숙소 (1실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-04&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-04&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -18986,7 +18987,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 BEYOND 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 1실 (4/3~4/4):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">누쿠하우스 5 · 아침 햇살</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/3~4/4). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/56709" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:00 / START 18:30 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -18996,8 +18997,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-beyond-56709">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-04-03&amp;check_out=2027-04-04&amp;adults=2">★ 추천 숙소 (1실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-04&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-03&amp;checkout=2027-04-04&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -19035,7 +19035,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (4/8~4/9):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 3 · 종이등 아래</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/8~4/9). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/56561" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:30 / START 19:00 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -19045,8 +19045,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-56561">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-08&amp;check_out=2027-04-09&amp;adults=2">★ 추천 숙소 (3실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-08&amp;checkout=2027-04-09&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-08&amp;checkout=2027-04-09&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -19083,7 +19082,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (4/9~4/10):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-09&amp;check_out=2027-04-10&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-09&amp;check_out=2027-04-10&amp;adults=2">누쿠하우스 3 · 종이등 아래</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/9~4/10). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/55218" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -19093,8 +19092,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-55218">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-09&amp;check_out=2027-04-10&amp;adults=2">★ 추천 숙소 (2실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-09&amp;checkout=2027-04-10&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-09&amp;checkout=2027-04-10&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -19132,7 +19130,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 DROP 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 2실 (4/16~4/17):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-16&amp;check_out=2027-04-17&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738348983031069227?check_in=2027-04-16&amp;check_out=2027-04-17&amp;adults=2">누쿠하우스 4 · 달빛 테라스</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/16~4/17). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.clubdrop.jp/schedule/detail/54384" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> 공식 스케줄 확인 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -19142,8 +19140,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-clubdrop-54384">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-16&amp;check_out=2027-04-17&amp;adults=2">★ 추천 숙소 (2실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-16&amp;checkout=2027-04-17&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-16&amp;checkout=2027-04-17&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -19181,7 +19178,7 @@
               <div class="access-title">추천 숙소 · 이동 포인트</div>
               <div>アメリカ村 BEYOND 공식 스케줄에서 자동 수집한 일정이야. 난바 숙소에서 도보·전철로!</div>
             </div>
-            <div class="nook-status open-room"><strong>난바 추천 숙소 가능 3실 (4/27~4/28):</strong><div class="mini-room-list"><a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 1 · 노을 지는 발코니</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 2 · 아메리카무라 뷰</a> <a class="mini-room-link" href="https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">누쿠하우스 3 · 종이등 아래</a></div></div>
+            <div class="nook-status unknown-room">추천 숙소 빈방은 아직 확인 범위 밖이야(4/27~4/28). 옆 버튼으로 주변 숙소를 볼 수 있어.</div>
             <a class="official-link" href="https://www.beyond-osaka.jp/schedule/detail/57064" target="_blank" rel="noopener" data-ko="🔗 공식 스케줄 페이지에서 확인" data-ja="🔗 公式スケジュールページで確認">🔗 공식 스케줄 페이지에서 확인</a>
             <div class="access-box">
               <strong>시간:</strong> OPEN 18:30 / START 19:00 · <strong>메모:</strong> 자동 수집 · 최신 정보는 공식 페이지에서 확인<br>
@@ -19191,8 +19188,7 @@
           </div>
           <div class="stub-actions">
             <button class="btn-detail" type="button" data-toggle="auto-beyond-57064">상세 · 팁</button>
-            <a class="btn-airbnb nook-direct" href="https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-04-27&amp;check_out=2027-04-28&amp;adults=2">★ 추천 숙소 (3실 가능)</a>
-            <a class="btn-airbnb sub-search" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-27&amp;checkout=2027-04-28&amp;adults=2">주변 검색</a>
+            <a class="btn-airbnb" href="https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-04-27&amp;checkout=2027-04-28&amp;adults=2">에어비앤비 (1박)</a>
           </div>
         </div>
       </article>
@@ -19201,7 +19197,7 @@
 
     <section class="footer-card">
       <h2 class="footer-title" data-ko="자동 갱신 안내" data-ja="自動更新のご案内">자동 갱신 안내</h2>
-      <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 11:48 JST" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：2026-12-22 11:48 JST">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 11:48 JST</p>
+      <p class="footer-desc" data-ko="이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 11:54 JST" data-ja="このページは GitHub Actions が約30分ごとに難波のおすすめ宿（ぬくハウス 1〜5）の予約カレンダーを照合して更新します。最終照合：2026-12-22 11:54 JST">이 페이지는 GitHub Actions가 30분마다 난바 추천 숙소(누쿠하우스 1~5)의 예약 달력을 다시 대조해 갱신합니다. 마지막 대조: 2026-12-22 11:54 JST</p>
       <div class="footer-links">
         <a class="btn-prompt secondary" href="data/idol_availability.json" data-ko="빈방 데이터 JSON 보기" data-ja="空室データ JSON を見る">빈방 데이터 JSON 보기</a>
         <a class="btn-prompt secondary" href="board.html" data-ko="🎟️ 정가양도·同行 게시판" data-ja="🎟️ 定価譲渡・同行 掲示板">🎟️ 정가양도·同行 게시판</a>
@@ -19209,7 +19205,7 @@
     </section>
 
     <p class="note">
-      기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 11:48 JST)
+      기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 11:54 JST)
     </p>
   </div>
 
@@ -19221,6 +19217,33 @@
     const autoToggle = document.getElementById("auto-toggle");
     const userToggle = document.getElementById("user-toggle");
     let activeCat = "all";
+    const favToggleEl = document.getElementById("fav-toggle");
+
+    function syncFavToggle(favCount) {
+      if (!favToggleEl) return;
+      const on = activeCat === "fav";
+      favToggleEl.classList.toggle("active", on);
+      favToggleEl.setAttribute("aria-pressed", on ? "true" : "false");
+      const ja = document.documentElement.getAttribute("data-lang") === "ja";
+      favToggleEl.textContent = "★ " + (ja ? "保存" : "찜") + (favCount > 0 ? " " + favCount : "");
+    }
+
+    function updateStats() {
+      const total = cards.length;
+      const osaka = cards.filter(c => (c.dataset.region || "") === "osaka").length;
+      const kobe = cards.filter(c => (c.dataset.region || "") === "kobe").length;
+      const chika = cards.filter(c => c.dataset.cat === "chika" || c.dataset.cat === "oshi").length;
+      const st = document.getElementById("stat-total"); if (st) st.textContent = String(total);
+      const so = document.getElementById("stat-osaka"); if (so) so.textContent = String(osaka);
+      const sc = document.getElementById("stat-chika"); if (sc) sc.textContent = String(chika);
+      const lbl = document.querySelectorAll(".stats .stat-lbl");
+      if (lbl.length >= 2) {
+        const ja = document.documentElement.getAttribute("data-lang") === "ja";
+        lbl[1].textContent = ja ? "大阪（神戸 " + kobe + "）" : "오사카 (고베 " + kobe + ")";
+      }
+      return { total: total, osaka: osaka, kobe: kobe, chika: chika };
+    }
+
     let activeRegion = "all";
     let searchTerm = "";
     let includeAuto = true;
@@ -19384,6 +19407,7 @@
       emptyEl.hidden = shown > 0;
       refreshAutoToggleLabel();
       refreshUserToggleLabel();
+      syncFavToggle(favCount);
     }
 
     document.getElementById("list").addEventListener("click", (e) => {
@@ -19429,6 +19453,14 @@
       syncFavsAndFilter();
     });
 
+    if (favToggleEl) {
+      favToggleEl.addEventListener("click", () => {
+        activeCat = activeCat === "fav" ? "all" : "fav";
+        document.querySelectorAll("#cat-filters .chip").forEach(c => c.classList.toggle("active", activeCat === "all" && c.dataset.cat === "all"));
+        syncFavsAndFilter();
+      });
+    }
+
     if (autoToggle) {
       autoToggle.addEventListener("click", () => {
         includeAuto = !includeAuto;
@@ -19457,6 +19489,7 @@
       syncFavsAndFilter();
     });
 
+    updateStats();
     renderMonthTabs();
     syncFavsAndFilter();
   </script>
@@ -19487,7 +19520,7 @@
           detailOpen: "상세 · 팁",
           detailClose: "접기",
           btnToggle: "JA",
-          note: "기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 11:48 JST)"
+          note: "기준일: 2026-12-22 · 오사카 일정은 엄선된 난바 추천 숙소의 실제 예약 가능 여부를 대조해 빈방이 있으면 맨 앞 초록 버튼으로 바로 연결됩니다. 여러 날 진행되는 공연은 ‘상세 · 팁’ 안에 ‘첫날 1박’ 버튼도 함께 들어 있어요. (GitHub Actions 자동 갱신 2026-12-22 11:54 JST)"
         },
         ja: {
           title: "推しステ",
@@ -19511,7 +19544,7 @@
           detailOpen: "詳細・ヒント",
           detailClose: "閉じる",
           btnToggle: "KO",
-          note: "更新基準日：2026-12-22 · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 2026-12-22 11:48 JST)"
+          note: "更新基準日：2026-12-22 · 大阪公演は難波エリアのおすすめ宿の空室状況を照合し、空きがあれば緑ボタンで直接開けます（満室時は周辺検索）。 (GitHub Actions 自動更新 2026-12-22 11:54 JST)"
         }
       };
 
@@ -19552,6 +19585,10 @@
         });
         btn.textContent = t.btnToggle;
         if (typeof renderMonthTabs === "function") renderMonthTabs();
+        if (typeof updateStats === "function") updateStats();
+        if (typeof syncFavToggle === "function" && typeof isFav === "function") {
+          syncFavToggle(cards.filter(c => isFav(c.dataset.id)).length);
+        }
 
         // 3. Translate ticket card body text (venues, access tips, transit tips, date weekdays)
         const bodyPairs = [
