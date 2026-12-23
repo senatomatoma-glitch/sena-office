@@ -33,6 +33,7 @@ def summarize_source_health(payload: dict) -> dict:
                                             or payment_audit.get("warning_months")
                                             or payment_audit.get("review_months")))
     if (source.get("summary") and source.get("ledger") and ops.get("ok")
+            and (ops.get("tomorrow") or {}).get("ok") is not False
             and not night_differences and not overlaps and not audit_issues and not payment_issues
             and not official_differences and not current_official_pending and not pending_payments):
         airbnb = "verified"
@@ -97,6 +98,9 @@ def summarize_source_health(payload: dict) -> dict:
                     "payment_warnings": payment_audit.get("warnings") or [],
                     "current_official_pending": current_official_pending,
                     "cancellation_payment_pending_months": pending_payments,
+                    "official_gap_cancellation_candidate_months": [
+                        m["month"] for m in payment_audit.get("months") or []
+                        if m.get("official_gap_matches_cancellations")],
                     "pending_cancellation_match_months": [
                         m["month"] for m in payment_audit.get("months") or []
                         if m.get("pending_cancellation_match")],

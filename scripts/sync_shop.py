@@ -17,7 +17,6 @@
 """
 from __future__ import annotations
 
-import base64
 import datetime
 import hashlib
 import json
@@ -55,38 +54,9 @@ class SourceError(RuntimeError):
 
 
 # ---------------------------------------------------------------- Google Sheets
-def _b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
-
-
 def get_google_token(sa_info: dict, scope: str = SHEET_SCOPE) -> str:
-    """서비스 계정(GOOGLE_SA_JSON)으로 Sheets 읽기 전용 액세스 토큰을 받는다."""
-    import time
-
-    now = int(time.time())
-    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
-    claim = _b64url(json.dumps({
-        "iss": sa_info["client_email"], "scope": scope,
-        "aud": "https://oauth2.googleapis.com/token",
-        "exp": now + 3600, "iat": now,
-    }).encode())
-    signing_input = f"{header}.{claim}".encode("ascii")
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import padding
-
-    key = serialization.load_pem_private_key(sa_info["private_key"].encode("utf-8"), password=None)
-    sig = key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
-    jwt_token = f"{header}.{claim}.{_b64url(sig)}"
-    body = urllib.parse.urlencode({
-        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion": jwt_token,
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://oauth2.googleapis.com/token", data=body, method="POST",
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))["access_token"]
+    from office_google_auth import service_token
+    return service_token(sa_info, scope, timeout=20)
 
 
 def fetch_values(token: str, sheet_id: str, a1: str, timeout: int = 25) -> list:

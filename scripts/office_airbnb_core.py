@@ -446,6 +446,13 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                   and cancelled[key] == -delta_paid):
                 # A scheduled date passing does not prove receipt.
                 due_match = {"net": cancelled[key], "latest_due": latest_due_date[key].isoformat()}
+        # If the ledger balances with settlement and its active-only component
+        # equals the official total, flag an arithmetic lead, not proof of a
+        # settled cancellation. Do not change the warning or the revenue basis.
+        official_gap_candidate = bool(
+            complete and result == "official_summary_mismatch" and delta_paid == 0
+            and official_difference == -cancelled[key]
+        )
         split_difference = None
         if (official_difference == 0 and type(entry.get("confirmed")) is int
                 and type(entry.get("expected")) is int
@@ -463,6 +470,7 @@ def audit_payment_totals(rows, norm_date, official=None, today=None):
                        "difference_vs_paid": delta_paid, "official_total": official_total,
                        "pending_cancellation_match": pending_match,
                        "due_cancellation_match": due_match,
+                       "official_gap_matches_cancellations": official_gap_candidate,
                        "received_difference_at_equal_total": split_difference,
                        "difference_vs_official": (official_total - paid_total
                                                   if official_total is not None and paid_total is not None else None),
