@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-23T23:43:01+09:00",
+ "generatedAt": "2026-12-24T00:08:09+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -43,11 +43,11 @@
   "pages_ok": 30,
   "pages_failed": 0,
   "entries": 198,
-  "kept": 94,
-  "dropped_past": 92,
-  "dropped_curated": 7,
+  "kept": 91,
+  "dropped_past": 96,
+  "dropped_curated": 6,
   "dropped_same": 5,
-  "detail_cached": 94,
+  "detail_cached": 91,
   "detail_fetched": 0,
   "detail_failed": 0,
   "keyword_filtered": 206,
@@ -55,177 +55,6 @@
   "errors": []
  },
  "events": [
-  {
-   "id": "auto-clubdrop-53120",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/53120",
-   "artist": "CØCØRIZE 東名阪 ONE MAN TOUR 『ZERO - Ø1 - WAN』",
-   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 DROP",
-   "start": "2026-12-23",
-   "end": "2026-12-23",
-   "dateLabel": "2026.12.23(수)",
-   "time": "OPEN 19:00 / START 20:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-23",
-    "checkout": "2026-12-24",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "cøcørize 東名阪 one man tour 『zero - ø1 - wan』 아메리카무라 drop 아메무라 osaka 2026-12-23 지하아이돌 자동수집 cøcørize(band set)",
-   "lineup": [
-    "CØCØRIZE(BAND SET)"
-   ],
-   "openTime": "19:00",
-   "startTime": "20:00",
-   "timeText": "",
-   "price": "Ø1チケット:¥30,000 / Sチケット:¥11,000 / 一般:¥3,500（入場時別途1D代金¥700-必要）",
-   "ticketLinks": [
-    {
-     "label": "TIGET",
-     "url": "https://tiget.net/events/514839"
-    },
-    {
-     "label": "TIGET",
-     "url": "https://tiget.net/events/516714"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-vijon-54805",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "기타호리에",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "vijon",
-   "detailUrl": "https://vijon.jp/schedule/detail/54805",
-   "artist": "DOG☆STAR pre.【sumida生誕祭Lv.56】",
-   "tour": "北堀江club vijon 공식 스케줄 자동 수집",
-   "venue": "기타호리에 club vijon",
-   "start": "2026-12-23",
-   "end": "2026-12-23",
-   "dateLabel": "2026.12.23(수)",
-   "time": "OPEN 18:30 / START 19:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-23",
-    "checkout": "2026-12-24",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Kitahorie Osaka Japan",
-   "search": "dog☆star pre.【sumida生誕祭lv.56】 기타호리에 club vijon 기타호리에 osaka 2026-12-23 지하아이돌 자동수집 dog☆star カナデ tiger&dragon the koko who wonder who",
-   "lineup": [
-    "DOG☆STAR",
-    "カナデ",
-    "TIGER&DRAGON",
-    "The KOKO",
-    "WHO WONDER WHO"
-   ],
-   "openTime": "18:30",
-   "startTime": "19:00",
-   "timeText": "",
-   "price": "①入場チケットADV/DOOR ¥2,500/¥3,000 別途Drink代￥700 (GIGGS) ②ツイキャスプレミアム配信チケット ￥2,300 (ツイキャス)",
-   "ticketLinks": [
-    {
-     "label": "티켓",
-     "url": "https://giggs.eggs.mu/vyAycHq"
-    },
-    {
-     "label": "티켓",
-     "url": "https://premier.twitcasting.tv/clubvijon/shopcart/460302"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-zeela-54109",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "우메다",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "zeela",
-   "detailUrl": "https://osaka-zeela.jp/schedule/detail/54109",
-   "artist": "New City Mvmt 1st ONEMAN LIVE “ MOVEMENT ”",
-   "tour": "梅田Zeela 공식 스케줄 자동 수집",
-   "venue": "우메다 Zeela",
-   "start": "2026-12-23",
-   "end": "2026-12-23",
-   "dateLabel": "2026.12.23(수)",
-   "time": "OPEN 17:15 / START 18:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-23",
-    "checkout": "2026-12-24",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Umeda Osaka Japan",
-   "search": "new city mvmt 1st oneman live “ movement ” 우메다 zeela 우메다 osaka 2026-12-23 지하아이돌 자동수집 new city mvmt",
-   "lineup": [
-    "New City Mvmt"
-   ],
-   "openTime": "17:15",
-   "startTime": "18:00",
-   "timeText": "",
-   "price": "ADV/DOOR ¥3,000/¥4,000",
-   "ticketLinks": [
-    {
-     "label": "LivePocket",
-     "url": "https://livepocket.jp/e/6hc1v"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
   {
    "id": "auto-beyond-55388",
    "cat": "chika",
