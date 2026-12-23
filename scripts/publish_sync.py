@@ -47,6 +47,10 @@ FETCH_TIMEOUT_SECONDS = 25
 # requires a fresh checkout after a concurrent change.
 OFFICE_INPUTS = frozenset({
     "scripts/run_office_sync.py",
+    "scripts/office_google_auth.py",
+    "scripts/sync_board.py",
+    "scripts/sync_shop.py",
+    "scripts/sync_idol_stay.py",
     "scripts/office_airbnb_core.py",
     "scripts/office_cleaning_finance.py",
     "scripts/office_homecare_core.py",

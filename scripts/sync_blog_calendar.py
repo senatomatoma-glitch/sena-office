@@ -15,19 +15,14 @@
 
 종료코드: 0 정상(게이트로 건너뛴 경우 포함) / 2 설정·ics 취득/파싱 실패(시트는 건드리지 않음) / 3 시트 쓰기 실패
 """
-import base64
 import datetime
 import json
 import os
 import re
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
-
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -46,32 +41,9 @@ def scrub(text) -> str:
     return s[:400]
 
 
-def b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
-
-
 def get_token(sa_info: dict, scope: str) -> str:
-    now = int(time.time())
-    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
-    claim = b64url(json.dumps({
-        "iss": sa_info["client_email"],
-        "scope": scope,
-        "aud": "https://oauth2.googleapis.com/token",
-        "exp": now + 3600,
-        "iat": now,
-    }).encode())
-    signing_input = f"{header}.{claim}".encode("ascii")
-    key = serialization.load_pem_private_key(sa_info["private_key"].encode("utf-8"), password=None)
-    sig = key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
-    body = urllib.parse.urlencode({
-        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion": f"{header}.{claim}.{b64url(sig)}",
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://oauth2.googleapis.com/token", data=body,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))["access_token"]
+    from office_google_auth import service_token
+    return service_token(sa_info, scope, timeout=30)
 
 
 def sheets_get(token: str, sheet_id: str, rng: str) -> list:

@@ -33,13 +33,11 @@
 """
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import os
 import re
 import sys
-import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -134,34 +132,9 @@ def _norm_text(value) -> str:
 
 # ------------------------------------------------------------------ sheet access
 
-def _b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
-
-
 def get_sa_token(sa_info: dict, scope: str = SA_SCOPE) -> str:
-    """서비스 계정 JWT → access token (읽기 전용 scope)."""
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import padding
-
-    now = int(time.time())
-    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
-    claim = _b64url(json.dumps({
-        "iss": sa_info["client_email"], "scope": scope,
-        "aud": "https://oauth2.googleapis.com/token",
-        "exp": now + 3600, "iat": now,
-    }).encode())
-    signing_input = f"{header}.{claim}".encode("ascii")
-    key = serialization.load_pem_private_key(sa_info["private_key"].encode("utf-8"), password=None)
-    sig = key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
-    body = urllib.parse.urlencode({
-        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion": f"{header}.{claim}.{_b64url(sig)}",
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://oauth2.googleapis.com/token", data=body,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))["access_token"]
+    from office_google_auth import service_token
+    return service_token(sa_info, scope, timeout=30)
 
 
 def _sheets_api(url: str, token: str):

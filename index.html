@@ -2536,6 +2536,14 @@ function renderPrecisionAudit() {
     if (reviewCount) line('  원장이 정산보다 적은 차이는 분할 지급·환불 등일 수 있으나 지급행 증빙 대조 전에는 확정하지 않습니다.');
     if (!pay.ok) line('  원장 지급액 미확인. 공식 수입과 정산 월 요약은 원장과 독립적으로 대조합니다.');
     (pay.months || []).forEach(m => {
+      const gap = m.official_summary_difference;
+      if (m.result === 'official_summary_mismatch' && Number.isSafeInteger(gap) && gap !== 0) {
+        line(m.month + ' · 공식 수입이 월 정산보다 ¥' + Math.abs(gap).toLocaleString('ko-KR')
+          + (gap < 0 ? ' 적습니다.' : ' 많습니다.')
+          + (m.official_gap_matches_cancellations
+            ? ' 월 정산에서 취소 건의 순액을 빼면 공식 수입과 같습니다. 양쪽 집계 시점과 실제 지급 여부를 확인하세요.'
+            : ' 두 자료의 집계 시점과 지급 내역을 확인하세요.'));
+      }
       const pending = m.pending_cancellation_match;
       if (pending) {
         line(m.month + ' · 원장 초과액 ¥' + pending.net.toLocaleString('ko-KR')
@@ -4045,7 +4053,7 @@ function renderAirbnbBoard() {
 }
 function abTodayStrip() {
   const air = (DATA && DATA.today_ops && DATA.today_ops.airbnb) || {};
-  if (!air.ok) {
+  if (!air.ok && !(air.tomorrow && air.tomorrow.ok)) {
     return `<div class="ab-today warn">`
       + `<span class="ab-day today">오늘</span><span class="ab-segs"><span class="ab-op">확인 필요</span></span>`
       + `<span class="ab-day tmr">내일</span><span class="ab-segs"><span class="ab-op">확인 필요</span></span></div>`;
@@ -4085,8 +4093,10 @@ function abTodayStrip() {
   const tmr = air.tomorrow || {};
   const tmrOk = !!tmr.ok;
   let html = `<div class="ab-today">`
-    + `<span class="ab-day today" title="${esc(tipOf(today, '오늘'))}">오늘</span>`
-    + `<span class="ab-segs" title="${esc(tipOf(today, '오늘'))}">${segsOf(today)}</span>`
+    + `<span class="ab-day today" title="${esc(air.ok ? tipOf(today, '오늘') : '확인 필요')}">오늘</span>`
+    + (air.ok
+      ? `<span class="ab-segs" title="${esc(tipOf(today, '오늘'))}">${segsOf(today)}</span>`
+      : `<span class="ab-segs"><span class="ab-op">확인 필요</span></span>`)
     + `<span class="ab-day tmr" title="${esc(tipOf(tmr, '내일'))}">내일</span>`;
   html += tmrOk
     ? `<span class="ab-segs" title="${esc(tipOf(tmr, '내일'))}">${segsOf(tmr)}</span>`
@@ -4257,7 +4267,8 @@ function openOps(kind) {
       ? ((air.vacant || []).length ? `오늘 밤 ${5 - (air.vacant || []).length}/5실 · 빈방 <b>${esc(air.vacant.join(' · '))}</b>` : '오늘 밤 5/5실 · 만실 🎉')
       : '오늘 밤 현황 확인 필요';
     title = '🧳 오늘 체크인 · 체크아웃';
-    body = `<div class="card" style="cursor:default;margin-bottom:8px;"><div class="card-head"><strong>🌙 ${nightLine}</strong></div></div>`
+    body = !air.ok ? '<p class="t-meta">예약 원장과 객실 배정을 확인하세요. 오늘의 체크인·체크아웃 건수와 빈방은 확인 대기 중입니다.</p>'
+      : `<div class="card" style="cursor:default;margin-bottom:8px;"><div class="card-head"><strong>🌙 ${nightLine}</strong></div></div>`
       + `<h4 style="font-size:12.5px;margin-bottom:6px;">체크인 ${air.checkin || 0}건</h4>`
       + rows(air.checkin_rows, r => `<div class="card" style="cursor:default;margin-bottom:6px;"><div class="card-head"><strong>${esc(r.room)}호 · ${esc(r.code)}</strong></div><div class="t-meta">${esc(r.who || '-')} · ${esc(r.checkout)} 까지</div></div>`)
       + `<h4 style="font-size:12.5px;margin:12px 0 6px;">체크아웃 ${air.checkout || 0}건</h4>`

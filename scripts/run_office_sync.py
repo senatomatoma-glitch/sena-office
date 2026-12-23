@@ -12,8 +12,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives import hashes
+import office_google_auth
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
@@ -72,37 +72,8 @@ REVENUE_BUSINESSES = ("부동산", "숙박", "청소", "개호")
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
 
 
-def b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
-
-
 def get_google_token(sa_info: dict) -> str:
-    now = int(time.time())
-    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
-    claim = b64url(json.dumps({
-        "iss": sa_info["client_email"],
-        "scope": "https://www.googleapis.com/auth/spreadsheets.readonly",
-        "aud": "https://oauth2.googleapis.com/token",
-        "exp": now + 3600,
-        "iat": now,
-    }).encode())
-    signing_input = f"{header}.{claim}".encode("ascii")
-    priv_key = serialization.load_pem_private_key(sa_info["private_key"].encode("utf-8"), password=None)
-    sig = priv_key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
-    jwt_token = f"{header}.{claim}.{b64url(sig)}"
-
-    body = urllib.parse.urlencode({
-        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion": jwt_token,
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://oauth2.googleapis.com/token",
-        data=body,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))["access_token"]
+    return office_google_auth.service_token(sa_info, office_google_auth.READ_SCOPE)
 
 
 def _shared_read_retry_delay(exc: Exception):
@@ -1746,20 +1717,33 @@ def build_today_ops(token: str, cleaning: dict, today: str,
     # 예약코드 하나가 지급 행 여러 개로 쪼개질 수 있어 코드+체크인+체크아웃으로 묶고,
     # 취소가 아닌 행을 우선한다.
     by_key = {}
+    tmr_date = out["tomorrow"].get("date") or ""
+    nights = [day for day in (today, tmr_date) if day]
+    uncertain = set()
+    has_ledger_rows = False
     for r in rows[h_idx + 1:]:
-        if not r or len(r) < 4:
+        if not r or not any(str(v or "").strip() for v in r):
             continue
         code = str(r[0]).strip()
-        if not code.startswith("HM"):
-            continue
-        room = ledger_room(r[1])
-        ci, co = norm_date(r[2]), norm_date(r[3])
-        if not (room and ci and co) or co < ci:
-            continue
+        room = ledger_room(r[1]) if len(r) > 1 else ""
+        ci = norm_date(r[2]) if len(r) > 2 else None
+        co = norm_date(r[3]) if len(r) > 3 else None
         status = str(r[8]).strip() if len(r) > 8 else ""
+        kind = ledger_status(status)
+        # An unmapped live stay cannot prove that any remaining room is free.
+        # Limit uncertainty to intersecting nights. Missing boundaries are open,
+        # and reversed dates cannot be trusted. Never guess a listing's room.
+        if not (code.startswith("HM") or room or ci or co or status):
+            continue
+        has_ledger_rows = True
+        if not (code.startswith("HM") and room and ci and co and ci <= co) or kind == "unknown":
+            if kind != "cancelled":
+                uncertain.update(day for day in nights if (ci and co and co < ci)
+                                 or ((not ci or ci <= day) and (not co or day < co)))
+            continue
         key = (code, ci, co, room)
         cur = by_key.get(key)
-        canceled = ledger_status(status) == "cancelled"
+        canceled = kind == "cancelled"
         if cur is None or (cur["canceled"] and not canceled):
             by_key[key] = {
                 "code": code, "room": room, "checkin": ci, "checkout": co,
@@ -1773,7 +1757,6 @@ def build_today_ops(token: str, cleaning: dict, today: str,
     occupied = sorted([v for v in valid if v["checkin"] <= today < v["checkout"]], key=lambda x: x["room"])
     occupied_rooms = {v["room"] for v in occupied}
     # 내일도 같은 원장에서 같은 방식으로 센다(호실 번호까지). 날짜가 없으면 ok=False 로 둔다.
-    tmr_date = out["tomorrow"].get("date") or ""
     tmr_in = sorted([v for v in valid if tmr_date and v["checkin"] == tmr_date], key=lambda x: x["room"])
     tmr_out = sorted([v for v in valid if tmr_date and v["checkout"] == tmr_date], key=lambda x: x["room"])
     tmr_occupied = {v["room"] for v in valid if tmr_date and v["checkin"] <= tmr_date < v["checkout"]}
@@ -1799,6 +1782,10 @@ def build_today_ops(token: str, cleaning: dict, today: str,
             "vacant": [r for r in NOOK_ROOMS if r not in tmr_occupied],
         },
     }
+    for day, view in ((today, out["airbnb"]), (tmr_date, out["airbnb"]["tomorrow"])):
+        if not day or not has_ledger_rows or day in uncertain:
+            view.update(ok=False, vacant=[], error="예약 원장 자료 부족" if not has_ledger_rows
+                        else "예약 호실·날짜·상태 확인 필요")
     return out
 
 
@@ -2555,18 +2542,39 @@ def check_and_notify(payload: dict, done_notification_aliases: dict = None, prev
 
     seen_done = set(prev.get("done_seen_sha256") or [])
     seen_done.update(notification_key(k) for k in prev.get("done", []))
+    # A ticket number can be assigned to unrelated tasks. Remember separate
+    # completions outside the latest 15 rows, without publishing task text.
+    # Seed legacy IDs without replaying already announced completions.
+    variants = {key: set(values) for key, values in
+                (prev.get("done_variants_sha256") or {}).items()}
+
+    def done_key(row):
+        ticket = str(row.get("ticket") or "").strip()
+        title = " ".join(str(row.get("title") or "").split())
+        area = str(row.get("area") or "").strip()
+        day = norm_date(row.get("archived_at") or row.get("done_time"))
+        identity = _done_identity(row)
+        detail = ""
+        if ticket and title and day:
+            detail = notification_key(json.dumps([ticket, day, area, title], ensure_ascii=False))
+        return notification_key(identity), detail
+
+    current = {done_key(row): row for row in payload.get("done_recent") or []
+               if _done_identity(row)}
     delivered = True
     migrated_done = set()
     if prev:
-        prev_done = set(prev.get("done", []))
         prev_dec = set(prev.get("dec", []))
         migrated_done = _migrated_done_identities(done_notification_aliases or {}, prev, previous_pin)
         def identity(row):
             return (row.get("ticket") or row.get("title") or "").strip()
 
-        new_done = list({identity(d): d for d in (payload.get("done_recent") or [])
-                         if identity(d) in (cur_done - prev_done - migrated_done)
-                         and notification_key(identity(d)) not in seen_done}.values())
+        new_done = []
+        for (key, detail), row in current.items():
+            if identity(row) in migrated_done:
+                continue
+            if key not in seen_done or (detail and key in variants and detail not in variants[key]):
+                new_done.append(row)
         new_dec = list({identity(t): t for t in (payload.get("tickets") or [])
                         if t.get("status") == "결정 필요"
                         and identity(t) in (cur_dec - prev_dec)}.values())
@@ -2599,6 +2607,10 @@ def check_and_notify(payload: dict, done_notification_aliases: dict = None, prev
         seen_done.update(notification_key(k) for k in cur_done)
     else:
         seen_done.update(notification_key(k) for k in migrated_done)
+    for (key, detail), row in current.items():
+        if detail and (delivered or _done_identity(row) in migrated_done):
+            variants.setdefault(key, set()).add(detail)
+    next_state["done_variants_sha256"] = {k: sorted(v) for k, v in sorted(variants.items())}
     next_state.update(done=sorted(cur_done) if delivered else prev.get("done", []),
                       dec=sorted(cur_dec) if delivered else prev.get("dec", []),
                       done_seen_sha256=sorted(seen_done), notification_pending=not delivered,
@@ -3331,6 +3343,7 @@ if __name__ == "__main__":
         _run_shop_sync()
         _report_oshiste_hook_failures()
         print("OFFICE_METRICS", json.dumps({
-            **SHEETS_METRICS, "elapsed_seconds": round(time.monotonic() - started, 2),
+            **SHEETS_METRICS, **office_google_auth.METRICS,
+            "elapsed_seconds": round(time.monotonic() - started, 2),
         }, sort_keys=True))
 

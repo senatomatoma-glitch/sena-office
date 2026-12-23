@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/office-sync.yml'
       - 'scripts/run_office_sync.py'
+      - 'scripts/office_google_auth.py'
+      - 'scripts/sync_board.py'
+      - 'scripts/sync_shop.py'
+      - 'scripts/sync_idol_stay.py'
       - 'scripts/office_airbnb_core.py'
       - 'scripts/office_bundle.py'
       - 'scripts/office_source_health.py'
