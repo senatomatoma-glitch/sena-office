@@ -2733,11 +2733,8 @@ function showTab(name, btn) {
 }
 function ticketCardHtml(t, idx) {
   const m = esc((t.memo || '').replace(/\n+/g, ' ').slice(0, 140));
-  const chkMap = JSON.parse(localStorage.getItem('sena_checks') || '{}');
-  const isChk = Boolean(chkMap[t.ticket] || (t.memo || '').includes('[세나 대표 확인'));
-  const chkBadge = isChk ? '<span class="badge" style="background:#DCFCE7;color:#15803D;">☑️ 대표확인</span>' : '';
   return `<div class="card" onclick="openTicket(${idx})">
-    <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;align-items:center;">${chkBadge}${statusBadge(t.status)}${t.ticket?`<button class="tk-copy" data-copy="${esc(t.ticket)}" title="티켓 번호 복사">📋</button>`:''}</span></div>
+    <div class="card-head"><strong>${esc(t.ticket||'-')} · ${esc(t.area)} · ${esc(t.type)}</strong><span style="display:flex;gap:4px;align-items:center;">${statusBadge(t.status)}${t.ticket?`<button class="tk-copy" data-copy="${esc(t.ticket)}" title="티켓 번호 복사">📋</button>`:''}</span></div>
     <div class="t-title">${esc(t.title)}</div>
     <div class="t-meta">실행: <b>${esc(t.owner||'-')}</b> · 검증: <b>${esc(t.verifier||'-')}</b> · 마감: ${esc(t.deadline||'-')}${typeof MINTUX!=='undefined'&&MINTUX.duePill?MINTUX.duePill(t.deadline,/완료/.test(t.status||''),t.status):''}</div>
     ${m ? `<div class="t-memo-preview"><div class="t-memo-clamp">${m}</div></div>` : ''}
