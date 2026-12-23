@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-23T11:23:00+09:00",
+ "generatedAt": "2026-12-23T11:48:07+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 192,
-  "kept": 89,
+  "entries": 194,
+  "kept": 91,
   "dropped_past": 92,
   "dropped_curated": 7,
   "dropped_same": 4,
   "detail_cached": 89,
-  "detail_fetched": 0,
+  "detail_fetched": 2,
   "detail_failed": 0,
   "keyword_filtered": 204,
   "skipped": [],
@@ -759,6 +759,61 @@
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-bangboo-53414",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "우메다",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "bangboo",
+   "detailUrl": "https://bangboo.jp/schedule/detail/53414",
+   "artist": "SPRISE 定期公演 『新幸福論』",
+   "tour": "梅田BANGBOO 공식 스케줄 자동 수집",
+   "venue": "우메다 BANGBOO",
+   "start": "2026-12-27",
+   "end": "2026-12-27",
+   "dateLabel": "2026.12.27(일)",
+   "time": "OPEN 18:15 / START 18:45",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-27",
+    "checkout": "2026-12-28",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Umeda Osaka Japan",
+   "search": "sprise 定期公演 『新幸福論』 우메다 bangboo 우메다 osaka 2026-12-27 지하아이돌 자동수집 sprise",
+   "lineup": [
+    "SPRISE"
+   ],
+   "openTime": "18:15",
+   "startTime": "18:45",
+   "timeText": "",
+   "price": "VIP ¥5,000 / 優先 ¥3,000 / 一般 ¥0 (+1D) https://t-dv.com/KiQCNV96Mp1HVT",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/KiQCNV96Mp1HVT"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
     "categories": [
      "underground"
     ],
@@ -3675,6 +3730,79 @@
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-varon-56260",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "신사이바시",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "varon",
+   "detailUrl": "https://osaka-varon.jp/schedule/detail/56260",
+   "artist": "俺の見たいバンド集めました×We are Live project pre. SOMETHING NEW vol.2",
+   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
+   "venue": "신사이바시 VARON",
+   "start": "2027-02-01",
+   "end": "2027-02-01",
+   "dateLabel": "2027.2.1(월)",
+   "time": "OPEN 12:00 / START 12:15",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-02-01",
+    "checkout": "2027-02-02",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Shinsaibashi Osaka Japan",
+   "search": "俺の見たいバンド集めました×we are live project pre. something new vol.2 신사이바시 varon 신사이바시 osaka 2027-02-01 지하아이돌 자동수집 【guest act】coming soon... 【k-on act】sunny girlのコピーバンド 普通車はatに限るshampoo てと メンタルヘルスの健康を維持し隊 emmo まじあかん風generation ヤる気まんまーん lostage モーニングセブンス ハルマーン【出演団体】 関西大学persona perdia 大和大学軽音楽部 立命館大学ロケット団 神戸親和大学軽音楽部 相愛大学軽音楽部 大阪経済大学軽音楽部 関西大学いろは。 甲南女子大学軽音楽部 大阪商業大学軽音楽部 大阪人間科学大学軽音楽部",
+   "lineup": [
+    "【GUEST ACT】coming soon... 【K-ON ACT】Sunny Girlのコピーバンド",
+    "普通車はATに限るshampoo",
+    "てと",
+    "メンタルヘルスの健康を維持し隊",
+    "emmo",
+    "まじあかん風GENERATION",
+    "ヤる気まんまーん",
+    "lostage",
+    "モーニングセブンス",
+    "ハルマーン【出演団体】 関西大学Persona Perdia",
+    "大和大学軽音楽部",
+    "立命館大学ロケット団",
+    "神戸親和大学軽音楽部",
+    "相愛大学軽音楽部",
+    "大阪経済大学軽音楽部",
+    "関西大学いろは。",
+    "甲南女子大学軽音楽部",
+    "大阪商業大学軽音楽部",
+    "大阪人間科学大学軽音楽部"
+   ],
+   "openTime": "12:00",
+   "startTime": "12:15",
+   "timeText": "OPEN 12:00 / START 12:15 (21:00END予定)",
+   "price": "【DOOR/STUDENT】¥2,000(+1D¥700) / FREE(+1D¥700)",
+   "ticketLinks": [
+    {
+     "label": "LivePocket",
+     "url": "https://livepocket.jp/e/z_wrx"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
     "categories": [
      "underground"
     ],
