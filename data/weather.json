@@ -13,10 +13,10 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-25T00:47:58+09:00",
-  "updated_at_unix": 1798127278,
+  "updated_at": "2026-12-25T01:12:59+09:00",
+  "updated_at_unix": 1798128779,
   "current": {
-    "time": "2026-12-25T00:45",
+    "time": "2026-12-25T01:00",
     "temp": 6,
     "temp_raw": 6.3,
     "feels": 4,
