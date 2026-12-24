@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T16:17:58+09:00",
+ "generatedAt": "2026-12-24T16:43:00+09:00",
  "today": "2026-12-24",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -5231,13 +5231,19 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 4,
+   "freeCount": 5,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-31&check_out=2027-02-01&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-31&check_out=2027-02-01&adults=2"
     },
     {
      "slug": "paper",
@@ -5269,13 +5275,19 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 4,
+   "freeCount": 5,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-31&check_out=2027-02-01&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-31&check_out=2027-02-01&adults=2"
     },
     {
      "slug": "paper",
@@ -5307,13 +5319,19 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 4,
+   "freeCount": 5,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-31&check_out=2027-02-01&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-31&check_out=2027-02-01&adults=2"
     },
     {
      "slug": "paper",
@@ -5345,13 +5363,19 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 4,
+   "freeCount": 5,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-01&check_out=2027-02-02&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-02-01&check_out=2027-02-02&adults=2"
     },
     {
      "slug": "paper",
