@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T11:47:55+09:00",
+ "generatedAt": "2026-12-24T12:12:56+09:00",
  "today": "2026-12-24",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,14 +9,14 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 367,
-  "open": 105,
-  "full": 236,
+  "events": 373,
+  "open": 106,
+  "full": 241,
   "unknown": 0,
   "ended": 3,
   "na": 23,
-  "auto": 315,
-  "portal": 256,
+  "auto": 321,
+  "portal": 262,
   "user": 0
  },
  "rooms": [
@@ -1039,6 +1039,19 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2026-12-26&checkout=2026-12-27&adults=2"
   },
   {
+   "id": "auto-beyond-54474",
+   "stay": {
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2026-12-26&checkout=2026-12-27&adults=2"
+  },
+  {
    "id": "auto-vijon-56225",
    "stay": {
     "checkin": "2026-12-26",
@@ -1260,6 +1273,19 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-26&checkout=2026-12-27&adults=2"
   },
   {
+   "id": "portal-idol-65f69da126",
+   "stay": {
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-26&checkout=2026-12-27&adults=2"
+  },
+  {
    "id": "portal-idol-6a24b1a17b",
    "stay": {
     "checkin": "2026-12-26",
@@ -1365,19 +1391,6 @@
   },
   {
    "id": "portal-idol-a9aa106b65",
-   "stay": {
-    "checkin": "2026-12-26",
-    "checkout": "2026-12-27",
-    "nights": 1
-   },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
-   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-26&checkout=2026-12-27&adults=2"
-  },
-  {
-   "id": "portal-idol-b91a7cd4b3",
    "stay": {
     "checkin": "2026-12-26",
     "checkout": "2026-12-27",
@@ -1547,6 +1560,19 @@
   },
   {
    "id": "portal-idol-0d48851e46",
+   "stay": {
+    "checkin": "2026-12-27",
+    "checkout": "2026-12-28",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-27&checkout=2026-12-28&adults=2"
+  },
+  {
+   "id": "portal-idol-0fb3e13013",
    "stay": {
     "checkin": "2026-12-27",
     "checkout": "2026-12-28",
@@ -1739,6 +1765,19 @@
   },
   {
    "id": "portal-idol-8ac4719e48",
+   "stay": {
+    "checkin": "2026-12-27",
+    "checkout": "2026-12-28",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-27&checkout=2026-12-28&adults=2"
+  },
+  {
+   "id": "portal-idol-95715dac9f",
    "stay": {
     "checkin": "2026-12-27",
     "checkout": "2026-12-28",
@@ -2375,6 +2414,19 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-30&checkout=2026-12-31&adults=2"
   },
   {
+   "id": "portal-idol-2dd15ea888",
+   "stay": {
+    "checkin": "2026-12-30",
+    "checkout": "2026-12-31",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-30&checkout=2026-12-31&adults=2"
+  },
+  {
    "id": "portal-idol-51af65eeb8",
    "stay": {
     "checkin": "2026-12-30",
@@ -2684,7 +2736,7 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
   },
   {
-   "id": "portal-idol-37cfb53cc3",
+   "id": "portal-idol-2a772f7ae6",
    "stay": {
     "checkin": "2026-12-31",
     "checkout": "2027-01-01",
@@ -2906,6 +2958,19 @@
   },
   {
    "id": "portal-idol-dd3c3714a0",
+   "stay": {
+    "checkin": "2026-12-31",
+    "checkout": "2027-01-01",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
+  },
+  {
+   "id": "portal-idol-e407668e9a",
    "stay": {
     "checkin": "2026-12-31",
     "checkout": "2027-01-01",
@@ -3537,6 +3602,38 @@
   },
   {
    "id": "portal-idol-699b3ca4e9",
+   "stay": {
+    "checkin": "2027-01-04",
+    "checkout": "2027-01-05",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 3,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
+    },
+    {
+     "slug": "paper",
+     "label": "누쿠하우스 3 · 종이등 아래",
+     "short": "누쿠하우스 3",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-04&checkout=2027-01-05&adults=2"
+  },
+  {
+   "id": "portal-idol-6a8a0a8867",
    "stay": {
     "checkin": "2027-01-04",
     "checkout": "2027-01-05",

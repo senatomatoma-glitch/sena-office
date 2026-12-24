@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T11:47:55+09:00",
+ "generatedAt": "2026-12-24T12:12:56+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 198,
-  "kept": 91,
+  "entries": 199,
+  "kept": 92,
   "dropped_past": 96,
   "dropped_curated": 6,
   "dropped_same": 5,
   "detail_cached": 91,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 206,
   "skipped": [],
@@ -539,6 +539,74 @@
      "underground"
     ],
     "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-54474",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/54474",
+   "artist": "残機、半分。",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2026-12-26",
+   "end": "2026-12-26",
+   "dateLabel": "2026.12.26(토)",
+   "time": "OPEN 09:15 / START 09:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "残機、半分。 아메리카무라 beyond 아메무라 osaka 2026-12-26 지하아이돌 자동수집 lumi prima 彩月莉愛 caprice むげんこんぜ イロハサクラ 青春シロップ リリシック学園研修生 リリシック学園 sanuglow skill of light 無花果とマシンガン",
+   "lineup": [
+    "Lumi Prima",
+    "彩月莉愛",
+    "caprice",
+    "むげんこんぜ",
+    "イロハサクラ",
+    "青春シロップ",
+    "リリシック学園研修生",
+    "リリシック学園",
+    "SANUGLOW",
+    "SKILL of light",
+    "無花果とマシンガン"
+   ],
+   "openTime": "09:15",
+   "startTime": "09:30",
+   "timeText": "",
+   "price": "優先 ¥2,500 / 一般 ¥2,000（別途1Drink代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/l7CYEbNvp5BBZh"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "かわいい系",
+     "王道系"
+    ],
     "targets": [
      "idol"
     ]
