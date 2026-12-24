@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T22:18:19+09:00",
+ "generatedAt": "2026-12-24T22:48:07+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 571,
@@ -187,6 +187,20 @@
     "린",
     "유나"
    ]
+  },
+  {
+   "name": "matatabi",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 10,
+   "evidence": ""
   },
   {
    "name": "むげんこんぜ",
@@ -419,6 +433,40 @@
    ]
   },
   {
+   "name": "POLARiS",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 9,
+   "evidence": "IDOL Watch 그룹 페이지(4인·2026年3月15日結成)",
+   "photo": "assets/teams/polaris.webp",
+   "bio": "2026년 3월 결성, 오사카 4인조 아이돌",
+   "bioJa": "2026年3月結成、大阪を拠点に活動する4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "空澄しえる",
+    "天音いちか",
+    "輝夜なぎさ",
+    "輝夜める"
+   ],
+   "links": {
+    "x": "https://x.com/POLARiS_Off"
+   },
+   "membersKo": [
+    "소라스미시에루",
+    "아마네이치카",
+    "테루밤나기사",
+    "테루밤메루"
+   ]
+  },
+  {
    "name": "SPRISE",
    "gender": "female",
    "category": "underground",
@@ -457,20 +505,6 @@
    ]
   },
   {
-   "name": "matatabi",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 9,
-   "evidence": ""
-  },
-  {
    "name": "うぃるめり！",
    "gender": null,
    "category": "underground",
@@ -486,7 +520,7 @@
    "nameKo": "위루메리！"
   },
   {
-   "name": "POLARiS",
+   "name": "+Alpha",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -497,27 +531,7 @@
     "portal"
    ],
    "eventCount": 8,
-   "evidence": "IDOL Watch 그룹 페이지(4인·2026年3月15日結成)",
-   "photo": "assets/teams/polaris.webp",
-   "bio": "2026년 3월 결성, 오사카 4인조 아이돌",
-   "bioJa": "2026年3月結成、大阪を拠点に活動する4人組アイドル",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "空澄しえる",
-    "天音いちか",
-    "輝夜なぎさ",
-    "輝夜める"
-   ],
-   "links": {
-    "x": "https://x.com/POLARiS_Off"
-   },
-   "membersKo": [
-    "소라스미시에루",
-    "아마네이치카",
-    "테루밤나기사",
-    "테루밤메루"
-   ]
+   "evidence": ""
   },
   {
    "name": "SOCIAL×MATCH",
@@ -651,19 +665,6 @@
     "나코",
     "우이"
    ]
-  },
-  {
-   "name": "+Alpha",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "portal"
-   ],
-   "eventCount": 7,
-   "evidence": ""
   },
   {
    "name": "AIMIA",
@@ -1033,6 +1034,20 @@
    "evidence": ""
   },
   {
+   "name": "MeluCharm",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": ""
+  },
+  {
    "name": "SKILL of light",
    "gender": null,
    "category": "underground",
@@ -1291,19 +1306,6 @@
    "target_type": "idol",
    "sources": [
     "livehouse",
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
-   "name": "MeluCharm",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
     "portal"
    ],
    "eventCount": 5,

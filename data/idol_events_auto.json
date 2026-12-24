@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T22:18:19+09:00",
+ "generatedAt": "2026-12-24T22:48:07+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 199,
-  "kept": 92,
+  "entries": 200,
+  "kept": 93,
   "dropped_past": 96,
   "dropped_curated": 6,
   "dropped_same": 5,
   "detail_cached": 92,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 208,
   "skipped": [],
@@ -2278,6 +2278,62 @@
     {
      "label": "TicketDive",
      "url": "https://t-dv.com/godphage2027"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-varon-58527",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "신사이바시",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "varon",
+   "detailUrl": "https://osaka-varon.jp/schedule/detail/58527",
+   "artist": "『朝井りおん生誕祭2027』",
+   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
+   "venue": "신사이바시 VARON",
+   "start": "2027-01-11",
+   "end": "2027-01-11",
+   "dateLabel": "2027.1.11(월)",
+   "time": "OPEN 19:00 / START 19:20",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Shinsaibashi Osaka Japan",
+   "search": "『朝井りおん生誕祭2027』 신사이바시 varon 신사이바시 osaka 2027-01-11 지하아이돌 자동수집 +alpha matatabi melucharm polaris",
+   "lineup": [
+    "+Alpha",
+    "matatabi",
+    "MeluCharm",
+    "POLARiS"
+   ],
+   "openTime": "19:00",
+   "startTime": "19:20",
+   "timeText": "",
+   "price": "前方エリア5,000円（+Alpha特典付き）/ 前方エリア2,500円 / 一般1,000円",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/Ba8QbdSg2ZVN0i"
     }
    ],
    "detailParsed": true,
