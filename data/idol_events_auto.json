@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-24T23:43:26+09:00",
+ "generatedAt": "2026-12-25T00:12:47+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -43,11 +43,11 @@
   "pages_ok": 30,
   "pages_failed": 0,
   "entries": 200,
-  "kept": 93,
-  "dropped_past": 96,
+  "kept": 90,
+  "dropped_past": 99,
   "dropped_curated": 6,
   "dropped_same": 5,
-  "detail_cached": 93,
+  "detail_cached": 90,
   "detail_fetched": 0,
   "detail_failed": 0,
   "keyword_filtered": 208,
@@ -55,161 +55,6 @@
   "errors": []
  },
  "events": [
-  {
-   "id": "auto-beyond-55388",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "beyond",
-   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/55388",
-   "artist": "『Luminare -Vol.37-』",
-   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 BEYOND",
-   "start": "2026-12-24",
-   "end": "2026-12-24",
-   "dateLabel": "2026.12.24(목)",
-   "time": "OPEN 18:30 / START 19:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-24",
-    "checkout": "2026-12-25",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "『luminare -vol.37-』 아메리카무라 beyond 아메무라 osaka 2026-12-24 지하아이돌 자동수집 lumi7's",
-   "lineup": [
-    "Lumi7's"
-   ],
-   "openTime": "18:30",
-   "startTime": "19:00",
-   "timeText": "",
-   "price": "ADV/DOOR ￥3,000/￥3,500（別途1Drink代金¥700-必要）",
-   "ticketLinks": [
-    {
-     "label": "LivePocket",
-     "url": "https://livepocket.jp/e/1h1tx"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-clubdrop-44211",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/44211",
-   "artist": "THA BLUE HERB YEAR END TOUR 2026",
-   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 DROP",
-   "start": "2026-12-24",
-   "end": "2026-12-24",
-   "dateLabel": "2026.12.24(목)",
-   "time": "OPEN 18:00 / START 19:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-24",
-    "checkout": "2026-12-25",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "tha blue herb year end tour 2026 아메리카무라 drop 아메무라 osaka 2026-12-24 지하아이돌 자동수집 tha blue herb",
-   "lineup": [
-    "THA BLUE HERB"
-   ],
-   "openTime": "18:00",
-   "startTime": "19:00",
-   "timeText": "",
-   "price": "ADV/DOOR ￥5,000/￥6,000（入場時別途1D代金¥700-必要）",
-   "ticketLinks": [],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-zeela-53950",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "우메다",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "zeela",
-   "detailUrl": "https://osaka-zeela.jp/schedule/detail/53950",
-   "artist": "Xmas One Coin Live",
-   "tour": "梅田Zeela 공식 스케줄 자동 수집",
-   "venue": "우메다 Zeela",
-   "start": "2026-12-24",
-   "end": "2026-12-24",
-   "dateLabel": "2026.12.24(목)",
-   "time": "OPEN 18:40 / START 19:10",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-24",
-    "checkout": "2026-12-25",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Umeda Osaka Japan",
-   "search": "xmas one coin live 우메다 zeela 우메다 osaka 2026-12-24 지하아이돌 자동수집 sucré･box! maze raid ++",
-   "lineup": [
-    "Sucré･Box!",
-    "Maze Raid ++"
-   ],
-   "openTime": "18:40",
-   "startTime": "19:10",
-   "timeText": "",
-   "price": "ADV/DOOR ¥500/¥1000",
-   "ticketLinks": [
-    {
-     "label": "LivePocket",
-     "url": "https://livepocket.jp/e/xmasonecoinlive1224"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
   {
    "id": "auto-beyond-56477",
    "cat": "chika",
