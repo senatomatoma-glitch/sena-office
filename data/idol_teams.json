@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T20:47:59+09:00",
+ "generatedAt": "2026-12-25T21:16:07+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 578,
+  "teams": 590,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 543
+   "null": 555
   },
   "category": {
-   "underground": 560,
+   "underground": 572,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 578,
+   "idol": 590,
    "character": 0,
    "celebrity": 0
   },
@@ -548,6 +548,20 @@
    ]
   },
   {
+   "name": "caprice",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 8,
+   "evidence": ""
+  },
+  {
    "name": "あおぞらをキミに",
    "gender": null,
    "category": "underground",
@@ -841,20 +855,6 @@
    "genres": [],
    "target_type": "idol",
    "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 7,
-   "evidence": ""
-  },
-  {
-   "name": "caprice",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
     "livehouse",
     "portal"
    ],
@@ -1409,6 +1409,7 @@
    "genres": [],
    "target_type": "idol",
    "sources": [
+    "livehouse",
     "portal"
    ],
    "eventCount": 5,
@@ -2231,6 +2232,7 @@
    "target_type": "idol",
    "sources": [
     "curated",
+    "livehouse",
     "portal"
    ],
    "eventCount": 3,
@@ -3500,6 +3502,18 @@
    "evidence": ""
   },
   {
+   "name": "38.2°C",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "3939GIRLY",
    "gender": null,
    "category": "underground",
@@ -4061,6 +4075,18 @@
    "evidence": ""
   },
   {
+   "name": "DimPles",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "EGG BRAIN",
    "gender": null,
    "category": "underground",
@@ -4131,6 +4157,18 @@
    "target_type": "idol",
    "sources": [
     "curated"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "Fearthtop",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -4268,6 +4306,18 @@
    "evidence": ""
   },
   {
+   "name": "HerBirds☆",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "I♡DEVIL",
    "gender": null,
    "category": "underground",
@@ -4391,6 +4441,18 @@
    "evidence": ""
   },
   {
+   "name": "Kuse-Mon²",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "LAST SCREAM DAYZ",
    "gender": null,
    "category": "underground",
@@ -4457,7 +4519,7 @@
    "genres": [],
    "target_type": "idol",
    "sources": [
-    "portal"
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -4777,6 +4839,18 @@
    "evidence": ""
   },
   {
+   "name": "NOVA",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "NUANCE",
    "gender": null,
    "category": "underground",
@@ -4814,6 +4888,18 @@
   },
   {
    "name": "OneOnceOver",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "Only Your Minds",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -5666,6 +5752,18 @@
    "evidence": ""
   },
   {
+   "name": "cocktail",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "colorin'c",
    "gender": null,
    "category": "underground",
@@ -5885,6 +5983,18 @@
   },
   {
    "name": "soratobiwo with FRIENDS",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "sugar drop",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -6185,6 +6295,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "테토"
+  },
+  {
+   "name": "でしゃバン",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "데샤반"
   },
   {
    "name": "とんでもはっぷん！",
@@ -7711,6 +7834,19 @@
    "nameKo": "소아이다이가쿠케이온가쿠부"
   },
   {
+   "name": "石井三姉妹",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "이시이산아네이모토"
+  },
+  {
    "name": "砂利BoyZ",
    "gender": "male",
    "category": "underground",
@@ -7982,6 +8118,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "세이슌시롭푸"
+  },
+  {
+   "name": "食いしん坊同盟",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "쇼쿠이심보도메이"
   },
   {
    "name": "麻雛紗弥",

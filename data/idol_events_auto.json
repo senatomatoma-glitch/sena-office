@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T20:47:59+09:00",
+ "generatedAt": "2026-12-25T21:16:07+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,15 +42,15 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 204,
-  "kept": 94,
+  "entries": 207,
+  "kept": 97,
   "dropped_past": 99,
   "dropped_curated": 6,
   "dropped_same": 5,
   "detail_cached": 94,
-  "detail_fetched": 0,
+  "detail_fetched": 3,
   "detail_failed": 0,
-  "keyword_filtered": 213,
+  "keyword_filtered": 214,
   "skipped": [],
   "errors": []
  },
@@ -452,6 +452,123 @@
      "かわいい系",
      "王道系"
     ],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-49366",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/49366",
+   "artist": "第零地区",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2026-12-26",
+   "end": "2026-12-26",
+   "dateLabel": "2026.12.26(토)",
+   "time": "OPEN 19:10 / START 19:25",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "第零地区 아메리카무라 drop 아메무라 osaka 2026-12-26 지하아이돌 자동수집 charlotte skill of light ple-a-story うぃるめり! ぼや〜ぢゅ 無花果とマシンガン",
+   "lineup": [
+    "Charlotte",
+    "SKILL of light",
+    "ple-a-story",
+    "うぃるめり!",
+    "ぼや〜ぢゅ",
+    "無花果とマシンガン"
+   ],
+   "openTime": "19:10",
+   "startTime": "19:25",
+   "timeText": "",
+   "price": "優先 ¥2,500 / 一般 ¥2,000（各入場時別途1D代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/dai0chiku261226"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-58553",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/58553",
+   "artist": "Sawage!",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2026-12-26",
+   "end": "2026-12-26",
+   "dateLabel": "2026.12.26(토)",
+   "time": "OPEN 15:15 / START 15:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "sawage! 아메리카무라 drop 아메무라 osaka 2026-12-26 지하아이돌 자동수집 彩月莉愛 うぃるめり! むげんこんぜ ぼや〜ぢゅ le siana 無花果とマシンガン caprice",
+   "lineup": [
+    "彩月莉愛",
+    "うぃるめり!",
+    "むげんこんぜ",
+    "ぼや〜ぢゅ",
+    "Le Siana",
+    "無花果とマシンガン",
+    "caprice"
+   ],
+   "openTime": "15:15",
+   "startTime": "15:30",
+   "timeText": "",
+   "price": "優先 ¥2,500 / 一般 ¥2,000 （各入場時別途1D代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/Sawage261226"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
     "targets": [
      "idol"
     ]
@@ -981,6 +1098,65 @@
     "genders": [
      "male"
     ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-50161",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/50161",
+   "artist": "サンカクロック26",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2026-12-29",
+   "end": "2026-12-29",
+   "dateLabel": "2026.12.29(화)",
+   "time": "OPEN 12:00 / START 12:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-29",
+    "checkout": "2026-12-30",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "サンカクロック26 아메리카무라 beyond 아메무라 osaka 2026-12-29 지하아이돌 자동수집 dimples cocktail only your minds でしゃバン 食いしん坊同盟 kuse-mon² 石井三姉妹 38.2°c fearthtop nova sugar drop herbirds☆",
+   "lineup": [
+    "DimPles",
+    "cocktail",
+    "Only Your Minds",
+    "でしゃバン",
+    "食いしん坊同盟",
+    "Kuse-Mon²",
+    "石井三姉妹",
+    "38.2°C",
+    "Fearthtop",
+    "NOVA",
+    "sugar drop",
+    "HerBirds☆"
+   ],
+   "openTime": "12:00",
+   "startTime": "12:30",
+   "timeText": "",
+   "price": "ADV/DOOR ￥1,000/￥1,500（別途1Drink代金¥700-必要）",
+   "ticketLinks": [],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
     "categories": [
      "underground"
     ],
