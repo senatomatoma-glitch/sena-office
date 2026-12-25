@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T11:58:26+09:00",
+ "generatedAt": "2026-12-25T12:28:14+09:00",
  "today": "2026-12-25",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 355,
+  "events": 356,
   "open": 111,
-  "full": 217,
+  "full": 218,
   "unknown": 0,
   "ended": 4,
   "na": 23,
-  "auto": 303,
+  "auto": 304,
   "portal": 244,
   "user": 0
  },
@@ -4891,6 +4891,19 @@
    "freeRooms": [],
    "bookingUrl": null,
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-24&checkout=2027-01-25&adults=2"
+  },
+  {
+   "id": "auto-vijon-56036",
+   "stay": {
+    "checkin": "2027-01-24",
+    "checkout": "2027-01-25",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Kitahorie%20Osaka%20Japan/homes?checkin=2027-01-24&checkout=2027-01-25&adults=2"
   },
   {
    "id": "auto-clubdrop-57037",

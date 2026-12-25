@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T11:58:26+09:00",
+ "generatedAt": "2026-12-25T12:28:14+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 563,
+  "teams": 566,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 528
+   "null": 531
   },
   "category": {
-   "underground": 545,
+   "underground": 548,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 563,
+   "idol": 566,
    "character": 0,
    "celebrity": 0
   },
@@ -1035,6 +1035,20 @@
    "evidence": ""
   },
   {
+   "name": "Squall Line",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": ""
+  },
+  {
    "name": "meluQ",
    "gender": null,
    "category": "underground",
@@ -1213,20 +1227,6 @@
   },
   {
    "name": "NEO BREAK",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
-   "name": "Squall Line",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -4190,6 +4190,18 @@
    "evidence": ""
   },
   {
+   "name": "I♡DEVIL",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "J.Y. Park",
    "gender": "male",
    "category": "major",
@@ -4314,6 +4326,18 @@
   },
   {
    "name": "LIMITED",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "LYL",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -6556,6 +6580,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "파스토푸레이리스토"
+  },
+  {
+   "name": "フェノメナ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "페노메나"
   },
   {
    "name": "プリュネ♡トゥインクレット",
