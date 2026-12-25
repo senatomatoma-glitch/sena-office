@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T18:08:01+09:00",
+ "generatedAt": "2026-12-25T18:33:03+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,15 +42,15 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 201,
-  "kept": 91,
+  "entries": 203,
+  "kept": 93,
   "dropped_past": 99,
   "dropped_curated": 6,
   "dropped_same": 5,
   "detail_cached": 91,
-  "detail_fetched": 0,
+  "detail_fetched": 2,
   "detail_failed": 0,
-  "keyword_filtered": 209,
+  "keyword_filtered": 210,
   "skipped": [],
   "errors": []
  },
@@ -452,6 +452,112 @@
      "かわいい系",
      "王道系"
     ],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-varon-49446",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "신사이바시",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "varon",
+   "detailUrl": "https://osaka-varon.jp/schedule/detail/49446",
+   "artist": "めろでぃらびっと単独公演",
+   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
+   "venue": "신사이바시 VARON",
+   "start": "2026-12-26",
+   "end": "2026-12-26",
+   "dateLabel": "2026.12.26(토)",
+   "time": "OPEN 16:00 / START 16:15",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Shinsaibashi Osaka Japan",
+   "search": "めろでぃらびっと単独公演 신사이바시 varon 신사이바시 osaka 2026-12-26 지하아이돌 자동수집 めろでぃらびっと",
+   "lineup": [
+    "めろでぃらびっと"
+   ],
+   "openTime": "16:00",
+   "startTime": "16:15",
+   "timeText": "",
+   "price": "優先¥1,500 一般¥0 当日 各種＋¥1,000（＋1D）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/ZPc0iJfAMX7O4P"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-varon-58548",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "신사이바시",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "varon",
+   "detailUrl": "https://osaka-varon.jp/schedule/detail/58548",
+   "artist": "MCなんていらね！LIVE",
+   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
+   "venue": "신사이바시 VARON",
+   "start": "2026-12-26",
+   "end": "2026-12-26",
+   "dateLabel": "2026.12.26(토)",
+   "time": "OPEN 13:15 / START 13:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-26",
+    "checkout": "2026-12-27",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Shinsaibashi Osaka Japan",
+   "search": "mcなんていらね！live 신사이바시 varon 신사이바시 osaka 2026-12-26 지하아이돌 자동수집 アクアリウム。",
+   "lineup": [
+    "アクアリウム。"
+   ],
+   "openTime": "13:15",
+   "startTime": "13:30",
+   "timeText": "",
+   "price": "優先¥1,500 一般¥0 当日 各種＋¥1,000（＋1D）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/MCnanteiraneLIVE1226"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
     "targets": [
      "idol"
     ]
