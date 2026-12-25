@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T22:38:02+09:00",
+ "generatedAt": "2026-12-25T23:07:54+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 207,
-  "kept": 97,
+  "entries": 208,
+  "kept": 98,
   "dropped_past": 99,
   "dropped_curated": 6,
   "dropped_same": 5,
   "detail_cached": 97,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 214,
   "skipped": [],
@@ -884,6 +884,64 @@
      "underground"
     ],
     "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-varon-58035",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "신사이바시",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "varon",
+   "detailUrl": "https://osaka-varon.jp/schedule/detail/58035",
+   "artist": "LuvHz 年末緊急単独SP公演 新メンバーお披露目",
+   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
+   "venue": "신사이바시 VARON",
+   "start": "2026-12-27",
+   "end": "2026-12-27",
+   "dateLabel": "2026.12.27(일)",
+   "time": "OPEN 09:20 / START 09:40",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-27",
+    "checkout": "2026-12-28",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Shinsaibashi Osaka Japan",
+   "search": "luvhz 年末緊急単独sp公演 新メンバーお披露目 신사이바시 varon 신사이바시 osaka 2026-12-27 지하아이돌 자동수집 luvhz",
+   "lineup": [
+    "LuvHz"
+   ],
+   "openTime": "09:20",
+   "startTime": "09:40",
+   "timeText": "",
+   "price": "入場料一般エリア 無料 / 優先エリア 2000円‎ / 当日+1000円 / (各1D700円別途‎必要) / 全編動画静止画撮影 1000円",
+   "ticketLinks": [
+    {
+     "label": "TIGET",
+     "url": "https://tiget.net/events/549265"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "かわいい系",
+     "王道系"
+    ],
     "targets": [
      "idol"
     ]
