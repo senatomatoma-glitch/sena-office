@@ -13,8 +13,8 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-25T23:47:56+09:00",
-  "updated_at_unix": 1798210076,
+  "updated_at": "2026-12-25T23:57:56+09:00",
+  "updated_at_unix": 1798210676,
   "current": {
     "time": "2026-12-25T23:45",
     "temp": 7,
@@ -52,7 +52,7 @@
     "max": 7,
     "min_raw": 0.8,
     "max_raw": 7.1,
-    "precip_prob_max": 81,
+    "precip_prob_max": 80,
     "code": 73,
     "condition": "snow",
     "intensity": "moderate",
