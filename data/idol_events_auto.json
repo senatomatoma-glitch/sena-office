@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-25T23:57:58+09:00",
+ "generatedAt": "2026-12-26T00:23:04+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -43,11 +43,11 @@
   "pages_ok": 30,
   "pages_failed": 0,
   "entries": 208,
-  "kept": 98,
-  "dropped_past": 99,
-  "dropped_curated": 6,
+  "kept": 95,
+  "dropped_past": 103,
+  "dropped_curated": 5,
   "dropped_same": 5,
-  "detail_cached": 98,
+  "detail_cached": 95,
   "detail_fetched": 0,
   "detail_failed": 0,
   "keyword_filtered": 214,
@@ -55,161 +55,6 @@
   "errors": []
  },
  "events": [
-  {
-   "id": "auto-beyond-56477",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "beyond",
-   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/56477",
-   "artist": "【THANK YOU!! SOLD OUT!!】ONLY HOLY NIGHT 2026",
-   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 BEYOND",
-   "start": "2026-12-25",
-   "end": "2026-12-25",
-   "dateLabel": "2026.12.25(금)",
-   "time": "OPEN 18:30 / START 19:30",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-25",
-    "checkout": "2026-12-26",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "【thank you!! sold out!!】only holy night 2026 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집 xmas eileen",
-   "lineup": [
-    "XMAS EILEEN"
-   ],
-   "openTime": "18:30",
-   "startTime": "19:30",
-   "timeText": "",
-   "price": "ADV/DOOR ￥3,000/￥--（別途1Drink代金¥700-必要）",
-   "ticketLinks": [],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-beyond-57960",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "아메무라",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "beyond",
-   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/57960",
-   "artist": "ONLY HOLY NIGHT 2026 AFTER PARTY",
-   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
-   "venue": "아메리카무라 BEYOND",
-   "start": "2026-12-25",
-   "end": "2026-12-25",
-   "dateLabel": "2026.12.25(금)",
-   "time": "OPEN 21:00 / START 21:00",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-25",
-    "checkout": "2026-12-26",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "only holy night 2026 after party 아메리카무라 beyond 아메무라 osaka 2026-12-25 지하아이돌 자동수집 kana sea kinji reservoir dogs [dj] 爆裂 koji zero three mxsxo",
-   "lineup": [
-    "KANA SEA",
-    "KINJI",
-    "RESERVOIR DOGS [DJ] 爆裂",
-    "KOJI ZERO THREE",
-    "MxSxO"
-   ],
-   "openTime": "21:00",
-   "startTime": "21:00",
-   "timeText": "",
-   "price": "DOOR Only ￥3,500（別途1Drink代金¥700-必要）",
-   "ticketLinks": [],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
-  {
-   "id": "auto-varon-43053",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "신사이바시",
-   "nook": true,
-   "auto": true,
-   "sourceSite": "varon",
-   "detailUrl": "https://osaka-varon.jp/schedule/detail/43053",
-   "artist": "SPRISE Christmas ONE-MAN『COLOFUL NOEL』",
-   "tour": "心斎橋VARON 공식 스케줄 자동 수집",
-   "venue": "신사이바시 VARON",
-   "start": "2026-12-25",
-   "end": "2026-12-25",
-   "dateLabel": "2026.12.25(금)",
-   "time": "OPEN 19:15 / START 19:45",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-25",
-    "checkout": "2026-12-26",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Shinsaibashi Osaka Japan",
-   "search": "sprise christmas one-man『coloful noel』 신사이바시 varon 신사이바시 osaka 2026-12-25 지하아이돌 자동수집 sprise",
-   "lineup": [
-    "SPRISE"
-   ],
-   "openTime": "19:15",
-   "startTime": "19:45",
-   "timeText": "",
-   "price": "VIP.¥10,000 / 優先.¥3,000 / 一般.¥500 (1D別)",
-   "ticketLinks": [
-    {
-     "label": "TicketDive",
-     "url": "https://t-dv.com/COLOFULNOEL"
-    }
-   ],
-   "detailParsed": true,
-   "teamAttrs": {
-    "genders": [
-     "female"
-    ],
-    "categories": [
-     "underground"
-    ],
-    "genres": [],
-    "targets": [
-     "idol"
-    ]
-   }
-  },
   {
    "id": "auto-bangboo-50350",
    "cat": "chika",
