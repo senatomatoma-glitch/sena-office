@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-26T19:57:56+09:00",
+ "generatedAt": "2026-12-26T20:23:03+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 210,
-  "kept": 97,
+  "entries": 213,
+  "kept": 99,
   "dropped_past": 103,
   "dropped_curated": 5,
-  "dropped_same": 5,
+  "dropped_same": 6,
   "detail_cached": 97,
-  "detail_fetched": 0,
+  "detail_fetched": 2,
   "detail_failed": 0,
   "keyword_filtered": 223,
   "skipped": [],
@@ -1891,6 +1891,62 @@
     {
      "label": "TicketDive",
      "url": "https://t-dv.com/RKLzx61WZ3XEH6"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-vijon-55998",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "기타호리에",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "vijon",
+   "detailUrl": "https://vijon.jp/schedule/detail/55998",
+   "artist": "しとちゃんワンマン応援企画！",
+   "tour": "北堀江club vijon 공식 스케줄 자동 수집",
+   "venue": "기타호리에 club vijon",
+   "start": "2027-01-06",
+   "end": "2027-01-06",
+   "dateLabel": "2027.1.6(수)",
+   "time": "공식 스케줄 확인",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Kitahorie Osaka Japan",
+   "search": "しとちゃんワンマン応援企画！ 기타호리에 club vijon 기타호리에 osaka 2027-01-06 지하아이돌 자동수집 枕芸者しと gtk groove labo 玉野莉音。 samurai head",
+   "lineup": [
+    "枕芸者しと",
+    "GTK GROOVE LABO",
+    "玉野莉音。",
+    "SAMURAI HEAD"
+   ],
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "price": "①入場チケットADV/DOOR ¥2,500/¥3,000 別途Drink代￥700 ②ツイキャスプレミアム配信チケット ￥2,500 (ツイキャス)",
+   "ticketLinks": [
+    {
+     "label": "티켓",
+     "url": "https://premier.twitcasting.tv/clubvijon/shopcart/470630"
     }
    ],
    "detailParsed": true,
@@ -4641,6 +4697,82 @@
      "underground"
     ],
     "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-zeela-50854",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "우메다",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "zeela",
+   "detailUrl": "https://osaka-zeela.jp/schedule/detail/50854",
+   "artist": "OSAKA GIRLS GIRLS circuit!!",
+   "tour": "梅田Zeela 공식 스케줄 자동 수집",
+   "venue": "우메다 Zeela",
+   "start": "2027-02-21",
+   "end": "2027-02-21",
+   "dateLabel": "2027.2.21(일)",
+   "time": "OPEN 10:30 / START 11:00",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-02-21",
+    "checkout": "2027-02-22",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Umeda Osaka Japan",
+   "search": "osaka girls girls circuit!! 우메다 zeela 우메다 osaka 2027-02-21 지하아이돌 자동수집 【第一弾】aquaplanet 君に、胸キュン。 サクヤコノハナ シンデレラ宣言！ sprise w.ダブルヴィー naniwa noise 虹色の飛行少女 ヒロインズ研究生大阪 fille mimi メイビーme metarium meltybear ravidavi ルルネージュ ワッツ◎さーくる",
+   "lineup": [
+    "【第一弾】AQUAPLANET",
+    "君に、胸キュン。",
+    "サクヤコノハナ",
+    "シンデレラ宣言！",
+    "SPRISE",
+    "W.ダブルヴィー",
+    "NANIWA NOISE",
+    "虹色の飛行少女",
+    "ヒロインズ研究生大阪",
+    "FIlle mimi",
+    "メイビーME",
+    "metarium",
+    "MeltyBeaR",
+    "RAViDAVi",
+    "ルルネージュ",
+    "ワッツ◎さーくる"
+   ],
+   "openTime": "10:30",
+   "startTime": "11:00",
+   "timeText": "",
+   "price": "前方10,000円 / 通常4,000円 / 当日各+1,000円 (+1D700円 / 再入場自由)",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/ogg_0221"
+    },
+    {
+     "label": "티켓",
+     "url": "https://twitter.com/Girls_Girlsinfo"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "王道系"
+    ],
     "targets": [
      "idol"
     ]
