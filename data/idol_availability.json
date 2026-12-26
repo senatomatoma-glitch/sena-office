@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-26T15:18:08+09:00",
+ "generatedAt": "2026-12-26T15:47:58+09:00",
  "today": "2026-12-26",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 350,
-  "open": 120,
+  "events": 352,
+  "open": 122,
   "full": 201,
   "unknown": 0,
   "ended": 7,
   "na": 22,
-  "auto": 298,
+  "auto": 300,
   "portal": 252,
   "user": 0
  },
@@ -5512,6 +5512,32 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Sannomiya%20Kobe%20Japan/homes?checkin=2027-02-13&checkout=2027-02-15&adults=2"
   },
   {
+   "id": "auto-beyond-51127",
+   "stay": {
+    "checkin": "2027-02-13",
+    "checkout": "2027-02-14",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 2,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2"
+    },
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&check_out=2027-02-14&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-13&checkout=2027-02-14&adults=2"
+  },
+  {
    "id": "auto-vijon-56261",
    "stay": {
     "checkin": "2027-02-14",
@@ -5596,6 +5622,26 @@
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-19&check_out=2027-02-20&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-02-19&checkout=2027-02-20&adults=2"
+  },
+  {
+   "id": "auto-beyond-56376",
+   "stay": {
+    "checkin": "2027-02-19",
+    "checkout": "2027-02-20",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-19&check_out=2027-02-20&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-19&check_out=2027-02-20&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-19&checkout=2027-02-20&adults=2"
   },
   {
    "id": "txt-nagoya-20270220",
