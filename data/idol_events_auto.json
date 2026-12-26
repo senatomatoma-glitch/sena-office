@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-26T16:13:05+09:00",
+ "generatedAt": "2026-12-26T16:43:03+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 209,
-  "kept": 96,
+  "entries": 210,
+  "kept": 97,
   "dropped_past": 103,
   "dropped_curated": 5,
   "dropped_same": 5,
   "detail_cached": 96,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 222,
   "skipped": [],
@@ -1466,6 +1466,59 @@
      "underground"
     ],
     "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-50060",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/50060",
+   "artist": "VOLCANIC THUNDER II",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2026-12-31",
+   "end": "2026-12-31",
+   "dateLabel": "2026.12.31(목)",
+   "time": "OPEN 13:30 / START 14:00",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-31",
+    "checkout": "2027-01-01",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "volcanic thunder ii 아메리카무라 drop 아메무라 osaka 2026-12-31 지하아이돌 자동수집 az-on 鳴ル神 magmaz",
+   "lineup": [
+    "AZ-ON",
+    "鳴ル神",
+    "MAGMAZ"
+   ],
+   "openTime": "13:30",
+   "startTime": "14:00",
+   "timeText": "",
+   "price": "【Sチケット】優先入場＋囲みチェキ付き ¥3,000 【Aチケット】一般前売 ¥0",
+   "ticketLinks": [],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "ロック",
+     "アイドルロック"
+    ],
     "targets": [
      "idol"
     ]

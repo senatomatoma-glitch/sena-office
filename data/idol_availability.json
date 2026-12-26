@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-26T16:13:05+09:00",
+ "generatedAt": "2026-12-26T16:43:03+09:00",
  "today": "2026-12-26",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -2012,6 +2012,19 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Kyocera%20Dome%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-02&adults=2"
   },
   {
+   "id": "auto-clubdrop-50060",
+   "stay": {
+    "checkin": "2026-12-31",
+    "checkout": "2027-01-01",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
+  },
+  {
    "id": "auto-clubdrop-53347",
    "stay": {
     "checkin": "2026-12-31",
@@ -2351,19 +2364,6 @@
   },
   {
    "id": "portal-idol-e5085d5b98",
-   "stay": {
-    "checkin": "2026-12-31",
-    "checkout": "2027-01-01",
-    "nights": 1
-   },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
-   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
-  },
-  {
-   "id": "portal-idol-f528de495b",
    "stay": {
     "checkin": "2026-12-31",
     "checkout": "2027-01-01",
