@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T16:40:09+09:00",
+ "generatedAt": "2026-12-27T17:08:11+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 594,
+  "teams": 595,
   "gender": {
    "male": 13,
    "female": 23,
    "mixed": 0,
-   "null": 558
+   "null": 559
   },
   "category": {
-   "underground": 576,
+   "underground": 577,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 594,
+   "idol": 595,
    "character": 0,
    "celebrity": 0
   },
@@ -4985,6 +4985,18 @@
   },
   {
    "name": "SAMURAI HEAD",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "SEKAIE",
    "gender": null,
    "category": "underground",
    "genres": [],

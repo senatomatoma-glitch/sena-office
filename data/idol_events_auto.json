@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T16:40:09+09:00",
+ "generatedAt": "2026-12-27T17:08:11+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 214,
-  "kept": 91,
+  "entries": 215,
+  "kept": 92,
   "dropped_past": 113,
   "dropped_curated": 4,
   "dropped_same": 6,
   "detail_cached": 91,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 224,
   "skipped": [],
@@ -2756,6 +2756,59 @@
      "かわいい系",
      "王道系"
     ],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-50873",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/50873",
+   "artist": "SEKAIE 1st TOUR「僕らは世界をまだ知らない」大阪公演",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2027-01-17",
+   "end": "2027-01-17",
+   "dateLabel": "2027.1.17(일)",
+   "time": "OPEN 17:00 / START 17:45",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-17",
+    "checkout": "2027-01-18",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "sekaie 1st tour「僕らは世界をまだ知らない」大阪公演 아메리카무라 beyond 아메무라 osaka 2027-01-17 지하아이돌 자동수집 sekaie",
+   "lineup": [
+    "SEKAIE"
+   ],
+   "openTime": "17:00",
+   "startTime": "17:45",
+   "timeText": "",
+   "price": "ADV/DOOR ￥1,500/￥2,000（別途1Drink代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/SEKAIE1stTOUR-Osaka"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
     "targets": [
      "idol"
     ]
