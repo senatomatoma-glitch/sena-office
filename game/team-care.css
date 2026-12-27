@@ -76,7 +76,9 @@
 /* 멤버 5인 (미카·미유·아카네·아이미·유키) — 폰은 2열, 넓은 화면은 5열 */
 .tc-row{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px}
 @media (min-width:460px){ .tc-row{grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px} }
-@media (min-width:560px){ .tc-row{grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px} }
+@media (min-width:560px){ .tc-row{grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px} .tc-row .tc-card-mood{font-size:9px;letter-spacing:-.4px} }
+/* 폰 2열에서 멤버가 홀수(5명)면 마지막 카드는 가운데 정렬 */
+@media (max-width:459px){ .tc-row > .tc-card:last-child:nth-child(odd){ grid-column: 1 / -1; width: calc(50% - 4px); justify-self: center; } }
 .tc-card{
   position:relative; min-width:0; border-radius:18px; padding:7px 6px 8px; cursor:pointer; overflow:hidden;
   background:#fff; border:1.5px solid #F4E4E8;
