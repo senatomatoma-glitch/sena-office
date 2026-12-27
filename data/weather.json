@@ -13,12 +13,12 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-27T10:53:01+09:00",
-  "updated_at_unix": 1798336381,
+  "updated_at": "2026-12-27T11:08:11+09:00",
+  "updated_at_unix": 1798337291,
   "current": {
-    "time": "2026-12-27T10:45",
-    "temp": 3,
-    "temp_raw": 3.3,
+    "time": "2026-12-27T11:00",
+    "temp": 4,
+    "temp_raw": 3.6,
     "feels": -1,
     "humidity": 50,
     "code": 0,
@@ -30,8 +30,8 @@
     "precip": 0.0,
     "precip_prob": 0,
     "cloud": 1,
-    "wind_speed": 11.6,
-    "wind_dir_deg": 254.0,
+    "wind_speed": 11.5,
+    "wind_dir_deg": 256.0,
     "wind_dir": "서남서",
     "is_day": true
   },
