@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T20:57:56+09:00",
+ "generatedAt": "2026-12-27T21:27:54+09:00",
  "today": "2026-12-27",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -3050,6 +3050,46 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-05&checkout=2027-01-06&adults=2"
   },
   {
+   "id": "auto-varon-51862",
+   "stay": {
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-06&checkout=2027-01-07&adults=2"
+  },
+  {
+   "id": "auto-varon-58583",
+   "stay": {
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-06&checkout=2027-01-07&adults=2"
+  },
+  {
    "id": "auto-vijon-55998",
    "stay": {
     "checkin": "2027-01-06",
@@ -3071,26 +3111,6 @@
   },
   {
    "id": "portal-idol-0841e0d373",
-   "stay": {
-    "checkin": "2027-01-06",
-    "checkout": "2027-01-07",
-    "nights": 1
-   },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2",
-   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-06&checkout=2027-01-07&adults=2"
-  },
-  {
-   "id": "portal-idol-098da0bf17",
    "stay": {
     "checkin": "2027-01-06",
     "checkout": "2027-01-07",
@@ -3151,26 +3171,6 @@
   },
   {
    "id": "portal-idol-86b563034f",
-   "stay": {
-    "checkin": "2027-01-06",
-    "checkout": "2027-01-07",
-    "nights": 1
-   },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2",
-   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-06&checkout=2027-01-07&adults=2"
-  },
-  {
-   "id": "portal-idol-8de3d5bebb",
    "stay": {
     "checkin": "2027-01-06",
     "checkout": "2027-01-07",
