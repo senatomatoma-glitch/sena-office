@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T21:52:58+09:00",
+ "generatedAt": "2026-12-27T22:23:04+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 596,
+  "teams": 599,
   "gender": {
    "male": 13,
    "female": 23,
    "mixed": 0,
-   "null": 560
+   "null": 563
   },
   "category": {
-   "underground": 578,
+   "underground": 581,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 596,
+   "idol": 599,
    "character": 0,
    "celebrity": 0
   },
@@ -2742,6 +2742,18 @@
    "evidence": "XGALX 걸그룹"
   },
   {
+   "name": "ZIYOLA",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 2,
+   "evidence": ""
+  },
+  {
    "name": "aespa",
    "gender": "female",
    "category": "major",
@@ -4457,6 +4469,18 @@
    "evidence": ""
   },
   {
+   "name": "Magistina Saga",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "MaoMao",
    "gender": null,
    "category": "underground",
@@ -5135,6 +5159,18 @@
    "evidence": ""
   },
   {
+   "name": "Sheglapes",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "Shom [DJ] Kimists(THE GAME SHOP",
    "gender": null,
    "category": "underground",
@@ -5365,6 +5401,18 @@
    "evidence": ""
   },
   {
+   "name": "UNDYING WORDS",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "UZMK",
    "gender": null,
    "category": "underground",
@@ -5464,18 +5512,6 @@
   },
   {
    "name": "Y∀KIN",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
-   "name": "ZIYOLA",
    "gender": null,
    "category": "underground",
    "genres": [],
