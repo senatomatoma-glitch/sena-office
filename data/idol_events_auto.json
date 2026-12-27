@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T22:23:04+09:00",
+ "generatedAt": "2026-12-27T22:53:27+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -1274,7 +1274,7 @@
    }
   },
   {
-   "id": "auto-clubdrop-57708",
+   "id": "auto-clubdrop-58566",
    "cat": "chika",
    "catLabel": "지하아이돌",
    "region": "osaka",
@@ -1282,7 +1282,7 @@
    "nook": true,
    "auto": true,
    "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57708",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/58566",
    "artist": "NEW YEAR, MORE Jäger!",
    "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
    "venue": "아메리카무라 DROP",
@@ -1300,7 +1300,7 @@
     "adults": 2
    },
    "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "new year, more jäger! 아메리카무라 drop 아메무라 osaka 2027-01-04 지하아이돌 자동수집 the game shop maxx xero cats rule the world 羅刹 magmaz envy paranoid odmr andmore!! 【dj】shige-bitch ya!ya? byakko けいさく&べーやん(subliminals)",
+   "search": "new year, more jäger! 아메리카무라 drop 아메무라 osaka 2027-01-04 지하아이돌 자동수집 the game shop maxx xero cats rule the world 羅刹 magmaz envy paranoid odmr unveil【dj】kimists(the game shop) shige-bitch taiki (stove room) ya!ya? byakko けいさく&べーやん(subliminals)",
    "lineup": [
     "THE GAME SHOP",
     "Maxx Xero",
@@ -1308,7 +1308,10 @@
     "羅刹",
     "MAGMAZ",
     "ENVY PARANOID",
-    "ODMR andmore!! 【DJ】Shige-Bitch",
+    "ODMR",
+    "UNVEIL【DJ】Kimists(THE GAME SHOP)",
+    "Shige-Bitch",
+    "tAiki (STOVE ROOM)",
     "ya!ya?",
     "byakko",
     "けいさく&べーやん(SUBLIMINALS)"
