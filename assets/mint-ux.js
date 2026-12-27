@@ -3299,7 +3299,7 @@
         run: function () { showTab('queue', document.querySelector('.tab-btn[data-tab="queue"]')); try { openTicket(i); } catch (e) {} }
       });
     });
-    ['미카', '미유', '아카네', '아이미'].forEach(function (name) {
+    ['미카', '미유', '아카네', '아이미', '유키'].forEach(function (name) {
       var r = (typeof ROLES !== 'undefined' && ROLES[name]) || {};
       out.push({
         type: 'member', icon: r.emoji || '👤', title: name,

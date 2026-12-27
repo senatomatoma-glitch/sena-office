@@ -65,7 +65,7 @@
   }
   .lock-screen::before {
     content: ""; position: fixed; inset: -40px;
-    background-image: var(--lock-bg, url("office-blur.webp?v=1"));
+    background-image: var(--lock-bg, url("office-blur.webp?v=2"));
     background-position: center; background-size: cover; background-repeat: no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
@@ -340,6 +340,7 @@
   .ch-miyu    { left: 85.6%; top: 19.6%; }
   .ch-akane   { left: 11.0%; top: 98.4%; }
   .ch-aimi    { left: 68.5%; top: 98.4%; }
+  .ch-yuki    { left: 36.3%; top: 32.4%; }
   .ch-mochi   { left: 32.0%; top: 98.4%; }
   /* 영상(16:9 크롭) 모드의 세로 좌표 — 4:3 원본의 y를 영상 구도로 환산한 값: y' = 1.3333·y − 16.67
      (ffmpeg 프레임과 office-christmas.png를 SIFT로 맞춰 잰 배율 1.1312 · 위쪽 오프셋 135.7px 기준. 가로는 같다)
@@ -349,6 +350,7 @@
   html[data-map-video="1"] .ch-miyu    { top: 15.2%; }
   html[data-map-video="1"] .ch-akane   { left: 36.5%; top: 51.2%; }
   html[data-map-video="1"] .ch-aimi    { left: 70.5%; top: 51.2%; }
+  html[data-map-video="1"] .ch-yuki    { top: 26.5%; }
   html[data-map-video="1"] .ch-mochi   { left: 36.7%; top: 85.0%; }
   /* 영상 구도에서는 뒷줄(미카·세나·미유) 머리가 그림 맨 위에 붙어 리액션 말풍선이 카드 밖으로 새어 나간다.
      영상 모드에서는 이름 핀만 남기고 그 줄의 말풍선은 숨긴다(핀은 그대로 눌러서 연다). */
@@ -1791,6 +1793,9 @@
     .nav-tc:hover { background: linear-gradient(145deg, #E9F9F1, #D9F1E7); }
   }
   .dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* 멤버가 홀수(5명)일 때 마지막 카드는 한 줄을 다 써서 빈 칸 없이 정돈한다 */
+  .dept-grid > .dept-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #queue-member-dash > .dash-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .dept-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px;
     padding: 8px 9px 9px; cursor: pointer; box-shadow: var(--sh-1); min-width: 0;
@@ -2177,10 +2182,10 @@
         var XM = (function () { var t = Date.now(); return t >= Date.UTC(2026, 10, 30, 15, 0, 0) && t <= Date.UTC(2026, 11, 25, 14, 59, 59, 999); })();
         var F = XM
           ? { day: 'office-christmas.webp?v=1', sunset: 'office-christmas-sunset.webp?v=1', night: 'office-christmas-night.webp?v=1' }
-          : { day: 'office.webp?v=1', sunset: 'office-sunset.webp?v=1', night: 'office-night.webp?v=1' };
+          : { day: 'office.webp?v=2', sunset: 'office-sunset.webp?v=2', night: 'office-night.webp?v=2' };
         var B = XM
           ? { day: 'office-christmas-blur.webp?v=1', sunset: 'office-christmas-blur-sunset.webp?v=1', night: 'office-christmas-blur-night.webp?v=1' }
-          : { day: 'office-blur.webp?v=1', sunset: 'office-blur-sunset.webp?v=1', night: 'office-blur-night.webp?v=1' };
+          : { day: 'office-blur.webp?v=2', sunset: 'office-blur-sunset.webp?v=2', night: 'office-blur-night.webp?v=2' };
         document.documentElement.setAttribute('data-xmas', XM ? '1' : '0');
         // 배경 영상 루프를 쓸지 미리 정한다(첫 페인트 전에 정해야 칸 비율이 안 흔들린다)
         var qs = new URLSearchParams(location.search);
@@ -2235,6 +2240,10 @@
       <div class="char-stack ch-aimi">
         <div class="rx happy" id="rx-아이미" onclick="rxTap('아이미')" title="아이미 리액션"><span class="rx-ico" id="rxi-아이미">✨</span><span class="rx-txt" id="rxt-아이미">기분 좋아요 ✨</span></div>
         <button class="pin pin-mini" id="pin-아이미" onclick="memberTap('아이미')" title="전략부 · 아이미"><span class="pulse"></span>📊 아이미</button>
+      </div>
+      <div class="char-stack ch-yuki">
+        <div class="rx happy" id="rx-유키" onclick="rxTap('유키')" title="유키 리액션"><span class="rx-ico" id="rxi-유키">❄️</span><span class="rx-txt" id="rxt-유키">오시스테 X 확인 중!</span></div>
+        <button class="pin pin-mini" id="pin-유키" onclick="memberTap('유키')" title="오시스테 X부 · 유키"><span class="pulse"></span>❄️ 유키</button>
       </div>
       <div class="char-stack ch-mochi">
         <div class="rx happy" id="rx-모찌" onclick="mochiTap(event)" title="모찌에게 간식 주기"><span class="rx-ico" id="rxi-모찌">🐾</span><span class="rx-txt" id="rxt-모찌">간식 줄래?</span></div>
@@ -2464,7 +2473,8 @@ const ROLES = {
   '미카': { emoji: '💙', dept: '총괄책임부장 겸 비서', title: '총괄책임부장 겸 비서', desc: 'AI 팀 총괄 지휘 · 청소 배정 운영 · 관제탑 감시 · 세나 직접 보좌' },
   '미유': { emoji: '🌿', dept: 'SNS부', title: 'SNS부 책임자', desc: '블로그·SNS 100% 전담 · 트렌드 발행 · GA4 일별 점검 · 교차 검증' },
   '아카네': { emoji: '🔑', dept: '숙박업부', title: '숙박업부 책임자', desc: '에어비앤비 100% 전담 · 게스트 응대/후기 · 메일 감시 · CEO 브리핑' },
-  '아이미': { emoji: '📊', dept: '전략부', title: '전략부 책임자', desc: '수익화/SEO 전략 · 08:30 헬스체크 · 23:00 교차검증 · 클리닝 청구 대사' }
+  '아이미': { emoji: '📊', dept: '전략부', title: '전략부 책임자', desc: '수익화/SEO 전략 · 08:30 헬스체크 · 23:00 교차검증 · 클리닝 청구 대사' },
+  '유키': { emoji: '❄️', dept: '오시스테 X부', title: '오시스테 X 전담 (Grok)', desc: '오시스테 X 전담 (Grok)' }
 };
 
 function b64ToBytes(b64) {
@@ -3286,6 +3296,7 @@ function startLiveOffice() {
     '미유': { x: 24, y: LANE_Y, emoji: '🌿', say: ['블로그 초안 쓰는 중', 'GA4 체크!', '아아 한 잔~'] },
     '아카네': { x: 50, y: LANE_Y, emoji: '🔑', say: ['체크인 확인!', '메일함 이상 무', '게스트 후기 5점~'] },
     '아이미': { x: 66, y: LANE_Y, emoji: '📊', say: ['수익화 분석 중', '교차검증 완료!', 'SEO 체크~'] },
+    '유키': { x: 58, y: LANE_Y, emoji: '❄️', say: ['오시스테 X 확인 중', 'X 게시물 점검!', '오시스테 소식 올리는 중'] },
   };
   const spots = [
     { name: '라운지', x: 50, lines: ['☕ 라운지 휴식 중', '🍰 마카롱 꿀맛!', '💡 아이디어 떠올랐다!', '🌿 잠깐 쉬어가자~'] },
@@ -3466,7 +3477,7 @@ function rxState(name) {
   return { cls, ico: pool.ico[turn % pool.ico.length], say: pool.say[turn % pool.say.length] };
 }
 function renderReactions() {
-  ['미카', '미유', '아카네', '아이미', '세나'].forEach(name => {
+  ['미카', '미유', '아카네', '아이미', '유키', '세나'].forEach(name => {
     const el = document.getElementById('rx-' + name);
     if (!el) return;
     const st = rxState(name);
@@ -4309,7 +4320,7 @@ function renderMapBubbles() {
   const appCnt = DATA.tickets.filter(t => isNeedApproval(t)).length;
   const badge = document.getElementById('pin-app-cnt');
   if (badge) { badge.innerText = appCnt; badge.style.display = appCnt ? 'inline-block' : 'none'; }
-  ['미카', '미유', '아카네', '아이미'].forEach(name => {
+  ['미카', '미유', '아카네', '아이미', '유키'].forEach(name => {
     const s = memberStats(name);
     const pin = document.getElementById('pin-' + name);
     const dot = pin ? pin.querySelector('.pulse') : null;
@@ -4421,7 +4432,7 @@ function renderQueue() {
   }
   const mDash = document.getElementById('queue-member-dash');
   if (mDash) {
-    mDash.innerHTML = ['미카', '미유', '아카네', '아이미'].map(name => {
+    mDash.innerHTML = ['미카', '미유', '아카네', '아이미', '유키'].map(name => {
       const r = ROLES[name] || { emoji: '👤' };
       const runMine = all.filter(t => t.owner === name && t.status === '실행 중');
       const verMine = all.filter(t => t.verifier === name && t.status === '검증 중');
@@ -4529,7 +4540,7 @@ function loungeTicketLabel(t, max) {
   return ti ? `${tk} ${ti}` : tk;
 }
 function loungePick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-const LOUNGE_AGENTS = ['미카', '미유', '아카네', '아이미'];
+const LOUNGE_AGENTS = ['미카', '미유', '아카네', '아이미', '유키'];
 function getLatestLoungeMsg() {
   const sheetMsgs = ((DATA && DATA.lounge) || []).map((m, i) => ({ m: m, ts: loungeParseTs(m.time), ord: i }));
   const pendMsgs = loadLoungePending().map((m, i) => ({ m: m, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)), ord: 200000 + i }));
@@ -4632,6 +4643,11 @@ function buildLiveLoungeLine(who) {
     subj = loungePick([
       `${loungeTicketLabel(ver[0])} 검증 넘어온 거 훑어보는 중이야. ${nextWho}야, 네 눈에는 빠진 부분 없어 보여?`,
       `${loungeTicketLabel(ver[0])} 검수하다가 들렀어. ${nextWho}야, 다음 순서 뭐부터 잡을까?`,
+    ]);
+  } else if (who === '유키') {
+    subj = loungePick([
+      `오시스테 X 반응 보면서 잠깐 숨 돌리는 중이야 ❄️ ${nextWho}야, 오늘 올릴 만한 소식 있어?`,
+      `아직 맡은 티켓은 없어서 오시스테 X 쪽 살피고 있어! ${nextWho}야, 같이 올릴 거 한 번 맞춰볼까?`,
     ]);
   } else {
     subj = loungePick([
@@ -4763,6 +4779,7 @@ function renderLounge() {
     '미유': { bg: '#F1FBF6', bd: '#A7E3C9', ava: '#D9F5E8', emoji: '🌿' },
     '아카네': { bg: '#FFF5F3', bd: '#F1BEB0', ava: '#FBE0D8', emoji: '🔑' },
     '아이미': { bg: '#F7F4FE', bd: '#CEC1F0', ava: '#E8E0FB', emoji: '📊' },
+    '유키': { bg: '#EFF9FF', bd: '#9AD6F5', ava: '#D6EEFB', emoji: '❄️' },
   };
   el.innerHTML = msgs.map(m => {
     const p = palette[m.name] || { bg: 'var(--card)', bd: 'var(--border)', ava: '#F1F5F3', emoji: '👤' };
@@ -5691,6 +5708,7 @@ function renderMembers() {
     '미유': { bg: '#E7F8F1', ink: '#0E8F6E' },
     '아카네': { bg: '#FDF0EC', ink: '#C2673A' },
     '아이미': { bg: '#F1ECFC', ink: '#7C5CC4' },
+    '유키': { bg: '#E3F4FE', ink: '#0B7FBF' },
   };
   // 오피스 그림 바로 아래 붙는 2줄 초슬림 카드 — 아이콘·이름·Lv·실행/검증/대기(·지연) / 스트레스 게이지·MVP·커피
   const box = document.getElementById('member-cards');
@@ -5975,7 +5993,7 @@ const MOCHI = {
     day: [
       '책상 앞에서 다들 열심히 일하는 중! 나는 러그에서 응원할게 🐾',
       '멍! 커피 식기 전에 마셔. 나는 소파 발치가 제일 좋아.',
-      '오늘도 5명 다 바쁘네. 내가 이 층 분위기 담당이야 😤',
+      '오늘도 6명 다 바쁘네. 내가 이 층 분위기 담당이야 😤',
       '살금살금… 아카네 발밑에서 낮잠 자도 돼? 🐾'
     ],
     sunset: [
@@ -6257,9 +6275,9 @@ const XMAS = (function () {
 
 /* ===== 시간대(낮·노을·야경) 전환 + 살아 움직이는 빛 ===== */
 const TOD_MODES = {
-  day:    { file: 'office.webp',        v: 1, label: '☀️ 낮',   blur: 'office-blur.webp?v=1' },
-  sunset: { file: 'office-sunset.webp', v: 1,  label: '🌇 노을', blur: 'office-blur-sunset.webp?v=1' },
-  night:  { file: 'office-night.webp', v: 1,  label: '🌙 야경', blur: 'office-blur-night.webp?v=1' },
+  day:    { file: 'office.webp',        v: 2, label: '☀️ 낮',   blur: 'office-blur.webp?v=2' },
+  sunset: { file: 'office-sunset.webp', v: 2,  label: '🌇 노을', blur: 'office-blur-sunset.webp?v=2' },
+  night:  { file: 'office-night.webp', v: 2,  label: '🌙 야경', blur: 'office-blur-night.webp?v=2' },
 };
 const XMAS_MODES = {
   day:    { file: 'office-christmas.webp', v: 1, label: '☀️ 낮',   blur: 'office-christmas-blur.webp?v=1' },
