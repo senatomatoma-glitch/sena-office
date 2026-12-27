@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-27T11:47:59+09:00",
+ "generatedAt": "2026-12-27T12:13:01+09:00",
  "today": "2026-12-27",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 339,
+  "events": 340,
   "open": 150,
-  "full": 156,
+  "full": 157,
   "unknown": 0,
   "ended": 10,
   "na": 23,
-  "auto": 287,
+  "auto": 288,
   "portal": 231,
   "user": 0
  },
@@ -1510,6 +1510,19 @@
   },
   {
    "id": "auto-varon-52591",
+   "stay": {
+    "checkin": "2026-12-31",
+    "checkout": "2027-01-01",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Shinsaibashi%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
+  },
+  {
+   "id": "auto-varon-57584",
    "stay": {
     "checkin": "2026-12-31",
     "checkout": "2027-01-01",
