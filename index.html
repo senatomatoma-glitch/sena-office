@@ -65,7 +65,7 @@
   }
   .lock-screen::before {
     content: ""; position: fixed; inset: -40px;
-    background-image: var(--lock-bg, url("office-blur.webp?v=2"));
+    background-image: var(--lock-bg, url("office-blur.webp?v=3"));
     background-position: center; background-size: cover; background-repeat: no-repeat;
     filter: blur(7px) saturate(1.08) brightness(1.04);
     opacity: .92; transform: scale(1.1);
@@ -583,12 +583,13 @@
      유리창 자리만 골라 칠하는 마스크(wx-window-mask.png)를 쓴다.
      마스크는 office.png − office-empty.png 로 사람·가구를 빼고 유리만 남겨 만든 것이라
      빗줄기가 캐릭터 얼굴을 지나지 않는다. 흐림·비는 회색이 아니라 오피스 팔레트에 맞춘
-     더스티 핑크 그레이로 얹는다. */
+     더스티 핑크 그레이로 얹는다.
+     2026-12-27 유키 v3: 새 머리 실루엣 위에 남던 마스크 띠를 잘라냈다(v=2). */
   .wx-layer {
     position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
     border-radius: var(--r-xl);
-    -webkit-mask-image: url("wx-window-mask.png?v=1");
-    mask-image: url("wx-window-mask.png?v=1");
+    -webkit-mask-image: url("wx-window-mask.png?v=2");
+    mask-image: url("wx-window-mask.png?v=2");
     -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
     opacity: 0; transition: opacity .8s ease;
@@ -2182,10 +2183,10 @@
         var XM = (function () { var t = Date.now(); return t >= Date.UTC(2026, 10, 30, 15, 0, 0) && t <= Date.UTC(2026, 11, 25, 14, 59, 59, 999); })();
         var F = XM
           ? { day: 'office-christmas.webp?v=1', sunset: 'office-christmas-sunset.webp?v=1', night: 'office-christmas-night.webp?v=1' }
-          : { day: 'office.webp?v=2', sunset: 'office-sunset.webp?v=2', night: 'office-night.webp?v=2' };
+          : { day: 'office.webp?v=3', sunset: 'office-sunset.webp?v=3', night: 'office-night.webp?v=3' };
         var B = XM
           ? { day: 'office-christmas-blur.webp?v=1', sunset: 'office-christmas-blur-sunset.webp?v=1', night: 'office-christmas-blur-night.webp?v=1' }
-          : { day: 'office-blur.webp?v=2', sunset: 'office-blur-sunset.webp?v=2', night: 'office-blur-night.webp?v=2' };
+          : { day: 'office-blur.webp?v=3', sunset: 'office-blur-sunset.webp?v=3', night: 'office-blur-night.webp?v=3' };
         document.documentElement.setAttribute('data-xmas', XM ? '1' : '0');
         // 배경 영상 루프를 쓸지 미리 정한다(첫 페인트 전에 정해야 칸 비율이 안 흔들린다)
         var qs = new URLSearchParams(location.search);
@@ -6275,9 +6276,9 @@ const XMAS = (function () {
 
 /* ===== 시간대(낮·노을·야경) 전환 + 살아 움직이는 빛 ===== */
 const TOD_MODES = {
-  day:    { file: 'office.webp',        v: 2, label: '☀️ 낮',   blur: 'office-blur.webp?v=2' },
-  sunset: { file: 'office-sunset.webp', v: 2,  label: '🌇 노을', blur: 'office-blur-sunset.webp?v=2' },
-  night:  { file: 'office-night.webp', v: 2,  label: '🌙 야경', blur: 'office-blur-night.webp?v=2' },
+  day:    { file: 'office.webp',        v: 3, label: '☀️ 낮',   blur: 'office-blur.webp?v=3' },
+  sunset: { file: 'office-sunset.webp', v: 3,  label: '🌇 노을', blur: 'office-blur-sunset.webp?v=3' },
+  night:  { file: 'office-night.webp', v: 3,  label: '🌙 야경', blur: 'office-blur-night.webp?v=3' },
 };
 const XMAS_MODES = {
   day:    { file: 'office-christmas.webp', v: 1, label: '☀️ 낮',   blur: 'office-christmas-blur.webp?v=1' },
