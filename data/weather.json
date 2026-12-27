@@ -13,8 +13,8 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-28T00:02:59+09:00",
-  "updated_at_unix": 1798383779,
+  "updated_at": "2026-12-28T00:13:00+09:00",
+  "updated_at_unix": 1798384380,
   "current": {
     "time": "2026-12-28T00:00",
     "temp": -1,
@@ -52,7 +52,7 @@
     "max": 9,
     "min_raw": 0.7,
     "max_raw": 9.0,
-    "precip_prob_max": 2,
+    "precip_prob_max": 10,
     "code": 1,
     "condition": "clear",
     "intensity": "none",
