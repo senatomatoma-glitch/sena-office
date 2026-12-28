@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T14:46:03+09:00",
+ "generatedAt": "2026-12-28T15:13:18+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 601,
+  "teams": 613,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 566
+   "null": 578
   },
   "category": {
-   "underground": 583,
+   "underground": 595,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 601,
+   "idol": 613,
    "character": 0,
    "celebrity": 0
   },
@@ -3611,6 +3611,18 @@
    "evidence": ""
   },
   {
+   "name": "BARI BUMP OF CHICKEN",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "BE≠CAN",
    "gender": null,
    "category": "underground",
@@ -4040,6 +4052,18 @@
   },
   {
    "name": "HINONABE",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "HNY,and Beginning of Live Show",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -5333,6 +5357,19 @@
    "evidence": ""
   },
   {
+   "name": "THEうおwRALCIGARETTE",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "THE우오wRALCIGARETTE"
+  },
+  {
    "name": "THE冠",
    "gender": null,
    "category": "underground",
@@ -5389,6 +5426,18 @@
    "target_type": "idol",
    "sources": [
     "curated"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "UBER EATS",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -6292,6 +6341,19 @@
    "nameKo": "곤누"
   },
   {
+   "name": "しゃんとせぇ牛しぐれ丼",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "샨토세에우시시구레돔부리"
+  },
+  {
    "name": "ちっぽけほのか",
    "gender": null,
    "category": "underground",
@@ -6329,6 +6391,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "데샤반"
+  },
+  {
+   "name": "どうせコピーバンドなんで大したことないっすよ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "도세코피밴드난데타이시타코토나잇스요"
   },
   {
    "name": "なんキニ！",
@@ -6526,6 +6601,19 @@
    "nameKo": "유루메루모！"
   },
   {
+   "name": "りょたち。",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "료타치. "
+  },
+  {
    "name": "れな(W.)",
    "gender": null,
    "category": "underground",
@@ -6615,6 +6703,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "이부닌구무스코. "
+  },
+  {
+   "name": "イヤンクズスキネー",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "이얀쿠즈스키네"
   },
   {
    "name": "ウマシカて",
@@ -6864,6 +6965,19 @@
    "nameKo": "하우츠세카이세이후쿠"
   },
   {
+   "name": "ハダカミタイ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "하다카미타이"
+  },
+  {
    "name": "ハヤシライフ",
    "gender": null,
    "category": "underground",
@@ -6927,6 +7041,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "페노메나"
+  },
+  {
+   "name": "ブィーンライブ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "부인라이브"
   },
   {
    "name": "プラリオン",
@@ -7005,6 +7132,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "마이페아가→루(BAND SET)"
+  },
+  {
+   "name": "ミナミニスワルヤ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "미나미니스와루야"
   },
   {
    "name": "メイビーME",
@@ -7200,6 +7340,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "레이와레이메이키"
+  },
+  {
+   "name": "元旦わっしょい兄弟",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "모토탄왓쇼이아니오토토"
   },
   {
    "name": "兎咲とうか",

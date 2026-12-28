@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T14:46:03+09:00",
+ "generatedAt": "2026-12-28T15:13:18+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 220,
-  "kept": 90,
+  "entries": 221,
+  "kept": 91,
   "dropped_past": 120,
   "dropped_curated": 3,
   "dropped_same": 7,
   "detail_cached": 90,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 225,
   "skipped": [],
@@ -937,6 +937,65 @@
      "url": "https://tiget.net/events/548241"
     }
    ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-54252",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/54252",
+   "artist": "阪神ジョイントフェス 2027",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2027-01-04",
+   "end": "2027-01-04",
+   "dateLabel": "2027.1.4(월)",
+   "time": "OPEN 11:00 / START 11:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-04",
+    "checkout": "2027-01-05",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "阪神ジョイントフェス 2027 아메리카무라 beyond 아메무라 osaka 2027-01-04 지하아이돌 자동수집 しゃんとせぇ牛しぐれ丼 元旦わっしょい兄弟 theうおwralcigarette hny,and beginning of live show ブィーンライブ ハダカミタイ どうせコピーバンドなんで大したことないっすよ りょたち。 イヤンクズスキネー ミナミニスワルヤ uber eats bari bump of chicken",
+   "lineup": [
+    "しゃんとせぇ牛しぐれ丼",
+    "元旦わっしょい兄弟",
+    "THEうおwRALCIGARETTE",
+    "HNY,and Beginning of Live Show",
+    "ブィーンライブ",
+    "ハダカミタイ",
+    "どうせコピーバンドなんで大したことないっすよ",
+    "りょたち。",
+    "イヤンクズスキネー",
+    "ミナミニスワルヤ",
+    "UBER EATS",
+    "BARI BUMP OF CHICKEN"
+   ],
+   "openTime": "11:00",
+   "startTime": "11:30",
+   "timeText": "",
+   "price": "FREE（別途1Drink代金¥700-必要）",
+   "ticketLinks": [],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
