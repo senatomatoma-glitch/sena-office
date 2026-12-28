@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T15:13:18+09:00",
+ "generatedAt": "2026-12-28T15:43:05+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,12 +42,12 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 221,
-  "kept": 91,
+  "entries": 222,
+  "kept": 92,
   "dropped_past": 120,
   "dropped_curated": 3,
   "dropped_same": 7,
-  "detail_cached": 90,
+  "detail_cached": 91,
   "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 225,
@@ -1168,6 +1168,55 @@
      "url": "https://t-dv.com/RKLzx61WZ3XEH6"
     }
    ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-57303",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57303",
+   "artist": "TASTING PLAY ! ++ #12",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2027-01-06",
+   "end": "2027-01-06",
+   "dateLabel": "2027.1.6(수)",
+   "time": "OPEN 18:40 / START 19:00",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "tasting play ! ++ #12 아메리카무라 drop 아메무라 osaka 2027-01-06 지하아이돌 자동수집 sucré･box! maze raid++",
+   "lineup": [
+    "Sucré･Box!",
+    "Maze Raid++"
+   ],
+   "openTime": "18:40",
+   "startTime": "19:00",
+   "timeText": "",
+   "price": "ADV/DOOR ￥1,000 / ￥0（入場時別途1D代金¥700-必要）",
+   "ticketLinks": [],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],

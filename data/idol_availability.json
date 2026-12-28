@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T15:13:18+09:00",
+ "generatedAt": "2026-12-28T15:43:05+09:00",
  "today": "2026-12-28",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 346,
-  "open": 182,
+  "events": 347,
+  "open": 183,
   "full": 130,
   "unknown": 0,
   "ended": 12,
   "na": 22,
-  "auto": 294,
+  "auto": 295,
   "portal": 238,
   "user": 0
  },
@@ -2675,6 +2675,26 @@
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-05&check_out=2027-01-06&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-05&checkout=2027-01-06&adults=2"
+  },
+  {
+   "id": "auto-clubdrop-57303",
+   "stay": {
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-06&check_out=2027-01-07&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-06&checkout=2027-01-07&adults=2"
   },
   {
    "id": "auto-varon-51862",

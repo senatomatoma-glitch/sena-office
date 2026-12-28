@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T15:13:18+09:00",
+ "generatedAt": "2026-12-28T15:43:05+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 613,
+  "teams": 614,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 578
+   "null": 579
   },
   "category": {
-   "underground": 595,
+   "underground": 596,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 613,
+   "idol": 614,
    "character": 0,
    "celebrity": 0
   },
@@ -2641,6 +2641,19 @@
    "evidence": ""
   },
   {
+   "name": "Maze Raid++",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 2,
+   "evidence": ""
+  },
+  {
    "name": "MellBell",
    "gender": null,
    "category": "underground",
@@ -4486,18 +4499,6 @@
    "evidence": ""
   },
   {
-   "name": "Maze Raid++",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
    "name": "MazeWalker",
    "gender": null,
    "category": "underground",
@@ -5268,6 +5269,18 @@
    "target_type": "idol",
    "sources": [
     "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "Sucré･Box!",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
