@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T20:17:57+09:00",
+ "generatedAt": "2026-12-28T20:43:14+09:00",
  "today": "2026-12-28",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -1580,7 +1580,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1593,12 +1593,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1612,7 +1606,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1625,12 +1619,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1644,7 +1632,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1657,12 +1645,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1686,7 +1668,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1699,12 +1681,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1718,7 +1694,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1731,12 +1707,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1750,7 +1720,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1763,12 +1733,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1782,7 +1746,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1795,12 +1759,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1814,7 +1772,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1827,12 +1785,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1846,7 +1798,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1859,12 +1811,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1878,7 +1824,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1891,12 +1837,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1910,7 +1850,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1923,12 +1863,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1942,7 +1876,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1955,12 +1889,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -1974,7 +1902,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -1987,12 +1915,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -2006,7 +1928,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2019,12 +1941,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-03&check_out=2027-01-04&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-03&check_out=2027-01-04&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-03&check_out=2027-01-04&adults=2",
@@ -2038,7 +1954,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2051,12 +1967,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2070,7 +1980,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2083,12 +1993,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2102,7 +2006,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2115,12 +2019,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2134,7 +2032,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2147,12 +2045,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2166,7 +2058,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2179,12 +2071,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2198,7 +2084,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2211,12 +2097,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2230,7 +2110,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2243,12 +2123,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2262,7 +2136,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2275,12 +2149,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2294,7 +2162,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2307,12 +2175,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2326,7 +2188,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2339,12 +2201,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2358,7 +2214,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2371,12 +2227,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2390,7 +2240,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2403,12 +2253,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
@@ -2422,7 +2266,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -2435,12 +2279,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-04&check_out=2027-01-05&adults=2"
-    },
-    {
-     "slug": "paper",
-     "label": "누쿠하우스 3 · 종이등 아래",
-     "short": "누쿠하우스 3",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738343738871886345?check_in=2027-01-04&check_out=2027-01-05&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-04&check_out=2027-01-05&adults=2",
