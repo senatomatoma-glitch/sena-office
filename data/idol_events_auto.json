@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T22:27:52+09:00",
+ "generatedAt": "2026-12-28T22:52:58+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -47,8 +47,8 @@
   "dropped_past": 120,
   "dropped_curated": 3,
   "dropped_same": 7,
-  "detail_cached": 92,
-  "detail_fetched": 1,
+  "detail_cached": 93,
+  "detail_fetched": 0,
   "detail_failed": 0,
   "keyword_filtered": 225,
   "skipped": [],
