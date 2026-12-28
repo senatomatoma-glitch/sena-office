@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T21:43:01+09:00",
+ "generatedAt": "2026-12-28T22:27:52+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 614,
@@ -859,6 +859,20 @@
    "nameKo": "히이라기유우"
   },
   {
+   "name": "LΩPARA",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": ""
+  },
+  {
    "name": "Merry Mellow",
    "gender": null,
    "category": "underground",
@@ -1112,20 +1126,6 @@
   },
   {
    "name": "KRD8",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
-   "name": "LΩPARA",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -2800,6 +2800,18 @@
    "target_type": "idol",
    "sources": [
     "portal"
+   ],
+   "eventCount": 2,
+   "evidence": ""
+  },
+  {
+   "name": "and more...",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 2,
    "evidence": ""
@@ -5652,18 +5664,6 @@
   },
   {
    "name": "ajiheng",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse"
-   ],
-   "eventCount": 1,
-   "evidence": ""
-  },
-  {
-   "name": "and more!!",
    "gender": null,
    "category": "underground",
    "genres": [],

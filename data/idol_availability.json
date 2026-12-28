@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T21:43:01+09:00",
+ "generatedAt": "2026-12-28T22:27:52+09:00",
  "today": "2026-12-28",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 347,
-  "open": 183,
+  "events": 348,
+  "open": 184,
   "full": 130,
   "unknown": 0,
   "ended": 12,
   "na": 22,
-  "auto": 295,
+  "auto": 296,
   "portal": 238,
   "user": 0
  },
@@ -5787,6 +5787,38 @@
    },
    "status": "na",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Sannomiya%20Kobe%20Japan/homes?checkin=2027-02-03&checkout=2027-02-05&adults=2"
+  },
+  {
+   "id": "auto-beyond-57426",
+   "stay": {
+    "checkin": "2027-02-03",
+    "checkout": "2027-02-04",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 3,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-03&check_out=2027-02-04&adults=2"
+    },
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-02-03&check_out=2027-02-04&adults=2"
+    },
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-03&check_out=2027-02-04&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-03&check_out=2027-02-04&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-03&checkout=2027-02-04&adults=2"
   },
   {
    "id": "oshi-bn-20270205",
