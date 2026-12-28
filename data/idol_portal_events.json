@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-28T02:03:30+09:00",
+ "generatedAt": "2026-12-28T14:18:09+09:00",
  "regions": [
   "osaka",
   "kobe"
@@ -10,11 +10,11 @@
    "pages_ok": 14,
    "pages_failed": 0,
    "errors": [],
-   "records": 179
+   "records": 184
   },
   "idol_live": {
    "pages_ok": 1,
-   "records": 227
+   "records": 217
   },
   "idolwatch": {
    "pages_ok": 1,
@@ -31,21 +31,21 @@
     "pages_ok": 14,
     "pages_failed": 0,
     "errors": [],
-    "records": 179
+    "records": 184
    },
    "idol_live": {
     "pages_ok": 1,
-    "records": 227
+    "records": 217
    },
    "idolwatch": {
     "pages_ok": 1,
     "records": 11
    }
   },
-  "records_total": 417,
+  "records_total": 412,
   "status": "collected",
-  "unique_events": 231,
-  "duplicates_removed": 84
+  "unique_events": 238,
+  "duplicates_removed": 85
  },
  "events": [
   {
@@ -1150,46 +1150,6 @@
    ]
   },
   {
-   "id": "portal-idol-7700965acb",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "오사카",
-   "nook": true,
-   "auto": true,
-   "portal": true,
-   "sourceSite": "idolwatch",
-   "detailUrl": "https://idolwatch.jp/event/194313",
-   "artist": "火曜日から始めよう 12月29日",
-   "tour": "전국 아이돌 일정 포털 자동 수집 (IDOL Watch)",
-   "venue": "LIVEHOUSE SOUNDNOTE OSAKA(サウンドノート大阪)",
-   "start": "2026-12-29",
-   "end": "2026-12-29",
-   "dateLabel": "2026.12.29(화)",
-   "time": "START 16:45",
-   "openTime": "",
-   "startTime": "16:45",
-   "timeText": "START 16:45",
-   "lineup": [
-    "にゃんずふぁーむ",
-    "柊ゆう",
-    "わんだふる×ぱにっく",
-    "わたりがに.com"
-   ],
-   "price": "",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2026-12-29",
-    "checkout": "2026-12-30",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Namba Osaka Japan",
-   "search": "火曜日から始めよう 12月29日 livehouse soundnote osaka(サウンドノート大阪) にゃんずふぁーむ 柊ゆう わんだふる×ぱにっく わたりがに.com"
-  },
-  {
    "id": "portal-idol-8db44f19b8",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -1320,6 +1280,44 @@
    "search": "tasting play!＋＋#11 osaka ruido maze raid++",
    "station": "心斎橋",
    "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-a85d19e3bc",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/87c781e0-f651-4d2b-a671-c3a150d01944",
+   "artist": "Fairy&minus;Tales大阪",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "FairyTalesOsaka",
+   "start": "2026-12-29",
+   "end": "2026-12-29",
+   "dateLabel": "2026.12.29(화)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "ももにゃん"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-29",
+    "checkout": "2026-12-30",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "fairy&minus;tales大阪 fairytalesosaka ももにゃん",
+   "eventType": "その他"
   },
   {
    "id": "portal-idol-af237db176",
@@ -1470,6 +1468,49 @@
    "eventType": "対バン",
    "alsoFrom": [
     "idol_live",
+    "idolwatch"
+   ]
+  },
+  {
+   "id": "portal-idol-d48af2f6b1",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idol_live",
+   "detailUrl": "https://idol-live.net/events/108081",
+   "artist": "火曜日から始めよう 12月29日",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
+   "venue": "LIVEHOUSE SOUNDNOTE OSAKA(サウンドノート大阪)",
+   "start": "2026-12-29",
+   "end": "2026-12-29",
+   "dateLabel": "2026.12.29(화)",
+   "time": "START 16:45",
+   "openTime": "",
+   "startTime": "16:45",
+   "timeText": "START 16:45",
+   "lineup": [
+    "にゃんずふぁーむ",
+    "柊ゆう",
+    "わんだふる×ぱにっく"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-29",
+    "checkout": "2026-12-30",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "火曜日から始めよう 12月29日 livehouse soundnote osaka(サウンドノート大阪) にゃんずふぁーむ 柊ゆう わんだふる×ぱにっく",
+   "eventType": "ライブ",
+   "alsoFrom": [
     "idolwatch"
    ]
   },
@@ -2490,6 +2531,54 @@
    "eventType": "オフ会"
   },
   {
+   "id": "portal-idol-cbeabcc24a",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/404a9a76-56b8-4bbc-992c-8bbeadd99022",
+   "artist": "BACK LUCK",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "心斎橋Bigtwin Diner SHOVEL",
+   "start": "2026-12-30",
+   "end": "2026-12-30",
+   "dateLabel": "2026.12.30(수)",
+   "time": "OPEN 19:20 / START 19:35",
+   "openTime": "19:20",
+   "startTime": "19:35",
+   "timeText": "",
+   "lineup": [
+    "うぃるめり！",
+    "めろでぃらびっと",
+    "むげんこんぜ",
+    "アクアリウム。"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-30",
+    "checkout": "2026-12-31",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "back luck 心斎橋bigtwin diner shovel うぃるめり！ めろでぃらびっと むげんこんぜ アクアリウム。",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/BACKLUCK1230"
+    }
+   ],
+   "station": "なんば",
+   "eventType": "対バン"
+  },
+  {
    "id": "portal-idol-e5572289df",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -2535,6 +2624,46 @@
    "eventType": "ワンマン"
   },
   {
+   "id": "portal-idol-eaa4f9416c",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idol_live",
+   "detailUrl": "https://idol-live.net/events/108109",
+   "artist": "BACK LUCK",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
+   "venue": "心斎橋SHOVEL",
+   "start": "2026-12-30",
+   "end": "2026-12-30",
+   "dateLabel": "2026.12.30(수)",
+   "time": "START 19:35",
+   "openTime": "",
+   "startTime": "19:35",
+   "timeText": "START 19:35",
+   "lineup": [
+    "うぃるめり",
+    "むげんこんぜ",
+    "アクアリウム。"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-30",
+    "checkout": "2026-12-31",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "back luck 心斎橋shovel うぃるめり むげんこんぜ アクアリウム。",
+   "eventType": "ライブ"
+  },
+  {
    "id": "portal-idol-f399ba0ac6",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -2578,6 +2707,51 @@
     }
    ],
    "station": "江坂",
+   "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-f8e5a40d81",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/fc662c22-a967-492c-a7f2-35579c3d6968",
+   "artist": "SHOW IN OSAKA",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "Music&Sound Live Bar BK",
+   "start": "2026-12-30",
+   "end": "2026-12-30",
+   "dateLabel": "2026.12.30(수)",
+   "time": "OPEN 16:00 / START 16:20",
+   "openTime": "16:00",
+   "startTime": "16:20",
+   "timeText": "",
+   "lineup": [
+    "うぃるめり！",
+    "むげんこんぜ"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2026-12-30",
+    "checkout": "2026-12-31",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "show in osaka music&sound live bar bk うぃるめり！ むげんこんぜ",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/SHOWINOSAKA1230"
+    }
+   ],
    "eventType": "対バン"
   },
   {
@@ -4049,7 +4223,7 @@
    "time": "OPEN 10:00 / START 10:20",
    "openTime": "10:00",
    "startTime": "10:20",
-   "timeText": "",
+   "timeText": "START 10:20",
    "lineup": [
     "NaNiYoRi",
     "AsteRythm",
@@ -4081,7 +4255,10 @@
     }
    ],
    "station": "中崎町",
-   "eventType": "対バン"
+   "eventType": "対バン",
+   "alsoFrom": [
+    "idol_live"
+   ]
   },
   {
    "id": "portal-idol-195eedf92a",
@@ -4147,7 +4324,7 @@
    "time": "OPEN 10:50 / START 11:20",
    "openTime": "10:50",
    "startTime": "11:20",
-   "timeText": "",
+   "timeText": "START 11:20",
    "lineup": [
     "大阪24区ガールズ",
     "柊ゆう",
@@ -4179,7 +4356,10 @@
     }
    ],
    "station": "なんば",
-   "eventType": "フェス"
+   "eventType": "フェス",
+   "alsoFrom": [
+    "idol_live"
+   ]
   },
   {
    "id": "portal-idol-2f5864e416",
@@ -5409,6 +5589,7 @@
    "lineup": [
     "ディノゾール",
     "ネテルダイヤ",
+    "CØCØRIZE",
     "SKILL of light",
     "永遠のセツナ",
     "むげんこんぜ",
@@ -5425,7 +5606,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "歪音少女戦線-waion shoujo sensen- アメリカ村 drop ディノゾール ネテルダイヤ skill of light 永遠のセツナ むげんこんぜ カリフラワー冒険記",
+   "search": "歪音少女戦線-waion shoujo sensen- アメリカ村 drop ディノゾール ネテルダイヤ cøcørize skill of light 永遠のセツナ むげんこんぜ カリフラワー冒険記",
    "ticketLinks": [
     {
      "label": "TicketDive",
@@ -5446,18 +5627,21 @@
    "portal": true,
    "sourceSite": "idolgenba",
    "detailUrl": "https://idolgenba.com/events/7670ce45-04cc-480e-a2f8-1a6919efef13",
-   "artist": "グットクルー 出演",
+   "artist": "KOBE IDOLPORT -HAPPY NEW YEAR!!-",
    "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
    "venue": "神戸Harbor Studio",
    "start": "2027-01-05",
    "end": "2027-01-05",
    "dateLabel": "2027.1.5(화)",
-   "time": "공식 스케줄 확인",
-   "openTime": "",
-   "startTime": "",
+   "time": "OPEN 18:45 / START 19:10",
+   "openTime": "18:45",
+   "startTime": "19:10",
    "timeText": "",
    "lineup": [
-    "グットクルー"
+    "POLARiS",
+    "すーぱーぷーばぁー!!",
+    "グットクルー",
+    "スイモアマイモン！"
    ],
    "price": "",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -5470,7 +5654,13 @@
     "adults": 2
    },
    "searchQuery": "Japan",
-   "search": "グットクルー 出演 神戸harbor studio グットクルー",
+   "search": "kobe idolport -happy new year!!- 神戸harbor studio polaris すーぱーぷーばぁー!! グットクルー スイモアマイモン！",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/KOBEidolport0105"
+    }
+   ],
    "station": "みなと元町",
    "eventType": "対バン"
   },
@@ -5602,6 +5792,54 @@
    "searchQuery": "Namba Osaka Japan",
    "search": "favezone in ヨドバシ梅田 ヨドバシカメラマルチメディア梅田 プラチナリボン luvhz イロハサクラ",
    "eventType": "インストア"
+  },
+  {
+   "id": "portal-idol-92b46f8758",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/ad3df379-e69a-4e4c-a3cb-6bb24561ae28",
+   "artist": "scramble",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "#G8「NUMBER GATE」大阪",
+   "start": "2027-01-05",
+   "end": "2027-01-05",
+   "dateLabel": "2027.1.5(화)",
+   "time": "OPEN 19:00 / START 19:20",
+   "openTime": "19:00",
+   "startTime": "19:20",
+   "timeText": "",
+   "lineup": [
+    "GRINOAH",
+    "SPRISE",
+    "SANUGLOW",
+    "PeterBack"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-05",
+    "checkout": "2027-01-06",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "scramble #g8「number gate」大阪 grinoah sprise sanuglow peterback",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/scramble0105"
+    }
+   ],
+   "station": "なんば",
+   "eventType": "対バン"
   },
   {
    "id": "portal-idol-a72c178d45",
@@ -6292,6 +6530,60 @@
    "eventType": "対バン"
   },
   {
+   "id": "portal-idol-0a8e8c2888",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/e69c06de-0a78-4344-852c-5f07fd15731d",
+   "artist": "アイドル好きで何がわるい",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "#G8「NUMBER GATE」大阪",
+   "start": "2027-01-07",
+   "end": "2027-01-07",
+   "dateLabel": "2027.1.7(목)",
+   "time": "OPEN 18:00 / START 18:20",
+   "openTime": "18:00",
+   "startTime": "18:20",
+   "timeText": "",
+   "lineup": [
+    "シンセカイヒーロー",
+    "Charlotte",
+    "Lumi Prima",
+    "GRINOAH",
+    "9uasar",
+    "うぃるめり！",
+    "SPRISE",
+    "ハピネスクラッカー！",
+    "MeluCharm",
+    "ぼや〜ぢゅ"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-07",
+    "checkout": "2027-01-08",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "アイドル好きで何がわるい #g8「number gate」大阪 シンセカイヒーロー charlotte lumi prima grinoah 9uasar うぃるめり！ sprise ハピネスクラッカー！ melucharm ぼや〜ぢゅ",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/u7f7dK1geSPr6c"
+    }
+   ],
+   "station": "なんば",
+   "eventType": "対バン"
+  },
+  {
    "id": "portal-idol-35e3c7ab0f",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -6886,6 +7178,7 @@
    "timeText": "START 18:30",
    "lineup": [
     "シンセカイヒーロー",
+    "おねがい!!フルハウス研究生",
     "Fille mimi",
     "お願い!!フルハウス",
     "ひろいんあっぷでーと",
@@ -6903,7 +7196,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "idol collection mini osaka muse シンセカイヒーロー fille mimi お願い!!フルハウス ひろいんあっぷでーと リリシック学園 anemoreel",
+   "search": "idol collection mini osaka muse シンセカイヒーロー おねがい!!フルハウス研究生 fille mimi お願い!!フルハウス ひろいんあっぷでーと リリシック学園 anemoreel",
    "ticketLinks": [
     {
      "label": "TicketDive",
@@ -7599,6 +7892,57 @@
    "eventType": "対バン"
   },
   {
+   "id": "portal-idol-52be90299f",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/fe104356-c628-4e49-9612-1db523f33611",
+   "artist": "Triangle",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "梅田 Live Space ODYSSEY",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "OPEN 19:00 / START 19:20",
+   "openTime": "19:00",
+   "startTime": "19:20",
+   "timeText": "START 19:20",
+   "lineup": [
+    "Beloved",
+    "ALONYS",
+    "きっと大切だった",
+    "+Alpha",
+    "ハピネスクラッカー！"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "triangle 梅田 live space odyssey beloved alonys きっと大切だった +alpha ハピネスクラッカー！",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/kitto-triangle_OSA"
+    }
+   ],
+   "eventType": "対バン",
+   "alsoFrom": [
+    "idol_live"
+   ]
+  },
+  {
    "id": "portal-idol-5999fb9cb2",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -7675,6 +8019,45 @@
    "searchQuery": "Namba Osaka Japan",
    "search": "superstarjulie 出演 長堀橋waxx superstarjulie",
    "station": "長堀橋",
+   "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-72c3019bcb",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/c8c70de6-25c2-4368-8b3a-bbbb2ace6aa8",
+   "artist": "キラピュアップ 出演",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "十三GABU（246 LIVE HOUSE GABU）",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "キラピュアップ"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "キラピュアップ 出演 十三gabu（246 live house gabu） キラピュアップ",
+   "station": "十三",
    "eventType": "対バン"
   },
   {
@@ -8286,54 +8669,6 @@
    "station": "心斎橋",
    "eventType": "対バン",
    "alsoFrom": [
-    "idol_live"
-   ]
-  },
-  {
-   "id": "portal-idol-b3a170b1c6",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "오사카",
-   "nook": true,
-   "auto": true,
-   "portal": true,
-   "sourceSite": "idolgenba",
-   "detailUrl": "https://idolgenba.com/events/37f3e239-dc64-4691-aabd-c7389b456bb2",
-   "artist": "きっと大切だった TOUR 2026→2027『Triangle』大阪公演",
-   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
-   "venue": "梅田 Live Space ODYSSEY",
-   "start": "2027-01-09",
-   "end": "2027-01-09",
-   "dateLabel": "2027.1.9(토)",
-   "time": "OPEN 19:00 / START 19:20",
-   "openTime": "19:00",
-   "startTime": "19:20",
-   "timeText": "START 19:20",
-   "lineup": [
-    "ALONYS"
-   ],
-   "price": "",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2027-01-09",
-    "checkout": "2027-01-10",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Namba Osaka Japan",
-   "search": "きっと大切だった tour 2026→2027『triangle』大阪公演 梅田 live space odyssey alonys",
-   "ticketLinks": [
-    {
-     "label": "TicketDive",
-     "url": "https://ticketdive.com/event/kitto-triangle_OSA"
-    }
-   ],
-   "eventType": "ツアー",
-   "alsoFrom": [
-    "idolgenba",
     "idol_live"
    ]
   },
