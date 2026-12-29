@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T15:30:44+09:00",
+ "generatedAt": "2026-12-29T15:58:09+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 224,
-  "kept": 93,
+  "entries": 225,
+  "kept": 94,
   "dropped_past": 122,
   "dropped_curated": 3,
   "dropped_same": 6,
   "detail_cached": 93,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 225,
   "skipped": [],
@@ -1402,6 +1402,76 @@
     "genders": [
      "female"
     ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-57079",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57079",
+   "artist": "0107 NO ALCOHOL TO DIE -ICCHANG BIRTHDAY BASH!!-",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2027-01-07",
+   "end": "2027-01-07",
+   "dateLabel": "2027.1.7(목)",
+   "time": "18:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-07",
+    "checkout": "2027-01-08",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "0107 no alcohol to die -icchang birthday bash!!- 아메리카무라 drop 아메무라 osaka 2027-01-07 지하아이돌 자동수집 <band>チャミラビッツ omanko manko ⅱ ラルクアンディシエル ペロペロ！おきゃん玉！ ちんぽーず ロットンぽいグラフティー <show case> ハイサイ大阪 山口健人(猥談) <dj>たにちゃんのおことばbot 輝 from キングダム tanki∞machi your the end ちびっ子ひろし(bot) ポセイドン奥田 せりな。 アイドルマネージャー恭平 juu ごま油師匠&マッチョ高倉 dj ナツキ・オバナ dj 筋肉 マツモ・デラックス タイキマタマックス uxmxe(drop) だいそん(来れたら来る) 天髙恵咲fr.北新地",
+   "lineup": [
+    "<BAND>チャミラビッツ",
+    "OMANKO MANKO Ⅱ",
+    "ラルクアンディシエル",
+    "ペロペロ！おきゃん玉！",
+    "ちんぽーず",
+    "ロットンぽいグラフティー <SHOW CASE> ハイサイ大阪",
+    "山口健人(猥談) <DJ>たにちゃんのおことばbot",
+    "輝 from キングダム",
+    "tanki∞machi",
+    "your the END",
+    "ちびっ子ひろし(BOT)",
+    "ポセイドン奥田",
+    "せりな。",
+    "アイドルマネージャー恭平",
+    "JUU",
+    "ごま油師匠&マッチョ高倉",
+    "DJ ナツキ・オバナ",
+    "DJ 筋肉",
+    "マツモ・デラックス",
+    "タイキマタマックス",
+    "UxMxE(DROP)",
+    "だいそん(来れたら来る)",
+    "天髙恵咲fr.北新地"
+   ],
+   "openTime": "",
+   "startTime": "",
+   "timeText": "18:30",
+   "price": "DOOR ONLY ￥1,000-（入場時別途1D代金¥700-必要）",
+   "ticketLinks": [],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
     "categories": [
      "underground"
     ],

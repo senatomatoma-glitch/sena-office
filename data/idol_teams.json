@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T15:30:44+09:00",
+ "generatedAt": "2026-12-29T15:58:09+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 616,
+  "teams": 639,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 581
+   "null": 604
   },
   "category": {
-   "underground": 598,
+   "underground": 621,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 616,
+   "idol": 639,
    "character": 0,
    "celebrity": 0
   },
@@ -3620,6 +3620,19 @@
    "evidence": ""
   },
   {
+   "name": "<BAND>チャミラビッツ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "<BAND>차미라빋츠"
+  },
+  {
    "name": "A-beck",
    "gender": null,
    "category": "underground",
@@ -4059,6 +4072,32 @@
    "evidence": ""
   },
   {
+   "name": "DJ ナツキ・オバナ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "DJ 나츠키·오바나"
+  },
+  {
+   "name": "DJ 筋肉",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "DJ 킨니쿠"
+  },
+  {
    "name": "DOOM",
    "gender": null,
    "category": "underground",
@@ -4366,6 +4405,18 @@
   },
   {
    "name": "JANKEN BATTLE",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "JUU",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -4883,6 +4934,18 @@
   },
   {
    "name": "ODMR",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "OMANKO MANKO Ⅱ",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -5694,6 +5757,18 @@
    "evidence": ""
   },
   {
+   "name": "UxMxE(DROP)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "VILLAINS HOUSE",
    "gender": null,
    "category": "underground",
@@ -6192,6 +6267,18 @@
    "evidence": ""
   },
   {
+   "name": "tanki∞machi",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "tenoto",
    "gender": null,
    "category": "underground",
@@ -6283,6 +6370,18 @@
    "target_type": "idol",
    "sources": [
     "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "your the END",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -6508,6 +6607,19 @@
    "nameKo": "고이치"
   },
   {
+   "name": "ごま油師匠&マッチョ高倉",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "고마아부라시타쿠미&맏초타카쿠라"
+  },
+  {
    "name": "ごんぬ",
    "gender": null,
    "category": "underground",
@@ -6547,6 +6659,32 @@
    "nameKo": "샨토세에우시시구레돔부리"
   },
   {
+   "name": "せりな。",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "세리나. "
+  },
+  {
+   "name": "だいそん(来れたら来る)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "다이손(코레타라쿠루)"
+  },
+  {
    "name": "ちっぽけほのか",
    "gender": null,
    "category": "underground",
@@ -6558,6 +6696,32 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "칩포케호노카"
+  },
+  {
+   "name": "ちびっ子ひろし(BOT)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "치빅코히로시(BOT)"
+  },
+  {
+   "name": "ちんぽーず",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "침포즈"
   },
   {
    "name": "てと",
@@ -6794,6 +6958,19 @@
    "nameKo": "왐뮤즈！"
   },
   {
+   "name": "アイドルマネージャー恭平",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "아이돌마네자야스타이라"
+  },
+  {
    "name": "アキストゼネコ",
    "gender": null,
    "category": "underground",
@@ -7028,6 +7205,19 @@
    "nameKo": "세쿠토"
   },
   {
+   "name": "タイキマタマックス",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "타이키마타막쿠스"
+  },
+  {
    "name": "ディノゾール(BAND SET)",
    "gender": null,
    "category": "underground",
@@ -7223,6 +7413,19 @@
    "nameKo": "베로티카"
   },
   {
+   "name": "ペロペロ！おきゃん玉！",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "페로페로！오캰타마！"
+  },
+  {
    "name": "ホシミッツ",
    "gender": null,
    "category": "underground",
@@ -7234,6 +7437,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "호시믿츠"
+  },
+  {
+   "name": "ポセイドン奥田",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "포세이돈오쿠타"
   },
   {
    "name": "マイノリティアラート",
@@ -7260,6 +7476,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "마이페아가→루(BAND SET)"
+  },
+  {
+   "name": "マツモ・デラックス",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "마츠모·데락쿠스"
   },
   {
    "name": "ミナミニスワルヤ",
@@ -7366,6 +7595,19 @@
    "nameKo": "라이토"
   },
   {
+   "name": "ラルクアンディシエル",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "라루쿠안디시에루"
+  },
+  {
    "name": "ルルネージュ",
    "gender": null,
    "category": "underground",
@@ -7377,6 +7619,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "루루네주"
+  },
+  {
+   "name": "ロットンぽいグラフティー <SHOW CASE> ハイサイ大阪",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "롣톰포이구라후티 <SHOW CASE> 하이사이오사카"
   },
   {
    "name": "ワガママなラストノート",
@@ -7668,6 +7923,19 @@
    "nameKo": "아마노카오리리노"
   },
   {
+   "name": "天髙恵咲fr.北新地",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "텐髙메구미사키fr.키타신치"
+  },
+  {
    "name": "妖狐繚乱(BAND SET)",
    "gender": null,
    "category": "underground",
@@ -7705,6 +7973,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "요이고시노안삼부루"
+  },
+  {
+   "name": "山口健人(猥談) <DJ>たにちゃんのおことばbot",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "야마출구타케토(와이단) <DJ>타니찬노오코토바bot"
   },
   {
    "name": "岸田征史",
@@ -8329,6 +8610,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "초! Lovely 신춘 CIRCUIT SP"
+  },
+  {
+   "name": "輝 from キングダム",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "테루 from 킨구다무"
   },
   {
    "name": "逢田珠里依",
