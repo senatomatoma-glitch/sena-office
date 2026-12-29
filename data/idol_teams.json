@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T20:33:03+09:00",
+ "generatedAt": "2026-12-29T20:58:21+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 639,
+  "teams": 644,
   "gender": {
    "male": 13,
    "female": 22,
    "mixed": 0,
-   "null": 604
+   "null": 609
   },
   "category": {
-   "underground": 621,
+   "underground": 626,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 639,
+   "idol": 644,
    "character": 0,
    "celebrity": 0
   },
@@ -4010,6 +4010,18 @@
    "evidence": ""
   },
   {
+   "name": "Chao’s Mall",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "Colorin",
    "gender": null,
    "category": "underground",
@@ -5221,6 +5233,18 @@
    "evidence": ""
   },
   {
+   "name": "Re.ripe",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "ReNa",
    "gender": null,
    "category": "underground",
@@ -5662,6 +5686,18 @@
   },
   {
    "name": "The Number Zero",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "Turtle Frog",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -6196,6 +6232,18 @@
   },
   {
    "name": "potato kill you",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "pup",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -7099,6 +7147,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "카리스마멘자이후！"
+  },
+  {
+   "name": "ガーベラマフラー",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "가베라마후라"
   },
   {
    "name": "キグルミ",
