@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T20:58:21+09:00",
+ "generatedAt": "2026-12-29T21:23:21+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -3386,7 +3386,7 @@
    }
   },
   {
-   "id": "auto-clubdrop-57037",
+   "id": "auto-clubdrop-58615",
    "cat": "chika",
    "catLabel": "지하아이돌",
    "region": "osaka",
@@ -3394,7 +3394,7 @@
    "nook": true,
    "auto": true,
    "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57037",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/58615",
    "artist": "存在声明",
    "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
    "venue": "아메리카무라 DROP",

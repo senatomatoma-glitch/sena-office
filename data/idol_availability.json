@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T20:58:21+09:00",
+ "generatedAt": "2026-12-29T21:23:21+09:00",
  "today": "2026-12-29",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -5966,7 +5966,7 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Kitahorie%20Osaka%20Japan/homes?checkin=2027-01-24&checkout=2027-01-25&adults=2"
   },
   {
-   "id": "auto-clubdrop-57037",
+   "id": "auto-clubdrop-58615",
    "stay": {
     "checkin": "2027-01-27",
     "checkout": "2027-01-28",
