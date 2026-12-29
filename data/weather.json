@@ -13,8 +13,8 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-29T16:48:04+09:00",
-  "updated_at_unix": 1798530484,
+  "updated_at": "2026-12-29T16:58:21+09:00",
+  "updated_at_unix": 1798531101,
   "current": {
     "time": "2026-12-29T16:45",
     "temp": 8,
@@ -33,7 +33,7 @@
     "wind_speed": 9.8,
     "wind_dir_deg": 276.0,
     "wind_dir": "서",
-    "is_day": true
+    "is_day": false
   },
   "today": {
     "date": "2026-12-29",
