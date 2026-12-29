@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T12:10:13+09:00",
+ "generatedAt": "2026-12-29T12:38:00+09:00",
  "today": "2026-12-29",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 358,
-  "open": 204,
+  "events": 359,
+  "open": 205,
   "full": 120,
   "unknown": 0,
   "ended": 12,
   "na": 22,
-  "auto": 306,
+  "auto": 307,
   "portal": 254,
   "user": 0
  },
@@ -3166,6 +3166,32 @@
   },
   {
    "id": "auto-beyond-58462",
+   "stay": {
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 2,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-09&check_out=2027-01-10&adults=2"
+    },
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-09&check_out=2027-01-10&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-09&check_out=2027-01-10&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-09&checkout=2027-01-10&adults=2"
+  },
+  {
+   "id": "auto-clubdrop-50619",
    "stay": {
     "checkin": "2027-01-09",
     "checkout": "2027-01-10",

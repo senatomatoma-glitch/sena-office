@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T12:10:13+09:00",
+ "generatedAt": "2026-12-29T12:38:00+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 618,
@@ -1394,6 +1394,20 @@
    ]
   },
   {
+   "name": "ワッツ◎さーくる",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 5,
+   "evidence": "",
+   "nameKo": "왇츠◎사쿠루"
+  },
+  {
    "name": "惑星通信社",
    "gender": null,
    "category": "underground",
@@ -1735,20 +1749,6 @@
    "eventCount": 4,
    "evidence": "",
    "nameKo": "마이페아가→루"
-  },
-  {
-   "name": "ワッツ◎さーくる",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 4,
-   "evidence": "",
-   "nameKo": "왇츠◎사쿠루"
   },
   {
    "name": "妄想エデン",
