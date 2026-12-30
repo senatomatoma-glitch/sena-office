@@ -117,6 +117,18 @@ PAY_COST_TABS = [("safe", "safe!A3:R"), ("OOKINI", "OOKINI!A3:R")]
 
 PAY_EXCLUDE = {"EVELYN", "mari"}
 
+# 매출 집계에서만 빼는 7층·8층 호실(세나님 Airbnb 5실 — 702·705·802·803·805).
+# shiwa 탭 호실은 숫자만 적히고('702'·'803'·'1201(Two room)'), 다른 건물 호실은
+# '心斎橋702'·'セレ803'·'龍ビル6D1'처럼 건물 이름이 붙어 이 규칙에 걸리지 않는다.
+# safe·OOKINI 탭은 다른 건물 호실이 섞여 있어 이 규칙을 적용하지 않는다(2026-12-30 실측:
+# safe = 心斎橋402·心斎橋702·セレ803·セレ902 등, OOKINI = 龍ビル6D1 뿐 → 규칙에 맞는 행 0개).
+EXCLUDED_FLOOR_ROOM_RE = re.compile(r"^[78]\d{2}(?:\D|$)")
+
+
+def is_excluded_floor_room(room) -> bool:
+    """매출 집계에서만 빼는 7층·8층(7xx·8xx) 호실인지 — 숫자만 적힌 shiwa 호실."""
+    return bool(EXCLUDED_FLOOR_ROOM_RE.match(str(room or "").strip()))
+
 
 def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
                            clean_name, clean_room, clean_sheet_id: str) -> dict:
@@ -125,14 +137,21 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
     - shiwa: 최종청구금액 Z(=청구비용 M=F+L + 금액 V + daily leader allowance P)를 그대로 쓴다.
       방 청구(sr)와 리더 수당(sl=Z-M-V)을 나눠 담고, EVELYN·mari 가 청소한 행 몫(ex)도 따로 센다.
       급료 카드가 두 사람을 빼고 계산하므로, 같은 기준으로 차액을 내려면 필요하다.
+    - 7·8층 호실(shiwa 탭의 702·705·802·803·805): 매출 집계에서만 뺀다(전 기간).
+      방 청구(sr·sv·Z)·방 수(sn)·EVELYN/mari 몫(ex)을 세지 않고, 뺀 금액·건수를 날마다
+      x78·n78 에 남긴다. 데일리 리더 수당(sl)은 인건비 성격이라 그대로 남긴다 — 달력·요약이
+      같은 값을 쓰도록 s 에도 sl 만 더한다(s = sr + sl + sv 유지). 시트 실측: 7·8층 104행 중
+      1행(2026-12-26 705 アリ)에 P열 리더 수당 ¥1,500이 붙어 있다.
+      청소 배정·방 수 달력·급여(build_cleaning_pay)는 이 함수와 무관하게 그대로다.
     - safe: 청구비용 O(=단가+교통비1·2+세탁비+그외), OOKINI: 최종 청구 금액 T(=단가+교통비1·2+그외).
       두 탭은 교통비가 이미 청구액에 들어 있으므로 여기서 따로 더하지 않는다(이중 합산 금지).
+      safe·OOKINI 탭의 호실은 다른 건물이 섞여 있어 7·8층 제외를 적용하지 않는다.
     - shiwa 실비 교통비는 급여 시트에서 날짜·담당자별로 오므로(build_cleaning_pay) 여기 담지 않는다.
     - 날짜가 지난 정산월 구분은 화면이 한다(정산월 = 전월 25일 ~ 당월 24일).
     """
     out = {
         "ok": True,
-        "source": "클리닝 관리 시트 · shiwa Z / safe O / OOKINI T",
+        "source": "클리닝 관리 시트 · shiwa Z / safe O / OOKINI T · 7·8층(702·705·802·803·805) 매출 제외",
         "days": [],
         "first": "",
         "last": "",
@@ -146,6 +165,7 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
             e = {
                 "d": ds,
                 "sr": 0.0, "sl": 0.0, "sv": 0.0, "s": 0.0, "ex": 0.0, "sn": 0,
+                "x78": 0.0, "n78": 0,
                 "f": 0.0, "fe": 0.0, "fl": 0.0, "fn": 0,
                 "o": 0.0, "oe": 0.0, "ol": 0.0, "on": 0,
             }
@@ -165,6 +185,9 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
         errs.append(f"shiwa {type(shiwa_err).__name__}")
         print("REV_SHIWA_ERR", shiwa_err)
     # B열부터 읽으므로 인덱스는 B=0, C=1 … Z=24 다.
+    excl_rows = 0
+    excl_amount = 0.0
+    excl_leader = 0.0
     for raw in shiwa_rows:
         r = list(raw) + [""] * (25 - len(raw))
         ds = cell_date(r[0])
@@ -174,11 +197,22 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
         m = _parse_num(r[11])   # M 청구비용(=F 단가 + L 추가금)
         v = _parse_num(r[20])   # V 금액
         z = _parse_num(r[24])   # Z 최종청구금액
+        sl_row = max(0.0, z - m - v) if z > 0 else 0.0   # 데일리 리더 수당
+        if is_excluded_floor_room(r[1]):
+            # 7·8층 호실은 매출에서만 뺀다(방 청구·방 수·ex). 데일리 리더 수당(sl)은 남긴다.
+            e["sl"] += sl_row
+            e["s"] += sl_row
+            e["x78"] += max(0.0, z - sl_row)
+            e["n78"] += 1
+            excl_rows += 1
+            excl_amount += max(0.0, z - sl_row)
+            excl_leader += sl_row
+            continue
         e["sr"] += m
         e["sv"] += v
         e["s"] += z
         if z > 0:
-            e["sl"] += max(0.0, z - m - v)
+            e["sl"] += sl_row
         # 청구 방 수(sn)는 담당이 적힌 행만 센다. 달력은 미배정 호실도 방 수에 넣지만,
         # 매출은 실제 청구가 잡힌 줄로 세야 하므로 여기서는 미배정을 빼 둔다.
         if clean_room(r[1]) and clean_name(r[2]):
@@ -222,7 +256,7 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
     days = []
     for ds in sorted(by):
         e = by[ds]
-        for k in ("sr", "sl", "sv", "s", "ex", "f", "fe", "fl", "o", "oe", "ol"):
+        for k in ("sr", "sl", "sv", "s", "ex", "x78", "f", "fe", "fl", "o", "oe", "ol"):
             e[k] = round(e[k], 1)
         days.append(e)
     out["days"] = days
@@ -231,7 +265,9 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
     if errs:
         out["ok"] = False
         out["error"] = ", ".join(errs)
-    print("CLEAN_REV", len(days), "days ·", out["first"], "~", out["last"])
+    print("CLEAN_REV", len(days), "days ·", out["first"], "~", out["last"],
+          "· 7·8층 매출 제외", excl_rows, "rows", round(excl_amount, 1),
+          "(리더 수당 유지", round(excl_leader, 1), ")")
     return out
 
 

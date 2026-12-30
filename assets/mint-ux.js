@@ -2730,7 +2730,7 @@
 
     var head = '<div class="mct-head">' +
         '<span class="mct-title">📈 월별 청소 방 수 · 매출</span>' +
-        '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지' : '기록 없음') + '</span>' +
+        '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지 · 7·8층 제외' : '기록 없음') + '</span>' +
       '</div>';
 
     var chart;
@@ -2762,6 +2762,7 @@
         (revSum > 0
           ? '<span class="mct-frow mct-frev">매출 합계 <b>' + revShort(revSum) + '</b> · 월 평균 <b>' + revShort(revSum / shown.length) + '</b></span>'
           : '') +
+        '<span class="mct-frow">※ 7·8층 호실(702·705·802·803·805) 매출 제외</span>' +
       '</div>';
     }
     box.innerHTML = head + chart;
@@ -2827,6 +2828,8 @@
      매출(고객 청구)은 파랑, 비용(실제 지급)은 빨강, 차액은 초록으로 나눠 보여준다.
      - shiwa 매출 = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당) + 실비 교통비.
        교통비 열이 없어 급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
+       7·8층 호실(702·705·802·803·805)은 서버(build_cleaning_revenue)가 매출에서만 빼고
+       뺀 금액·건수를 날마다 x78·n78에 남긴다(배정·급여·리더 수당은 그대로).
      - shiwa 비용 = 멤버 급여(방 급여 + 리더 수당, 월말 정산 대상) + EVELYN 주급(방당 ¥600 · 리더 수당 · 교통비)
        + 교통비 실비(지급분). mari는 비용 ¥0(무료 협조)이라 비용에 없다. 매출은 mari·EVELYN이 청소한 방도
        고객에게 청구되는 실제 매출이므로 한 푼도 빼지 않고 전액 계산한다(청소 + 리더 수당 + 교통비 실비).
@@ -2836,7 +2839,7 @@
     var d = D() || {};
     var out = {
       s: 0, sr: 0, sl: 0, sv: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
-      sn: 0, fn: 0, on: 0, has: false, last: ''
+      sn: 0, fn: 0, on: 0, x78: 0, n78: 0, has: false, last: ''
     };
     if (!period) return out;
     ((d.cleaning_revenue || {}).days || []).forEach(function (x) {
@@ -2849,6 +2852,7 @@
       out.f += f; out.fe += Number(x.fe) || 0; out.fl += Number(x.fl) || 0;
       out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
       out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
+      out.x78 += Number(x.x78) || 0; out.n78 += Number(x.n78) || 0;
       if (s > 0 || f > 0 || o > 0) out.has = true;
       if (ds > out.last) out.last = ds;
     });
@@ -3049,6 +3053,9 @@
     if (period.lastIso >= isoOfDate(new Date())) {
       notes.push('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
     }
+    if (r.n78 > 0) {
+      notes.push('🚫 7·8층 호실(702·705·802·803·805)은 매출에서 빼요 — 이 기간 ' + yen(r.x78) + ' · ' + r.n78 + '방 제외 (배정·급여·리더 수당은 그대로)');
+    }
     if (revData.ok === false) {
       notes.push('⚠️ 매출 시트 일부를 못 읽었어요' + (revData.error ? ' (' + esc(String(revData.error).slice(0, 40)) + ')' : ''));
     }
@@ -3060,6 +3067,7 @@
     }
     more.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
+    more.push('7·8층 호실(702·705·802·803·805)은 매출에서만 빼요 — 청소 배정·방 수 달력·급여·데일리 리더 수당은 그대로예요');
     more.push('mari 청소 비용 ¥0(무료 협조) · EVELYN 주급(방당 ¥600 · 별도 청구 F=0 방 제외)은 위 shiwa 비용에 포함 — 아래 월말 정산 표에서는 빠져요');
     if (shiwaTrOther > 0) {
       more.push('shiwa 교통비 실비 중 mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도(비용 ¥0) — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');

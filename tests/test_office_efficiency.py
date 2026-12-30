@@ -624,13 +624,13 @@ class BatchSheetReadTests(unittest.TestCase):
 
     def test_cleaning_revenue_reads_three_tabs_in_one_batch(self):
         shiwa = [""] * 25
-        shiwa[0], shiwa[1], shiwa[2] = "2026. 12. 10", "702", "hanna"
+        shiwa[0], shiwa[1], shiwa[2] = "2026. 12. 10", "901", "hanna"   # 7·8층이 아닌 호실
         shiwa[11], shiwa[20], shiwa[24] = 3000, 500, 3750
         safe = [""] * 23
         safe[1], safe[2] = "2026. 12. 10", "208"
         safe[14], safe[7], safe[10], safe[11] = 2000, 100, 200, 100
         ookini = [""] * 23
-        ookini[1], ookini[2] = "2026. 12. 10", "802"
+        ookini[1], ookini[2] = "2026. 12. 10", "龍ビル6D1"
         ookini[19], ookini[7], ookini[10], ookini[11] = 2500, 50, 50, 100
         request = self.read({"valueRanges": [{"values": [shiwa]}, {"values": [safe]}, {"values": [ookini]}]})
         with patch.object(sync, "fetch_range", side_effect=AssertionError("individual read")):
@@ -645,6 +645,7 @@ class BatchSheetReadTests(unittest.TestCase):
                          ("2026-12-10", 3000.0, 500.0, 3750.0, 250.0, 1))
         self.assertEqual((day["f"], day["fe"], day["fl"], day["fn"]), (2000.0, 300.0, 100.0, 1))
         self.assertEqual((day["o"], day["oe"], day["ol"], day["on"]), (2500.0, 100.0, 100.0, 1))
+        self.assertEqual((day["x78"], day["n78"]), (0.0, 0))
 
     def test_homecare_aggregation_tabs_are_read_in_one_batch(self):
         calls = []

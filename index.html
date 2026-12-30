@@ -2440,7 +2440,7 @@
         <span><i style="background:#E7F8F1;border:1px solid #BFE6D8;"></i>확정 수입 (오늘까지 · K=¥1,000 · M=¥1,000,000)</span>
         <span><i style="background:#FFF4E3;border:1px solid #F3D6A6;"></i>예정 수입 (앞으로)</span>
       </div>
-      <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>.</div>
+      <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>. 날짜 칸 <b>수입</b>은 7·8층 호실(702·705·802·803·805)을 빼고 셈해요(배정 방 수는 그대로).</div>
     </div>
     <div id="mx-clean-revenue"></div>
     <div id="mx-clean-pay"></div>
@@ -3591,7 +3591,7 @@ function clDayGap(from, to) {                // 두 날짜의 일수 차(시각 
 function clRevOf(period, upToIso) {          // 정산 기간 매출 합계(mint-ux.js revOf 와 같은 식)
   const d = DATA || {};
   const out = { s: 0, sr: 0, sl: 0, sv: 0, f: 0, fe: 0, fl: 0, o: 0, oe: 0, ol: 0, tr: 0,
-    sn: 0, fn: 0, on: 0, has: false, last: '', total: 0 };
+    sn: 0, fn: 0, on: 0, x78: 0, n78: 0, has: false, last: '', total: 0 };
   if (!period) return out;
   ((d.cleaning_revenue || {}).days || []).forEach(x => {
     const ds = String((x && x.d) || '');
@@ -3603,6 +3603,7 @@ function clRevOf(period, upToIso) {          // 정산 기간 매출 합계(mint
     out.f += f; out.fe += Number(x.fe) || 0; out.fl += Number(x.fl) || 0;
     out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
     out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
+    out.x78 += Number(x.x78) || 0; out.n78 += Number(x.n78) || 0;   // 7·8층 호실 매출 제외(서버가 미리 뺌)
     if (s > 0 || f > 0 || o > 0) out.has = true;
     if (ds > out.last) out.last = ds;
   });
@@ -3750,8 +3751,8 @@ function renderBizSummary() {
       `숙박사업 · ${mon}월 ${abRev === null ? '집계 전' : bzYen(abRev)}`
       + (abCur ? ` (수령 완료 ${bzYen(abCur.confirmed)} + 수령 예정 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
     + rowHtml('clean', '🧹', '청소',
-      cvOk ? `정산월 ${clSpan} · 예상 포함 ${bzYen(clExp)}` : `${mon}월`, clConf,
-      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | 탭 열기` : '청소사업 · 집계 전',
+      cvOk ? `정산월 ${clSpan} · 예상 포함 ${bzYen(clExp)} · 7·8층 제외` : `${mon}월`, clConf,
+      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} · 7·8층 호실(702·705·802·803·805) 매출 제외 | 탭 열기` : '청소사업 · 집계 전',
       undefined, cvOk ? '확정' : '', true)
     + rowHtml('homecare', '🏥', '개호',
       hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : (hcD.status === '입금 전' ? ' 입금예정' : ' 입금 확인 불가')) : ''}`
@@ -6731,7 +6732,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=98"></script>
+<script src="assets/mint-ux.js?v=99"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=12"></script>
 </body>
