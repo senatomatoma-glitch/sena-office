@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T07:28:07+09:00",
+ "generatedAt": "2026-12-31T07:53:28+09:00",
  "today": "2026-12-31",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -10,8 +10,8 @@
  },
  "summary": {
   "events": 350,
-  "open": 238,
-  "full": 79,
+  "open": 254,
+  "full": 63,
   "unknown": 0,
   "ended": 12,
   "na": 21,
@@ -2368,10 +2368,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2381,10 +2388,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2394,10 +2408,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2407,10 +2428,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2420,10 +2448,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2433,10 +2468,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2446,10 +2488,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2459,10 +2508,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2472,10 +2528,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2485,10 +2548,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2498,10 +2568,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2511,10 +2588,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2524,10 +2608,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2537,10 +2628,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2550,10 +2648,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
@@ -2563,10 +2668,17 @@
     "checkout": "2027-01-09",
     "nights": 1
    },
-   "status": "full",
-   "freeCount": 0,
-   "freeRooms": [],
-   "bookingUrl": null,
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "america",
+     "label": "누쿠하우스 2 · 아메리카무라 뷰",
+     "short": "누쿠하우스 2",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-08&check_out=2027-01-09&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-08&checkout=2027-01-09&adults=2"
   },
   {
