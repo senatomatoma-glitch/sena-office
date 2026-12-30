@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T15:23:04+09:00",
+ "generatedAt": "2026-12-30T15:48:45+09:00",
  "today": "2026-12-30",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,14 +9,14 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 360,
-  "open": 220,
-  "full": 106,
+  "events": 366,
+  "open": 224,
+  "full": 108,
   "unknown": 0,
   "ended": 12,
   "na": 22,
-  "auto": 308,
-  "portal": 253,
+  "auto": 314,
+  "portal": 262,
   "user": 0
  },
  "rooms": [
@@ -379,6 +379,19 @@
   },
   {
    "id": "portal-idol-221c594146",
+   "stay": {
+    "checkin": "2026-12-30",
+    "checkout": "2026-12-31",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-30&checkout=2026-12-31&adults=2"
+  },
+  {
+   "id": "portal-idol-2dd15ea888",
    "stay": {
     "checkin": "2026-12-30",
     "checkout": "2026-12-31",
@@ -1026,6 +1039,19 @@
   },
   {
    "id": "portal-idol-dd3c3714a0",
+   "stay": {
+    "checkin": "2026-12-31",
+    "checkout": "2027-01-01",
+    "nights": 1
+   },
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2026-12-31&checkout=2027-01-01&adults=2"
+  },
+  {
+   "id": "portal-idol-e407668e9a",
    "stay": {
     "checkin": "2026-12-31",
     "checkout": "2027-01-01",
@@ -3321,6 +3347,32 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-09&checkout=2027-01-10&adults=2"
   },
   {
+   "id": "portal-idol-7a52a7d5fa",
+   "stay": {
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 2,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-09&check_out=2027-01-10&adults=2"
+    },
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-09&check_out=2027-01-10&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-09&check_out=2027-01-10&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-09&checkout=2027-01-10&adults=2"
+  },
+  {
    "id": "portal-idol-870bfccfbd",
    "stay": {
     "checkin": "2027-01-09",
@@ -4368,19 +4420,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4394,19 +4440,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4420,19 +4460,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4446,19 +4480,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4472,19 +4500,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4498,19 +4520,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4524,19 +4540,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4550,19 +4560,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4576,19 +4580,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4602,19 +4600,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4628,19 +4620,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4654,19 +4640,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4680,19 +4660,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4706,19 +4680,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4732,19 +4700,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4758,19 +4720,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4784,19 +4740,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4810,19 +4760,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4836,19 +4780,33 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-11&checkout=2027-01-12&adults=2"
+  },
+  {
+   "id": "portal-idol-84b2cfe3f1",
+   "stay": {
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
     {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4862,19 +4820,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4888,19 +4840,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4914,19 +4860,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4940,19 +4880,53 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-11&checkout=2027-01-12&adults=2"
+  },
+  {
+   "id": "portal-idol-b49a381a8b",
+   "stay": {
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
     {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-11&checkout=2027-01-12&adults=2"
+  },
+  {
+   "id": "portal-idol-bc9388c635",
+   "stay": {
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4966,19 +4940,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -4992,19 +4960,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -5018,19 +4980,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -5044,19 +5000,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-11&check_out=2027-01-12&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-11&check_out=2027-01-12&adults=2",
@@ -5070,19 +5020,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5096,19 +5040,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5122,19 +5060,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5148,19 +5080,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5174,19 +5100,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5200,19 +5120,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5226,19 +5140,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5252,19 +5160,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5278,19 +5180,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5304,19 +5200,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5330,19 +5220,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5356,19 +5240,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5382,19 +5260,13 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
     {
      "slug": "balcony",
      "label": "누쿠하우스 1 · 노을 지는 발코니",
      "short": "누쿠하우스 1",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-12&check_out=2027-01-13&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-12&check_out=2027-01-13&adults=2",
@@ -5408,7 +5280,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5421,12 +5293,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5440,7 +5306,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5453,12 +5319,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5472,7 +5332,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5485,12 +5345,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5504,7 +5358,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5517,12 +5371,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5536,7 +5384,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5549,12 +5397,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5568,7 +5410,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5581,12 +5423,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5600,7 +5436,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5613,12 +5449,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5632,7 +5462,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5645,12 +5475,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",
@@ -5664,7 +5488,7 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 3,
+   "freeCount": 2,
    "freeRooms": [
     {
      "slug": "balcony",
@@ -5677,12 +5501,6 @@
      "label": "누쿠하우스 2 · 아메리카무라 뷰",
      "short": "누쿠하우스 2",
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738345955780694881?check_in=2027-01-13&check_out=2027-01-14&adults=2"
-    },
-    {
-     "slug": "morning",
-     "label": "누쿠하우스 5 · 아침 햇살",
-     "short": "누쿠하우스 5",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-01-13&check_out=2027-01-14&adults=2"
     }
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-13&check_out=2027-01-14&adults=2",

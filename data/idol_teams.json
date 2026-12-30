@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T15:23:04+09:00",
+ "generatedAt": "2026-12-30T15:48:45+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 633,
+  "teams": 641,
   "gender": {
    "male": 12,
    "female": 22,
    "mixed": 0,
-   "null": 599
+   "null": 607
   },
   "category": {
-   "underground": 615,
+   "underground": 623,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 633,
+   "idol": 641,
    "character": 0,
    "celebrity": 0
   },
@@ -83,7 +83,7 @@
     "livehouse",
     "portal"
    ],
-   "eventCount": 14,
+   "eventCount": 15,
    "evidence": "",
    "nameKo": "위루메리！"
   },
@@ -188,6 +188,42 @@
    ]
   },
   {
+   "name": "SANUGLOW",
+   "gender": "female",
+   "category": "underground",
+   "genres": [
+    "かわいい系",
+    "王道系"
+   ],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "portal"
+   ],
+   "eventCount": 11,
+   "evidence": "공식 X 바이오(4인)·ゲンバイキタイ(女性アイドルグループ, 2026-12-21)·アイドル現場(ジャンル かわいい・王道)",
+   "photo": "assets/teams/sanuglow.jpg",
+   "bio": "‘빛을, 반복한다’ · 오사카 4인조 아이돌",
+   "bioJa": "『輝きを、繰り返す。』大阪の4人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "王様ゆう",
+    "琥翔なの",
+    "ねむりねむ",
+    "ふあめ"
+   ],
+   "links": {
+    "x": "https://x.com/SANUGLOW"
+   },
+   "membersKo": [
+    "오사마유우",
+    "코토나노",
+    "네무리네무",
+    "후아메"
+   ]
+  },
+  {
    "name": "matatabi",
    "gender": null,
    "category": "underground",
@@ -286,6 +322,46 @@
    ]
   },
   {
+   "name": "Fille mimi",
+   "gender": null,
+   "category": "underground",
+   "genres": [
+    "王道系"
+   ],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 10,
+   "evidence": "IDOL Watch 그룹 페이지(5인·2024年10月19日結成·ひとことで言うと 王道系)",
+   "photo": "assets/teams/fille-mimi.webp",
+   "bio": "‘왕도계’를 내건 2024년 결성 오사카 5인조 아이돌",
+   "bioJa": "「王道系」を掲げる2024年結成の大阪5人組アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "涼宮めい",
+    "星川ひな",
+    "佐野萌心",
+    "音芽つぐみ",
+    "百衣あこ"
+   ],
+   "links": {
+    "x": "https://x.com/fillemimi_staff",
+    "youtube": "https://www.youtube.com/@fillemimi_official",
+    "instagram": "https://www.instagram.com/fillemimi_staff"
+   },
+   "membersKo": [
+    "스즈미야메이",
+    "호시카와히나",
+    "사노호코코로",
+    "오토메츠구미",
+    "햐쿠코로모아코"
+   ]
+  },
+  {
    "name": "Lumi Prima",
    "gender": "female",
    "category": "underground",
@@ -318,6 +394,44 @@
     "루카×루카",
     "테루카제코하루",
     "코이나미미즈키"
+   ]
+  },
+  {
+   "name": "SPRISE",
+   "gender": "female",
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 10,
+   "evidence": "공식 사이트 sprise.jp(京都のアイドルグループ·MEMBER 5人)·공식 X 바이오(『幸福をもたらすアイドル』)",
+   "photo": "assets/teams/sprise.jpg",
+   "bio": "‘행복을 가져다주는 아이돌’ · 교토발 5인조",
+   "bioJa": "『幸福をもたらすアイドル』京都発の5人組",
+   "base": "京都",
+   "baseKo": "교토",
+   "members": [
+    "笠宮えいる",
+    "白方美羽",
+    "佐藤愛佳",
+    "伊倉すい",
+    "横澤しらせ"
+   ],
+   "links": {
+    "x": "https://x.com/SPRISE_OFFICIAL",
+    "official": "https://sprise.jp/",
+    "youtube": "https://www.youtube.com/channel/UCkxxVK6lt1tDdysepotHS6Q"
+   },
+   "membersKo": [
+    "카사미야에이루",
+    "시라카타미와",
+    "사토아이카",
+    "이쿠라스이",
+    "요코자와시라세"
    ]
   },
   {
@@ -407,47 +521,7 @@
    "evidence": ""
   },
   {
-   "name": "Fille mimi",
-   "gender": null,
-   "category": "underground",
-   "genres": [
-    "王道系"
-   ],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 9,
-   "evidence": "IDOL Watch 그룹 페이지(5인·2024年10月19日結成·ひとことで言うと 王道系)",
-   "photo": "assets/teams/fille-mimi.webp",
-   "bio": "‘왕도계’를 내건 2024년 결성 오사카 5인조 아이돌",
-   "bioJa": "「王道系」を掲げる2024年結成の大阪5人組アイドル",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "涼宮めい",
-    "星川ひな",
-    "佐野萌心",
-    "音芽つぐみ",
-    "百衣あこ"
-   ],
-   "links": {
-    "x": "https://x.com/fillemimi_staff",
-    "youtube": "https://www.youtube.com/@fillemimi_official",
-    "instagram": "https://www.instagram.com/fillemimi_staff"
-   },
-   "membersKo": [
-    "스즈미야메이",
-    "호시카와히나",
-    "사노호코코로",
-    "오토메츠구미",
-    "햐쿠코로모아코"
-   ]
-  },
-  {
-   "name": "SANUGLOW",
+   "name": "GRINOAH",
    "gender": "female",
    "category": "underground",
    "genres": [
@@ -457,67 +531,30 @@
    "target_type": "idol",
    "sources": [
     "curated",
-    "portal"
-   ],
-   "eventCount": 9,
-   "evidence": "공식 X 바이오(4인)·ゲンバイキタイ(女性アイドルグループ, 2026-12-21)·アイドル現場(ジャンル かわいい・王道)",
-   "photo": "assets/teams/sanuglow.jpg",
-   "bio": "‘빛을, 반복한다’ · 오사카 4인조 아이돌",
-   "bioJa": "『輝きを、繰り返す。』大阪の4人組アイドル",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "王様ゆう",
-    "琥翔なの",
-    "ねむりねむ",
-    "ふあめ"
-   ],
-   "links": {
-    "x": "https://x.com/SANUGLOW"
-   },
-   "membersKo": [
-    "오사마유우",
-    "코토나노",
-    "네무리네무",
-    "후아메"
-   ]
-  },
-  {
-   "name": "SPRISE",
-   "gender": "female",
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
     "livehouse",
     "portal"
    ],
    "eventCount": 9,
-   "evidence": "공식 사이트 sprise.jp(京都のアイドルグループ·MEMBER 5人)·공식 X 바이오(『幸福をもたらすアイドル』)",
-   "photo": "assets/teams/sprise.jpg",
-   "bio": "‘행복을 가져다주는 아이돌’ · 교토발 5인조",
-   "bioJa": "『幸福をもたらすアイドル』京都発の5人組",
-   "base": "京都",
-   "baseKo": "교토",
+   "evidence": "공식 X 바이오(공식 4인)·アイドル現場(ジャンル かわいい・王道)",
+   "photo": "assets/teams/grinoah.jpg",
+   "bio": "‘너에게 구원의 마법을’을 내건 오사카 아이돌 그룹",
+   "bioJa": "『救いの魔法をアナタに』を掲げる大阪のアイドルグループ",
+   "base": "大阪",
+   "baseKo": "오사카",
    "members": [
-    "笠宮えいる",
-    "白方美羽",
-    "佐藤愛佳",
-    "伊倉すい",
-    "横澤しらせ"
+    "みゃの嬢",
+    "皇らんか",
+    "紫雅楽ひとり",
+    "神ゼウス"
    ],
    "links": {
-    "x": "https://x.com/SPRISE_OFFICIAL",
-    "official": "https://sprise.jp/",
-    "youtube": "https://www.youtube.com/channel/UCkxxVK6lt1tDdysepotHS6Q"
+    "x": "https://x.com/grinoahofficial"
    },
    "membersKo": [
-    "카사미야에이루",
-    "시라카타미와",
-    "사토아이카",
-    "이쿠라스이",
-    "요코자와시라세"
+    "먀노조",
+    "코란카",
+    "무라사키가가쿠히토리",
+    "카미제우스"
    ]
   },
   {
@@ -549,6 +586,21 @@
    "nameKo": "아쿠아리우무. "
   },
   {
+   "name": "キラピュアップ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 9,
+   "evidence": "",
+   "nameKo": "키라퓨압푸"
+  },
+  {
    "name": "ボクセカ",
    "gender": null,
    "category": "underground",
@@ -575,43 +627,6 @@
    "eventCount": 9,
    "evidence": "",
    "nameKo": "히이라기유우"
-  },
-  {
-   "name": "GRINOAH",
-   "gender": "female",
-   "category": "underground",
-   "genres": [
-    "かわいい系",
-    "王道系"
-   ],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 8,
-   "evidence": "공식 X 바이오(공식 4인)·アイドル現場(ジャンル かわいい・王道)",
-   "photo": "assets/teams/grinoah.jpg",
-   "bio": "‘너에게 구원의 마법을’을 내건 오사카 아이돌 그룹",
-   "bioJa": "『救いの魔法をアナタに』を掲げる大阪のアイドルグループ",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "みゃの嬢",
-    "皇らんか",
-    "紫雅楽ひとり",
-    "神ゼウス"
-   ],
-   "links": {
-    "x": "https://x.com/grinoahofficial"
-   },
-   "membersKo": [
-    "먀노조",
-    "코란카",
-    "무라사키가가쿠히토리",
-    "카미제우스"
-   ]
   },
   {
    "name": "LyricalPopParadox",
@@ -650,6 +665,20 @@
    ]
   },
   {
+   "name": "MeluCharm",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 8,
+   "evidence": ""
+  },
+  {
    "name": "POLARiS",
    "gender": null,
    "category": "underground",
@@ -684,7 +713,7 @@
    ]
   },
   {
-   "name": "キラピュアップ",
+   "name": "+Alpha",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -694,19 +723,57 @@
     "livehouse",
     "portal"
    ],
-   "eventCount": 8,
-   "evidence": "",
-   "nameKo": "키라퓨압푸"
+   "eventCount": 7,
+   "evidence": ""
   },
   {
-   "name": "MeluCharm",
+   "name": "PeterBack",
+   "gender": "female",
+   "category": "underground",
+   "genres": [
+    "ロック"
+   ],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 7,
+   "evidence": "공식 사이트 peter-back.jp(関西発・5人組アイドル, コンセプト 大人になれない子供たち, 2026.12.13デビュー)·アイドル現場(ジャンル ロック・ラウド)",
+   "photo": "assets/teams/peter-back.jpg",
+   "bio": "‘어른이 될 수 없는 아이들’을 콘셉트로 2026년 12월 데뷔한 관서발 5인조",
+   "bioJa": "「大人になれない子供たち」をコンセプトに2026年12月デビューした関西発5人組",
+   "base": "関西",
+   "baseKo": "간사이",
+   "members": [
+    "雅ハル",
+    "他愛もある",
+    "響音りら",
+    "天羽ノア",
+    "仄邑かるた"
+   ],
+   "links": {
+    "x": "https://x.com/PeterBack_",
+    "official": "https://peter-back.jp/",
+    "shop": "https://peterback.base.shop/"
+   },
+   "membersKo": [
+    "마사하루",
+    "타아이모아루",
+    "쿄온리라",
+    "아모노아",
+    "소쿠무라카루타"
+   ]
+  },
+  {
+   "name": "caprice",
    "gender": null,
    "category": "underground",
    "genres": [],
    "target_type": "idol",
    "sources": [
     "curated",
-    "livehouse",
     "portal"
    ],
    "eventCount": 7,
@@ -792,6 +859,44 @@
    "nameKo": "스파푸바아!!"
   },
   {
+   "name": "アブソプ",
+   "gender": "female",
+   "category": "underground",
+   "genres": [
+    "ロック"
+   ],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 7,
+   "evidence": "공식 X 바이오(공식 4인)·IDOL Watch(ひとことで言うと 地雷系行動派精神)·Skream! 인터뷰(ロック・サウンド, 여성 그룹)",
+   "photo": "assets/teams/absop.jpg",
+   "bio": "‘모든 것을 끌어안고 앞으로 나아가는 힘’ · 지뢰계 행동파 록 아이돌",
+   "bioJa": "『全てを取り込み、前に進む力を』掲げる地雷系行動派ロックアイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "四宮来夢",
+    "夢白ゆまる",
+    "夢魅心愛",
+    "兎夢うた"
+   ],
+   "links": {
+    "x": "https://x.com/Absopetus_info",
+    "shop": "https://absopetus.theshop.jp/"
+   },
+   "nameKo": "아부소푸",
+   "membersKo": [
+    "시노미야라이무",
+    "유메시로유마루",
+    "유메미코코로아이",
+    "우사기유메우타"
+   ]
+  },
+  {
    "name": "スワンスワンズ",
    "gender": null,
    "category": "underground",
@@ -803,20 +908,6 @@
    "eventCount": 7,
    "evidence": "",
    "nameKo": "스완스완즈"
-  },
-  {
-   "name": "+Alpha",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": ""
   },
   {
    "name": "AZ-ON",
@@ -843,19 +934,16 @@
    }
   },
   {
-   "name": "COzMICぱれーど",
+   "name": "AsteRythm",
    "gender": null,
    "category": "underground",
    "genres": [],
    "target_type": "idol",
    "sources": [
-    "curated",
-    "livehouse",
     "portal"
    ],
    "eventCount": 6,
-   "evidence": "",
-   "nameKo": "COzMIC파레도"
+   "evidence": ""
   },
   {
    "name": "Charlotte",
@@ -878,6 +966,20 @@
    "genres": [],
    "target_type": "idol",
    "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": ""
+  },
+  {
+   "name": "KRD8",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
     "livehouse",
     "portal"
    ],
@@ -913,46 +1015,6 @@
    "evidence": ""
   },
   {
-   "name": "PeterBack",
-   "gender": "female",
-   "category": "underground",
-   "genres": [
-    "ロック"
-   ],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": "공식 사이트 peter-back.jp(関西発・5人組アイドル, コンセプト 大人になれない子供たち, 2026.12.13デビュー)·アイドル現場(ジャンル ロック・ラウド)",
-   "photo": "assets/teams/peter-back.jpg",
-   "bio": "‘어른이 될 수 없는 아이들’을 콘셉트로 2026년 12월 데뷔한 관서발 5인조",
-   "bioJa": "「大人になれない子供たち」をコンセプトに2026年12月デビューした関西発5人組",
-   "base": "関西",
-   "baseKo": "간사이",
-   "members": [
-    "雅ハル",
-    "他愛もある",
-    "響音りら",
-    "天羽ノア",
-    "仄邑かるた"
-   ],
-   "links": {
-    "x": "https://x.com/PeterBack_",
-    "official": "https://peter-back.jp/",
-    "shop": "https://peterback.base.shop/"
-   },
-   "membersKo": [
-    "마사하루",
-    "타아이모아루",
-    "쿄온리라",
-    "아모노아",
-    "소쿠무라카루타"
-   ]
-  },
-  {
    "name": "SKILL of light",
    "gender": null,
    "category": "underground",
@@ -974,19 +1036,6 @@
    "target_type": "idol",
    "sources": [
     "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": ""
-  },
-  {
-   "name": "caprice",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
     "portal"
    ],
    "eventCount": 6,
@@ -1020,44 +1069,6 @@
    "nameKo": "냔라부♡"
   },
   {
-   "name": "アブソプ",
-   "gender": "female",
-   "category": "underground",
-   "genres": [
-    "ロック"
-   ],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": "공식 X 바이오(공식 4인)·IDOL Watch(ひとことで言うと 地雷系行動派精神)·Skream! 인터뷰(ロック・サウンド, 여성 그룹)",
-   "photo": "assets/teams/absop.jpg",
-   "bio": "‘모든 것을 끌어안고 앞으로 나아가는 힘’ · 지뢰계 행동파 록 아이돌",
-   "bioJa": "『全てを取り込み、前に進む力を』掲げる地雷系行動派ロックアイドル",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "四宮来夢",
-    "夢白ゆまる",
-    "夢魅心愛",
-    "兎夢うた"
-   ],
-   "links": {
-    "x": "https://x.com/Absopetus_info",
-    "shop": "https://absopetus.theshop.jp/"
-   },
-   "nameKo": "아부소푸",
-   "membersKo": [
-    "시노미야라이무",
-    "유메시로유마루",
-    "유메미코코로아이",
-    "우사기유메우타"
-   ]
-  },
-  {
    "name": "キューハチパーセント！",
    "gender": null,
    "category": "underground",
@@ -1070,6 +1081,20 @@
    "eventCount": 6,
    "evidence": "",
    "nameKo": "큐하치파센토！"
+  },
+  {
+   "name": "プラチナリボン",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": "",
+   "nameKo": "푸라치나리본"
   },
   {
    "name": "ワッツ◎さーくる",
@@ -1198,18 +1223,6 @@
    "evidence": ""
   },
   {
-   "name": "AsteRythm",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
    "name": "Axelight",
    "gender": null,
    "category": "underground",
@@ -1222,6 +1235,21 @@
    ],
    "eventCount": 5,
    "evidence": ""
+  },
+  {
+   "name": "COzMICぱれーど",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 5,
+   "evidence": "",
+   "nameKo": "COzMIC파레도"
   },
   {
    "name": "DIAVEL",
@@ -1256,20 +1284,6 @@
    "genres": [],
    "target_type": "idol",
    "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": ""
-  },
-  {
-   "name": "KRD8",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
     "livehouse",
     "portal"
    ],
@@ -1318,6 +1332,19 @@
    "evidence": ""
   },
   {
+   "name": "とんでもはっぷん！",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 5,
+   "evidence": "",
+   "nameKo": "톤데모합푼！"
+  },
+  {
    "name": "ふぁんたす！",
    "gender": null,
    "category": "underground",
@@ -1357,20 +1384,6 @@
    "eventCount": 5,
    "evidence": "",
    "nameKo": "이로하사쿠라"
-  },
-  {
-   "name": "プラチナリボン",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "portal"
-   ],
-   "eventCount": 5,
-   "evidence": "",
-   "nameKo": "푸라치나리본"
   },
   {
    "name": "ミケネコガールズ",
@@ -1440,6 +1453,19 @@
     "하루카레이미쿠",
     "오토콘우유"
    ]
+  },
+  {
+   "name": "惑星通信社",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 5,
+   "evidence": "",
+   "nameKo": "와쿠호시츠우신샤"
   },
   {
    "name": "CØCØRIZE",
@@ -1637,19 +1663,6 @@
    "nameKo": "치쿠와"
   },
   {
-   "name": "とんでもはっぷん！",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 4,
-   "evidence": "",
-   "nameKo": "톤데모합푼！"
-  },
-  {
    "name": "なにわぱれっと",
    "gender": null,
    "category": "underground",
@@ -1771,19 +1784,6 @@
    "eventCount": 4,
    "evidence": "",
    "nameKo": "이와모토쇼"
-  },
-  {
-   "name": "惑星通信社",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 4,
-   "evidence": "",
-   "nameKo": "와쿠호시츠우신샤"
   },
   {
    "name": "新章 大阪☆春夏秋冬",
@@ -1932,6 +1932,18 @@
    "evidence": ""
   },
   {
+   "name": "AdFicTioN",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": ""
+  },
+  {
    "name": "BUGTTE！",
    "gender": null,
    "category": "underground",
@@ -2047,6 +2059,19 @@
    "evidence": ""
   },
   {
+   "name": "Kolokol",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": ""
+  },
+  {
    "name": "MOZU",
    "gender": null,
    "category": "underground",
@@ -2121,6 +2146,18 @@
    "evidence": ""
   },
   {
+   "name": "RED-i",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": ""
+  },
+  {
    "name": "SUPERSTARJULIE",
    "gender": null,
    "category": "underground",
@@ -2160,6 +2197,18 @@
   },
   {
    "name": "da-gashi☆",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": ""
+  },
+  {
+   "name": "feelNEO",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -2222,6 +2271,19 @@
    "nameKo": "토와루"
   },
   {
+   "name": "なこ(カラフルスクリーム)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "나코(카라후루스쿠리무)"
+  },
+  {
    "name": "にゃんずふぁーむ",
    "gender": null,
    "category": "underground",
@@ -2246,6 +2308,45 @@
    "eventCount": 3,
    "evidence": "",
    "nameKo": "보야〜주"
+  },
+  {
+   "name": "ゆうか(カラフルスクリーム)",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "유우카(카라후루스쿠리무)"
+  },
+  {
+   "name": "ウルトラめっちゃ凄く良いグループ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "우루토라멛차세이쿠요이그룹"
+  },
+  {
+   "name": "カラフルスクリーム",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 3,
+   "evidence": "",
+   "nameKo": "카라후루스쿠리무"
   },
   {
    "name": "カリフラワー冒険記",
@@ -2407,18 +2508,6 @@
    ],
    "eventCount": 2,
    "evidence": "KQ 엔터테인먼트 보이그룹"
-  },
-  {
-   "name": "AdFicTioN",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": ""
   },
   {
    "name": "BE≠CAN",
@@ -2647,18 +2736,6 @@
    "evidence": ""
   },
   {
-   "name": "RED-i",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": ""
-  },
-  {
    "name": "RIZZ",
    "gender": null,
    "category": "underground",
@@ -2810,18 +2887,6 @@
    "evidence": ""
   },
   {
-   "name": "feelNEO",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": ""
-  },
-  {
    "name": "lonlium",
    "gender": null,
    "category": "underground",
@@ -2966,17 +3031,18 @@
    "nameKo": "템포푸리모♪"
   },
   {
-   "name": "なこ(カラフルスクリーム)",
+   "name": "にゃあにゃあ",
    "gender": null,
    "category": "underground",
    "genres": [],
    "target_type": "idol",
    "sources": [
+    "curated",
     "portal"
    ],
    "eventCount": 2,
    "evidence": "",
-   "nameKo": "나코(카라후루스쿠리무)"
+   "nameKo": "냐아냐아"
   },
   {
    "name": "ひろいんあっぷでーと",
@@ -3006,19 +3072,6 @@
    "nameKo": "미루카미루"
   },
   {
-   "name": "ゆうか(カラフルスクリーム)",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": "",
-   "nameKo": "유우카(카라후루스쿠리무)"
-  },
-  {
    "name": "イエスハッピー！",
    "gender": null,
    "category": "underground",
@@ -3030,32 +3083,6 @@
    "eventCount": 2,
    "evidence": "",
    "nameKo": "이에스합피！"
-  },
-  {
-   "name": "ウルトラめっちゃ凄く良いグループ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": "",
-   "nameKo": "우루토라멛차세이쿠요이그룹"
-  },
-  {
-   "name": "カラフルスクリーム",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": "",
-   "nameKo": "카라후루스쿠리무"
   },
   {
    "name": "クモリノチ。",
@@ -3734,6 +3761,18 @@
    "evidence": ""
   },
   {
+   "name": "All I Clacks",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "All de made",
    "gender": null,
    "category": "underground",
@@ -4053,6 +4092,18 @@
    "evidence": ""
   },
   {
+   "name": "EGG BRAIN",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "ELEVYZ [ONEMAN]",
    "gender": null,
    "category": "underground",
@@ -4260,6 +4311,18 @@
    "evidence": ""
   },
   {
+   "name": "I to U $CREAMing!!",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "I♡DEVIL",
    "gender": null,
    "category": "underground",
@@ -4383,13 +4446,13 @@
    "evidence": ""
   },
   {
-   "name": "Kolokol",
+   "name": "LAUNCHER NO.8",
    "gender": null,
    "category": "underground",
    "genres": [],
    "target_type": "idol",
    "sources": [
-    "livehouse"
+    "portal"
    ],
    "eventCount": 1,
    "evidence": ""
@@ -4768,6 +4831,18 @@
    "evidence": ""
   },
   {
+   "name": "O-VER-KiLL",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "ODMR",
    "gender": null,
    "category": "underground",
@@ -5068,6 +5143,18 @@
    "evidence": ""
   },
   {
+   "name": "Ringwanderung",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
    "name": "SAMURAI HEAD",
    "gender": null,
    "category": "underground",
@@ -5131,6 +5218,18 @@
   },
   {
    "name": "STARRY×NIGHT↗︎",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": ""
+  },
+  {
+   "name": "SUGAR SPARK",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -6582,19 +6681,6 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "니이욘！"
-  },
-  {
-   "name": "にゃあにゃあ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated"
-   ],
-   "eventCount": 1,
-   "evidence": "",
-   "nameKo": "냐아냐아"
   },
   {
    "name": "にゃんにゃん倶楽部",
@@ -8379,6 +8465,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "칸다니미세츠케루마카로니엠피츠"
+  },
+  {
+   "name": "稲場愛香",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "이네바아이카"
   },
   {
    "name": "立命館大学ロケット団",
