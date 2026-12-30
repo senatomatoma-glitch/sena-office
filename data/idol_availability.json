@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T11:18:09+09:00",
+ "generatedAt": "2026-12-30T11:47:47+09:00",
  "today": "2026-12-30",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -10,8 +10,8 @@
  },
  "summary": {
   "events": 358,
-  "open": 223,
-  "full": 101,
+  "open": 221,
+  "full": 103,
   "unknown": 0,
   "ended": 12,
   "na": 22,
@@ -1057,17 +1057,10 @@
     "checkout": "2027-01-02",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-01&check_out=2027-01-02&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-01&check_out=2027-01-02&adults=2",
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-01&checkout=2027-01-02&adults=2"
   },
   {
@@ -1077,17 +1070,10 @@
     "checkout": "2027-01-02",
     "nights": 1
    },
-   "status": "open",
-   "freeCount": 1,
-   "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-01&check_out=2027-01-02&adults=2"
-    }
-   ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-01&check_out=2027-01-02&adults=2",
+   "status": "full",
+   "freeCount": 0,
+   "freeRooms": [],
+   "bookingUrl": null,
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Namba%20Osaka%20Japan/homes?checkin=2027-01-01&checkout=2027-01-02&adults=2"
   },
   {
