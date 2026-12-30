@@ -13,12 +13,12 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-31T04:37:58+09:00",
-  "updated_at_unix": 1798659478,
+  "updated_at": "2026-12-31T04:58:13+09:00",
+  "updated_at_unix": 1798660693,
   "current": {
-    "time": "2026-12-31T04:30",
+    "time": "2026-12-31T04:45",
     "temp": 4,
-    "temp_raw": 3.9,
+    "temp_raw": 3.8,
     "feels": 1,
     "humidity": 87,
     "code": 51,
