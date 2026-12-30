@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T21:48:16+09:00",
+ "generatedAt": "2026-12-30T22:18:04+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 228,
+  "entries": 227,
   "kept": 92,
   "dropped_past": 127,
   "dropped_curated": 3,
-  "dropped_same": 6,
-  "detail_cached": 92,
-  "detail_fetched": 0,
+  "dropped_same": 5,
+  "detail_cached": 91,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 227,
   "skipped": [],
@@ -793,7 +793,7 @@
    }
   },
   {
-   "id": "auto-clubdrop-57034",
+   "id": "auto-clubdrop-58579",
    "cat": "chika",
    "catLabel": "지하아이돌",
    "region": "osaka",
@@ -801,7 +801,7 @@
    "nook": true,
    "auto": true,
    "sourceSite": "clubdrop",
-   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57034",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/58579",
    "artist": "歪音少女戦線-WAION SHOUJO SENSEN-",
    "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
    "venue": "아메리카무라 DROP",
@@ -819,7 +819,7 @@
     "adults": 2
    },
    "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "歪音少女戦線-waion shoujo sensen- 아메리카무라 drop 아메무라 osaka 2027-01-05 지하아이돌 자동수집 ディノゾール ネテルダイヤ カリフラワー冒険記 雷華ｰraikaｰ 永遠のセツナ むげんこんぜ skill of light andmore!!",
+   "search": "歪音少女戦線-waion shoujo sensen- 아메리카무라 drop 아메무라 osaka 2027-01-05 지하아이돌 자동수집 ディノゾール ネテルダイヤ カリフラワー冒険記 雷華ｰraikaｰ 永遠のセツナ むげんこんぜ skill of light cøcørize",
    "lineup": [
     "ディノゾール",
     "ネテルダイヤ",
@@ -827,7 +827,8 @@
     "雷華ｰRAIKAｰ",
     "永遠のセツナ",
     "むげんこんぜ",
-    "SKILL of light andmore!!"
+    "SKILL of light",
+    "CØCØRIZE"
    ],
    "openTime": "18:00",
    "startTime": "18:20",

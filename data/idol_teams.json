@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T21:48:16+09:00",
+ "generatedAt": "2026-12-30T22:18:04+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 642,
+  "teams": 641,
   "gender": {
    "male": 12,
    "female": 22,
    "mixed": 0,
-   "null": 608
+   "null": 607
   },
   "category": {
-   "underground": 624,
+   "underground": 623,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 642,
+   "idol": 641,
    "character": 0,
    "celebrity": 0
   },
@@ -767,6 +767,20 @@
    ]
   },
   {
+   "name": "SKILL of light",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 7,
+   "evidence": ""
+  },
+  {
    "name": "caprice",
    "gender": null,
    "category": "underground",
@@ -1015,20 +1029,6 @@
    "evidence": ""
   },
   {
-   "name": "SKILL of light",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": ""
-  },
-  {
    "name": "SOCIAL×MATCH",
    "gender": null,
    "category": "underground",
@@ -1252,6 +1252,19 @@
    "nameKo": "COzMIC파레도"
   },
   {
+   "name": "CØCØRIZE",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 5,
+   "evidence": ""
+  },
+  {
    "name": "DIAVEL",
    "gender": null,
    "category": "underground",
@@ -1466,19 +1479,6 @@
    "eventCount": 5,
    "evidence": "",
    "nameKo": "와쿠호시츠우신샤"
-  },
-  {
-   "name": "CØCØRIZE",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 4,
-   "evidence": ""
   },
   {
    "name": "EVERYTHING IS WONDER",
@@ -5203,18 +5203,6 @@
    ],
    "eventCount": 1,
    "evidence": "FNC 보이그룹"
-  },
-  {
-   "name": "SKILL of light andmore!!",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse"
-   ],
-   "eventCount": 1,
-   "evidence": ""
   },
   {
    "name": "SOUTH BLOW",

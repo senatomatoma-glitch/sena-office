@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T21:48:16+09:00",
+ "generatedAt": "2026-12-30T22:18:04+09:00",
  "today": "2026-12-30",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -1953,7 +1953,7 @@
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-05&checkout=2027-01-06&adults=2"
   },
   {
-   "id": "auto-clubdrop-57034",
+   "id": "auto-clubdrop-58579",
    "stay": {
     "checkin": "2027-01-05",
     "checkout": "2027-01-06",
