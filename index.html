@@ -2102,7 +2102,7 @@
   }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=7">
-<link rel="stylesheet" href="assets/mint-ux.css?v=55">
+<link rel="stylesheet" href="assets/mint-ux.css?v=56">
 <link rel="stylesheet" href="assets/mint-oss.css?v=5">
 <link rel="stylesheet" href="assets/mint-privacy.css?v=1">
 </head>
@@ -2440,7 +2440,7 @@
         <span><i style="background:#E7F8F1;border:1px solid #BFE6D8;"></i>확정 수입 (오늘까지 · K=¥1,000 · M=¥1,000,000)</span>
         <span><i style="background:#FFF4E3;border:1px solid #F3D6A6;"></i>예정 수입 (앞으로)</span>
       </div>
-      <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>. 날짜 칸 <b>수입</b>은 7·8층 호실(702·705·802·803·805)을 빼고 셈해요(배정 방 수는 그대로).</div>
+      <div class="mx-note">달력은 전월 25일 ~ 당월 24일 <b>정산 기준</b>이에요. 앞뒤 주 날짜는 흐리게 보여줘요. 날짜를 누르면 담당·호실·휴무가 열려요<span id="mx-cal-range"></span>. 날짜 칸 <b>수입</b>은 shiwa(시아와세)만 셈해요 — safe·OOKINI 합계 제외, 7·8층 호실(702·705·802·803·805) 매출 제외(배정 방 수는 그대로).</div>
     </div>
     <div id="mx-clean-revenue"></div>
     <div id="mx-clean-pay"></div>
@@ -3554,7 +3554,8 @@ function reMonthLbl(k) {
    계산식은 mint-ux.js cleanRevenue()/revOf() 와 100% 동일하게 유지한다:
    - 정산월 = 전월 25일 ~ 당월 24일 (DATA.today 기준, 없으면 JST 오늘)
    - 확정 = 정산 시작일 ~ 오늘까지 시트 입력분, 예상 = 정산월 전체 입력분
-   - 매출 = shiwa 최종청구금액(Z) + 실비 교통비 + safe 청구 + OOKINI 청구 */
+   - 매출 = shiwa 최종청구금액(Z) + 실비 교통비 (safe·OOKINI는 합계 제외 — 2026-12-30)
+   - 방 수 = shiwa 청구 방 수(sn)만 (safe fn·OOKINI on 제외) */
 function clIsoOfDate(date) {
   const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
   return y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d;
@@ -3604,7 +3605,7 @@ function clRevOf(period, upToIso) {          // 정산 기간 매출 합계(mint
     out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
     out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
     out.x78 += Number(x.x78) || 0; out.n78 += Number(x.n78) || 0;   // 7·8층 호실 매출 제외(서버가 미리 뺌)
-    if (s > 0 || f > 0 || o > 0) out.has = true;
+    if (s > 0) out.has = true;                 // shiwa만 — safe·OOKINI만 있는 날은 '기록 없음'
     if (ds > out.last) out.last = ds;
   });
   ((d.cleaning_pay || {}).transport || []).forEach(x => {
@@ -3615,7 +3616,7 @@ function clRevOf(period, upToIso) {          // 정산 기간 매출 합계(mint
     if (a > 0) out.has = true;
     out.tr += a;
   });
-  out.total = out.s + out.tr + out.f + out.o;
+  out.total = out.s + out.tr;                // shiwa만 — safe(f)·OOKINI(o)는 합계 제외
   return out;
 }
 function clCleanRevenueFallback() {          // MINTUX.cleanRevenue() 와 같은 모양의 결과
@@ -3628,7 +3629,7 @@ function clCleanRevenueFallback() {          // MINTUX.cleanRevenue() 와 같은
   const period = clPeriodOf(clSettleAnchor(td));
   const conf = clRevOf(period, todayIso);
   const exp = clRevOf(period);
-  const roomsOf = o => (Number(o.sn) || 0) + (Number(o.fn) || 0) + (Number(o.on) || 0);
+  const roomsOf = o => Number(o.sn) || 0;    // shiwa 방 수만 — safe(fn)·OOKINI(on) 제외
   const pct = exp.total > 0 ? Math.max(0, Math.min(100, conf.total * 100 / exp.total)) : 0;
   const md = iso => String(iso || '').slice(5).replace('-', '/');
   const remain = todayIso > period.lastIso ? 0 : Math.max(0, clDayGap(clDateFromIso(todayIso), period.last));
@@ -3751,8 +3752,8 @@ function renderBizSummary() {
       `숙박사업 · ${mon}월 ${abRev === null ? '집계 전' : bzYen(abRev)}`
       + (abCur ? ` (수령 완료 ${bzYen(abCur.confirmed)} + 수령 예정 ${bzYen(abCur.expected)})` : '') + ' | 탭 열기')
     + rowHtml('clean', '🧹', '청소',
-      cvOk ? `정산월 ${clSpan} · 예상 포함 ${bzYen(clExp)} · 7·8층 제외` : `${mon}월`, clConf,
-      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} · 7·8층 호실(702·705·802·803·805) 매출 제외 | 탭 열기` : '청소사업 · 집계 전',
+      cvOk ? `정산월 ${clSpan} · 예상 포함 ${bzYen(clExp)} · shiwa만 · 7·8층 제외` : `${mon}월`, clConf,
+      cvOk ? `청소사업 · 정산월 ${cv.title} ${cv.label} | 확정 ${bzYen(clConf)} (${cv.confFrom}~${cv.confTo}) · 예상 포함 ${bzYen(clExp)} | shiwa(시아와세)만 — safe·OOKINI 합계 제외 · 7·8층 호실(702·705·802·803·805) 매출 제외 | 탭 열기` : '청소사업 · 집계 전',
       undefined, cvOk ? '확정' : '', true)
     + rowHtml('homecare', '🏥', '개호',
       hcOk ? `${hcCnt === null ? '–' : hcCnt + '건'} · ${hcCur.key}${hcDue ? ' → ' + hcDue + (hcD.isActual ? ' 실입금' : (hcD.status === '입금 전' ? ' 입금예정' : ' 입금 확인 불가')) : ''}`
@@ -3767,7 +3768,7 @@ function renderBizSummary() {
     `합계 ${included ? bzYen(sumConf) : '확인 대기'} = ${included === 4 ? '4개 사업부 합' : `${included}/4개 사업부 포함`}`,
     `· 부동산 = ${mon}월 매출 입력분 (${reCases}건)`,
     `· 숙박 = ${mon}월 확정+예상 (숙박 공식)`,
-    `· 청소 = 정산월 확정${cvOk ? ' ' + cv.confFrom + '~' + cv.confTo : ''}`,
+    `· 청소 = 정산월 확정${cvOk ? ' ' + cv.confFrom + '~' + cv.confTo : ''} (shiwa만 · safe·OOKINI 합계 제외)`,
     `· 개호 = ${hcOk && hcCur ? hcCur.key : '확인 불가'} ${hcD && hcD.isActual ? '실입금' : '입금예정'}`,
   ];
   if (clExp !== null && clExp > clConf) totalLines.push(`청소 예상 포함 시 합계 ${bzYen(sumExp)} (+${bzYen(sumExp - sumConf)})`);
@@ -5792,11 +5793,11 @@ function renderOfficeClean() {
     const krw = n => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
     if (rv && rv.ok) {
       const pct = Math.max(0, Math.min(100, rv.pct || 0));
-      // 방 개수: 확정(오늘까지 입력분) · 예상 포함(정산월 전체 입력분) 방 수 — 시트 day 별 sn/fn/on 합
-      const roomsOf = o => (Number(o && o.sn) || 0) + (Number(o && o.fn) || 0) + (Number(o && o.on) || 0);
+      // 방 개수: 확정(오늘까지 입력분) · 예상 포함(정산월 전체 입력분) 방 수 — shiwa 청구 방 수(sn)만 (safe fn·OOKINI on 제외)
+      const roomsOf = o => Number(o && o.sn) || 0;
       const cRms = (typeof rv.confRooms === 'number') ? rv.confRooms : roomsOf(rv.conf);
       const eRms = (typeof rv.expRooms === 'number') ? rv.expRooms : roomsOf(rv.exp);
-      revHtml = `<button class="cl-rev${rv.has ? '' : ' none'}" onclick="goTab('clean')" title="${esc(`정산월 ${rv.title} · ${rv.label} | 확정 ${cRms}방 ${krw(rv.conf.total)} (${rv.confFrom}~${rv.confTo}) · 예상 포함 ${eRms}방 ${krw(rv.exp.total)} (${rv.confFrom}~${rv.expTo} 입력분) · 확정 ${pct}% | 청소사업 탭에서 상세`)}">
+      revHtml = `<button class="cl-rev${rv.has ? '' : ' none'}" onclick="goTab('clean')" title="${esc(`정산월 ${rv.title} · ${rv.label} | 확정 ${cRms}방 ${krw(rv.conf.total)} (${rv.confFrom}~${rv.confTo}) · 예상 포함 ${eRms}방 ${krw(rv.exp.total)} (${rv.confFrom}~${rv.expTo} 입력분) · 확정 ${pct}% | shiwa(시아와세)만 — safe·OOKINI 합계 제외 · 청소사업 탭에서 상세`)}">
         <span class="cl-rev-h"><span class="cl-rev-t">💵 정산월 매출<i>${esc(rv.label)}</i></span><span class="cl-rev-p">${rv.remain > 0 ? '마감 D-' + rv.remain : '정산 마감'}</span></span>
         <span class="cl-rev-b">
           <span class="cl-rev-c"><span class="cl-k2">확정 · ${cRms}방</span><b>${krw(rv.conf.total)}</b><span class="cl-s2">${esc(rv.confFrom)}~${esc(rv.confTo)}</span></span>
@@ -6732,7 +6733,7 @@ function setChristmasUI() {
 })();
 </script>
 <audio id="bgm-audio" loop preload="none"></audio>
-<script src="assets/mint-ux.js?v=99"></script>
+<script src="assets/mint-ux.js?v=100"></script>
 <script src="assets/clean-copy.js?v=3"></script>
 <script src="assets/mint-oss.js?v=12"></script>
 </body>

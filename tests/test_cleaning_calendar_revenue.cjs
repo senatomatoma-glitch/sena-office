@@ -70,21 +70,24 @@ test('회귀: K·M 표기를 되돌려 읽으면 실제 ¥ 금액과 일치한�
   assert.ok(back(revShort(1046245)) < 1046245 * 1.01);
 });
 
-test('하루 수입 = shiwa(s) + safe(f) + OOKINI(o) + 실비 교통비(a) 를 날짜별로 더한다', () => {
+test('하루 수입 = shiwa(s) + 실비 교통비(a) 만 날짜별로 더한다 — safe(f)·OOKINI(o) 제외', () => {
   const cleanRevByDate = load('cleanRevByDate',
     'var DATA = { cleaning_revenue: { days: ['
     + ' { d: "2026-12-15", s: 33237.5, f: 0, o: 0 },'
     + ' { d: "2026-12-16", s: 30900, f: 5000, o: 0 },'
-    + ' { d: "2026-12-17", s: 12025 } ] },'
+    + ' { d: "2026-12-17", s: 12025, f: 0, o: 3000 },'
+    + ' { d: "2026-12-18", s: 0, f: 40000, o: 0 },'
+    + ' { d: "2026-12-19", s: 0, f: 0, o: 11000 } ] },'
     + ' cleaning_pay: { transport: ['
     + ' { d: "2026-12-16", n: "mari", a: 2040 },'
     + ' { d: "2026-12-17", n: "mari", a: 0 } ] } };'
     + ' function D() { return DATA; }');
   const out = cleanRevByDate();
   assert.equal(out['2026-12-15'], 33237.5);
-  assert.equal(out['2026-12-16'], 30900 + 5000 + 2040);
-  assert.equal(out['2026-12-17'], 12025);       // 교통비 0 은 더하지 않는다
-  assert.equal(out['2026-12-19'], undefined);
+  assert.equal(out['2026-12-16'], 30900 + 2040);   // safe f 5000 은 합계 제외
+  assert.equal(out['2026-12-17'], 12025);       // 교통비 0 · OOKINI o 3000 은 더하지 않는다
+  assert.equal(out['2026-12-18'], undefined);   // safe 만 있는 날은 수입 없음
+  assert.equal(out['2026-12-19'], undefined);   // OOKINI 만 있는 날은 수입 없음
 });
 
 test('확정·예정 구분은 데이터 기준 오늘(DATA.today)을 쓴다', () => {

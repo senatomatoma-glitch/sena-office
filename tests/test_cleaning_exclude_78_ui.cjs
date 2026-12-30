@@ -61,18 +61,20 @@ test('정산월 매출·비용 요약에 7·8층 매출 제외 안내 한 줄이
 
 test('월별 청소 방 수·매출 추이에 7·8층 제외가 표시된다', () => {
   const trend = grab('paintTrend');
-  assert.match(trend, /까지 · 7·8층 제외/);
+  assert.match(trend, /까지 · shiwa만 · 7·8층 제외/);
   assert.match(trend, /※ 7·8층 호실\(702·705·802·803·805\) 매출 제외/);
+  assert.match(trend, /※ shiwa\(시아와세\)만 — safe·OOKINI 합계 제외/);
 });
 
 test('index.html 달력 안내·사업부별 매출 줄에도 7·8층 제외가 적혀 있다', () => {
-  assert.match(HTML, /날짜 칸 <b>수입<\/b>은 7·8층 호실\(702·705·802·803·805\)을 빼고 셈해요/);
-  assert.match(HTML, /정산월 \$\{clSpan\} · 예상 포함 \$\{bzYen\(clExp\)\} · 7·8층 제외/);
-  assert.match(HTML, /7·8층 호실\(702·705·802·803·805\) 매출 제외 \| 탭 열기/);
+  assert.match(HTML, /날짜 칸 <b>수입<\/b>은 shiwa\(시아와세\)만 셈해요 — safe·OOKINI 합계 제외, 7·8층 호실\(702·705·802·803·805\) 매출 제외/);
+  assert.match(HTML, /정산월 \$\{clSpan\} · 예상 포함 \$\{bzYen\(clExp\)\} · shiwa만 · 7·8층 제외/);
+  assert.match(HTML, /shiwa\(시아와세\)만 — safe·OOKINI 합계 제외 · 7·8층 호실\(702·705·802·803·805\) 매출 제외 \| 탭 열기/);
   // 자체 계산 fallback(clRevOf)도 x78·n78 을 그대로 모은다
   assert.match(HTML, /out\.x78 \+= Number\(x\.x78\) \|\| 0; out\.n78 \+= Number\(x\.n78\) \|\| 0;/);
 });
 
 test('mint-ux.js 캐시 버전이 올라가 있다', () => {
-  assert.match(HTML, /assets\/mint-ux\.js\?v=99/);
+  assert.match(HTML, /assets\/mint-ux\.js\?v=100/);
+  assert.match(HTML, /assets\/mint-ux\.css\?v=56/);
 });

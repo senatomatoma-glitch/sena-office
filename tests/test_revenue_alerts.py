@@ -71,8 +71,9 @@ class RevenueComputationTests(unittest.TestCase):
         self.assertEqual(values["부동산"]["period"], "26/12")
         self.assertEqual(values["숙박"]["value"], 1113540)
         self.assertEqual(values["숙박"]["period"], "2026-12")
-        # 청소 확정 = 11/25~오늘까지: 100,000 + 50,000.4 + 20,000 + 교통 1,200 = 171,200.4 → 171,200
-        self.assertEqual(values["청소"]["value"], 171200)
+        # 청소 확정 = 11/25~오늘까지 shiwa만: 100,000 + 50,000.4 + 교통 1,200 = 151,200.4 → 151,200
+        # (safe f 20,000 과 미래 OOKINI o 5,000 은 합계 제외 — 2026-12-30)
+        self.assertEqual(values["청소"]["value"], 151200)
         self.assertEqual(values["청소"]["period"], "2026-11-25~2026-12-24")
         self.assertEqual(values["개호"]["value"], 1561442)
         self.assertEqual(values["개호"]["period"], "2026/09")
@@ -81,9 +82,25 @@ class RevenueComputationTests(unittest.TestCase):
     def test_cleaning_expected_uses_future_scheduled_days_but_confirmed_does_not(self):
         payload = sample_payload()
         view = sync._clean_revenue_view(payload, NOW)
-        # 예상 = 확정분(171,200.4) + 미래 12/20(80,000+5,000) + 교통 800 = 257,000.4 → 257,000
-        self.assertEqual(round(view["exp_total"]), 257000)
+        # 예상 = 확정분(151,200.4) + 미래 12/20 shiwa 80,000 + 교통 800 = 232,000.4 → 232,000
+        # (12/20 OOKINI o 5,000 은 합계 제외)
+        self.assertEqual(round(view["exp_total"]), 232000)
         self.assertTrue(view["has"])
+
+    def test_cleaning_view_counts_only_shiwa_not_safe_or_ookini(self):
+        payload = sample_payload()
+        # safe·OOKINI만 있고 shiwa 가 없는 날은 합계에 0으로 들어간다
+        payload["cleaning_revenue"]["days"].append({"d": "2026-12-11", "s": 0, "f": 99999, "o": 88888})
+        payload["cleaning_pay"]["transport"].append({"d": "2026-12-11", "a": 0})
+        view = sync._clean_revenue_view(payload, NOW)
+        self.assertEqual(round(view["conf_total"]), 151200)
+        self.assertEqual(round(view["exp_total"]), 232000)
+        # shiwa(s·교통비)만 있는 기간은 has=True
+        only_shiwa = {"today": "2026-12-16", "cleaning_revenue": {"days": [{"d": "2026-12-10", "s": 1000, "f": 5000, "o": 7000}]}}
+        self.assertTrue(sync._clean_revenue_view(only_shiwa, NOW)["has"])
+        # safe·OOKINI 만 있는 기간은 has=False → 집계 전/기록 없음
+        only_other = {"today": "2026-12-16", "cleaning_revenue": {"days": [{"d": "2026-12-10", "s": 0, "f": 5000, "o": 7000}]}}
+        self.assertFalse(sync._clean_revenue_view(only_other, NOW)["has"])
 
     def test_failure_states_are_not_zero_values(self):
         payload = sample_payload()
@@ -131,7 +148,7 @@ class RevenueAlertTests(unittest.TestCase):
         state = json.loads(self.state_path.read_text(encoding="utf-8"))
         self.assertEqual(state["version"], 1)
         self.assertEqual(state["businesses"]["부동산"]["value"], 2431350)
-        self.assertEqual(state["businesses"]["청소"]["value"], 171200)
+        self.assertEqual(state["businesses"]["청소"]["value"], 151200)
         # 같은 값 반복 → 파일 변경 없음·푸시 없음
         self.assertFalse(self.run_check(sample_payload()))
         self.assertEqual(self.logs, [])

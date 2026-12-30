@@ -2224,7 +2224,10 @@ def _js_number(value):
 # 상태 파일(data/revenue_state.json)은 사업부마다 마지막으로 확인된 (기간, 값)을 남긴다.
 
 def _clean_revenue_view(payload, now_jst):
-    """정산월(전월 25일~당월 24일) 확정 매출 — mint-ux.js cleanRevenue() 와 같은 식."""
+    """정산월(전월 25일~당월 24일) 확정 매출 — mint-ux.js cleanRevenue() 와 같은 식.
+
+    2026-12-30 세나님 지시: 매출·방 수 집계는 shiwa(시아와세)만 — safe(f)·OOKINI(o)는 넣지 않는다.
+    """
     rev = payload.get("cleaning_revenue") or {}
     days = rev.get("days") or []
     if rev.get("ok") is False and not days:
@@ -2246,7 +2249,7 @@ def _clean_revenue_view(payload, now_jst):
     end_iso = f"{y:04d}-{m:02d}-25"
 
     def rev_of(up_to_iso=None):
-        out = {"s": 0.0, "f": 0.0, "o": 0.0, "tr": 0.0, "has": False}
+        out = {"s": 0.0, "tr": 0.0, "has": False}
         for item in days:
             row = item or {}
             ds = str(row.get("d") or "")
@@ -2255,12 +2258,8 @@ def _clean_revenue_view(payload, now_jst):
             if up_to_iso and ds > up_to_iso:
                 continue
             s = _js_number(row.get("s")) or 0.0
-            f = _js_number(row.get("f")) or 0.0
-            o = _js_number(row.get("o")) or 0.0
             out["s"] += s
-            out["f"] += f
-            out["o"] += o
-            if s > 0 or f > 0 or o > 0:
+            if s > 0:
                 out["has"] = True
         for item in (payload.get("cleaning_pay") or {}).get("transport") or []:
             row = item or {}
@@ -2273,7 +2272,7 @@ def _clean_revenue_view(payload, now_jst):
             if a > 0:
                 out["has"] = True
             out["tr"] += a
-        out["total"] = out["s"] + out["tr"] + out["f"] + out["o"]
+        out["total"] = out["s"] + out["tr"]   # shiwa만 — safe·OOKINI 합계 제외
         return out
 
     conf = rev_of(today_iso)

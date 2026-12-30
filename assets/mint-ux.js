@@ -2407,8 +2407,9 @@
   }
 
   /* ───────── 달력 날짜 칸의 하루 수입(확정·예정) ─────────
-     하루 금액 = cleaning_revenue.days 의 shiwa(s) + safe(f) + OOKINI(o) + cleaning_pay.transport(a).
-     이 합은 revOf(period) 의 총 매출(s + tr + f + o)과 같은 식이라, 정산월 합계가
+     하루 금액 = cleaning_revenue.days 의 shiwa(s) + cleaning_pay.transport(a).
+     매출·방 수 집계는 shiwa(시아와세)만 — safe(f)·OOKINI(o)는 합계에 넣지 않는다(2026-12-30 세나님 지시).
+     이 합은 revOf(period) 의 총 매출(s + tr)과 같은 식이라, 정산월 합계가
      '정산월 매출·비용 요약'(paintRevenue) 및 사무실 탭 확정·예상과 100% 맞는다.
      확정 = 데이터 기준 오늘(DATA.today, 없으면 JST 오늘)까지 = revOf(period, todayIso),
      예정 = 아직 오지 않은 날의 입력분 = revOf(period) 전체 − 확정. */
@@ -2425,7 +2426,7 @@
       out[ds] = (out[ds] || 0) + v;
     }
     ((d.cleaning_revenue || {}).days || []).forEach(function (x) {
-      add(String((x && x.d) || ''), (Number(x && x.s) || 0) + (Number(x && x.f) || 0) + (Number(x && x.o) || 0));
+      add(String((x && x.d) || ''), Number(x && x.s) || 0);   // shiwa만 — safe(f)·OOKINI(o) 제외
     });
     ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
       add(String((x && x.d) || ''), Number(x && x.a) || 0);
@@ -2645,21 +2646,23 @@
   }
 
   /* 정산월 영업이익률(%) — '정산월 매출·비용 요약'(paintRevenue)과 같은 식.
-     매출 = shiwa(최종청구+교통비 실비) + safe + OOKINI, 비용 = 멤버 급여 + EVELYN 주급 + safe·OOKINI 지급액.
+     매출 = shiwa(최종청구+교통비 실비), 비용 = 멤버 급여 + EVELYN 주급.
+     safe·OOKINI는 매출·비용 모두 합계에서 빼요(원본 금액은 참고용 표에 그대로 보여줌).
      지급 비용이 아직 입력되지 않은 달은 비율을 낼 수 없으므로 null. */
   function cleanMonthMargin(period, rev) {
     if (!period || !(rev > 0)) return null;
     var cost = 0;
     payMembers(period).forEach(function (m) { cost += Number(m.total) || 0; });
     cost += evelynPay(period).total;
-    cost += costOf(period, 'safe').tot + costOf(period, 'OOKINI').tot;
     if (!(cost > 0)) return null;
     return (rev - cost) / rev * 100;
   }
 
   /* ───────── 청소 방 수 추이: 정산월(전월 25일~당월 24일)별 월 합계 ─────────
-     달력과 같은 기준(각 날짜 total 합 = shiwa+safe+OOKINI 호실·담당 건수)이라 숫자가 어긋나지 않는다.
-     각 달 막대 아래에 그 달 매출(cleanRevByDate 합 = 달력 하루 수입 합)도 K/M 으로 함께 보여준다. */
+     shiwa(시아와세)만 센다(2026-12-30 세나님 지시) — 방 수 = cleaning_revenue.days 의 sn
+     (shiwa 청구 방 수 · 7·8층 제외), 매출 = cleanRevByDate 합(s + 실비 교통비).
+     safe·OOKINI 는 방 수·매출 어디에도 넣지 않는다.
+     각 달 막대 아래에 그 달 매출도 K/M 으로 함께 보여준다. */
   /* ───────── EVELYN 주급: 위 매출·비용 요약의 shiwa 비용용 ─────────
      방 수 = shiwa 탭 F>0 행을 호실 수 그대로 센다(Two room도 1방). × ¥600
      + 데일리 리더 수당(있으면) + 교통비 실비(급여 계산 시트 Shiwa H·K).
@@ -2700,13 +2703,12 @@
     var box = el('mx-clean-trend');
     if (!box || !period || !period.anchor) return false;
     var d = D() || {};
-    var days = (d.cleaning || {}).days || [];
-    var sums = {};
-    days.forEach(function (day) {
-      var ds = String((day && day.date) || '');
-      var t = Number(day && day.total);
-      if (!ds || !isFinite(t) || t <= 0) return;
-      sums[ds] = t;
+    var sums = {};   // 날짜별 shiwa 방 수(sn) — safe(fn)·OOKINI(on) 합계 제외 · 7·8층 제외
+    ((d.cleaning_revenue || {}).days || []).forEach(function (x) {
+      var ds = String((x && x.d) || '');
+      var n = Number(x && x.sn) || 0;
+      if (!ds || !isFinite(n) || n <= 0) return;
+      sums[ds] = (sums[ds] || 0) + n;
     });
     var anchor = period.anchor;
     var revByDate = cleanRevByDate();
@@ -2730,7 +2732,7 @@
 
     var head = '<div class="mct-head">' +
         '<span class="mct-title">📈 월별 청소 방 수 · 매출</span>' +
-        '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지 · 7·8층 제외' : '기록 없음') + '</span>' +
+        '<span class="mct-sub">' + (shown.length ? '최근 ' + shown.length + '개월 · ' + esc(shown[shown.length - 1].p.title) + '까지 · shiwa만 · 7·8층 제외' : '기록 없음') + '</span>' +
       '</div>';
 
     var chart;
@@ -2762,6 +2764,7 @@
         (revSum > 0
           ? '<span class="mct-frow mct-frev">매출 합계 <b>' + revShort(revSum) + '</b> · 월 평균 <b>' + revShort(revSum / shown.length) + '</b></span>'
           : '') +
+        '<span class="mct-frow">※ shiwa(시아와세)만 — safe·OOKINI 합계 제외</span>' +
         '<span class="mct-frow">※ 7·8층 호실(702·705·802·803·805) 매출 제외</span>' +
       '</div>';
     }
@@ -2825,6 +2828,9 @@
   }
 
   /* ───────── 청소 매출·비용: 정산 기간 클라이언트별(shiwa·safe·OOKINI) ─────────
+     매출·방 수 집계는 shiwa(시아와세)만 센다(2026-12-30 세나님 지시 "시이와세만 카운트해줘").
+     safe·OOKINI의 금액(f·fe·fl·o·oe·ol)과 건수(fn·on)는 참고용으로 그대로 모으되
+     total·방 수·차액·영업이익률 어디에도 합산하지 않는다.
      매출(고객 청구)은 파랑, 비용(실제 지급)은 빨강, 차액은 초록으로 나눠 보여준다.
      - shiwa 매출 = 최종청구금액 Z(방 청구 = 단가·추가금, + 데일리 리더 수당) + 실비 교통비.
        교통비 열이 없어 급여 계산 시트의 실비 교통비(H·K)를 그대로 고객 청구에 더한다.
@@ -2833,8 +2839,8 @@
      - shiwa 비용 = 멤버 급여(방 급여 + 리더 수당, 월말 정산 대상) + EVELYN 주급(방당 ¥600 · 리더 수당 · 교통비)
        + 교통비 실비(지급분). mari는 비용 ¥0(무료 협조)이라 비용에 없다. 매출은 mari·EVELYN이 청소한 방도
        고객에게 청구되는 실제 매출이므로 한 푼도 빼지 않고 전액 계산한다(청소 + 리더 수당 + 교통비 실비).
-     - safe·OOKINI 매출 = 청소 관리 시트의 청구액(교통비가 이미 포함 — 이중 합산 금지).
-     - safe·OOKINI 비용 = 급여 시트 같은 이름 탭의 실제 지급액(급여 + 교통 + 세탁 + 그 외). */
+     - safe·OOKINI 매출 = 청소 관리 시트의 청구액(교통비가 이미 포함 — 이중 합산 금지). 합계 제외(참고용).
+     - safe·OOKINI 비용 = 급여 시트 같은 이름 탭의 실제 지급액(급여 + 교통 + 세탁 + 그 외). 합계 제외(참고용). */
   function revOf(period, upToIso) {
     var d = D() || {};
     var out = {
@@ -2853,7 +2859,7 @@
       out.o += o; out.oe += Number(x.oe) || 0; out.ol += Number(x.ol) || 0;
       out.sn += Number(x.sn) || 0; out.fn += Number(x.fn) || 0; out.on += Number(x.on) || 0;
       out.x78 += Number(x.x78) || 0; out.n78 += Number(x.n78) || 0;
-      if (s > 0 || f > 0 || o > 0) out.has = true;
+      if (s > 0) out.has = true;   // shiwa만 — safe·OOKINI만 있는 날은 '기록 없음'
       if (ds > out.last) out.last = ds;
     });
     ((d.cleaning_pay || {}).transport || []).forEach(function (x) {
@@ -2864,7 +2870,7 @@
       if (a > 0) out.has = true;
       out.tr += a;
     });
-    out.total = out.s + out.tr + out.f + out.o;
+    out.total = out.s + out.tr;   // shiwa만 — safe(f)·OOKINI(o)는 합계 제외
     return out;
   }
 
@@ -2873,7 +2879,7 @@
      - 예상 = 정산월 전체(전월 25일 ~ 당월 24일)에 시트에 입력된 청구 합계 — 아직 오지 않은 날의
        예정·배정분까지 포함한다(시트에 아직 없으면 확정과 같은 값이 된다).
      계산식은 청소사업 탭 '정산월 매출·비용 요약'의 총 매출(revOf)과 같다:
-     shiwa 최종청구금액 + 실비 교통비 + safe 청구 + OOKINI 청구. */
+     shiwa 최종청구금액 + 실비 교통비 (safe·OOKINI는 합계 제외). 방 수는 shiwa 청구 방 수(sn)만 센다. */
   function cleanRevenue() {
     var d = D() || {};
     var rev = d.cleaning_revenue || {};
@@ -2884,7 +2890,7 @@
     var period = periodOf(settleAnchor(td));
     var conf = revOf(period, todayIso);
     var exp = revOf(period);
-    function roomsOf(o) { return (Number(o.sn) || 0) + (Number(o.fn) || 0) + (Number(o.on) || 0); }
+    function roomsOf(o) { return Number(o.sn) || 0; }   // shiwa 방 수만 — safe(fn)·OOKINI(on) 제외
     var pct = exp.total > 0 ? Math.max(0, Math.min(100, conf.total * 100 / exp.total)) : 0;
     function md(iso) { return String(iso || '').slice(5).replace('-', '/'); }
     var remain = todayIso > period.lastIso ? 0 : Math.max(0, dayGap(dateFromIso(todayIso), period.last));
@@ -2956,8 +2962,9 @@
 
     var shiwaRev = r.sr + r.sl + r.sv + r.tr;
     var shiwaCost = shiwaPay + ev.total;
-    var totalRev = shiwaRev + r.f + r.o;
-    var totalCost = shiwaCost + safeC.tot + kokC.tot;
+    /* 합계(총 매출·총 비용·차액·영업이익률)는 shiwa만 — safe·OOKINI는 참고용(합계 제외, 2026-12-30). */
+    var totalRev = shiwaRev;
+    var totalCost = shiwaCost;
     var net = totalRev - totalCost;
 
     var head = '<div class="mcr-head">' +
@@ -2980,9 +2987,10 @@
     function sec(kind) {
       return '<div class="mcr-sec ' + kind + '">' + (kind === 'rev' ? '매출' : '비용') + '</div>';
     }
-    function blockHead(name, revV, costV, extra) {
+    function blockHead(name, revV, costV, extra, excl) {
       return '<div class="mcr-bh">' +
           '<b class="mcr-bn">' + esc(name) + '</b>' + (extra ? '<span class="mcr-bx">' + esc(extra) + '</span>' : '') +
+          (excl ? '<span class="mcr-bx excl">합계 제외</span>' : '') +
           '<span class="mcr-bt rev">매출 ' + syen(revV) + '</span>' +
           '<span class="mcr-bt cost">비용 ' + syen(costV) + '</span>' +
         '</div>';
@@ -2994,7 +3002,7 @@
       return '<div class="mcr-diff"><span>차액</span><b class="none">비용 미입력</b></div>';
     }
 
-    var missing = [];   // 매출은 있는데 지급 비용 줄이 없는 클라이언트(차액 표시 주의)
+    var missing = [];   // 매출은 있는데 지급 비용 줄이 없는 클라이언트(차액 표시 주의) — 합계에 드는 shiwa만
 
     /* ── shiwa ── */
     var shiwa = blockHead('shiwa', shiwaRev, shiwaCost, r.sn + '방') + sec('rev');
@@ -3013,9 +3021,9 @@
     var shiwaMissing = (shiwaCost <= 0 && shiwaRev > 0);
     shiwa += shiwaMissing ? diffMissing() : diffLine(shiwaRev - shiwaCost);
 
-    /* ── safe · OOKINI ── */
+    /* ── safe · OOKINI (참고용 · 합계 제외) ── */
     function clientBlock(name, revV, cnt, c, extraNote) {
-      var h = blockHead(name, revV, c.tot, cnt);
+      var h = blockHead(name, revV, c.tot, cnt, true);
       h += sec('rev');
       h += row('청소', extraNote, yen(revV), '', 'rev');
       h += row('매출 소계', '', yen(revV), 'mcr-tot', 'rev') + sec('cost');
@@ -3032,7 +3040,7 @@
       h += row('비용 소계', '', c.has ? yen(c.tot) : '미입력', 'mcr-tot', 'cost');
       /* 비용 줄이 아직 없는 달은 매출만 남아 차액이 부풀려 보이므로 숫자 대신 '비용 미입력'으로 둔다. */
       h += c.has ? diffLine(revV - c.tot) : diffMissing();
-      if (!c.has && revV > 0) missing.push(name);
+      /* safe·OOKINI는 참고용 블록이라 합계 경고(missing)에는 넣지 않는다. */
       return h;
     }
 
@@ -3048,8 +3056,8 @@
     var marginTxt = margin === null ? '-'
       : (margin < 0 ? '−' : '') + Math.abs(margin).toFixed(1) + '%';
     var marginTip = margin === null
-      ? '총 매출이 없어 영업이익률을 낼 수 없어요'
-      : '영업이익률 = 차액 ' + syen(net) + ' ÷ 총 매출 ' + syen(totalRev) + ' = ' + marginTxt;
+      ? 'shiwa 매출이 없어 영업이익률을 낼 수 없어요'
+      : '영업이익률 = 차액 ' + syen(net) + ' ÷ shiwa 매출 ' + syen(totalRev) + ' = ' + marginTxt;
     if (period.lastIso >= isoOfDate(new Date())) {
       notes.push('진행 중인 정산월 — 지금까지 입력된 배정·청구까지' + (r.last ? ' (' + r.last.slice(5).replace('-', '/') + ')' : ''));
     }
@@ -3067,12 +3075,13 @@
     }
     more.push('shiwa 교통비 실비는 급여 시트 입력분 그대로 고객 청구에 더했어요' +
       (payData.last_date ? ' (' + String(payData.last_date).slice(5).replace('-', '/') + '까지)' : ''));
+    more.push('매출·방 수·차액·영업이익률 합계는 shiwa(시아와세)만 — safe·OOKINI는 합계 제외(아래 참고 블록)');
     more.push('7·8층 호실(702·705·802·803·805)은 매출에서만 빼요 — 청소 배정·방 수 달력·급여·데일리 리더 수당은 그대로예요');
     more.push('mari 청소 비용 ¥0(무료 협조) · EVELYN 주급(방당 ¥600 · 별도 청구 F=0 방 제외)은 위 shiwa 비용에 포함 — 아래 월말 정산 표에서는 빠져요');
     if (shiwaTrOther > 0) {
       more.push('shiwa 교통비 실비 중 mari 몫 ' + yen(shiwaTrOther) + '은 매출에만 들어가고 지급은 별도(비용 ¥0) — 그래서 매출 교통비와 지급 교통비가 그만큼 차이 나요');
     }
-    more.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외)');
+    more.push('safe·OOKINI 비용은 급여 시트 해당 탭의 실제 지급액(급여+교통+세탁+그 외) — 합계 제외 참고용');
     if (r.fe > 0 || r.oe > 0) {
       more.push('safe·OOKINI 청구액엔 교통비가 이미 포함 — 이중 합산 없음' +
         ' (safe ' + yen(r.fe) + ' · OOKINI ' + yen(r.oe) + ')');
@@ -3085,12 +3094,12 @@
 
     box.innerHTML = head +
       '<div class="mcr-kpi">' +
-        '<div class="mcr-k rev"><span class="mcr-kk">총 매출</span><b>' + syen(totalRev) + '</b></div>' +
-        '<div class="mcr-k cost"><span class="mcr-kk">총 비용</span><b>' + syen(totalCost) + '</b></div>' +
+        '<div class="mcr-k rev" title="shiwa 매출 — safe·OOKINI 합계 제외"><span class="mcr-kk">shiwa 매출</span><b>' + syen(totalRev) + '</b></div>' +
+        '<div class="mcr-k cost" title="shiwa 비용 — safe·OOKINI 합계 제외"><span class="mcr-kk">shiwa 비용</span><b>' + syen(totalCost) + '</b></div>' +
         '<div class="mcr-k marg' + (margin !== null && margin < 0 ? ' neg' : '') + '" title="' + esc(marginTip) + '">' +
           '<span class="mcr-kk">영업이익률</span><b>' + marginTxt + '</b></div>' +
       '</div>' +
-      '<div class="mcr-net' + (net < 0 ? ' neg' : '') + '"><span>차액</span><b>' + syen(net) + '</b></div>' +
+      '<div class="mcr-net' + (net < 0 ? ' neg' : '') + '"><span>차액 (shiwa)</span><b>' + syen(net) + '</b></div>' +
       '<div class="mcr-block">' + shiwa + '</div>' +
       '<div class="mcr-block">' + safeHtml + '</div>' +
       '<div class="mcr-block">' + kokHtml + '</div>' +

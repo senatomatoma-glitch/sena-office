@@ -54,25 +54,25 @@ test('카드의 각 달은 cleanRevByDate·revShort 로 매출을 K/M 으로 그
   assert.doesNotMatch(grab('cleanRevOfPeriod'), /엔/);
 });
 
-test('영업이익률 = (매출 − 비용) ÷ 매출, 비용 입력이 없으면 null', () => {
+test('영업이익률 = (shiwa 매출 − shiwa 비용) ÷ shiwa 매출, 비용 입력이 없으면 null — safe·OOKINI 비용은 빼지 않는다', () => {
   const extra = [
     'function payMembers(p) { return [{ name: "mari", total: 1000 }]; }',
     'function evelynPay(p) { return { total: 500 }; }',
-    'function costOf(p, c) { return { tot: c === "safe" ? 300 : 200 }; }',
+    // 2026-12-30: safe·OOKINI 비용은 영업이익률에서 제외 — 호출되면 실패한다
+    'function costOf(p, c) { throw new Error("safe·OOKINI 비용은 영업이익률에서 빼야 한다: " + c); }',
   ].join('\n');
   const margin = load('cleanMonthMargin', extra);
   const p = period('2026년 12월', '2026-11-25', '2026-12-25', '2026-12-24');
-  // 매출 2000 · 비용 1000+500+300+200 = 2000 → 0%
-  assert.equal(margin(p, 2000), 0);
-  // 매출 4000 → (4000-2000)/4000 = +50%
-  assert.equal(margin(p, 4000), 50);
-  // 매출 1000 → -100%
-  assert.equal(margin(p, 1000), -100);
+  // 매출 1500 · 비용 1000+500 = 1500 → 0%
+  assert.equal(margin(p, 1500), 0);
+  // 매출 3000 → (3000-1500)/3000 = +50%
+  assert.equal(margin(p, 3000), 50);
+  // 매출 750 → -100%
+  assert.equal(margin(p, 750), -100);
 
   const noCost = load('cleanMonthMargin', [
     'function payMembers(p) { return []; }',
     'function evelynPay(p) { return { total: 0 }; }',
-    'function costOf(p, c) { return { tot: 0 }; }',
   ].join('\n'));
   assert.equal(noCost(p, 5000), null);   // 비용 미입력 → 비율 없음
   assert.equal(noCost(p, 0), null);      // 매출 0 → 비율 없음

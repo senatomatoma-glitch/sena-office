@@ -351,6 +351,9 @@ mark { background: #DCF4EC; color: #0A6F5B; border-radius: 4px; padding: 0 1px; 
   font-size: 12px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; margin-right: auto;
 }
 #mx-clean-revenue .mcr-bx { font-size: 10px; font-weight: 800; color: #9AA9A3; }
+#mx-clean-revenue .mcr-bx.excl {
+  color: #B45309; background: #FFF4E3; border: 1px solid #F3D6A6; border-radius: 999px; padding: 1px 6px;
+}
 #mx-clean-revenue .mcr-bt {
   font-size: 10px; font-weight: 900; border-radius: 999px; padding: 1.5px 7px; white-space: nowrap;
   font-variant-numeric: tabular-nums;

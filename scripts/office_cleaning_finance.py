@@ -146,12 +146,14 @@ def build_cleaning_revenue(token: str, *, fetch_ranges_grouped, cell_date,
     - safe: 청구비용 O(=단가+교통비1·2+세탁비+그외), OOKINI: 최종 청구 금액 T(=단가+교통비1·2+그외).
       두 탭은 교통비가 이미 청구액에 들어 있으므로 여기서 따로 더하지 않는다(이중 합산 금지).
       safe·OOKINI 탭의 호실은 다른 건물이 섞여 있어 7·8층 제외를 적용하지 않는다.
+      2026-12-30 세나님 지시("시이와세만 카운트 해줘"): 화면의 매출·방 수 합계는 shiwa 만 쓴다.
+      safe(f·fn)·OOKINI(o·on)는 여기서 그대로 넘기되(참고용)·합계에는 넣지 않는다.
     - shiwa 실비 교통비는 급여 시트에서 날짜·담당자별로 오므로(build_cleaning_pay) 여기 담지 않는다.
     - 날짜가 지난 정산월 구분은 화면이 한다(정산월 = 전월 25일 ~ 당월 24일).
     """
     out = {
         "ok": True,
-        "source": "클리닝 관리 시트 · shiwa Z / safe O / OOKINI T · 7·8층(702·705·802·803·805) 매출 제외",
+        "source": "클리닝 관리 시트 · shiwa Z / safe O · OOKINI T(참고·합계 제외) · 7·8층(702·705·802·803·805) 매출 제외 · 합계는 shiwa만",
         "days": [],
         "first": "",
         "last": "",
