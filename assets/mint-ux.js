@@ -2432,12 +2432,13 @@
     });
     return out;
   }
-  /* 금액 축약: 10,000 이상 1.2M · 1,000 이상 9K · 그 아래는 숫자만 · 0은 빈칸 */
+  /* 금액 축약: 1,000,000 이상 1.05M · 1,000 이상 25.8K · 그 아래는 숫자만 · 0은 빈칸
+     K = 1,000엔, M = 1,000,000엔. (2026-12-30 수정: 이전엔 1만 엔을 'M'으로 붙여 100배로 보였다.) */
   function revShort(v) {
     var n = Number(v) || 0;
     if (!(n > 0)) return '';
-    if (n >= 10000) return (Math.round(n / 100) / 100) + 'M';
-    if (n >= 1000) return (Math.round(n / 10) / 100) + 'K';
+    if (n >= 999500) return (Math.round(n / 10000) / 100) + 'M';   // 1,000,000 = 1M (1,046,245 → 1.05M)
+    if (n >= 1000) return (Math.round(n / 10) / 100) + 'K';        // 1,000 = 1K (25,800 → 25.8K)
     return String(Math.round(n));
   }
 
