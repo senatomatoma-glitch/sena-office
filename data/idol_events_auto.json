@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T13:08:03+09:00",
+ "generatedAt": "2026-12-30T13:33:04+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,15 +42,15 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 227,
-  "kept": 91,
+  "entries": 228,
+  "kept": 92,
   "dropped_past": 127,
   "dropped_curated": 3,
   "dropped_same": 6,
   "detail_cached": 91,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
-  "keyword_filtered": 227,
+  "keyword_filtered": 226,
   "skipped": [],
   "errors": []
  },
@@ -2321,6 +2321,67 @@
      "url": "https://tiget.net/events/542000"
     }
    ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-zeela-53889",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "우메다",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "zeela",
+   "detailUrl": "https://osaka-zeela.jp/schedule/detail/53889",
+   "artist": "大和大学軽音楽部 代替わりライブ",
+   "tour": "梅田Zeela 공식 스케줄 자동 수집",
+   "venue": "우메다 Zeela",
+   "start": "2027-01-15",
+   "end": "2027-01-15",
+   "dateLabel": "2027.1.15(금)",
+   "time": "OPEN 10:20 / START 10:30",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-15",
+    "checkout": "2027-01-16",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Umeda Osaka Japan",
+   "search": "大和大学軽音楽部 代替わりライブ 우메다 zeela 우메다 osaka 2027-01-15 지하아이돌 자동수집 go!go!bananas 神田に見せつけるマカロニえんぴつ 挟み撃ち nirvana unkodole 失逃頓 やぎゆづきの愛し方 智也≒tomoya 君と代替わりライブ superyusaku 超☆道義的サンダル改 taylal もう代替えよや。 ジンガーズハイ",
+   "lineup": [
+    "go!go!bananas",
+    "神田に見せつけるマカロニえんぴつ",
+    "挟み撃ち",
+    "NIRVANA",
+    "UNKODOLE",
+    "失逃頓",
+    "やぎゆづきの愛し方",
+    "智也≒TOMOYA",
+    "君と代替わりライブ",
+    "SUPERYUSAKU",
+    "超☆道義的サンダル改",
+    "Taylal",
+    "もう代替えよや。",
+    "ジンガーズハイ"
+   ],
+   "openTime": "10:20",
+   "startTime": "10:30",
+   "timeText": "",
+   "price": "FREE (+1D¥700-)",
+   "ticketLinks": [],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
