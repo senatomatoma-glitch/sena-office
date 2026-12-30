@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T19:58:22+09:00",
+ "generatedAt": "2026-12-30T20:24:14+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -47,8 +47,8 @@
   "dropped_past": 127,
   "dropped_curated": 3,
   "dropped_same": 6,
-  "detail_cached": 92,
-  "detail_fetched": 0,
+  "detail_cached": 91,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 226,
   "skipped": [],
@@ -2113,7 +2113,7 @@
    }
   },
   {
-   "id": "auto-beyond-56137",
+   "id": "auto-beyond-58618",
    "cat": "chika",
    "catLabel": "지하아이돌",
    "region": "osaka",
@@ -2121,14 +2121,14 @@
    "nook": true,
    "auto": true,
    "sourceSite": "beyond",
-   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/56137",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/58618",
    "artist": "LIQUIDTIME MOVEMENT × URBAN CRUISE pre.【LIQUIDTIME CRUISING】",
    "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
    "venue": "아메리카무라 BEYOND",
    "start": "2027-01-15",
    "end": "2027-01-15",
    "dateLabel": "2027.1.15(금)",
-   "time": "공식 스케줄 확인",
+   "time": "OPEN 17:30 / START 18:00",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
    "overlapNote": null,
    "stay": {
@@ -2139,7 +2139,7 @@
     "adults": 2
    },
    "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
-   "search": "liquidtime movement × urban cruise pre.【liquidtime cruising】 아메리카무라 beyond 아메무라 osaka 2027-01-15 지하아이돌 자동수집 k-106 ajiheng 宇宙森 ホシミッツ ハヤシライフ shom [dj] kimists(the game shop p.c.e) masarchy massco mikity(pistol)",
+   "search": "liquidtime movement × urban cruise pre.【liquidtime cruising】 아메리카무라 beyond 아메무라 osaka 2027-01-15 지하아이돌 자동수집 k-106 ajiheng 宇宙森 ホシミッツ ハヤシライフ shom [dj] kimists(the game shop p.c.e) masarchy massco mikity(pistol) rickey-style",
    "lineup": [
     "K-106",
     "ajiheng",
@@ -2150,10 +2150,11 @@
     "P.C.E)",
     "MASARCHY",
     "MASSCO",
-    "Mikity(PISTOL)"
+    "Mikity(PISTOL)",
+    "Rickey-style"
    ],
-   "openTime": "",
-   "startTime": "",
+   "openTime": "17:30",
+   "startTime": "18:00",
    "timeText": "",
    "price": "ADV/DOOR ￥3,000/￥3,800（別途1Drink代金¥700-必要）",
    "ticketLinks": [
