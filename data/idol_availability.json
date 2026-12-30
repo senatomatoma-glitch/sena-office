@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T11:47:47+09:00",
+ "generatedAt": "2026-12-30T12:13:03+09:00",
  "today": "2026-12-30",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 358,
-  "open": 221,
+  "events": 359,
+  "open": 222,
   "full": 103,
   "unknown": 0,
   "ended": 12,
   "na": 22,
-  "auto": 306,
+  "auto": 307,
   "portal": 253,
   "user": 0
  },
@@ -6498,6 +6498,38 @@
    ],
    "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-05&check_out=2027-02-06&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Umeda%20Osaka%20Japan/homes?checkin=2027-02-05&checkout=2027-02-06&adults=2"
+  },
+  {
+   "id": "auto-clubdrop-57163",
+   "stay": {
+    "checkin": "2027-02-05",
+    "checkout": "2027-02-06",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 3,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-05&check_out=2027-02-06&adults=2"
+    },
+    {
+     "slug": "terrace",
+     "label": "누쿠하우스 4 · 달빛 테라스",
+     "short": "누쿠하우스 4",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1806245840550890923?check_in=2027-02-05&check_out=2027-02-06&adults=2"
+    },
+    {
+     "slug": "morning",
+     "label": "누쿠하우스 5 · 아침 햇살",
+     "short": "누쿠하우스 5",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-05&check_out=2027-02-06&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-05&check_out=2027-02-06&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-05&checkout=2027-02-06&adults=2"
   },
   {
    "id": "enhypen-fukuoka-20270206",

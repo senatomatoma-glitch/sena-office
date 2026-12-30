@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-30T11:47:47+09:00",
+ "generatedAt": "2026-12-30T12:13:03+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 226,
-  "kept": 90,
+  "entries": 227,
+  "kept": 91,
   "dropped_past": 127,
   "dropped_curated": 3,
   "dropped_same": 6,
   "detail_cached": 90,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 227,
   "skipped": [],
@@ -3672,6 +3672,63 @@
    "timeText": "",
    "price": "ADV/DOOR ￥TBA/￥TBA（別途1Drink代金¥700-必要）",
    "ticketLinks": [],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-57163",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57163",
+   "artist": "Aporath 1st Album「NOTICE」Release TOUR -Extra Episodes- FINAL EPISODE",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2027-02-05",
+   "end": "2027-02-05",
+   "dateLabel": "2027.2.5(금)",
+   "time": "OPEN 18:30 / START 19:00",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-02-05",
+    "checkout": "2027-02-06",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "aporath 1st album「notice」release tour -extra episodes- final episode 아메리카무라 drop 아메무라 osaka 2027-02-05 지하아이돌 자동수집 aporath last scream dayz subliminals the mayth wont",
+   "lineup": [
+    "Aporath",
+    "LAST SCREAM DAYZ",
+    "SUBLIMINALS",
+    "THE MAYTH",
+    "WONT"
+   ],
+   "openTime": "18:30",
+   "startTime": "19:00",
+   "timeText": "",
+   "price": "ADV/DOOR ￥3,300/￥4,000（入場時別途1D代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/AporathOsaka25"
+    }
+   ],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
