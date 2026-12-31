@@ -13,10 +13,10 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2026-12-31T23:57:58+09:00",
-  "updated_at_unix": 1798729078,
+  "updated_at": "2027-01-01T00:03:01+09:00",
+  "updated_at_unix": 1798729381,
   "current": {
-    "time": "2026-12-31T23:45",
+    "time": "2027-01-01T00:00",
     "temp": 6,
     "temp_raw": 5.9,
     "feels": 4,
@@ -28,36 +28,36 @@
     "label_ja": "霧雨",
     "icon": "🌦️",
     "precip": 0.1,
-    "precip_prob": 100,
+    "precip_prob": 96,
     "cloud": 100,
-    "wind_speed": 3.3,
-    "wind_dir_deg": 229.0,
+    "wind_speed": 3.6,
+    "wind_dir_deg": 225.0,
     "wind_dir": "남서",
     "is_day": false
   },
   "today": {
-    "date": "2026-12-31",
-    "min": 4,
-    "max": 8,
-    "min_raw": 4.0,
-    "max_raw": 8.0,
-    "precip_prob_max": 100,
-    "sunrise": "07:04",
-    "sunset": "16:56",
-    "code": 53
-  },
-  "tomorrow": {
     "date": "2027-01-01",
     "min": 2,
     "max": 7,
     "min_raw": 1.8,
     "max_raw": 7.4,
     "precip_prob_max": 96,
-    "code": 71,
-    "condition": "snow",
-    "intensity": "light",
-    "label_ko": "약한 눈",
-    "label_ja": "弱い雪",
-    "icon": "🌨️"
+    "sunrise": "07:05",
+    "sunset": "16:57",
+    "code": 71
+  },
+  "tomorrow": {
+    "date": "2027-01-02",
+    "min": 1,
+    "max": 7,
+    "min_raw": 1.4,
+    "max_raw": 7.1,
+    "precip_prob_max": 2,
+    "code": 2,
+    "condition": "partly",
+    "intensity": "none",
+    "label_ko": "구름 조금",
+    "label_ja": "晴れ時々くもり",
+    "icon": "⛅"
   }
 }
