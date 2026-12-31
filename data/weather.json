@@ -13,8 +13,8 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2027-01-01T07:02:50+09:00",
-  "updated_at_unix": 1798754570,
+  "updated_at": "2027-01-01T07:13:00+09:00",
+  "updated_at_unix": 1798755180,
   "current": {
     "time": "2027-01-01T07:00",
     "temp": 7,
@@ -33,7 +33,7 @@
     "wind_speed": 17.3,
     "wind_dir_deg": 270.0,
     "wind_dir": "서",
-    "is_day": false
+    "is_day": true
   },
   "today": {
     "date": "2027-01-01",
