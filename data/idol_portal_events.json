@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T04:08:04+09:00",
+ "generatedAt": "2026-12-31T16:13:04+09:00",
  "regions": [
   "osaka",
   "kobe"
@@ -10,11 +10,11 @@
    "pages_ok": 14,
    "pages_failed": 0,
    "errors": [],
-   "records": 189
+   "records": 193
   },
   "idol_live": {
    "pages_ok": 1,
-   "records": 230
+   "records": 229
   },
   "idolwatch": {
    "pages_ok": 1,
@@ -31,20 +31,20 @@
     "pages_ok": 14,
     "pages_failed": 0,
     "errors": [],
-    "records": 189
+    "records": 193
    },
    "idol_live": {
     "pages_ok": 1,
-    "records": 230
+    "records": 229
    },
    "idolwatch": {
     "pages_ok": 1,
     "records": 11
    }
   },
-  "records_total": 430,
+  "records_total": 433,
   "status": "collected",
-  "unique_events": 251,
+  "unique_events": 258,
   "duplicates_removed": 90
  },
  "events": [
@@ -371,7 +371,8 @@
    "startTime": "20:00",
    "timeText": "",
    "lineup": [
-    "ごんぬ"
+    "ごんぬ",
+    "MASSCO"
    ],
    "price": "D代700円",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -384,7 +385,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "にゃんにゃん倶楽部 アメリカ村 drop ごんぬ",
+   "search": "にゃんにゃん倶楽部 アメリカ村 drop ごんぬ massco",
    "station": "心斎橋",
    "eventType": "対バン"
   },
@@ -2032,7 +2033,7 @@
    "startTime": "18:00",
    "timeText": "START 18:00",
    "lineup": [
-    "冬子"
+    "冬子・REX"
    ],
    "price": "",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -2045,7 +2046,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "冬子・rex生誕クエスト 心斎橋varon 冬子",
+   "search": "冬子・rex生誕クエスト 心斎橋varon 冬子・rex",
    "eventType": "ライブ"
   },
   {
@@ -3077,6 +3078,10 @@
    "startTime": "",
    "timeText": "",
    "lineup": [
+    "THE GAME SHOP",
+    "Cats Rule The World",
+    "羅刹",
+    "ODMR",
     "MAGMAZ",
     "ENVY PARANOID"
    ],
@@ -3091,7 +3096,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "americamura drop new year party アメリカ村 drop magmaz envy paranoid",
+   "search": "americamura drop new year party アメリカ村 drop the game shop cats rule the world 羅刹 odmr magmaz envy paranoid",
    "station": "心斎橋",
    "eventType": "対バン"
   },
@@ -3943,6 +3948,49 @@
    "eventType": "対バン"
   },
   {
+   "id": "portal-idol-13d801eb08",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/3c9f5a1a-5bf4-481b-8008-43a95a4603cf",
+   "artist": "BANGBOO&Miranda Otsuji pre.【開運!50ARTIST 1TUNE】〜謹賀Sing年2027〜",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "梅田 BANGBOO",
+   "start": "2027-01-06",
+   "end": "2027-01-06",
+   "dateLabel": "2027.1.6(수)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "294(つくし)",
+    "星愛",
+    "文章乞食",
+    "きらりすず",
+    "あいみん。(In fifty)"
+   ],
+   "price": "D代700円",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-06",
+    "checkout": "2027-01-07",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "bangboo&miranda otsuji pre.【開運!50artist 1tune】〜謹賀sing年2027〜 梅田 bangboo 294(つくし) 星愛 文章乞食 きらりすず あいみん。(in fifty)",
+   "station": "梅田",
+   "eventType": "対バン"
+  },
+  {
    "id": "portal-idol-1ce91c7a33",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -4505,6 +4553,45 @@
    "alsoFrom": [
     "idol_live"
    ]
+  },
+  {
+   "id": "portal-idol-4a4336e93c",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/7e8e750b-98bf-4108-81e0-deb798332213",
+   "artist": "UNISTAGE ~あけおめ！今年はUNISTAGEの年！~ 関西編",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "アメリカ村 BEYOND",
+   "start": "2027-01-07",
+   "end": "2027-01-07",
+   "dateLabel": "2027.1.7(목)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "キューハチパーセント！"
+   ],
+   "price": "D代700円",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-07",
+    "checkout": "2027-01-08",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "unistage ~あけおめ！今年はunistageの年！~ 関西編 アメリカ村 beyond キューハチパーセント！",
+   "station": "心斎橋",
+   "eventType": "対バン"
   },
   {
    "id": "portal-idol-56be6a2469",
@@ -5416,6 +5503,44 @@
    "eventType": "対バン"
   },
   {
+   "id": "portal-idol-f5d9e8e586",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idol_live",
+   "detailUrl": "https://idol-live.net/events/110556",
+   "artist": "月雲さくら8thワンマンライブ #やっぱりつくもが世界一2027",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
+   "venue": "サウンドノート大阪",
+   "start": "2027-01-08",
+   "end": "2027-01-08",
+   "dateLabel": "2027.1.8(금)",
+   "time": "START 19:30",
+   "openTime": "",
+   "startTime": "19:30",
+   "timeText": "START 19:30",
+   "lineup": [
+    "月雲さくら"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-08",
+    "checkout": "2027-01-09",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "月雲さくら8thワンマンライブ #やっぱりつくもが世界一2027 サウンドノート大阪 月雲さくら",
+   "eventType": "単独"
+  },
+  {
    "id": "portal-idol-f5edcac9cc",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -5500,6 +5625,42 @@
    "searchQuery": "Namba Osaka Japan",
    "search": "diavel 出演 心斎橋fanj diavel",
    "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-0c699a840a",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idol_live",
+   "detailUrl": "https://idol-live.net/events/110567",
+   "artist": "ちぃたん☆ぼんばーずOSK・∀-Chu☆パジャマライブ",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
+   "venue": "SOUNDNOTE OSAKA",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "START 12:30",
+   "openTime": "",
+   "startTime": "12:30",
+   "timeText": "START 12:30",
+   "lineup": [],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "ちぃたん☆ぼんばーずosk・∀-chu☆パジャマライブ soundnote osaka",
+   "eventType": "ライブ"
   },
   {
    "id": "portal-idol-14af7a3c52",
@@ -6337,7 +6498,7 @@
     "きっと大切だった",
     "ハピネスクラッカー！"
    ],
-   "price": "",
+   "price": "D代700円",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
    "overlapNote": null,
    "stay": {
@@ -7821,6 +7982,46 @@
    },
    "searchQuery": "Namba Osaka Japan",
    "search": "[大阪公演] hakanai 3rd anniversary tour『このセカイの終わりで、さよならのつづきを。』 梅田shangri-la(シャングリラ) hakanai",
+   "eventType": "ライブ"
+  },
+  {
+   "id": "portal-idol-8be251f8f7",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idol_live",
+   "detailUrl": "https://idol-live.net/events/110603",
+   "artist": "推し事.100円Live",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
+   "venue": "日本橋ポルックスシアター",
+   "start": "2027-01-10",
+   "end": "2027-01-10",
+   "dateLabel": "2027.1.10(일)",
+   "time": "START 15:15",
+   "openTime": "",
+   "startTime": "15:15",
+   "timeText": "START 15:15",
+   "lineup": [
+    "にぃよん！",
+    "超★NOVA24’",
+    "なにわぱれっと"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-10",
+    "checkout": "2027-01-11",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "推し事.100円live 日本橋ポルックスシアター にぃよん！ 超★nova24’ なにわぱれっと",
    "eventType": "ライブ"
   },
   {
@@ -10197,6 +10398,47 @@
    "eventType": "その他"
   },
   {
+   "id": "portal-idol-e688b95129",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/f162ebd2-8b05-4eab-917f-f32a3fef9dfb",
+   "artist": "DUMBSTRUCK vol.51",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "心斎橋 VARON",
+   "start": "2027-01-12",
+   "end": "2027-01-12",
+   "dateLabel": "2027.1.12(화)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "MOZU",
+    "Cats Rule The World",
+    "羅刹"
+   ],
+   "price": "D代700円",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-12",
+    "checkout": "2027-01-13",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "dumbstruck vol.51 心斎橋 varon mozu cats rule the world 羅刹",
+   "station": "心斎橋",
+   "eventType": "対バン"
+  },
+  {
    "id": "portal-idol-ec83475a10",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -10498,6 +10740,45 @@
    },
    "searchQuery": "Namba Osaka Japan",
    "search": "ツーマンツアー「大気圏外四番勝負」 大阪公演 心斎橋pangea(パンゲア) adult family eve of the lain",
+   "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-c5dab936d3",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/288b6c38-6b91-48c6-84e0-be2b1d5cf3f4",
+   "artist": "【DOYAMA BEAT EMOTION】vol.2",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "梅田 BANGBOO",
+   "start": "2027-01-13",
+   "end": "2027-01-13",
+   "dateLabel": "2027.1.13(수)",
+   "time": "공식 스케줄 확인",
+   "openTime": "",
+   "startTime": "",
+   "timeText": "",
+   "lineup": [
+    "あいみん。(In fifty)"
+   ],
+   "price": "D代700円",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-13",
+    "checkout": "2027-01-14",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "【doyama beat emotion】vol.2 梅田 bangboo あいみん。(in fifty)",
+   "station": "梅田",
    "eventType": "対バン"
   },
   {
