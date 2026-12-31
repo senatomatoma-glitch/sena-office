@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T14:18:05+09:00",
+ "generatedAt": "2026-12-31T14:48:07+09:00",
  "today": "2026-12-31",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -9,13 +9,13 @@
   "to": "2027-04-27"
  },
  "summary": {
-  "events": 350,
-  "open": 254,
+  "events": 351,
+  "open": 255,
   "full": 63,
   "unknown": 0,
   "ended": 12,
   "na": 21,
-  "auto": 298,
+  "auto": 299,
   "portal": 251,
   "user": 0
  },
@@ -5924,6 +5924,26 @@
   },
   {
    "id": "auto-beyond-57363",
+   "stay": {
+    "checkin": "2027-01-21",
+    "checkout": "2027-01-22",
+    "nights": 1
+   },
+   "status": "open",
+   "freeCount": 1,
+   "freeRooms": [
+    {
+     "slug": "balcony",
+     "label": "누쿠하우스 1 · 노을 지는 발코니",
+     "short": "누쿠하우스 1",
+     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-21&check_out=2027-01-22&adults=2"
+    }
+   ],
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-01-21&check_out=2027-01-22&adults=2",
+   "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-01-21&checkout=2027-01-22&adults=2"
+  },
+  {
+   "id": "auto-clubdrop-57542",
    "stay": {
     "checkin": "2027-01-21",
     "checkout": "2027-01-22",

@@ -1,17 +1,17 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T14:18:05+09:00",
+ "generatedAt": "2026-12-31T14:48:07+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
-  "teams": 600,
+  "teams": 601,
   "gender": {
    "male": 12,
    "female": 22,
    "mixed": 0,
-   "null": 566
+   "null": 567
   },
   "category": {
-   "underground": 582,
+   "underground": 583,
    "major": 17,
    "null": 1
   },
@@ -26,7 +26,7 @@
    "ボーカル": 5
   },
   "target_type": {
-   "idol": 600,
+   "idol": 601,
    "character": 0,
    "celebrity": 0
   },
@@ -7063,6 +7063,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "야루키맘만"
+  },
+  {
+   "name": "ヤミテラ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "야미테라"
   },
   {
    "name": "ユノローグ",

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T14:18:05+09:00",
+ "generatedAt": "2026-12-31T14:48:07+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 227,
-  "kept": 88,
+  "entries": 228,
+  "kept": 89,
   "dropped_past": 131,
   "dropped_curated": 3,
   "dropped_same": 5,
   "detail_cached": 88,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 228,
   "skipped": [],
@@ -2478,6 +2478,54 @@
      "url": "https://t-dv.com/20270121_nikixline_osaka"
     }
    ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-clubdrop-57542",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "clubdrop",
+   "detailUrl": "https://www.clubdrop.jp/schedule/detail/57542",
+   "artist": "東西ヤミテラ初め２０２７ 今年もお世話になります",
+   "tour": "アメリカ村 DROP 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 DROP",
+   "start": "2027-01-21",
+   "end": "2027-01-21",
+   "dateLabel": "2027.1.21(목)",
+   "time": "OPEN 17:30 / START 18:00",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-21",
+    "checkout": "2027-01-22",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "東西ヤミテラ初め２０２７ 今年もお世話になります 아메리카무라 drop 아메무라 osaka 2027-01-21 지하아이돌 자동수집 ヤミテラ",
+   "lineup": [
+    "ヤミテラ"
+   ],
+   "openTime": "17:30",
+   "startTime": "18:00",
+   "timeText": "",
+   "price": "ADV/DOOR ￥5,000/￥500（入場時別途1D代金¥700-必要）",
+   "ticketLinks": [],
    "detailParsed": true,
    "teamAttrs": {
     "genders": [],
