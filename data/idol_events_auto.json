@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T21:43:09+09:00",
+ "generatedAt": "2026-12-31T22:38:02+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 229,
-  "kept": 90,
+  "entries": 230,
+  "kept": 91,
   "dropped_past": 131,
   "dropped_curated": 3,
   "dropped_same": 5,
   "detail_cached": 90,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 228,
   "skipped": [],
@@ -3024,6 +3024,72 @@
      "underground"
     ],
     "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-57780",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/57780",
+   "artist": "ABSOP pre.『UNBRACE』",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2027-01-25",
+   "end": "2027-01-25",
+   "dateLabel": "2027.1.25(월)",
+   "time": "OPEN 17:45 / START 18:05",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-25",
+    "checkout": "2027-01-26",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "absop pre.『unbrace』 아메리카무라 beyond 아메무라 osaka 2027-01-25 지하아이돌 자동수집 ネテルダイヤ mira doll 白黒アリス sanuglow カミサマパレード peterback diavel アブソプ",
+   "lineup": [
+    "ネテルダイヤ",
+    "MIRA DOLL",
+    "白黒アリス",
+    "SANUGLOW",
+    "カミサマパレード",
+    "PeterBack",
+    "DIAVEL",
+    "アブソプ"
+   ],
+   "openTime": "17:45",
+   "startTime": "18:05",
+   "timeText": "",
+   "price": "優先 ¥2,000 / 一般 ¥1,000 / 女性 ¥500（別途1Drink代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/UNBRACE0125"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [
+     "female"
+    ],
+    "categories": [
+     "underground"
+    ],
+    "genres": [
+     "ロック",
+     "かわいい系",
+     "王道系"
+    ],
     "targets": [
      "idol"
     ]
