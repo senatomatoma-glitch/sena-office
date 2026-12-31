@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T17:34:32+09:00",
+ "generatedAt": "2026-12-31T18:03:26+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 606,
@@ -548,6 +548,20 @@
    ]
   },
   {
+   "name": "めろでぃらびっと",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 9,
+   "evidence": "",
+   "nameKo": "메로디라빋토"
+  },
+  {
    "name": "キラピュアップ",
    "gender": null,
    "category": "underground",
@@ -655,7 +669,7 @@
    "evidence": ""
   },
   {
-   "name": "めろでぃらびっと",
+   "name": "アクアリウム。",
    "gender": null,
    "category": "underground",
    "genres": [],
@@ -666,7 +680,7 @@
    ],
    "eventCount": 8,
    "evidence": "",
-   "nameKo": "메로디라빋토"
+   "nameKo": "아쿠아리우무. "
   },
   {
    "name": "ボクセカ",
@@ -818,20 +832,6 @@
     "사쿠라하네타다아이",
     "휴우가미사키"
    ]
-  },
-  {
-   "name": "アクアリウム。",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 7,
-   "evidence": "",
-   "nameKo": "아쿠아리우무. "
   },
   {
    "name": "スワンスワンズ",

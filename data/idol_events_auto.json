@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-31T17:34:32+09:00",
+ "generatedAt": "2026-12-31T18:03:26+09:00",
  "source": "osaka livehouse official calendars (clubdrop.jp, beyond-osaka.jp, osaka-varon.jp, osaka-zeela.jp, vijon.jp, bangboo.jp)",
  "venues": [
   {
@@ -42,13 +42,13 @@
   "months": 5,
   "pages_ok": 30,
   "pages_failed": 0,
-  "entries": 228,
-  "kept": 89,
+  "entries": 229,
+  "kept": 90,
   "dropped_past": 131,
   "dropped_curated": 3,
   "dropped_same": 5,
   "detail_cached": 89,
-  "detail_fetched": 0,
+  "detail_fetched": 1,
   "detail_failed": 0,
   "keyword_filtered": 228,
   "skipped": [],
@@ -2315,6 +2315,60 @@
     {
      "label": "TicketDive",
      "url": "https://ticketdive.com/event/SEKAIE1stTOUR-Osaka"
+    }
+   ],
+   "detailParsed": true,
+   "teamAttrs": {
+    "genders": [],
+    "categories": [
+     "underground"
+    ],
+    "genres": [],
+    "targets": [
+     "idol"
+    ]
+   }
+  },
+  {
+   "id": "auto-beyond-58659",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "아메무라",
+   "nook": true,
+   "auto": true,
+   "sourceSite": "beyond",
+   "detailUrl": "https://www.beyond-osaka.jp/schedule/detail/58659",
+   "artist": "朝から高カロリー",
+   "tour": "アメリカ村 BEYOND 공식 스케줄 자동 수집",
+   "venue": "아메리카무라 BEYOND",
+   "start": "2027-01-17",
+   "end": "2027-01-17",
+   "dateLabel": "2027.1.17(일)",
+   "time": "OPEN 09:30 / START 09:45",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-17",
+    "checkout": "2027-01-18",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Amerikamura Shinsaibashi Osaka Japan",
+   "search": "朝から高カロリー 아메리카무라 beyond 아메무라 osaka 2027-01-17 지하아이돌 자동수집 アクアリウム。 めろでぃらびっと",
+   "lineup": [
+    "アクアリウム。",
+    "めろでぃらびっと"
+   ],
+   "openTime": "09:30",
+   "startTime": "09:45",
+   "timeText": "",
+   "price": "優先 ¥2,000 / 一般 ¥1,000（別途1Drink代金¥700-必要）",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://t-dv.com/HighCalorieMorning0117"
     }
    ],
    "detailParsed": true,
