@@ -253,6 +253,70 @@ test('KPI 부제 줄바꿈: 등록 팀·멤버는 단어 묶음(keep-all+span), 
   assert.ok(!box.innerHTML.includes('<span class="os-seg">· '));
 });
 
+test('4대 SNS 막대는 전체 아이돌팀(pf.total) 기준 보유 팀 수 비율, 오른쪽은 팔로워·구독자 실측 합계다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  const start = box.innerHTML.indexOf('📣 4대 SNS 실측 합계');
+  assert.ok(start > 0);
+  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  // 분모 = 프로필 커버리지의 전체 아이돌팀 3,776팀 (sns.teams 1,385팀이 분모가 아니다)
+  assert.ok(card.includes('전체 아이돌 3,776팀 기준'));
+  assert.ok(card.includes('1,385팀 집계'));
+  // 보유 팀 수 · 비율
+  assert.ok(card.includes('<span class="os-sns-name">X<em>1,385팀 · 36.7%</em></span>'));
+  assert.ok(card.includes('<span class="os-sns-name">YouTube<em>1,031팀 · 27.3%</em></span>'));
+  assert.ok(card.includes('<span class="os-sns-name">Instagram<em>648팀 · 17.2%</em></span>'));
+  assert.ok(card.includes('<span class="os-sns-name">TikTok<em>634팀 · 16.8%</em></span>'));
+  // 막대 길이 = 보유 팀 수 / 전체 아이돌팀 — X 가 100%로 꽉 차지 않는다
+  assert.ok(card.includes('width:36.7%;background:#4E9C86;'));
+  assert.ok(card.includes('width:27.3%;background:#F2789B;'));
+  assert.ok(card.includes('width:17.2%;background:#F0A35E;'));
+  assert.ok(card.includes('width:16.8%;background:#6C8FD6;'));
+  assert.ok(!card.includes('width:100%;background:#4E9C86;'));
+  // 오른쪽 숫자는 기존대로 팔로워·구독자 실측 합계
+  assert.ok(card.includes('<span class="os-sns-val">59,044,144</span>'));
+  assert.ok(card.includes('<span class="os-sns-val">20,027,757</span>'));
+  assert.ok(card.includes('<span class="os-sns-val">9,001,614</span>'));
+  assert.ok(card.includes('<span class="os-sns-val">16,787,781</span>'));
+  // 하단 안내: 분모·비율/합계 구분 + 단어 중간 줄바꿈 방지(keep-all)
+  assert.ok(card.includes('전체 아이돌 3,776팀 중 그 플랫폼을 보유한 팀 수 비율'));
+  assert.ok(card.includes('실측 합계예요'));
+  assert.match(HTML, /\.os-sns-note \{[^}]*word-break: keep-all;/);
+});
+
+test('4대 SNS 막대는 팀 수가 없으면 0으로 그리지 않고, 전체 아이돌팀 수가 없으면 비율을 표시하지 않는다', () => {
+  const noCnt = JSON.parse(JSON.stringify(LIVE));
+  noCnt.oshiste.sns.team_counts.tiktok = null;
+  const a = mount(noCnt);
+  a.env.renderOshisteTab();
+  const tiktokRow = a.box.innerHTML.slice(a.box.innerHTML.indexOf('<span class="os-sns-name">TikTok'));
+  assert.match(tiktokRow, /^<span class="os-sns-name">TikTok<\/span>/);
+  assert.doesNotMatch(tiktokRow.slice(0, 300), /0팀 · 0\.0%/);
+  assert.match(tiktokRow, /<div class="os-sns-bar"><i style="width:0%;background:#6C8FD6;"><\/i><\/div>/);
+
+  // 프로필 커버리지가 실패하면 같은 전체 아이돌팀 숫자(등록 팀의 idol 수)로 분모를 잇는다
+  const onlyTm = JSON.parse(JSON.stringify(LIVE));
+  onlyTm.oshiste.profile = { ok: false, pct: null, covered: null, total: null, empty: null, actionable: null, hold_kids: null, updated_at: '' };
+  const t = mount(onlyTm);
+  t.env.renderOshisteTab();
+  assert.ok(t.box.innerHTML.includes('전체 아이돌 3,776팀 기준'));
+  assert.ok(t.box.innerHTML.includes('<span class="os-sns-name">X<em>1,385팀 · 36.7%</em></span>'));
+
+  // 전체 아이돌팀 수(pf.total·tm.idol)가 없으면 sns.teams(1,385)를 분모로 쓰지 않고 비율·막대를 비운다
+  const noDenom = JSON.parse(JSON.stringify(LIVE));
+  noDenom.oshiste.profile = { ok: false, pct: null, covered: null, total: null, empty: null, actionable: null, hold_kids: null, updated_at: '' };
+  noDenom.oshiste.teams.idol = null;
+  const b = mount(noDenom);
+  b.env.renderOshisteTab();
+  const card = b.box.innerHTML.slice(b.box.innerHTML.indexOf('📣 4대 SNS 실측 합계'), b.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  assert.ok(card.includes('<em>1,385팀</em>'));
+  assert.ok(!card.includes('%</em>'));
+  assert.ok(!card.includes('width:100%;background:#4E9C86;'));
+  assert.ok(card.includes('width:0%;background:#4E9C86;'));
+  assert.ok(card.includes('전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
+  assert.ok(card.includes('<span class="os-sns-val">59,044,144</span>'));
+});
+
 test('지역별 공연 수는 가장 많은 지역 대비 막대와 건수·비율을 그린다', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
