@@ -2660,7 +2660,7 @@
   </div>
 </div>
 
-<script src="assets/office-enc.js?v=4e5b1ff7b6cc18620df3"></script>
+<script src="assets/office-enc.js?v=0e7908fb7784d876fca4"></script>
 <script>
 const ENC = window.MINT_OFFICE_ENC;
 let DATA = null;
@@ -2845,7 +2845,7 @@ async function unlock(autoPw) {
     if (document.getElementById('remember-chk').checked) localStorage.setItem('sena_office_pin', pw);
     document.getElementById('lock-screen').style.display = 'none';
     document.getElementById('app').classList.add('unlocked');
-    const LAST_CHECKED = "2027-01-01 22:06 JST";
+    const LAST_CHECKED = "2027-01-01 22:22 JST";
     const updShort = String(DATA.updated || '').replace(/^\d{4}-\d{2}-\d{2}\s*/, '').replace(/\s*JST$/, '');
     const hdrSub = document.getElementById('hdr-sub');
     if (hdrSub) {
