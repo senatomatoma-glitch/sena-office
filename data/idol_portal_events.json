@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2027-01-01T04:33:27+09:00",
+ "generatedAt": "2027-01-01T16:38:52+09:00",
  "regions": [
   "osaka",
   "kobe"
@@ -10,7 +10,7 @@
    "pages_ok": 14,
    "pages_failed": 0,
    "errors": [],
-   "records": 181
+   "records": 185
   },
   "idol_live": {
    "pages_ok": 1,
@@ -31,7 +31,7 @@
     "pages_ok": 14,
     "pages_failed": 0,
     "errors": [],
-    "records": 181
+    "records": 185
    },
    "idol_live": {
     "pages_ok": 1,
@@ -42,9 +42,9 @@
     "records": 16
    }
   },
-  "records_total": 428,
+  "records_total": 432,
   "status": "collected",
-  "unique_events": 245,
+  "unique_events": 249,
   "duplicates_removed": 92
  },
  "events": [
@@ -363,6 +363,58 @@
    },
    "searchQuery": "Namba Osaka Japan",
    "search": "float code 0004 -dreaming- 梅田 live space odyssey セツナフロート",
+   "eventType": "対バン"
+  },
+  {
+   "id": "portal-idol-4af1beba66",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/61cfc386-adb5-4a31-8f9e-27fddb04ad65",
+   "artist": "アナフェス大阪mini vol.180",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "梅田amHALL",
+   "start": "2027-01-02",
+   "end": "2027-01-02",
+   "dateLabel": "2027.1.2(토)",
+   "time": "OPEN 11:15 / START 11:25",
+   "openTime": "11:15",
+   "startTime": "11:25",
+   "timeText": "",
+   "lineup": [
+    "妄想ヒロイン",
+    "#PANnana",
+    "SUGAR SPARK",
+    "ふぁんたす！",
+    "ワッツ◎さーくる",
+    "ハピネスクラッカー！",
+    "alpha⁂Lux",
+    "LunouirTiara"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-02",
+    "checkout": "2027-01-03",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "アナフェス大阪mini vol.180 梅田amhall 妄想ヒロイン #pannana sugar spark ふぁんたす！ ワッツ◎さーくる ハピネスクラッカー！ alpha⁂lux lunouirtiara",
+   "ticketLinks": [
+    {
+     "label": "LivePocket",
+     "url": "https://livepocket.jp/e/osaka20270102_"
+    }
+   ],
+   "station": "東梅田",
    "eventType": "対バン"
   },
   {
@@ -1606,15 +1658,15 @@
    "portal": true,
    "sourceSite": "idolgenba",
    "detailUrl": "https://idolgenba.com/events/feaeea8f-87ec-4567-bd7e-70133cffb7e6",
-   "artist": "LuvHz 出演",
+   "artist": "LuvHz 午後5時のお茶会 Vol.65",
    "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
    "venue": "LIVE HOUSE KuRaGe",
    "start": "2027-01-04",
    "end": "2027-01-04",
    "dateLabel": "2027.1.4(월)",
-   "time": "공식 스케줄 확인",
-   "openTime": "",
-   "startTime": "",
+   "time": "OPEN 19:30 / START 19:50",
+   "openTime": "19:30",
+   "startTime": "19:50",
    "timeText": "",
    "lineup": [
     "LuvHz"
@@ -1630,7 +1682,13 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "luvhz 出演 live house kurage luvhz",
+   "search": "luvhz 午後5時のお茶会 vol.65 live house kurage luvhz",
+   "ticketLinks": [
+    {
+     "label": "TIGET",
+     "url": "https://tiget.net/events/551244"
+    }
+   ],
    "station": "長堀橋",
    "eventType": "対バン"
   },
@@ -2351,6 +2409,7 @@
    "timeText": "",
    "lineup": [
     "プラチナリボン",
+    "七瀬美澪",
     "Le Siana",
     "花咲花奈",
     "LuvHz",
@@ -2367,7 +2426,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "favezone in ヨドバシ梅田 ヨドバシカメラマルチメディア梅田 プラチナリボン le siana 花咲花奈 luvhz イロハサクラ",
+   "search": "favezone in ヨドバシ梅田 ヨドバシカメラマルチメディア梅田 プラチナリボン 七瀬美澪 le siana 花咲花奈 luvhz イロハサクラ",
    "eventType": "インストア"
   },
   {
@@ -4034,6 +4093,7 @@
    "timeText": "",
    "lineup": [
     "大阪24区ガールズ",
+    "七瀬美澪",
     "シンセカイヒーロー",
     "Colorin",
     "Le Siana",
@@ -4052,7 +4112,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "ebisubashi idol live vol.12 tsutaya ebisubashi イベントスペース 大阪24区ガールズ シンセカイヒーロー colorin le siana 新章 大阪☆春夏秋冬 花咲花奈 イロハサクラ",
+   "search": "ebisubashi idol live vol.12 tsutaya ebisubashi イベントスペース 大阪24区ガールズ 七瀬美澪 シンセカイヒーロー colorin le siana 新章 大阪☆春夏秋冬 花咲花奈 イロハサクラ",
    "eventType": "対バン"
   },
   {
@@ -5770,14 +5830,14 @@
    "lineup": [
     "HIGH SPY DOLL",
     "妄想ヒロイン",
+    "Lumi Prima",
     "ネテルダイヤ",
     "GRINOAH",
     "ワッツ◎さーくる",
     "アブソプ",
     "SPRISE",
     "めろでぃらびっと",
-    "MeluCharm",
-    "てんぽぷりも♪"
+    "MeluCharm"
    ],
    "price": "D代700円",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -5790,7 +5850,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "sclive アメリカ村 drop high spy doll 妄想ヒロイン ネテルダイヤ grinoah ワッツ◎さーくる アブソプ sprise めろでぃらびっと melucharm てんぽぷりも♪",
+   "search": "sclive アメリカ村 drop high spy doll 妄想ヒロイン lumi prima ネテルダイヤ grinoah ワッツ◎さーくる アブソプ sprise めろでぃらびっと melucharm",
    "ticketLinks": [
     {
      "label": "TicketDive",
@@ -5825,6 +5885,7 @@
    "startTime": "13:40",
    "timeText": "START 13:40",
    "lineup": [
+    "七瀬美澪",
     "Le Siana",
     "青春シロップ",
     "Lumi Prima",
@@ -5833,8 +5894,7 @@
     "SKILL of light",
     "めろでぃらびっと",
     "MeluCharm",
-    "ぼや〜ぢゅ",
-    "SANUGLOW"
+    "ぼや〜ぢゅ"
    ],
    "price": "D代700円",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -5847,7 +5907,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "第零地区 アメリカ村 drop le siana 青春シロップ lumi prima 苺愛あまね 花咲花奈 skill of light めろでぃらびっと melucharm ぼや〜ぢゅ sanuglow",
+   "search": "第零地区 アメリカ村 drop 七瀬美澪 le siana 青春シロップ lumi prima 苺愛あまね 花咲花奈 skill of light めろでぃらびっと melucharm ぼや〜ぢゅ",
    "ticketLinks": [
     {
      "label": "TicketDive",
@@ -5859,6 +5919,59 @@
    "alsoFrom": [
     "idol_live"
    ]
+  },
+  {
+   "id": "portal-idol-c4a75ead78",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/105438e9-5429-406a-a78d-f1d14f640984",
+   "artist": "FGR",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "十三 246 LIVEHOUSE GABU",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "OPEN 14:00 / START 14:20",
+   "openTime": "14:00",
+   "startTime": "14:20",
+   "timeText": "",
+   "lineup": [
+    "HIGH SPY DOLL",
+    "プラリオン",
+    "Morpho",
+    "サルヴァドールの悪魔",
+    "ふぁんたす！",
+    "キラピュアップ",
+    "NaNiYoRi",
+    "AsteRythm",
+    "caprice",
+    "がおがおfluffy"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "fgr 十三 246 livehouse gabu high spy doll プラリオン morpho サルヴァドールの悪魔 ふぁんたす！ キラピュアップ naniyori asterythm caprice がおがおfluffy",
+   "ticketLinks": [
+    {
+     "label": "TicketDive",
+     "url": "https://ticketdive.com/event/fgr_20270109"
+    }
+   ],
+   "eventType": "対バン"
   },
   {
    "id": "portal-idol-d7b1fbda93",
@@ -5947,6 +6060,51 @@
    "searchQuery": "Namba Osaka Japan",
    "search": "sunburst tour in osaka with loft plusone west-night- ロフトプラスワン ｗｅｓｔ summer rocket rebel rebel everything is wonder",
    "eventType": "ライブ"
+  },
+  {
+   "id": "portal-idol-ef62f940f1",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/b709037c-29c5-4e3a-be23-0b8f347db4a8",
+   "artist": "カリフラワー冒険記 上羽 聖 生誕祭",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "SOUNDNOTE OSAKA",
+   "start": "2027-01-09",
+   "end": "2027-01-09",
+   "dateLabel": "2027.1.9(토)",
+   "time": "OPEN 13:40 / START 14:00",
+   "openTime": "13:40",
+   "startTime": "14:00",
+   "timeText": "",
+   "lineup": [
+    "柊ゆう",
+    "SOCIAL×MATCH",
+    "すいーとふりる",
+    "SKILL of light",
+    "Squall Line",
+    "LunouirTiara",
+    "狂鳴-ｷｮｳﾒｲ-",
+    "カリフラワー冒険記"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-09",
+    "checkout": "2027-01-10",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "カリフラワー冒険記 上羽 聖 生誕祭 soundnote osaka 柊ゆう social×match すいーとふりる skill of light squall line lunouirtiara 狂鳴-ｷｮｳﾒｲ- カリフラワー冒険記",
+   "eventType": "生誕祭"
   },
   {
    "id": "portal-idol-f001fd1ada",
@@ -7647,10 +7805,7 @@
    "searchQuery": "Namba Osaka Japan",
    "search": "俺たちのwaxx vol.5 長堀橋waxx ふぁんたす！ ウルトラめっちゃ凄く良いグループ いざ参らん これピコ(仮) lunouirtiara",
    "station": "長堀橋",
-   "eventType": "対バン",
-   "alsoFrom": [
-    "idolgenba"
-   ]
+   "eventType": "対バン"
   },
   {
    "id": "portal-idol-2c89e9e3af",
@@ -8047,46 +8202,6 @@
    "eventType": "対バン"
   },
   {
-   "id": "portal-idol-78406554b6",
-   "cat": "chika",
-   "catLabel": "지하아이돌",
-   "region": "osaka",
-   "regionLabel": "오사카",
-   "nook": true,
-   "auto": true,
-   "portal": true,
-   "sourceSite": "idol_live",
-   "detailUrl": "https://idol-live.net/events/91762",
-   "artist": "LIVE SDD BICYCLE 2027",
-   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドルライブポータル)",
-   "venue": "大阪城ホール",
-   "start": "2027-01-11",
-   "end": "2027-01-11",
-   "dateLabel": "2027.1.11(월)",
-   "time": "START 15:00",
-   "openTime": "",
-   "startTime": "15:00",
-   "timeText": "START 15:00",
-   "lineup": [
-    "Stardust Revue",
-    "TRF",
-    "杏里"
-   ],
-   "price": "",
-   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
-   "overlapNote": null,
-   "stay": {
-    "mode": "fixed",
-    "checkin": "2027-01-11",
-    "checkout": "2027-01-12",
-    "nights": 1,
-    "adults": 2
-   },
-   "searchQuery": "Namba Osaka Japan",
-   "search": "live sdd bicycle 2027 大阪城ホール stardust revue trf 杏里",
-   "eventType": "ライブ"
-  },
-  {
    "id": "portal-idol-7b4f839980",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -8112,12 +8227,12 @@
     "あおぞらをキミに",
     "プラチナリボン",
     "BUGTTE！",
+    "七瀬美澪",
     "LINK START",
     "マシュマロドロップ",
     "ちょこみんと",
     "まいどあり！",
-    "W.ダブルヴィー",
-    "Le Siana"
+    "W.ダブルヴィー"
    ],
    "price": "D代700円",
    "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
@@ -8130,7 +8245,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "dreamidol in梅田bangboo 梅田 bangboo なにわぱれっと あおぞらをキミに プラチナリボン bugtte！ link start マシュマロドロップ ちょこみんと まいどあり！ w.ダブルヴィー le siana",
+   "search": "dreamidol in梅田bangboo 梅田 bangboo なにわぱれっと あおぞらをキミに プラチナリボン bugtte！ 七瀬美澪 link start マシュマロドロップ ちょこみんと まいどあり！ w.ダブルヴィー",
    "ticketLinks": [
     {
      "label": "TicketDive",
@@ -8142,6 +8257,47 @@
    "alsoFrom": [
     "idol_live"
    ]
+  },
+  {
+   "id": "portal-idol-7d6155c253",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/68765766-4eca-49ed-b7d7-53f0329198c3",
+   "artist": "WAXX IDOLAND",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "長堀橋WAXX",
+   "start": "2027-01-11",
+   "end": "2027-01-11",
+   "dateLabel": "2027.1.11(월)",
+   "time": "START 12:45",
+   "openTime": "",
+   "startTime": "12:45",
+   "timeText": "",
+   "lineup": [
+    "Little Rascal",
+    "青春えたんせる",
+    "彩月莉愛"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "waxx idoland 長堀橋waxx little rascal 青春えたんせる 彩月莉愛",
+   "station": "長堀橋",
+   "eventType": "対バン"
   },
   {
    "id": "portal-idol-84b2cfe3f1",
@@ -8425,6 +8581,47 @@
    ]
   },
   {
+   "id": "portal-idol-b4500d7090",
+   "cat": "chika",
+   "catLabel": "지하아이돌",
+   "region": "osaka",
+   "regionLabel": "오사카",
+   "nook": true,
+   "auto": true,
+   "portal": true,
+   "sourceSite": "idolgenba",
+   "detailUrl": "https://idolgenba.com/events/2bfb51d9-3577-40e5-af69-7eca9739410f",
+   "artist": "LIVE SDD BICYCLE 2027",
+   "tour": "전국 아이돌 일정 포털 자동 수집 (アイドル現場)",
+   "venue": "大阪城ホール",
+   "start": "2027-01-11",
+   "end": "2027-01-11",
+   "dateLabel": "2027.1.11(월)",
+   "time": "OPEN 15:00 / START 16:00",
+   "openTime": "15:00",
+   "startTime": "16:00",
+   "timeText": "START 15:00",
+   "lineup": [
+    "BEYOOOOONDS"
+   ],
+   "price": "",
+   "ticketNote": "자동 수집 · 최신 정보는 공식 페이지에서 확인",
+   "overlapNote": null,
+   "stay": {
+    "mode": "fixed",
+    "checkin": "2027-01-11",
+    "checkout": "2027-01-12",
+    "nights": 1,
+    "adults": 2
+   },
+   "searchQuery": "Namba Osaka Japan",
+   "search": "live sdd bicycle 2027 大阪城ホール beyooooonds",
+   "eventType": "フェス",
+   "alsoFrom": [
+    "idol_live"
+   ]
+  },
+  {
    "id": "portal-idol-b49a381a8b",
    "cat": "chika",
    "catLabel": "지하아이돌",
@@ -8617,6 +8814,7 @@
     "YOLOZ",
     "zanka",
     "JINKS",
+    "yosugala",
     "PRSMIN",
     "THE ORCHESTRA TOKYO",
     "Quubi"
@@ -8632,7 +8830,7 @@
     "adults": 2
    },
    "searchQuery": "Namba Osaka Japan",
-   "search": "sugarland bigcat sunhall drop beyond hibana axelight xinxin prgin ジエメイ yoloz zanka jinks prsmin the orchestra tokyo quubi",
+   "search": "sugarland bigcat sunhall drop beyond hibana axelight xinxin prgin ジエメイ yoloz zanka jinks yosugala prsmin the orchestra tokyo quubi",
    "ticketLinks": [
     {
      "label": "e+",
