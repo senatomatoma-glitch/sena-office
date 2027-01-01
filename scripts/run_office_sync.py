@@ -3418,6 +3418,47 @@ def report_queue_normalization(notes):
             print("QUEUE_NORMALIZE_SUMMARY_WRITE_UNAVAILABLE")
 
 
+_TICKET_ID_RE = re.compile(r"T-\d+")
+
+
+def find_ticket_duplicates(queue_rows, archive_rows, queue_first_row=5):
+    """티켓 번호(T-숫자)가 접수 큐 Q열 + 완료 보관 P·Q열 전체에서 두 번 이상 나오는 번호.
+
+    완료 보관은 새 17열 행(P=티켓)과 옛 18열 행(Q=티켓)이 섞여 있어 두 열을 모두 본다.
+    반환: {티켓: ["접수 큐 115행 Q", "완료 보관 621행 P", ...]} (중복만)
+    """
+    places = {}
+    for idx, row in enumerate(queue_rows or []):
+        if not isinstance(row, list) or len(row) <= 16:
+            continue
+        value = str(row[16]).strip().upper()
+        if _TICKET_ID_RE.fullmatch(value):
+            places.setdefault(value, []).append("접수 큐 %d행 Q" % (queue_first_row + idx))
+    for idx, row in enumerate(archive_rows or []):
+        if not isinstance(row, list):
+            continue
+        for column, letter in ((15, "P"), (16, "Q")):
+            if len(row) <= column:
+                continue
+            value = str(row[column]).strip().upper()
+            if _TICKET_ID_RE.fullmatch(value):
+                places.setdefault(value, []).append("완료 보관 %d행 %s" % (idx + 1, letter))
+    return {ticket: where for ticket, where in places.items() if len(where) > 1}
+
+
+def report_ticket_duplicates(duplicates):
+    """중복 티켓 번호를 로그와 워크플로 경고로 남긴다(동기화는 계속)."""
+    ordered = sorted(duplicates, key=lambda t: int(t.split("-")[1]))
+    for ticket in ordered:
+        print("TICKET_DUPLICATE %s %s" % (ticket, " / ".join(duplicates[ticket])))
+    if not ordered:
+        print("TICKET_DUPLICATES ok")
+        return
+    print("TICKET_DUPLICATES count=%d" % len(ordered))
+    brief = "; ".join("%s(%s)" % (t, "·".join(duplicates[t])) for t in ordered)
+    print("::warning title=티켓 번호 중복::%s — 접수 큐·완료 보관 원본을 확인해 주세요." % brief)
+
+
 def main():
     sa_raw = os.environ.get("GOOGLE_SA_JSON", "").strip()
     pin = os.environ.get("OFFICE_PIN", "").strip()
@@ -3438,6 +3479,7 @@ def main():
     q_rows, o_rows, d_rows, l_rows = read_core_batch(token, fetch_ranges, previous)
     q_rows, queue_notes = normalize_queue_rows(q_rows)
     report_queue_normalization(queue_notes)
+    report_ticket_duplicates(find_ticket_duplicates(q_rows, d_rows))
 
     now_jst = datetime.now(JST)
     try:
