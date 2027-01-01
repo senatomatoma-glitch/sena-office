@@ -2231,7 +2231,13 @@
   .os-rule-b { min-width: 0; }
   .os-rule-b b { display: block; font-size: 11.5px; font-weight: 900; color: #1D4038; letter-spacing: -.3px; }
   .os-rule-b p { font-size: 10.5px; font-weight: 800; color: #55766C; line-height: 1.5; margin-top: 1px; }
-  .os-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #16A34A; margin-right: 3px; box-shadow: 0 0 0 2px rgba(22,163,74,.15); }
+  @media (min-width: 700px) { .os-rule-grid > .os-rule:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  .os-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #16A34A; margin-right: 3px; box-shadow: 0 0 0 2px rgba(22,163,74,.15); vertical-align: 1px; }
+  .os-dot-live { animation: osDotPulse 2.4s ease-in-out infinite; }
+  @keyframes osDotPulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(22,163,74,.15); } 50% { box-shadow: 0 0 0 4px rgba(22,163,74,.1); } }
+  @media (prefers-reduced-motion: reduce) { .os-dot-live { animation: none; } }
+  .os-dot-done { background: #3D6FB4; box-shadow: 0 0 0 2px rgba(61,111,180,.16); }
+  .os-dot-off { background: #A9BDB4; box-shadow: 0 0 0 2px rgba(169,189,180,.18); }
   .os-chip { display: inline-block; background: #FFF3DF; border: 1px solid #F2D3A1; color: #92580E; border-radius: 999px; padding: 0 6px; font-size: 9.5px; font-weight: 900; margin-left: 4px; white-space: nowrap; line-height: 1.55; }
   .os-links { display: flex; flex-wrap: wrap; gap: 6px; }
   .os-link {
@@ -2544,7 +2550,7 @@
         <div class="weather-pill" id="os-asof">🔄 확인 중</div>
       </div>
       <h2>오시스테 공연·프로필·SNS 현황</h2>
-      <p>oshiste.com 공개 데이터를 5분마다 읽어서 총 공연 수·프로필 커버리지·4대 SNS 합계와 2027 운영 4원칙을 한눈에 보여줘요.</p>
+      <p>oshiste.com 공개 데이터를 5분마다 읽어서 총 공연 수·프로필 커버리지·4대 SNS 합계와 2027 운영 5원칙을 한눈에 보여줘요.</p>
     </div>
     <div id="oshiste-board" class="os-wrap"></div>
   </div>
@@ -4261,13 +4267,14 @@ function renderOshisteTab() {
   </div>`;
 
   const rules = [
-    ['1', '새 공연 갱신', `<span class="os-dot"></span>5분 자동 · ${anyOk ? '가동 중' : '확인 불가'}`],
-    ['2', '지난 공연 숨김', '종료 시각 기준'],
-    ['3', '새 팀·SNS 수집', '6시간 파이썬<span class="os-chip">월·수·금·일 09:00 자동 티켓</span>'],
-    ['4', '월간 졸업·해산 정리', '매월 1일 11:00<span class="os-chip">솔로/2명 미만 이관</span>'],
+    ['1', '새 공연 갱신', `<span class="os-dot ${anyOk ? 'os-dot-live' : 'os-dot-off'}"></span>5분 자동 · ${anyOk ? '가동 중' : '확인 불가'}`],
+    ['2', '지난 공연 숨김', '<span class="os-dot os-dot-live"></span>종료 시각 기준 · 가동 중'],
+    ['3', '새 팀·SNS 수집', '<span class="os-dot os-dot-live"></span>6시간 파이썬 · 가동 중<span class="os-chip">월·수·금·일 09:00 자동 티켓</span>'],
+    ['4', '월간 졸업·해산 정리', '<span class="os-dot os-dot-done"></span>매월 1일 11:00 · 등록 완료<span class="os-chip">솔로/2명 미만 이관</span>'],
+    ['5', '기존 멤버 신규 SNS 개설 감지', '<span class="os-dot os-dot-done"></span>매월 1일 12:00 · 등록 완료<span class="os-chip">미개설 칸만 확인</span>'],
   ];
   const rulesCard = `<div class="os-card">
-    <div class="os-card-hd"><h3>📌 2027 4원칙 가동 현황</h3><span>오시스테 운영</span></div>
+    <div class="os-card-hd"><h3>📌 2027 5원칙 가동 현황</h3><span>오시스테 운영</span></div>
     <div class="os-rule-grid">${rules.map(r => `<div class="os-rule"><span class="os-rule-n">${r[0]}</span><div class="os-rule-b"><b>${esc(r[1])}</b><p>${r[2]}</p></div></div>`).join('')}</div>
   </div>`;
 

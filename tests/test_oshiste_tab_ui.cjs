@@ -142,7 +142,7 @@ test('오시스테 진행 티켓만 골라 상태 순으로 정렬하고 완료�
   assert.deepEqual(ids, ['T-326', 'T-450', 'T-777', 'T-780', 'T-781', 'T-782', 'T-783']);
 });
 
-test('실측 데이터로 KPI·게이지·SNS 바·4원칙·바로가기·티켓을 렌더한다', () => {
+test('실측 데이터로 KPI·게이지·SNS 바·5원칙·바로가기·티켓을 렌더한다', () => {
   const { env, box, asof } = mount(LIVE);
   env.renderOshisteTab();
   assert.equal(box.dataset.rendered, '1');
@@ -161,8 +161,9 @@ test('실측 데이터로 KPI·게이지·SNS 바·4원칙·바로가기·티켓
     '메이저', '100.00%', '완료 464 / 464',
     '지하아이돌', '90.10%', '완료 2,958 / 3,283', '빈 팀 325',
     '그 외', '96.55%', '완료 28 / 29', 'artist 2 + 미분류 27',
-    '2027 4원칙 가동 현황', '새 공연 갱신', '5분 자동 · 가동 중', '지난 공연 숨김', '종료 시각 기준',
-    '6시간 파이썬', '월·수·금·일 09:00 자동 티켓', '매월 1일 11:00', '솔로/2명 미만 이관',
+    '2027 5원칙 가동 현황', '새 공연 갱신', '5분 자동 · 가동 중', '지난 공연 숨김', '종료 시각 기준 · 가동 중',
+    '6시간 파이썬 · 가동 중', '월·수·금·일 09:00 자동 티켓', '매월 1일 11:00 · 등록 완료', '솔로/2명 미만 이관',
+    '기존 멤버 신규 SNS 개설 감지', '매월 1일 12:00 · 등록 완료', '미개설 칸만 확인',
     'https://oshiste.com/', 'https://oshiste.com/ranking.html', 'https://oshiste.com/board.html', 'https://oshiste.com/shop.html',
     '오시스테 진행 티켓', 'T-326', 'T-450', 'T-777', '접수큐에서 나머지']) {
     assert.ok(box.innerHTML.includes(text), '누락: ' + text);
@@ -179,7 +180,7 @@ test('데이터가 없거나 실패하면 숫자 대신 확인 불가를 보여�
   assert.ok(!/2,934|104,861,296|91\.37/.test(box.innerHTML), '숫자를 지어내면 안 된다');
   assert.match(asof.textContent, /확인 불가/);
   assert.ok(box.innerHTML.includes('5분 자동 · 확인 불가'));
-  // 링크·4원칙은 데이터 실패와 무관하게 남는다
+  // 링크·5원칙은 데이터 실패와 무관하게 남는다
   assert.ok(box.innerHTML.includes('https://oshiste.com/ranking.html'));
   assert.ok(box.innerHTML.includes('매월 1일 11:00'));
 });
@@ -282,6 +283,34 @@ test('지하아이돌 TOP 10 은 지역 칩·순위·출연 횟수·막대를 �
   assert.ok(osaka.includes('17회'));
   assert.ok(!osaka.includes('Claire♡Dolls'));
   assert.ok(env.osTopList({ teams: [] }).includes('없어요'));
+});
+
+test('5원칙 카드: 가동 중 3개는 초록 점, 등록 완료 2개는 파란 점으로 정확히 표시한다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  const start = box.innerHTML.indexOf('📌 2027 5원칙 가동 현황');
+  assert.ok(start > 0);
+  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('🔗 바로가기'));
+  assert.equal((card.match(/class="os-rule"/g) || []).length, 5, '원칙 5개');
+  assert.ok(!box.innerHTML.includes('4원칙'), '옛 4원칙 문구가 남으면 안 된다');
+  assert.ok(HTML.includes('2027 운영 5원칙'), '히어로 문구도 5원칙');
+  assert.ok(!HTML.includes('2027 운영 4원칙'));
+  // 항목별 점·문구
+  assert.ok(card.includes('<span class="os-rule-n">1</span>') && card.includes('<b>새 공연 갱신</b><p><span class="os-dot os-dot-live"></span>5분 자동 · 가동 중</p>'));
+  assert.ok(card.includes('<b>지난 공연 숨김</b><p><span class="os-dot os-dot-live"></span>종료 시각 기준 · 가동 중</p>'));
+  assert.ok(card.includes('<b>새 팀·SNS 수집</b><p><span class="os-dot os-dot-live"></span>6시간 파이썬 · 가동 중<span class="os-chip">월·수·금·일 09:00 자동 티켓</span></p>'));
+  assert.ok(card.includes('<span class="os-rule-n">4</span>') && card.includes('<b>월간 졸업·해산 정리</b><p><span class="os-dot os-dot-done"></span>매월 1일 11:00 · 등록 완료<span class="os-chip">솔로/2명 미만 이관</span></p>'));
+  assert.ok(card.includes('<span class="os-rule-n">5</span>') && card.includes('<b>기존 멤버 신규 SNS 개설 감지</b><p><span class="os-dot os-dot-done"></span>매월 1일 12:00 · 등록 완료<span class="os-chip">미개설 칸만 확인</span></p>'));
+  assert.equal((card.match(/os-dot os-dot-live/g) || []).length, 3, '가동 중 점 3개');
+  assert.equal((card.match(/os-dot os-dot-done/g) || []).length, 2, '등록 완료 점 2개');
+  assert.match(HTML, /\.os-dot \{[^}]*background: #16A34A;/);
+  assert.match(HTML, /\.os-dot-done \{[^}]*background: #3D6FB4;/);
+  // 데이터 실패 시 1번 점은 회색(확인 불가)이되고, 등록 완료 항목은 그대로 남는다
+  const off = mount({});
+  off.env.renderOshisteTab();
+  assert.ok(off.box.innerHTML.includes('<span class="os-dot os-dot-off"></span>5분 자동 · 확인 불가'));
+  assert.ok(off.box.innerHTML.includes('매월 1일 11:00 · 등록 완료'));
+  assert.ok(off.box.innerHTML.includes('매월 1일 12:00 · 등록 완료'));
 });
 
 test('KPI 3종 갱신 시각이 없으면 시각 미상으로 정직하게 표시한다', () => {
