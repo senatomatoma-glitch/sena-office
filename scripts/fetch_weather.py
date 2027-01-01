@@ -127,7 +127,7 @@ def build_url(lat: float, lon: float) -> str:
                    "precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m",
         "daily": "temperature_2m_max,temperature_2m_min,sunrise,sunset,"
                  "precipitation_probability_max,weather_code",
-        "hourly": "precipitation_probability",
+        "hourly": "precipitation_probability,relative_humidity_2m",
         "timezone": "Asia/Tokyo",
         "forecast_days": "2",
         "models": MODEL,
@@ -232,20 +232,30 @@ def build_payload(raw: dict) -> dict:
         },
     }
 
-    # 내일(daily[1]) — 날씨 카드 하단 한 줄용
+    # 내일(daily[1]) — 날씨 카드의 '오늘'과 같은 골격(날씨명·최저/최고·강수·습도·일출·일몰)으로 보여준다.
     t_code = second("weather_code")
     t_cond, t_int, t_ko, t_ja, t_icon = wmo(t_code if t_code is not None else 0)
     t_min = num(second("temperature_2m_min"))
     t_max = num(second("temperature_2m_max"))
     t_prob = second("precipitation_probability_max")
+    t_sunrise = hhmm(second("sunrise"))
+    t_sunset = hhmm(second("sunset"))
+    # 내일 하루(00~23시) 시간별 습도의 평균. 화면에는 '습도' 칩으로 보이고 툴팁에 평균임을 밝힌다.
+    t_date = str(second("time") or "")[:10]
+    t_rh = hourly.get("relative_humidity_2m") or []
+    t_hums = [num(v) for tt, v in zip(times, t_rh) if str(tt)[:10] == t_date and num(v) is not None]
+    t_humidity = int(round(sum(t_hums) / len(t_hums))) if t_hums else None
     if t_code is not None or t_min is not None or t_max is not None:
         payload["tomorrow"] = {
-            "date": str(second("time") or "")[:10],
+            "date": t_date,
             "min": round(t_min) if t_min is not None else None,
             "max": round(t_max) if t_max is not None else None,
             "min_raw": t_min,
             "max_raw": t_max,
             "precip_prob_max": int(t_prob) if t_prob is not None else None,
+            "humidity": t_humidity,
+            "sunrise": t_sunrise,
+            "sunset": t_sunset,
             "code": t_code,
             "condition": t_cond,
             "intensity": t_int,
@@ -333,7 +343,7 @@ def is_worth_updating(new: dict, old: dict, gate_minutes: int) -> bool:
             return True
     om = old.get("tomorrow") or {}
     nm = new.get("tomorrow") or {}
-    for key in ("min", "max", "code", "precip_prob_max"):
+    for key in ("min", "max", "code", "precip_prob_max", "humidity", "sunrise", "sunset"):
         if om.get(key) != nm.get(key):
             return True
     return False
@@ -427,13 +437,14 @@ def main(argv=None) -> int:
     cur = payload["current"]
     tmr = payload.get("tomorrow") or {}
     print(
-        "WEATHER %s %s(%s) %s℃ min%s/max%s rain%s%% hum%s%% wind %s %skm/h sun %s-%s day=%s | tomorrow %s(%s) min%s/max%s rain%s%%"
+        "WEATHER %s %s(%s) %s℃ min%s/max%s rain%s%% hum%s%% wind %s %skm/h sun %s-%s day=%s | tomorrow %s(%s) min%s/max%s rain%s%% hum%s%% sun %s-%s"
         % (
             payload["updated_at"], cur["label_ko"], cur["condition"],
             cur["temp"], payload["today"]["min"], payload["today"]["max"],
             cur["precip_prob"], cur["humidity"], cur["wind_dir"], cur["wind_speed"],
             payload["today"]["sunrise"], payload["today"]["sunset"], cur["is_day"],
             tmr.get("label_ko", "-"), tmr.get("code"), tmr.get("min"), tmr.get("max"), tmr.get("precip_prob_max"),
+            tmr.get("humidity"), tmr.get("sunrise"), tmr.get("sunset"),
         )
     )
 

@@ -1039,9 +1039,10 @@
     .sunbeam, .dust, .glow-lamp, .warm-wash, .star, .city-glow, .screen-glow { animation: none !important; }
   }
 
-  /* 오피스 그림 바로 위에 붙는 날씨 카드 — data/weather.json 값을 그린다 */
+  /* 오피스 그림 바로 위에 붙는 날씨 카드 — data/weather.json 값을 그린다.
+     오늘·내일 두 블록이 같은 골격(배지 · 아이콘 · 날씨명 · 최저/최고 · 4칩 균등 그리드)을 쓴다. */
   .wx-card {
-    margin: 0 14px 9px; padding: 9px 11px 8px;
+    margin: 0 14px 9px; padding: 10px 11px 10px;
     border-radius: 16px; border: 1px solid #F0DEE4;
     background:
       radial-gradient(120% 160% at 100% 0%, rgba(255,214,226,.55), rgba(255,214,226,0) 62%),
@@ -1052,40 +1053,56 @@
   .wx-card[hidden] { display: none; }
   .wx-card.stale { opacity: .62; }
   .wx-card.stale .wx-temp { color: #7A8C86; }
-  .wx-row1 { display: flex; align-items: center; gap: 8px; }
+  .wx-row1, .wx-dayrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .wx-day {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    height: 18px; padding: 0 6px; border-radius: 999px; box-sizing: border-box;
+    font-size: 9.5px; font-weight: 900; letter-spacing: -.2px; line-height: 1; white-space: nowrap;
+  }
+  .wx-day-today { background: #123B33; color: #FFF7F9; box-shadow: 0 3px 8px -6px rgba(18,59,51,.85); }
+  .wx-day-tmr { background: rgba(255,255,255,.92); color: #7A5A66; border: 1px solid #EAD6DD; }
   .wx-ico { font-size: 22px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(150,110,120,.25)); flex-shrink: 0; }
-  .wx-now { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; }
+  .wx-now { display: flex; align-items: baseline; gap: 5px; min-width: 0; flex: 1 1 auto; }
   .wx-temp { font-size: 22px; font-weight: 900; letter-spacing: -1.1px; color: #123B33; line-height: 1; }
-  .wx-desc { font-size: 10.5px; font-weight: 900; color: #7A5A66; letter-spacing: -.3px; white-space: nowrap; }
-  .wx-mm { display: flex; gap: 6px; font-size: 10px; font-weight: 800; color: #8A6F78; flex-shrink: 0; }
+  .wx-desc { font-size: 10.5px; font-weight: 900; color: #7A5A66; letter-spacing: -.3px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .wx-mm { display: flex; gap: 6px; font-size: 10px; font-weight: 800; color: #8A6F78; flex-shrink: 0; white-space: nowrap; }
   .wx-mm b { font-weight: 900; color: #123B33; }
-  .wx-upd { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #A08D94; letter-spacing: -.2px; white-space: nowrap; }
-  /* 오늘 세부 칩 — 360px 에서도 한 줄 */
-  .wx-row2 { display: flex; gap: 3px; margin-top: 6px; flex-wrap: nowrap; justify-content: space-between; }
+  .wx-upd { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #A08D94; letter-spacing: -.2px; white-space: nowrap; margin-left: 1px; }
+  /* 오늘·내일 세부 칩 — 4개 균등 폭 그리드(좁은 폰에서도 글자가 잘리지 않게) */
+  .wx-row2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; align-items: stretch; }
+  .wx-row2:empty { display: none; }
+  .wx-row2.wx-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wx-row2.wx-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wx-row2.wx-n1 { grid-template-columns: minmax(0, 1fr); }
   .wx-chip {
-    font-size: 10px; font-weight: 800; color: #6E8580; letter-spacing: -.3px;
+    display: flex; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 10px; font-weight: 800; color: #6E8580; letter-spacing: -.3px; line-height: 14px;
     background: rgba(255,255,255,.86); border: 1px solid #F0E3E7; border-radius: 999px;
-    padding: 2px 5px; white-space: nowrap;
+    padding: 3px 3px;
   }
   .wx-chip b { font-weight: 900; color: #2C4A43; }
-  .wx-tmr {
-    margin-top: 6px; padding-top: 5px; border-top: 1px dashed #F0DFE4;
-    font-size: 10px; font-weight: 800; color: #6E8580; letter-spacing: -.25px;
-    white-space: nowrap; display: flex; align-items: baseline; gap: 4px;
-  }
+  /* 내일 블록 — 오늘과 같은 골격을 점선 아래에 대칭으로 둔다 */
+  .wx-tmr { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #F0DFE4; }
   .wx-tmr[hidden] { display: none; }
-  .wx-tmr b { font-weight: 900; color: #2C4A43; }
-  .wx-tmr em { font-style: normal; font-weight: 800; color: #A08D94; }
+  .wx-ico-tmr { font-size: 22px; }
+  .wx-desc-tmr { font-size: 12px; letter-spacing: -.4px; }
+  .wx-mm-tmr { margin-left: auto; }
   @media (max-width: 400px) {
-    .wx-card { padding: 8px 9px 7px; }
-    .wx-row1 { gap: 6px; }
+    .wx-card { padding: 9px 9px 9px; }
+    .wx-row1, .wx-dayrow { gap: 5px; }
+    .wx-day { height: 17px; padding: 0 5px; }
     .wx-temp { font-size: 20px; }
     .wx-desc { font-size: 10px; }
     .wx-mm { gap: 5px; font-size: 10px; }
     .wx-upd { font-size: 10px; }
-    .wx-row2 { gap: 2px; }
-    .wx-chip { font-size: 10px; padding: 2px 4px; }
-    .wx-tmr { font-size: 10px; }
+    .wx-row2 { gap: 5px; margin-top: 7px; }
+    .wx-chip { padding: 2px 2px; }
+  }
+  @media (max-width: 350px) {
+    .wx-row2 { gap: 4px; }
+    .wx-chip { font-size: 9px; letter-spacing: -.4px; }
+    .wx-desc-tmr { font-size: 11px; }
   }
   /* 정리된 이름 핀: 상태 점 + 이름 + (대표승인 배지) */  .pin-mini {
     font-size: 10px; padding: 3px 8px; gap: 4px; letter-spacing: -.2px;
@@ -2324,6 +2341,7 @@
     <div id="map-approval" class="map-approval" hidden></div>
     <div class="wx-card" id="wx-card" hidden aria-live="polite">
       <div class="wx-row1">
+        <span class="wx-day wx-day-today">오늘</span>
         <span class="wx-ico" id="wx-ico">🌦️</span>
         <span class="wx-now"><span class="wx-temp" id="wx-temp">--°</span><span class="wx-desc" id="wx-desc">오사카 날씨</span></span>
         <span class="wx-mm"><span>최저 <b id="wx-min">--°</b></span><span>최고 <b id="wx-max">--°</b></span></span>
@@ -5763,17 +5781,28 @@ function renderWeatherPanel(d) {
   if (t.sunrise) chips.push(`<span class="wx-chip">🌅 일출 <b>${t.sunrise}</b></span>`);
   if (t.sunset) chips.push(`<span class="wx-chip">🌇 일몰 <b>${t.sunset}</b></span>`);
   const box = document.getElementById('wx-chips');
-  if (box) box.innerHTML = chips.join('');
-  // 내일 날씨 — weather.json 의 tomorrow(daily[1])
+  if (box) { box.className = 'wx-row2' + (chips.length ? ' wx-n' + chips.length : ''); box.innerHTML = chips.join(''); }
+  // 내일 날씨 — 오늘과 같은 골격(날씨명 · 최저/최고 · 칩 그리드). weather.json 의 tomorrow(daily[1])
   const tm = (d && (d.tomorrow || (d.daily && d.daily[1]))) || null;
   const tmr = document.getElementById('wx-tmr');
   if (tmr) {
-    if (tm && (tm.min != null || tm.max != null)) {
-      const parts = [`<span>내일 ${tm.icon || '🌤️'} ${esc(tm.label_ko || '')}</span>`.replace(/\s+/g, ' ')];
-      const rng = [tm.min != null ? `최저 ${tm.min}°` : '', tm.max != null ? `최고 ${tm.max}°` : ''].filter(Boolean).join(' / ');
-      if (rng) parts.push(`<b>${rng}</b>`);
-      if (tm.precip_prob_max != null) parts.push(`<em>강수 ${tm.precip_prob_max}%</em>`);
-      tmr.innerHTML = parts.join('<span aria-hidden="true">·</span>');
+    if (tm && (tm.min != null || tm.max != null || tm.label_ko)) {
+      const mx = [];
+      if (tm.min != null) mx.push(`<span>최저 <b>${tm.min}°</b></span>`);
+      if (tm.max != null) mx.push(`<span>최고 <b>${tm.max}°</b></span>`);
+      const tc = [];
+      if (tm.precip_prob_max != null) tc.push(`<span class="wx-chip">💧 강수 <b>${tm.precip_prob_max}%</b></span>`);
+      if (tm.humidity != null) tc.push(`<span class="wx-chip" title="내일 하루 평균 습도">💦 습도 <b>${tm.humidity}%</b></span>`);
+      if (tm.sunrise) tc.push(`<span class="wx-chip">🌅 일출 <b>${esc(tm.sunrise)}</b></span>`);
+      if (tm.sunset) tc.push(`<span class="wx-chip">🌇 일몰 <b>${esc(tm.sunset)}</b></span>`);
+      tmr.innerHTML =
+        `<div class="wx-dayrow">` +
+          `<span class="wx-day wx-day-tmr">내일</span>` +
+          `<span class="wx-ico wx-ico-tmr">${esc(tm.icon || '🌤️')}</span>` +
+          `<span class="wx-desc wx-desc-tmr">${esc(tm.label_ko || '')}</span>` +
+          (mx.length ? `<span class="wx-mm wx-mm-tmr">${mx.join('')}</span>` : '') +
+        `</div>` +
+        (tc.length ? `<div class="wx-row2 wx-row2-tmr wx-n${tc.length}">${tc.join('')}</div>` : '');
       tmr.hidden = false;
     } else {
       tmr.hidden = true; tmr.innerHTML = '';
