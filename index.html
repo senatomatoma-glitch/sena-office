@@ -5760,7 +5760,6 @@ function renderWeatherPanel(d) {
   const chips = [];
   if (c.precip_prob != null) chips.push(`<span class="wx-chip">💧 강수 <b>${c.precip_prob}%</b></span>`);
   if (c.humidity != null) chips.push(`<span class="wx-chip">💦 습도 <b>${c.humidity}%</b></span>`);
-  if (c.wind_dir || c.wind_speed != null) chips.push(`<span class="wx-chip">💨 ${c.wind_dir || ''} <b>${c.wind_speed != null ? c.wind_speed : '-'}km/h</b></span>`);
   if (t.sunrise) chips.push(`<span class="wx-chip">🌅 일출 <b>${t.sunrise}</b></span>`);
   if (t.sunset) chips.push(`<span class="wx-chip">🌇 일몰 <b>${t.sunset}</b></span>`);
   const box = document.getElementById('wx-chips');
