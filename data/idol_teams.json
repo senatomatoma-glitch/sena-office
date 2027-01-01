@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2027-01-01T23:43:19+09:00",
+ "generatedAt": "2027-01-02T00:13:09+09:00",
  "note": "팀 단위 속성. gender=male/female/mixed/null · category=underground/major/null · genres=複数タグ · target_type=idol/character/celebrity. 근거 없는 값은 비움(null/[]).",
  "counts": {
   "teams": 597,
@@ -33,44 +33,6 @@
   "with_genres": 31
  },
  "teams": [
-  {
-   "name": "LuvHz",
-   "gender": "female",
-   "category": "underground",
-   "genres": [
-    "かわいい系",
-    "王道系"
-   ],
-   "target_type": "idol",
-   "sources": [
-    "curated",
-    "portal"
-   ],
-   "eventCount": 13,
-   "evidence": "IDOL Watch·ゲンバイキタイ(女性アイドル, 2026-12-21)·공식 X 2026-12-19 게시물 멤버 4인·アイドル現場(かわいい・王道)",
-   "photo": "assets/teams/luvhz.webp",
-   "bio": "토끼굴과 원더랜드를 모티프로 한 오사카 아이돌",
-   "bioJa": "うさぎの穴／ワンダーランドをモチーフにした大阪アイドル",
-   "base": "大阪",
-   "baseKo": "오사카",
-   "members": [
-    "なぎ",
-    "うみ",
-    "小鞠もあ",
-    "恋羽すい"
-   ],
-   "links": {
-    "x": "https://x.com/7uvHz",
-    "link": "https://lit.link/luvhz0731",
-    "youtube": "https://www.youtube.com/@JPidol"
-   },
-   "membersKo": [
-    "나기",
-    "우미",
-    "쇼마리모아",
-    "코이하네스이"
-   ]
-  },
   {
    "name": "KAMuRO",
    "gender": null,
@@ -109,6 +71,44 @@
     "야마다",
     "넨넨코로리",
     "오카루시아"
+   ]
+  },
+  {
+   "name": "LuvHz",
+   "gender": "female",
+   "category": "underground",
+   "genres": [
+    "かわいい系",
+    "王道系"
+   ],
+   "target_type": "idol",
+   "sources": [
+    "curated",
+    "portal"
+   ],
+   "eventCount": 12,
+   "evidence": "IDOL Watch·ゲンバイキタイ(女性アイドル, 2026-12-21)·공식 X 2026-12-19 게시물 멤버 4인·アイドル現場(かわいい・王道)",
+   "photo": "assets/teams/luvhz.webp",
+   "bio": "토끼굴과 원더랜드를 모티프로 한 오사카 아이돌",
+   "bioJa": "うさぎの穴／ワンダーランドをモチーフにした大阪アイドル",
+   "base": "大阪",
+   "baseKo": "오사카",
+   "members": [
+    "なぎ",
+    "うみ",
+    "小鞠もあ",
+    "恋羽すい"
+   ],
+   "links": {
+    "x": "https://x.com/7uvHz",
+    "link": "https://lit.link/luvhz0731",
+    "youtube": "https://www.youtube.com/@JPidol"
+   },
+   "membersKo": [
+    "나기",
+    "우미",
+    "쇼마리모아",
+    "코이하네스이"
    ]
   },
   {
@@ -396,19 +396,6 @@
     "후유코",
     "나기나"
    ]
-  },
-  {
-   "name": "CRYZ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 8,
-   "evidence": ""
   },
   {
    "name": "Fille mimi",
@@ -834,6 +821,19 @@
    "evidence": ""
   },
   {
+   "name": "CRYZ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 6,
+   "evidence": ""
+  },
+  {
    "name": "DIAVEL",
    "gender": null,
    "category": "underground",
@@ -1114,20 +1114,6 @@
     "유메미코코로아이",
     "우사기유메우타"
    ]
-  },
-  {
-   "name": "ボクセカ",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "livehouse",
-    "portal"
-   ],
-   "eventCount": 6,
-   "evidence": "",
-   "nameKo": "보쿠세카"
   },
   {
    "name": "感情線は時をこえて",
@@ -1768,6 +1754,20 @@
    "eventCount": 4,
    "evidence": "",
    "nameKo": "신세카이히로"
+  },
+  {
+   "name": "ボクセカ",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "livehouse",
+    "portal"
+   ],
+   "eventCount": 4,
+   "evidence": "",
+   "nameKo": "보쿠세카"
   },
   {
    "name": "七瀬美澪",
@@ -3015,19 +3015,6 @@
    "eventCount": 2,
    "evidence": "",
    "nameKo": "이츠카노밤니보쿠타치가, "
-  },
-  {
-   "name": "おちゃメンタル☆パーティー",
-   "gender": null,
-   "category": "underground",
-   "genres": [],
-   "target_type": "idol",
-   "sources": [
-    "portal"
-   ],
-   "eventCount": 2,
-   "evidence": "",
-   "nameKo": "오차멘타루☆파티"
   },
   {
    "name": "おやすみホログラム",
@@ -6025,6 +6012,19 @@
    "eventCount": 1,
    "evidence": "",
    "nameKo": "이자마이란"
+  },
+  {
+   "name": "おちゃメンタル☆パーティー",
+   "gender": null,
+   "category": "underground",
+   "genres": [],
+   "target_type": "idol",
+   "sources": [
+    "portal"
+   ],
+   "eventCount": 1,
+   "evidence": "",
+   "nameKo": "오차멘타루☆파티"
   },
   {
    "name": "おとめ座のスピカ (武庫川女子大学)",
