@@ -43,10 +43,19 @@ PANEL_MATCH = r"""panel => {
             seen.add(key);
             return true;
         });
+        const messages = rows.map(({m}) => m);
+        // F열 답글대상으로 묶인 답글 카드는 부모 말풍선 바로 아래에 차례로 그려진다.
+        const collapsed = (typeof loadLoungeCollapsed === 'function') ? loadLoungeCollapsed() : {};
+        const flat = [];
+        (typeof loungeThreads === 'function' ? loungeThreads(messages) : messages.map(m => ({root:m, replies:[]}))).forEach(t => {
+            flat.push(t.root);
+            const rk = t.root && t.root.row ? 'R' + t.root.row : '';
+            if (rk && t.replies.length && !collapsed[rk]) t.replies.forEach(r => flat.push(r));
+        });
         const cards = list.querySelectorAll('.lng-row');
-        if (cards.length !== rows.length) return false;
-        if (!rows.length) return empty(list);
-        return rows.every(({m}, i) => {
+        if (cards.length !== flat.length) return false;
+        if (!flat.length) return empty(list);
+        return flat.every((m, i) => {
             const card = cards[i];
             return shown(card) && matches(card.querySelector('.lng-head b'), m.name || '-')
                 && matches(card.querySelector('.lng-time'), (m.time || '').slice(5,16))

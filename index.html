@@ -1941,6 +1941,46 @@
   .lng-tag.live { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; }
   .lng-time { margin-left: auto; font-size: 10px; color: #8AA096; font-weight: 700; }
   .lng-text { font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; color: #1E293B; }
+  .lng-thread { display: flex; flex-direction: column; gap: 6px; }
+  .lng-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+  .rx-badge {
+    display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px;
+    border: 1px solid #E7DCC4; background: rgba(255,255,255,.86); color: #3D5C53;
+    font-size: 11px; font-weight: 800; line-height: 1.6; cursor: pointer; font-family: inherit;
+  }
+  .rx-badge.on { background: #E4F7EF; border-color: #8FD8C0; color: #0E6A56; }
+  .rx-add-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 21px;
+    border-radius: 999px; border: 1px dashed #D9CBAE; background: rgba(255,255,255,.7);
+    color: #8A7A5C; font-size: 12px; font-weight: 900; line-height: 1; cursor: pointer; font-family: inherit;
+  }
+  .lng-reply-btn {
+    border: none; background: transparent; color: #7C6A4A; font-size: 10.5px; font-weight: 800;
+    padding: 2px 5px; border-radius: 8px; cursor: pointer; font-family: inherit; line-height: 1.6;
+  }
+  .lng-reply-btn:hover { background: rgba(180,160,120,.16); }
+  .rx-pick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .rx-pick-btn {
+    display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid #EBD9B4; background: #fff; color: #6B5A3A; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit; line-height: 1.6;
+  }
+  .rx-pick-btn.on { background: #FFF3D6; border-color: #E9C877; color: #8A5A12; }
+  .lng-replies {
+    display: flex; flex-direction: column; gap: 6px; margin: 0 0 0 33px; padding-left: 9px;
+    border-left: 2px solid rgba(190,168,120,.42);
+  }
+  .lng-row.lng-reply .lng-ava { width: 22px; height: 22px; font-size: 11px; margin-top: 1px; }
+  .lng-row.lng-reply .lng-bubble { border-radius: 4px 12px 12px 12px; padding: 6px 10px 7px; }
+  .lng-row.lng-reply .lng-text { font-size: 12px; }
+  .lng-reply-box { display: flex; align-items: flex-end; gap: 5px; margin: 0 0 0 33px; }
+  .lng-reply-input {
+    flex: 1; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 1px solid #EBD9B4;
+    background: #fff; font-size: 12px; font-family: inherit; outline: none; color: var(--brown);
+    resize: vertical; line-height: 1.45;
+  }
+  .lng-reply-hint { margin: 0 0 0 33px; font-size: 10px; color: #9A8B6C; font-weight: 700; line-height: 1.4; }
+  .lounge-legend { font-size: 10px; color: #9A8B6C; font-weight: 700; margin: -6px 2px 9px; line-height: 1.5; }
 
   .op-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg);
@@ -2327,6 +2367,7 @@
         <button class="f-btn active" id="lounge-send-btn" onclick="sendLoungeMsg()" style="padding:9px 13px;font-size:12px;">보내기</button>
       </div>
     </div>
+    <div class="lounge-legend">👀 읽음 · ✅ 확인/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사 <span id="lounge-v2-note">· 리액션·답글은 지금 이 화면에만 임시 저장돼</span></div>
     <div id="lounge-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
   </div>
   <div id="tab-realestate" class="section">
@@ -4524,6 +4565,33 @@ function loungeParseTs(t) {
   if (!m) return 0;
   return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
 }
+/* 라운지 스레드: F열 답글대상(replyTo='R<행번호>')이 같은 목록의 부모를 가리키면 그 아래로 묶는다.
+   부모가 이 창(최근 40개)에 없으면 일반 말풍선으로 보여 준다. */
+function loungeThreads(msgs) {
+  const list = (msgs || []).filter(Boolean);
+  const byId = {};
+  list.forEach(m => { if (m.row) byId['R' + m.row] = m; });
+  const rootOf = (m) => {
+    let cur = m, guard = 0;
+    while (cur && cur.replyTo && guard++ < 12) {
+      const up = byId[String(cur.replyTo).trim()];
+      if (!up || up === cur || up === m) break;
+      cur = up;
+    }
+    return cur;
+  };
+  const kids = {}, roots = [];
+  list.forEach(m => {
+    const pid = m && m.replyTo ? String(m.replyTo).trim() : '';
+    if (pid && byId[pid] && byId[pid] !== m) {
+      const root = rootOf(byId[pid]);
+      if (root && root.row && root !== m) { const k = 'R' + root.row; (kids[k] = kids[k] || []).push(m); return; }
+    }
+    roots.push(m);
+  });
+  Object.keys(kids).forEach(k => kids[k].sort((a, b) => (loungeParseTs(a.time) - loungeParseTs(b.time)) || ((a.row || 0) - (b.row || 0))));
+  return roots.map(m => ({ root: m, replies: m.row ? (kids['R' + m.row] || []) : [] }));
+}
 function loungeShortTitle(t, max) {
   let s = String((t && t.title) || '').replace(/^(?:\[[^\]]+\]\s*)+/, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
@@ -4755,10 +4823,181 @@ async function sendLoungeMsg() {
     setTimeout(() => { if (st) st.innerText = ''; }, 5000);
   }
 }
+/* ───────── 라운지 리액션(E열)·스레드 답글(F열) ───────── */
+const LOUNGE_RX_EMOJI = ['👀', '✅', '👍', '🔥', '❤️'];
+const LOUNGE_RX_LABEL = { '👀': '읽음', '✅': '확인·완료', '👍': '좋아요', '🔥': '응원', '❤️': '감사' };
+/* Apps Script doPost에 리액션·답글 저장 분기가 들어가면 true — 그 전에는 브라우저 로컬 미리보기만 */
+const LOUNGE_SAVE_V2 = false;
+let loungeRxPickIdx = -1;
+let loungeReplyOpenKey = '';
+let loungeReplyDrafts = {};
+function escAttr(s) { return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function loungeRxNorm(e) { return Array.from(String(e || '')).filter(c => c !== '\uFE0F' && c !== '\uFE0E').join(''); }
+function loungeRxCanon(e) {
+  const n = loungeRxNorm(e);
+  return LOUNGE_RX_EMOJI.find(x => loungeRxNorm(x) === n) || n;
+}
+/* '👀미유,아카네 ✅세나 👍2' → [{emoji:'👀',names:['미유','아카네'],anon:0}, ...] */
+function loungeRxParse(raw) {
+  const groups = [], by = {};
+  String(raw || '').split(/\s+/).forEach(tok => {
+    if (!tok) return;
+    const m = tok.match(/^([^\p{L}\p{N}]+)(.*)$/u);
+    if (!m) return;
+    const emoji = loungeRxCanon(m[1]);
+    if (!emoji) return;
+    let g = by[emoji];
+    if (!g) { g = by[emoji] = { emoji: emoji, names: [], anon: 0 }; groups.push(g); }
+    const rest = String(m[2] || '').trim();
+    if (/^\d+$/.test(rest)) { g.anon += parseInt(rest, 10); return; }
+    rest.split(/[,、/]+/).map(s => s.trim()).filter(Boolean).forEach(n => { if (!g.names.includes(n)) g.names.push(n); });
+  });
+  return groups.filter(g => g.names.length || g.anon);
+}
+function loungeRxText(groups) {
+  return (groups || []).map(g => g.names.length ? g.emoji + g.names.join(',') : (g.anon ? g.emoji + g.anon : '')).filter(Boolean).join(' ');
+}
+function loungeRxKey(m) {
+  if (m && m.row) return 'R' + m.row;
+  return 'L|' + String((m && m.name) || '') + '|' + String((m && m.time) || '').slice(0, 16) + '|' + String((m && m.text) || '').trim();
+}
+function loadLoungeRxPending() {
+  try { const o = JSON.parse(localStorage.getItem('sena_lounge_rx') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+}
+function saveLoungeRxPending(map) { try { localStorage.setItem('sena_lounge_rx', JSON.stringify(map || {})); } catch (e) {} }
+function loadLoungeCollapsed() {
+  try { const o = JSON.parse(localStorage.getItem('sena_lounge_collapsed') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+}
+/* 시트 E열 값 + 아직 시트에 반영되기 전인 세나 토글을 합친 표시 상태 */
+function loungeRxEffective(m, pending) {
+  const groups = loungeRxParse(m && m.reaction);
+  const mine = (pending || {})[loungeRxKey(m)] || {};
+  Object.keys(mine).forEach(em => {
+    const want = Boolean(mine[em]);
+    const g = groups.find(x => x.emoji === em);
+    const has = Boolean(g && g.names.includes('세나'));
+    if (want === has) return;
+    if (want) { if (g) g.names.push('세나'); else groups.push({ emoji: em, names: ['세나'], anon: 0 }); }
+    else if (g) g.names = g.names.filter(n => n !== '세나');
+  });
+  return groups.filter(g => g.names.length || g.anon);
+}
+/* 시트에 내 토글이 이미 반영된 항목은 대기 목록에서 지운다 */
+function pruneLoungeRxPending() {
+  const map = loadLoungeRxPending();
+  const keys = Object.keys(map);
+  if (!keys.length) return;
+  const byKey = {};
+  ((DATA && DATA.lounge) || []).forEach(m => { if (m && m.row) byKey['R' + m.row] = m; });
+  let changed = false;
+  keys.forEach(k => {
+    const m = byKey[k];
+    if (!m) return;
+    const groups = loungeRxParse(m.reaction);
+    Object.keys(map[k]).forEach(em => {
+      const g = groups.find(x => x.emoji === em);
+      const has = Boolean(g && g.names.includes('세나'));
+      if (has === Boolean(map[k][em])) { delete map[k][em]; changed = true; }
+    });
+    if (!Object.keys(map[k]).length) { delete map[k]; changed = true; }
+  });
+  if (changed) saveLoungeRxPending(map);
+}
+function loungeFlash(text, color) {
+  const st = document.getElementById('lounge-send-state');
+  if (!st || !text) return;
+  st.style.color = color || '#A16207';
+  st.innerText = text;
+  setTimeout(() => { if (st.innerText === text) st.innerText = ''; }, 4500);
+}
+function postLoungeWebhook(payload) {
+  const url = localStorage.getItem('sena_webhook_url') || DEFAULT_WEBHOOK_URL;
+  return fetch(url, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ pin: localStorage.getItem('sena_office_pin') || '1228' }, payload))
+  });
+}
+function loungeSetRx(idx, emoji) {
+  const msgs = window._loungeView || [];
+  const m = msgs[idx];
+  if (!m || !emoji) return;
+  const key = loungeRxKey(m);
+  const map = loadLoungeRxPending();
+  const cur = Object.assign({}, map[key] || {});
+  const sheetGroups = loungeRxParse(m.reaction);
+  const sg = sheetGroups.find(x => x.emoji === emoji);
+  const sheetHas = Boolean(sg && sg.names.includes('세나'));
+  const eff = loungeRxEffective(m, map).find(x => x.emoji === emoji);
+  const next = !Boolean(eff && eff.names.includes('세나'));
+  if (m.row) { if (next === sheetHas) delete cur[emoji]; else cur[emoji] = next; }
+  else if (next) cur[emoji] = true; else delete cur[emoji];
+  if (Object.keys(cur).length) map[key] = cur; else delete map[key];
+  saveLoungeRxPending(map);
+  if (LOUNGE_SAVE_V2 && m.row) {
+    postLoungeWebhook({ kind: 'lounge_reaction', row: m.row, emoji: emoji, name: '세나', on: next }).catch(() => {});
+  }
+  loungeRxPickIdx = -1;
+  renderLounge();
+}
+function loungeClickRx(idx, gi) {
+  const m = (window._loungeView || [])[idx];
+  if (!m) return;
+  const groups = loungeRxEffective(m, loadLoungeRxPending());
+  const g = groups[gi];
+  if (g) loungeSetRx(idx, g.emoji);
+}
+function loungeToggleRxPicker(idx) {
+  loungeRxPickIdx = (loungeRxPickIdx === idx) ? -1 : idx;
+  renderLounge();
+}
+function loungeToggleThread(rkey) {
+  const map = loadLoungeCollapsed();
+  if (map[rkey]) delete map[rkey]; else map[rkey] = true;
+  try { localStorage.setItem('sena_lounge_collapsed', JSON.stringify(map)); } catch (e) {}
+  renderLounge();
+}
+function loungeOpenReply(rkey) {
+  loungeReplyOpenKey = (loungeReplyOpenKey === rkey) ? '' : rkey;
+  if (loungeReplyOpenKey) {
+    const map = loadLoungeCollapsed();
+    if (map[rkey]) { delete map[rkey]; try { localStorage.setItem('sena_lounge_collapsed', JSON.stringify(map)); } catch (e) {} }
+  }
+  renderLounge();
+  if (loungeReplyOpenKey) setTimeout(() => { const t = document.getElementById('lng-reply-input'); if (t) try { t.focus(); } catch (e) {} }, 30);
+}
+function loungeReplyDraft(rkey, value) { loungeReplyDrafts[rkey] = value || ''; }
+function loungeSendReply(rkey) {
+  const text = String(loungeReplyDrafts[rkey] || '').trim();
+  if (!text) return;
+  const parent = ((DATA && DATA.lounge) || []).find(m => m && ('R' + m.row) === rkey);
+  if (!parent) return;
+  const time = loungeNowStr();
+  const msg = { time: time, name: '세나', tag: '답글', text: text, live: false, ts: Date.now(), replyTo: rkey };
+  window._liveLounge = window._liveLounge || [];
+  window._liveLounge.push(msg);
+  if (window._liveLounge.length > 40) window._liveLounge = window._liveLounge.slice(-40);
+  const pend = loadLoungePending();
+  pend.push(msg);
+  saveLoungePending(pend);
+  delete loungeReplyDrafts[rkey];
+  loungeReplyOpenKey = '';
+  renderLounge();
+  if (LOUNGE_SAVE_V2) {
+    postLoungeWebhook({ kind: 'lounge', name: '세나', tag: '답글', text: text, time: time, replyTo: rkey })
+      .then(() => loungeFlash('✓ 답글 시트 저장 요청 보냄', '#15803D'))
+      .catch(() => loungeFlash('답글 저장 요청 실패 · 화면에는 남아 있어', '#B91C1C'));
+  } else {
+    loungeFlash('답글은 이 기기에만 임시 저장됨 · 시트 저장은 아직 연결 전');
+  }
+}
 function renderLounge() {
   const el = document.getElementById('lounge-list');
   if (!el) return;
   pruneLoungePending();
+  pruneLoungeRxPending();
+  const v2note = document.getElementById('lounge-v2-note');
+  if (v2note) v2note.style.display = LOUNGE_SAVE_V2 ? 'none' : '';
   const sheetMsgs = ((DATA && DATA.lounge) || []).map((m, i) => ({ m: m, i: i, ts: loungeParseTs(m.time) }));
   const pendMsgs = loadLoungePending().map((m, i) => ({ m: m, i: i + 200000, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)) }));
   const liveMsgs = (window._liveLounge || []).map((m, i) => ({ m: m, i: i + 100000, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)) }));
@@ -4772,6 +5011,7 @@ function renderLounge() {
       seen[k] = 1;
       return true;
     });
+  window._loungeView = msgs;
   if (!msgs.length) {
     el.innerHTML = '<div class="empty-card"><div class="empty-ico">☕</div><b>아직 올라온 잡담이 없어</b><p>위 입력창에 한마디 남기면 팀이 바로 답해요.</p></div>';
     return;
@@ -4784,19 +5024,62 @@ function renderLounge() {
     '아이미': { bg: '#F7F4FE', bd: '#CEC1F0', ava: '#E8E0FB', emoji: '📊' },
     '유키': { bg: '#EFF9FF', bd: '#9AD6F5', ava: '#D6EEFB', emoji: '❄️' },
   };
-  el.innerHTML = msgs.map(m => {
+  const rxPending = loadLoungeRxPending();
+  const collapsed = loadLoungeCollapsed();
+  const idxOf = new Map(msgs.map((m, i) => [m, i]));
+  const bubbleHtml = (m, idx, opt) => {
+    opt = opt || {};
     const p = palette[m.name] || { bg: 'var(--card)', bd: 'var(--border)', ava: '#F1F5F3', emoji: '👤' };
     const isLive = Boolean(m.live);
     const tagHtml = isLive
       ? '<span class="lng-tag live">☕ 라운지 톡</span>'
       : `<span class="lng-tag">${esc(m.tag || '잡담')}</span>`;
-    return `<div class="lng-row">
+    const groups = loungeRxEffective(m, rxPending);
+    const badges = groups.map((g, gi) => {
+      const total = g.names.length + g.anon;
+      if (!total) return '';
+      const mine = g.names.includes('세나');
+      const who = g.names.concat(g.anon ? ['+' + g.anon] : []).join(', ');
+      const label = (LOUNGE_RX_LABEL[loungeRxCanon(g.emoji)] || '리액션') + (who ? ' · ' + who : '');
+      return `<button type="button" class="rx-badge${mine ? ' on' : ''}" title="${escAttr(label)}" onclick="loungeClickRx(${idx},${gi})">${esc(g.emoji)} ${total}</button>`;
+    }).join('');
+    const hasRow = Boolean(m.row);
+    const foot = `<div class="lng-foot">${badges}`
+      + `<button type="button" class="rx-add-btn" title="리액션 달기" aria-label="리액션 달기" onclick="loungeToggleRxPicker(${idx})">＋</button>`
+      + (hasRow && !opt.isReply && opt.replies ? `<button type="button" class="lng-reply-btn" onclick="loungeToggleThread('R${m.row}')">↳ 답글 ${opt.replies} ${opt.isCollapsed ? '▸' : '▾'}</button>` : '')
+      + (hasRow && !opt.isReply ? `<button type="button" class="lng-reply-btn" onclick="loungeOpenReply('R${m.row}')">✎ 답글 달기</button>` : '')
+      + `</div>`;
+    const pick = (loungeRxPickIdx === idx) ? '<div class="rx-pick">' + LOUNGE_RX_EMOJI.map(e => {
+      const on = groups.some(g => g.emoji === e && g.names.includes('세나'));
+      return `<button type="button" class="rx-pick-btn${on ? ' on' : ''}" title="${escAttr(LOUNGE_RX_LABEL[e])}" onclick="loungeSetRx(${idx}, '${e}')">${e}<span>${esc(LOUNGE_RX_LABEL[e])}</span></button>`;
+    }).join('') + '</div>' : '';
+    return `<div class="lng-row${opt.isReply ? ' lng-reply' : ''}">
       <div class="lng-ava" style="background:${p.ava};">${p.emoji}</div>
       <div class="lng-bubble" style="background:${p.bg};border-color:${p.bd};${isLive ? 'border-style:dashed;' : ''}">
         <div class="lng-head"><b>${esc(m.name || '-')}</b>${tagHtml}<span class="lng-time">${esc((m.time || '').slice(5, 16))}</span></div>
         <div class="lng-text">${esc(m.text)}</div>
+        ${foot}${pick}
       </div>
     </div>`;
+  };
+  const threads = loungeThreads(msgs);
+  el.innerHTML = threads.map(t => {
+    const m = t.root;
+    const idx = idxOf.get(m);
+    const rkey = m.row ? ('R' + m.row) : '';
+    const n = t.replies.length;
+    const isCol = Boolean(rkey && n && collapsed[rkey]);
+    let html = bubbleHtml(m, idx, { replies: n, isCollapsed: isCol });
+    if (rkey && n && !isCol) {
+      html += '<div class="lng-replies">' + t.replies.map(r => bubbleHtml(r, idxOf.get(r), { isReply: true })).join('') + '</div>';
+    }
+    if (rkey && loungeReplyOpenKey === rkey) {
+      html += `<div class="lng-reply-box">
+        <textarea id="lng-reply-input" class="lng-reply-input" rows="1" autocomplete="off" placeholder="↳ ${escAttr(m.name || '')}에게 답글 남기기…" oninput="loungeReplyDraft('${rkey}', this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing&&!event.shiftKey){event.preventDefault();loungeSendReply('${rkey}');}">${esc(loungeReplyDrafts[rkey] || '')}</textarea>
+        <button type="button" class="f-btn active" style="padding:8px 11px;font-size:11.5px;" onclick="loungeSendReply('${rkey}')">답글</button>
+      </div>` + (LOUNGE_SAVE_V2 ? '' : '<div class="lng-reply-hint">지금은 이 기기에만 임시 저장돼 (시트 자동 저장은 다음 업데이트)</div>');
+    }
+    return `<div class="lng-thread"${rkey ? ` data-thread="${escAttr(rkey)}"` : ''}>${html}</div>`;
   }).join('');
 }
 function renderOpinions() {

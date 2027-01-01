@@ -1990,6 +1990,56 @@ def build_completed_archive(rows: list, *, counts: dict = None) -> tuple:
     return records, aliases
 
 
+def _lounge_stamp_key(value):
+    """Match a lounge timestamp across '2027-01-01 9:05' and '2027-01-01 09:05 JST'."""
+    m = re.match(r"\s*(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})", str(value or ""))
+    if not m:
+        return ""
+    return "%04d-%02d-%02d %02d:%02d" % tuple(int(g) for g in m.groups())
+
+
+def _lounge_reply_row(raw, entries, self_row):
+    """Resolve a '답글대상' cell (R381 / 381 / 시각|이름) to a parent sheet row."""
+    ref = str(raw or "").strip()
+    if not ref:
+        return 0
+    m = re.fullmatch(r"[Rr]?\s*(\d{1,6})", ref)
+    if m:
+        row = int(m.group(1))
+        if row != self_row and any(e.get("row") == row for e in entries):
+            return row
+        return 0
+    if "|" in ref:
+        stamp, _, who = ref.partition("|")
+        key = (_lounge_stamp_key(stamp), who.strip())
+        for e in entries:
+            if e.get("row") != self_row and (_lounge_stamp_key(e.get("time")), str(e.get("name") or "").strip()) == key:
+                return e.get("row") or 0
+    return 0
+
+
+def _lounge_entries(l_rows):
+    """Sheet rows (row 2+) with text → lounge entries, with reaction (E) and replyTo (F)."""
+    entries, refs = [], []
+    for row_no, r in enumerate((l_rows or [])[1:], start=2):
+        if len(r) < 4 or not str(r[3]).strip():
+            continue
+        entries.append({
+            "row": row_no,
+            "time": r[0] if len(r) > 0 else "",
+            "name": r[1] if len(r) > 1 else "",
+            "tag": r[2] if len(r) > 2 else "잡담",
+            "text": r[3] if len(r) > 3 else "",
+            "reaction": " ".join(str(r[4] if len(r) > 4 and r[4] is not None else "").split()),
+            "replyTo": "",
+        })
+        refs.append(r[5] if len(r) > 5 else "")
+    for entry, raw_ref in zip(entries, refs):
+        target = _lounge_reply_row(raw_ref, entries, entry["row"])
+        entry["replyTo"] = ("R%d" % target) if target else ""
+    return entries
+
+
 def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None, *, archive_records=None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
@@ -2093,16 +2143,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         uniq_brief.append(b)
     ceo_briefings = uniq_brief
 
-    lounge = []
-    for r in (l_rows or [])[1:]:
-        if len(r) < 4 or not str(r[3]).strip():
-            continue
-        lounge.append({
-            "time": r[0] if len(r) > 0 else "",
-            "name": r[1] if len(r) > 1 else "",
-            "tag": r[2] if len(r) > 2 else "잡담",
-            "text": r[3] if len(r) > 3 else "",
-        })
+    lounge = _lounge_entries(l_rows)
 
     airbnb_monthly = airbnb_rows or []
     if not airbnb_monthly:
@@ -2763,9 +2804,38 @@ def expected_core_projection(q_rows, o_rows, d_rows, l_rows, *, archive_records=
         opinions.append(op)
     if not l_rows or normalized(at(l_rows[0], 3)) not in {"내용", "메시지"}:
         fail("lounge_header")
-    lounge = [{"time": at(row, 0), "name": at(row, 1), "tag": at(row, 2),
-               "text": at(row, 3)}
-              for row in l_rows[1:] if len(row) >= 4 and str(at(row, 3)).strip()]
+    # Lounge E열(리액션)·F열(답글대상) too: rebuilt here without the publishing helper.
+    lounge, lounge_refs = [], []
+    for offset, row in enumerate(l_rows[1:]):
+        if len(row) < 4 or not str(at(row, 3)).strip():
+            continue
+        lounge.append({
+            "row": offset + 2,
+            "time": at(row, 0), "name": at(row, 1), "tag": at(row, 2), "text": at(row, 3),
+            "reaction": " ".join(str(at(row, 4)).split()), "replyTo": "",
+        })
+        lounge_refs.append(at(row, 5))
+
+    def lounge_stamp(value):
+        m = re.match(r"\s*(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})", str(value or ""))
+        return "%04d-%02d-%02d %02d:%02d" % tuple(int(g) for g in m.groups()) if m else ""
+
+    def lounge_parent(raw, self_row):
+        ref = str(raw or "").strip()
+        if re.fullmatch(r"[Rr]?\s*\d{1,6}", ref):
+            n = int(re.sub(r"\D", "", ref))
+            return n if n != self_row and any(x["row"] == n for x in lounge) else 0
+        if "|" in ref:
+            stamp, _, who = ref.partition("|")
+            key = (lounge_stamp(stamp), who.strip())
+            for x in lounge:
+                if x["row"] != self_row and (lounge_stamp(x["time"]), str(x["name"]).strip()) == key:
+                    return x["row"]
+        return 0
+
+    for entry, raw_ref in zip(lounge, lounge_refs):
+        parent = lounge_parent(raw_ref, entry["row"])
+        entry["replyTo"] = ("R%d" % parent) if parent else ""
     done, decisions = archive_projection(d_rows)
     if archive_records is not None and done != archive_records:
         fail("archive_records")

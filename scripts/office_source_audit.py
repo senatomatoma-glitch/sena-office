@@ -7,7 +7,7 @@ class IncompleteBatch(RuntimeError):
     """An unusable successful response, not a transport or permissions error."""
 
 
-CORE_RANGES = ("접수 큐!A5:Q", "의견 정리!A1:G", "완료 보관!A1:R", "💬 라운지!A1:D")
+CORE_RANGES = ("접수 큐!A5:Q", "의견 정리!A1:G", "완료 보관!A1:R", "💬 라운지!A1:F")
 
 
 def core_row_counts(batch):
