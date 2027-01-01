@@ -13,12 +13,12 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2027-01-02T02:38:18+09:00",
-  "updated_at_unix": 1798825098,
+  "updated_at": "2027-01-02T03:03:05+09:00",
+  "updated_at_unix": 1798826585,
   "current": {
-    "time": "2027-01-02T02:30",
+    "time": "2027-01-02T03:00",
     "temp": 1,
-    "temp_raw": 1.1,
+    "temp_raw": 1.0,
     "feels": -4,
     "humidity": 70,
     "code": 0,
@@ -28,10 +28,10 @@
     "label_ja": "晴れ",
     "icon": "☀️",
     "precip": 0.0,
-    "precip_prob": 1,
+    "precip_prob": 0,
     "cloud": 5,
     "wind_speed": 13.7,
-    "wind_dir_deg": 268.0,
+    "wind_dir_deg": 267.0,
     "wind_dir": "서",
     "is_day": false
   },
@@ -41,7 +41,7 @@
     "max": 6,
     "min_raw": 1.0,
     "max_raw": 6.3,
-    "precip_prob_max": 1,
+    "precip_prob_max": 0,
     "sunrise": "07:05",
     "sunset": "16:58",
     "code": 71
