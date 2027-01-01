@@ -2214,7 +2214,8 @@
   .os-sns-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
   .os-sns-name { font-size: 10.5px; font-weight: 900; color: #33564D; }
   .os-sns-name em { font-style: normal; font-weight: 800; color: #8AA096; margin-left: 3px; font-size: 9.5px; }
-  .os-sns-val { font-size: 10.5px; font-weight: 900; color: #1D4038; text-align: right; white-space: nowrap; }
+  .os-sns-val { font-size: 11px; font-weight: 900; color: #1D4038; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.1px; }
+  .os-sns-val.miss { font-size: 10px; font-weight: 800; color: #8AA096; }
   .os-sns-bar { grid-column: 1 / -1; height: 9px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
   .os-sns-bar i { display: block; height: 100%; border-radius: 999px; }
   .os-sns-note { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; overflow-wrap: break-word; }
@@ -4222,26 +4223,24 @@ function osMsRgn(key) {
   renderOshisteTab();
 }
 function osSnsCard(sel) {
-  // 📣 4대 SNS 실측 합계 — 선택 지역의 denom·보유 팀 수·비율·실측 합계. 전체는 기존 분모/숫자 그대로.
+  // 📣 4대 SNS 보유 현황 — 선택 지역의 총 팀 수(분모)와 플랫폼별 보유 팀 수·비율. 전체는 기존 분모 그대로.
   const d = (DATA && DATA.oshiste) || {};
   const sns = d.sns || {}, pf = d.profile || {}, tm = d.teams || {};
-  if (!sns.ok) return { head: '확인 불가', body: '<div class="os-na-note">SNS 합계를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>', key: 'all' };
+  if (!sns.ok) return { head: '확인 불가', body: '<div class="os-na-note">SNS 보유 현황을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>', key: 'all' };
   const by = sns.by_region || {};
   const list = osRgnList(by);
   const key = osRgnPick(by, sel);
   const label = (osRgnDefs().find(c => c[0] === key) || ['', '전체'])[1];
-  let denom = null, teamsCnt = null, counts = {}, totals = {};
+  let denom = null, teamsCnt = null, counts = {};
   if (key === 'all') {
     denom = (pf.ok && Number(pf.total) > 0) ? Number(pf.total) : ((tm.ok && Number(tm.idol) > 0) ? Number(tm.idol) : null);
     teamsCnt = sns.teams;
     counts = sns.team_counts || {};
-    totals = sns.totals || {};
   } else {
     const e = by[key] || {};
     denom = Number(e.denom) > 0 ? Number(e.denom) : null;
     teamsCnt = (e.teams === null || e.teams === undefined) ? null : Number(e.teams);
     counts = e.team_counts || {};
-    totals = e.totals || {};
   }
   const denomTxt = denom ? (key === 'all' ? `전체 아이돌 ${osNum(denom)}팀` : `${label} 아이돌 ${osNum(denom)}팀`) : '';
   const rowsDef = [['X', 'x', '#4E9C86'], ['YouTube', 'youtube', '#F2789B'], ['Instagram', 'instagram', '#F0A35E'], ['TikTok', 'tiktok', '#6C8FD6']];
@@ -4250,33 +4249,30 @@ function osSnsCard(sel) {
     const cnt = (rawCnt === null || rawCnt === undefined || !isFinite(Number(rawCnt))) ? null : Number(rawCnt);
     const pct = (denom && cnt !== null) ? cnt / denom * 100 : null;
     const w = (pct !== null && pct > 0) ? Math.max(2, Math.round(pct * 10) / 10) : 0;
-    const rawVal = totals[r[1]];
-    const val = (rawVal === null || rawVal === undefined || !isFinite(Number(rawVal))) ? null : Number(rawVal);
-    const cntTxt = cnt === null ? '' : (cnt === 0 ? '미수집' : `${osNum(cnt)}팀${pct !== null ? ' · ' + pct.toFixed(1) + '%' : ''}`);
+    const held = cnt !== null && cnt > 0;
+    const valTxt = held ? (denom ? `${osNum(cnt)} / ${osNum(denom)}팀 · ${pct.toFixed(1)}%` : `${osNum(cnt)}팀`) : '미수집';
     return `<div class="os-sns-row">
-      <span class="os-sns-name">${r[0]}${cntTxt ? `<em>${cntTxt}</em>` : ''}</span>
-      <span class="os-sns-val">${val !== null ? osNum(val) : '—'}</span>
+      <span class="os-sns-name">${r[0]}</span>
+      <span class="os-sns-val${held ? '' : ' miss'}">${valTxt}</span>
       <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
     </div>`;
   }).join('');
   let note;
   if (denom) {
-    note = `막대는 ${denomTxt} 중 그 플랫폼을 보유한 팀 수 비율, 오른쪽 숫자는 X(그룹 멤버 합계) + YouTube 구독자 + Instagram 팔로워 + TikTok 팔로워의 실측 합계예요. 수집하지 않은 플랫폼은 0이 아니라 합계에서 뺐고, 한 팀이 여러 플랫폼을 함께 보유하면 비율 합계는 100%를 넘을 수 있어요.`;
+    note = `막대와 오른쪽 숫자는 ${denomTxt} 중 그 플랫폼을 보유한 팀 수와 비율이에요. 수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었고, 한 팀이 여러 플랫폼을 함께 보유하면 비율 합계는 100%를 넘을 수 있어요.`;
     if (key !== 'all') {
-      const uncolSns = rowsDef.filter(r => { const raw = totals[r[1]]; return raw === null || raw === undefined; }).length;
       if (teamsCnt === 0) note += ' 이 지역은 아직 SNS 실측이 집계된 팀이 없어요.';
-      else if (uncolSns) note += ' 실측하지 못한 플랫폼은 0이 아니라 미수집(—)으로 두었어요.';
       note += ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.';
     }
   } else {
-    note = '전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요. 오른쪽 숫자는 X(그룹 멤버 합계) + YouTube 구독자 + Instagram 팔로워 + TikTok 팔로워의 실측 합계예요.';
+    note = '전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요. 수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었어요.';
   }
   const head = (denomTxt ? denomTxt + ' 기준 · ' : '') + (teamsCnt ? osNum(teamsCnt) + '팀 집계 · ' : '') + esc(osDateShort(sns.as_of)) + ' 기준';
   const body = osRgnChips('sns', list, key) + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
   return { head, body, key };
 }
 function osMsCard(sel) {
-  // 👤 멤버 3대 SNS 보유 현황 — 선택 지역의 총 멤버(분모)·보유 인원·비율·팔로워 합계·미수집. 전체는 기존 숫자 그대로.
+  // 👤 멤버 3대 SNS 보유 현황 — 선택 지역의 총 멤버(분모)와 SNS별 보유 멤버 수·비율·미수집. 전체는 기존 분모 그대로.
   const d = (DATA && DATA.oshiste) || {};
   const ms = d.member_sns || {}, fl = d.followers || {};
   if (!ms.ok) return { head: '확인 불가', body: '<div class="os-na-note">멤버 SNS 보유 현황을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>', key: 'all' };
@@ -4284,14 +4280,14 @@ function osMsCard(sel) {
   const list = osRgnList(by);
   const key = osRgnPick(by, sel);
   const label = (osRgnDefs().find(c => c[0] === key) || ['', '전체'])[1];
-  let denom = null, counts = {}, followers = {}, uncol = {};
+  let denom = null, counts = {}, uncol = {};
   if (key === 'all') {
     denom = (fl.ok && Number(fl.total_members) > 0) ? Number(fl.total_members) : null;
-    counts = ms.counts || {}; followers = ms.followers || {}; uncol = ms.uncollected || {};
+    counts = ms.counts || {}; uncol = ms.uncollected || {};
   } else {
     const e = by[key] || {};
     denom = Number(e.total_members) > 0 ? Number(e.total_members) : null;
-    counts = e.counts || {}; followers = e.followers || {}; uncol = e.uncollected || {};
+    counts = e.counts || {}; uncol = e.uncollected || {};
   }
   const denomTxt = denom ? (key === 'all' ? `총 멤버 ${osNum(denom)}명` : `${label} 멤버 ${osNum(denom)}명`) : '';
   const rowsDef = [['X', 'x', '#4E9C86'], ['Instagram', 'instagram', '#F0A35E'], ['TikTok', 'tiktok', '#6C8FD6']];
@@ -4300,12 +4296,11 @@ function osMsCard(sel) {
     const cnt = (rawCnt === null || rawCnt === undefined || !isFinite(Number(rawCnt))) ? null : Number(rawCnt);
     const pct = (denom && cnt !== null) ? cnt / denom * 100 : null;
     const w = (pct !== null && pct > 0) ? Math.max(2, Math.round(pct * 10) / 10) : 0;
-    const rawFol = followers[r[1]];
-    const fol = (rawFol === null || rawFol === undefined || !isFinite(Number(rawFol))) ? null : Number(rawFol);
-    const cntTxt = (cnt === null || cnt === 0) ? '미수집' : `${osNum(cnt)}명${pct !== null ? ' · ' + pct.toFixed(1) + '%' : ''}`;
+    const held = cnt !== null && cnt > 0;
+    const valTxt = held ? (denom ? `${osNum(cnt)} / ${osNum(denom)}명 · ${pct.toFixed(1)}%` : `${osNum(cnt)}명`) : '미수집';
     return `<div class="os-sns-row">
-      <span class="os-sns-name">${r[0]}<em>${cntTxt}</em></span>
-      <span class="os-sns-val">${fol !== null ? osNum(fol) : '—'}</span>
+      <span class="os-sns-name">${r[0]}</span>
+      <span class="os-sns-val${held ? '' : ' miss'}">${valTxt}</span>
       <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
     </div>`;
   }).join('');
@@ -4313,9 +4308,10 @@ function osMsCard(sel) {
     (uncol.instagram !== null && uncol.instagram !== undefined) ? `Instagram ${osNum(uncol.instagram)}명` : '',
     (uncol.tiktok !== null && uncol.tiktok !== undefined) ? `TikTok ${osNum(uncol.tiktok)}명` : '',
   ].filter(Boolean).join(' · ');
+  const uncolNote = uncolTxt ? ` 미수집 멤버(${uncolTxt})는 0으로 세지 않고 뺐어요.` : ' 수집하지 않은 SNS는 0으로 세지 않고 미수집으로 두었어요.';
   const note = denom
-    ? `막대는 ${denomTxt} 중 그 SNS를 보유(실측 확인)한 멤버 수 비율, 오른쪽 숫자는 보유 멤버의 팔로워 합계예요.` + (uncolTxt ? ` 미수집 멤버(${uncolTxt})는 0으로 세지 않고 뺐어요.` : '') + (key === 'all' ? '' : ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.')
-    : '총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요. 왼쪽은 보유 멤버 수, 오른쪽은 팔로워 합계예요.';
+    ? `막대와 오른쪽 숫자는 ${denomTxt} 중 그 SNS를 보유(실측 확인)한 멤버 수와 비율이에요.` + uncolNote + (key === 'all' ? '' : ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.')
+    : '총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요.' + uncolNote;
   const head = (denomTxt ? denomTxt + ' 기준 · ' : '') + esc(osWhen(ms.as_of)) + ' 기준';
   const body = osRgnChips('ms', list, key) + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
   return { head, body, key };
@@ -4406,10 +4402,10 @@ function renderOshisteTab() {
     : '<div class="os-na-note">프로필 커버리지를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
   </div>`;
 
-  // 📣 4대 SNS 실측 합계 · 👤 멤버 3대 SNS 보유 현황 — 카드별 지역 칩 선택(box.dataset)에 따라 지역별 집계를 그린다.
+  // 📣 4대 SNS 보유 현황 · 👤 멤버 3대 SNS 보유 현황 — 카드별 지역 칩 선택(box.dataset)에 따라 지역별 집계를 그린다.
   const snsView = osSnsCard(box.dataset.snsRgn || 'all');
   const snsBarsCard = `<div class="os-card">
-    <div class="os-card-hd"><h3>📣 4대 SNS 실측 합계</h3><span>${esc(snsView.head)}</span></div>
+    <div class="os-card-hd"><h3>📣 4대 SNS 보유 현황</h3><span>${esc(snsView.head)}</span></div>
     ${snsView.body}
   </div>`;
   const msView = osMsCard(box.dataset.msRgn || 'all');
