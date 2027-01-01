@@ -4295,6 +4295,42 @@ function renderOshisteTab() {
     : '<div class="os-na-note">SNS 합계를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
   </div>`;
 
+  // 👤 멤버 3대 SNS 보유 현황 — 분모는 idol_member_followers.json 의 총 멤버(total_members) 실측값.
+  const ms = d.member_sns || {};
+  const msCounts = ms.counts || {};
+  const msFollowers = ms.followers || {};
+  const msUncol = ms.uncollected || {};
+  const msDenom = (fl.ok && Number(fl.total_members) > 0) ? Number(fl.total_members) : null;
+  const msDenomTxt = msDenom ? `총 멤버 ${osNum(msDenom)}명` : '';
+  const msRows = [['X', 'x', '#4E9C86'], ['Instagram', 'instagram', '#F0A35E'], ['TikTok', 'tiktok', '#6C8FD6']];
+  const msBars = msRows.map(r => {
+    const rawCnt = msCounts[r[1]];
+    const cnt = (rawCnt === null || rawCnt === undefined || !isFinite(Number(rawCnt))) ? null : Number(rawCnt);
+    const pct = (msDenom && cnt !== null) ? cnt / msDenom * 100 : null;
+    const w = (pct !== null && pct > 0) ? Math.max(2, Math.round(pct * 10) / 10) : 0;
+    const rawFol = msFollowers[r[1]];
+    const fol = (rawFol === null || rawFol === undefined || !isFinite(Number(rawFol))) ? null : Number(rawFol);
+    const cntTxt = cnt !== null ? `${osNum(cnt)}명${pct !== null ? ' · ' + pct.toFixed(1) + '%' : ''}` : '미수집';
+    return `<div class="os-sns-row">
+      <span class="os-sns-name">${r[0]}<em>${cntTxt}</em></span>
+      <span class="os-sns-val">${fol !== null ? osNum(fol) : '—'}</span>
+      <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
+    </div>`;
+  }).join('');
+  const msUncolTxt = [
+    (msUncol.instagram !== null && msUncol.instagram !== undefined) ? `Instagram ${osNum(msUncol.instagram)}명` : '',
+    (msUncol.tiktok !== null && msUncol.tiktok !== undefined) ? `TikTok ${osNum(msUncol.tiktok)}명` : '',
+  ].filter(Boolean).join(' · ');
+  const msNote = msDenom
+    ? `막대는 ${msDenomTxt} 중 그 SNS를 보유(실측 확인)한 멤버 수 비율, 오른쪽 숫자는 보유 멤버의 팔로워 합계예요.` + (msUncolTxt ? ` 미수집 멤버(${msUncolTxt})는 0으로 세지 않고 뺐어요.` : '')
+    : '총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요. 왼쪽은 보유 멤버 수, 오른쪽은 팔로워 합계예요.';
+  const memberSnsCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>👤 멤버 3대 SNS 보유 현황</h3><span>${ms.ok ? (msDenomTxt ? msDenomTxt + ' 기준 · ' : '') + esc(osWhen(ms.as_of)) + ' 기준' : '확인 불가'}</span></div>
+    ${ms.ok ? `<div class="os-sns-list">${msBars}</div>
+    <div class="os-sns-note">${esc(msNote)}</div>`
+    : '<div class="os-na-note">멤버 SNS 보유 현황을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
   const rules = [
     ['1', '새 공연 갱신', `<span class="os-dot ${anyOk ? 'os-dot-live' : 'os-dot-off'}"></span>5분 자동 · ${anyOk ? '가동 중' : '확인 불가'}`],
     ['2', '지난 공연 숨김', '<span class="os-dot os-dot-live"></span>종료 시각 기준 · 가동 중'],
@@ -4378,7 +4414,7 @@ function renderOshisteTab() {
   const notice = anyOk ? '' : '<div class="os-na-note">oshiste.com 공개 데이터를 불러오지 못했어요. 숫자는 확인 불가로 두었고, 다음 5분 동기화에서 다시 확인합니다.</div>';
   box.innerHTML = notice
     + `<div class="os-kpis">${eventsCard}${rosterCard}${profileCard}${snsCard}</div>`
-    + eventRegionCard + gaugeCard + regionCard + tierCard + topCard + snsBarsCard + rulesCard + linksCard + tkCard;
+    + eventRegionCard + gaugeCard + regionCard + tierCard + topCard + snsBarsCard + memberSnsCard + rulesCard + linksCard + tkCard;
   box.dataset.rendered = '1';
 }
 function renderRealEstateBoard() {

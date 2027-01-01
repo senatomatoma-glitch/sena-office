@@ -45,6 +45,7 @@ const LIVE = {
     events: { ok: true, total: 2934, open: 441, full: 84, na: 2409, window_from: '2026-12-31', window_to: '2027-07-25', as_of: '2027-01-01T10:55:07+09:00' },
     profile: { ok: true, pct: 91.37, covered: 3450, total: 3776, empty: 326, actionable: 324, hold_kids: 2, updated_at: '2027-01-01' },
     sns: { ok: true, total: 104861296, totals: { x: 59044144, youtube: 20027757, instagram: 9001614, tiktok: 16787781 }, teams: 1385, team_counts: { x: 1385, youtube: 1031, instagram: 648, tiktok: 634 }, as_of: '2027-01-01T09:46:15+09:00' },
+    member_sns: { ok: true, members: 6944, counts: { x: 6944, instagram: 2956, tiktok: 2878 }, followers: { x: 58559933, instagram: 52683862, tiktok: 60404934 }, uncollected: { instagram: 3988, tiktok: 4066 }, as_of: '2027-01-01T09:44:48+09:00' },
     followers: { ok: true, members: 6944, total_members: 8077, teams: 1385, checked_at: '2026-12-31 23:55 JST', as_of: '2027-01-01T09:44:48+09:00' },
     teams: { ok: true, registered: 5325, idol: 3776, as_of: '2027-01-01T11:52:02+09:00' },
     event_regions: {
@@ -258,7 +259,7 @@ test('4대 SNS 막대는 전체 아이돌팀(pf.total) 기준 보유 팀 수 비
   env.renderOshisteTab();
   const start = box.innerHTML.indexOf('📣 4대 SNS 실측 합계');
   assert.ok(start > 0);
-  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'));
   // 분모 = 프로필 커버리지의 전체 아이돌팀 3,776팀 (sns.teams 1,385팀이 분모가 아니다)
   assert.ok(card.includes('전체 아이돌 3,776팀 기준'));
   assert.ok(card.includes('1,385팀 집계'));
@@ -308,13 +309,75 @@ test('4대 SNS 막대는 팀 수가 없으면 0으로 그리지 않고, 전체 �
   noDenom.oshiste.teams.idol = null;
   const b = mount(noDenom);
   b.env.renderOshisteTab();
-  const card = b.box.innerHTML.slice(b.box.innerHTML.indexOf('📣 4대 SNS 실측 합계'), b.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card = b.box.innerHTML.slice(b.box.innerHTML.indexOf('📣 4대 SNS 실측 합계'), b.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'));
   assert.ok(card.includes('<em>1,385팀</em>'));
   assert.ok(!card.includes('%</em>'));
   assert.ok(!card.includes('width:100%;background:#4E9C86;'));
   assert.ok(card.includes('width:0%;background:#4E9C86;'));
   assert.ok(card.includes('전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
   assert.ok(card.includes('<span class="os-sns-val">59,044,144</span>'));
+});
+
+test('멤버 3대 SNS 보유 현황은 총 멤버(pf 없이 fl.total_members) 기준 3개 플랫폼 막대와 보유 인원·비율·팔로워 합계를 그린다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  const start = box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황');
+  assert.ok(start > 0);
+  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  // 분모 = 총 멤버 8,077명 (SNS 집계 멤버 6,944명이 아니다)
+  assert.ok(card.includes('총 멤버 8,077명 기준'));
+  assert.ok(card.includes('01-01 09:44 기준'));
+  // 플랫폼은 X·Instagram·TikTok 3개만 (개인 YouTube 없음)
+  assert.equal((card.match(/class="os-sns-row"/g) || []).length, 3);
+  assert.ok(card.includes('<span class="os-sns-name">X<em>6,944명 · 86.0%</em></span>'));
+  assert.ok(card.includes('<span class="os-sns-name">Instagram<em>2,956명 · 36.6%</em></span>'));
+  assert.ok(card.includes('<span class="os-sns-name">TikTok<em>2,878명 · 35.6%</em></span>'));
+  assert.ok(!card.includes('YouTube'));
+  // 막대 길이 = 보유 멤버 수 / 총 멤버
+  assert.ok(card.includes('width:86%;background:#4E9C86;'));
+  assert.ok(card.includes('width:36.6%;background:#F0A35E;'));
+  assert.ok(card.includes('width:35.6%;background:#6C8FD6;'));
+  // 오른쪽 숫자 = 보유 멤버 팔로워 합계
+  assert.ok(card.includes('<span class="os-sns-val">58,559,933</span>'));
+  assert.ok(card.includes('<span class="os-sns-val">52,683,862</span>'));
+  assert.ok(card.includes('<span class="os-sns-val">60,404,934</span>'));
+  // 미수집은 0으로 세지 않고 안내에 그대로 표시
+  assert.ok(card.includes('미수집 멤버(Instagram 3,988명 · TikTok 4,066명)는 0으로 세지 않고 뺐어요'));
+});
+
+test('멤버 3대 SNS 보유 현황은 미수집 플랫폼을 0으로 만들지 않고, 총 멤버 수가 없으면 비율을 표시하지 않는다', () => {
+  const noCnt = JSON.parse(JSON.stringify(LIVE));
+  noCnt.oshiste.member_sns.counts.tiktok = null;
+  noCnt.oshiste.member_sns.followers.tiktok = null;
+  const a = mount(noCnt);
+  a.env.renderOshisteTab();
+  const card = a.box.innerHTML.slice(a.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), a.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  assert.ok(card.includes('<span class="os-sns-name">TikTok<em>미수집</em></span>'));
+  assert.ok(!card.includes('0명'));
+  assert.ok(card.includes('<span class="os-sns-val">—</span>'));
+  assert.ok(card.includes('width:0%;background:#6C8FD6;'));
+
+  // 총 멤버 수(followers)가 없으면 비율·막대를 비운다 (SNS 집계 멤버 6,944명을 분모로 쓰지 않는다)
+  const noDenom = JSON.parse(JSON.stringify(LIVE));
+  noDenom.oshiste.followers = { ok: false, members: null, total_members: null, teams: null, checked_at: '', as_of: '' };
+  const b = mount(noDenom);
+  b.env.renderOshisteTab();
+  const card2 = b.box.innerHTML.slice(b.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), b.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  assert.ok(card2.includes('<em>6,944명</em>'));
+  assert.ok(!card2.includes('%</em>'));
+  assert.ok(!card2.includes('width:86%;background:#4E9C86;'));
+  assert.ok(card2.includes('width:0%;background:#4E9C86;'));
+  assert.ok(card2.includes('총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
+  assert.ok(card2.includes('<span class="os-sns-val">58,559,933</span>'));
+
+  // member_sns 원천이 실패하면 카드만 확인 불가로 둔다
+  const srcFail = JSON.parse(JSON.stringify(LIVE));
+  srcFail.oshiste.member_sns = { ok: false, members: null, counts: { x: null, instagram: null, tiktok: null }, followers: { x: null, instagram: null, tiktok: null }, uncollected: { instagram: null, tiktok: null }, as_of: '' };
+  const c = mount(srcFail);
+  c.env.renderOshisteTab();
+  const card3 = c.box.innerHTML.slice(c.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), c.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  assert.ok(card3.includes('확인 불가'));
+  assert.ok(card3.includes('멤버 SNS 보유 현황을 확인할 수 없어요'));
 });
 
 test('지역별 공연 수는 가장 많은 지역 대비 막대와 건수·비율을 그린다', () => {

@@ -2048,6 +2048,7 @@ OSHISTE_SOURCES = {
     "events": "idol_availability.json",
     "profile": "targets/missing_profiles.json",
     "sns": "idol_sns_totals.json",
+    "member_sns": "idol_member_sns.json",
     "followers": "idol_member_followers.json",
     "teams": "idol_teams.json",
     # 지역별 프로필 커버리지 — 팀 활동 거점(base)이 빈 팀은 공연 지역으로 실측 보완한다.
@@ -2418,6 +2419,35 @@ def build_oshiste_board(fetcher=None) -> dict:
                 "as_of": _os_str(doc.get("generatedAt")),
             })
 
+    member_sns = {"ok": False, "members": None,
+                  "counts": {"x": None, "instagram": None, "tiktok": None},
+                  "followers": {"x": None, "instagram": None, "tiktok": None},
+                  "uncollected": {"instagram": None, "tiktok": None}, "as_of": ""}
+    doc = docs.get("member_sns")
+    if isinstance(doc, dict) and isinstance(doc.get("counts"), dict):
+        counts = doc["counts"]
+        counts_got = {k: _os_int(counts.get(k)) for k in ("x", "instagram", "tiktok")}
+        if any(v is not None for v in counts_got.values()):
+            # 팔로워 합계는 멤버별 실측값(수집하지 못한 플랫폼은 null)을 숫자만 더한다 — null 을 0으로 바꾸지 않는다.
+            sums, seen = {}, {}
+            rows = doc.get("members") if isinstance(doc.get("members"), list) else []
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                for k in ("x", "instagram", "tiktok"):
+                    val = _os_int(row.get(k))
+                    if val is not None:
+                        sums[k] = sums.get(k, 0) + val
+                        seen[k] = seen.get(k, 0) + 1
+            uncol = counts.get("uncollected") if isinstance(counts.get("uncollected"), dict) else {}
+            member_sns.update({
+                "ok": True, "members": _os_int(counts.get("members")),
+                "counts": counts_got,
+                "followers": {k: sums.get(k) if seen.get(k) else None for k in ("x", "instagram", "tiktok")},
+                "uncollected": {k: _os_int(uncol.get(k)) for k in ("instagram", "tiktok")},
+                "as_of": _os_str(doc.get("generatedAt")),
+            })
+
     followers = {"ok": False, "members": None, "total_members": None, "teams": None,
                  "checked_at": "", "as_of": ""}
     doc = docs.get("followers")
@@ -2474,6 +2504,7 @@ def build_oshiste_board(fetcher=None) -> dict:
         "event_regions": event_regions,
         "profile": profile,
         "sns": sns,
+        "member_sns": member_sns,
         "followers": followers,
         "teams": teams,
         "regions": regions,
@@ -3647,6 +3678,7 @@ def main():
         "events": (oshiste_board.get("events") or {}).get("total"),
         "coverage": (oshiste_board.get("profile") or {}).get("pct"),
         "sns_total": (oshiste_board.get("sns") or {}).get("total"),
+        "member_sns": (oshiste_board.get("member_sns") or {}).get("counts"),
         "event_regions": {r.get("key"): r.get("count") for r in ((oshiste_board.get("event_regions") or {}).get("rows") or [])},
         "regions": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("regions") or {}).get("rows") or [])},
         "tiers": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("tiers") or {}).get("rows") or [])},

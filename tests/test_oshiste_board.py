@@ -59,6 +59,15 @@ def fixture_docs():
                 {"name": "B", "x": 10, "youtube": None, "instagram": 3, "tiktok": 4, "total": 17},
             ],
         },
+        "idol_member_sns.json": {
+            "generatedAt": "2027-01-01T09:44:48+09:00",
+            "counts": {"members": 2, "x": 2, "instagram": 1, "tiktok": 1,
+                       "uncollected": {"instagram": 1, "tiktok": 1}},
+            "members": [
+                {"handle": "a", "x": 100, "instagram": 50, "tiktok": None},
+                {"handle": "b", "x": 10, "instagram": None, "tiktok": 4},
+            ],
+        },
         "idol_member_followers.json": {
             "generatedAt": "2027-01-01T09:44:48+09:00",
             "checkedAtLabel": "2026-12-31 23:55 JST",
@@ -128,6 +137,13 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(board["sns"]["total"], 217)
         self.assertEqual(board["sns"]["teams"], 2)
         self.assertEqual(board["sns"]["team_counts"], {"x": 2, "youtube": 1, "instagram": 1, "tiktok": 1})
+        # 멤버 3대 SNS 보유 현황 — counts 와 멤버별 팔로워 합계를 그대로 옮긴다(null 은 0으로 바꾸지 않는다)
+        self.assertTrue(board["member_sns"]["ok"])
+        self.assertEqual(board["member_sns"]["members"], 2)
+        self.assertEqual(board["member_sns"]["counts"], {"x": 2, "instagram": 1, "tiktok": 1})
+        self.assertEqual(board["member_sns"]["followers"], {"x": 110, "instagram": 50, "tiktok": 4})
+        self.assertEqual(board["member_sns"]["uncollected"], {"instagram": 1, "tiktok": 1})
+        self.assertEqual(board["member_sns"]["as_of"], "2027-01-01T09:44:48+09:00")
         self.assertEqual(board["followers"]["members"], 6944)
         self.assertEqual(board["followers"]["total_members"], 8077)
         self.assertEqual(board["followers"]["teams"], 1385)
@@ -288,10 +304,13 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertFalse(board["ok"])
         self.assertFalse(board["partial"])
         self.assertEqual(sorted(board["errors"]), sorted(office.OSHISTE_SOURCES))
-        for name in ("events", "profile", "sns", "followers", "teams", "regions", "tiers", "event_regions", "top_teams"):
+        for name in ("events", "profile", "sns", "member_sns", "followers", "teams", "regions", "tiers", "event_regions", "top_teams"):
             self.assertFalse(board[name]["ok"])
         self.assertIsNone(board["events"]["total"])
         self.assertIsNone(board["sns"]["total"])
+        self.assertIsNone(board["member_sns"]["members"])
+        self.assertEqual(board["member_sns"]["counts"], {"x": None, "instagram": None, "tiktok": None})
+        self.assertEqual(board["member_sns"]["followers"], {"x": None, "instagram": None, "tiktok": None})
         self.assertIsNone(board["teams"]["registered"])
         self.assertEqual(board["regions"]["rows"], [])
 
@@ -299,6 +318,7 @@ class OshisteBoardTests(unittest.TestCase):
         docs = fixture_docs()
         docs["idol_availability.json"] = {"summary": {"events": "2934"}}
         docs["idol_sns_totals.json"] = {"teams": [{"name": "A", "x": None}]}
+        docs["idol_member_sns.json"] = {"counts": {"members": True, "x": True, "instagram": None, "tiktok": None}}
         docs["idol_member_followers.json"] = {"counts": {"members": True}}
         board = office.build_oshiste_board(fetcher=make_fetcher(docs))
         self.assertFalse(board["events"]["ok"])
@@ -307,6 +327,9 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertIsNone(board["sns"]["total"])
         self.assertFalse(board["followers"]["ok"])
         self.assertIsNone(board["followers"]["members"])
+        self.assertFalse(board["member_sns"]["ok"])
+        self.assertEqual(board["member_sns"]["counts"], {"x": None, "instagram": None, "tiktok": None})
+        self.assertEqual(board["member_sns"]["followers"], {"x": None, "instagram": None, "tiktok": None})
 
     def test_core_hash_and_payload_carry_oshiste_section(self):
         board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
@@ -326,6 +349,7 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertIn("targets/missing_profiles.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_sns_totals.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_member_followers.json", office.OSHISTE_SOURCES.values())
+        self.assertIn("idol_member_sns.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_teams.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_portal_events.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_events_auto.json", office.OSHISTE_SOURCES.values())
