@@ -53,7 +53,13 @@ test('E열 리액션 문자열을 이모지별 이름/익명 수로 읽는다', 
   // ❤️(변형 선택자)와 ❤ 는 같은 이모지로 본다
   assert.equal(L.loungeRxParse('❤세나')[0].emoji, '❤️');
   assert.equal(L.loungeRxParse('❤️세나')[0].emoji, '❤️');
-  // 글자가 먼저 오는 토큰·빈 값은 무시
+  // 이모지 뒤에 띄어 쓴 이름·숫자도 앞 이모지에 붙인다 ('👀 미유 ✅ 세나')
+  assert.deepEqual(L.loungeRxParse('👀 미유,아카네 ✅ 세나 👍 2'), [
+    { emoji: '👀', names: ['미유', '아카네'], anon: 0 },
+    { emoji: '✅', names: ['세나'], anon: 0 },
+    { emoji: '👍', names: [], anon: 2 },
+  ]);
+  // 글자가 먼저 오는 첫 토큰·빈 값은 무시
   assert.deepEqual(L.loungeRxParse('  '), []);
   assert.deepEqual(L.loungeRxParse('미유'), []);
   assert.deepEqual(L.loungeRxParse(null), []);
@@ -63,6 +69,8 @@ test('리액션을 다시 시트에 쓸 문자열로 직렬화한다', () => {
   assert.equal(L.loungeRxText(L.loungeRxParse('👀미유,아카네 ✅세나')), '👀미유,아카네 ✅세나');
   assert.equal(L.loungeRxText(L.loungeRxParse('👍1 👀2 ✅1')), '👍1 👀2 ✅1');
   assert.equal(L.loungeRxText(L.loungeRxParse('🔥세나,미유')), '🔥세나,미유');
+  // 띄어 쓴 시트 표기도 표준형으로 정리
+  assert.equal(L.loungeRxText(L.loungeRxParse('👀 미유 , 아카네 ✅ 세나')), '👀미유,아카네 ✅세나');
 });
 
 test('내(세나) 토글이 시트 값과 합쳐진다', () => {

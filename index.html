@@ -4837,20 +4837,30 @@ function loungeRxCanon(e) {
   const n = loungeRxNorm(e);
   return LOUNGE_RX_EMOJI.find(x => loungeRxNorm(x) === n) || n;
 }
-/* '👀미유,아카네 ✅세나 👍2' → [{emoji:'👀',names:['미유','아카네'],anon:0}, ...] */
+/* '👀미유,아카네 ✅세나 👍2' → [{emoji:'👀',names:['미유','아카네'],anon:0}, ...]
+   '👀 미유' 처럼 띄어 쓴 이름·숫자,'미유 , 아카네' 처럼 쉼표 앞 공백도 받아 준다. */
 function loungeRxParse(raw) {
   const groups = [], by = {};
+  let last = null;
+  const put = (g, text) => {
+    const t = String(text || '').trim();
+    if (!t) return;
+    if (/^\d+$/.test(t)) { g.anon += parseInt(t, 10); return; }
+    t.split(/[,、/;·]+/).map(s => s.trim()).filter(Boolean).forEach(n => {
+      if (!/^[\p{L}\p{N}]+$/u.test(n)) return;
+      if (!g.names.includes(n)) g.names.push(n);
+    });
+  };
   String(raw || '').split(/\s+/).forEach(tok => {
     if (!tok) return;
-    const m = tok.match(/^([^\p{L}\p{N}]+)(.*)$/u);
-    if (!m) return;
+    const m = tok.match(/^([\p{Extended_Pictographic}\uFE0F\uFE0E]+)(.*)$/u);
+    if (!m) { if (last) put(last, tok); return; }
     const emoji = loungeRxCanon(m[1]);
     if (!emoji) return;
     let g = by[emoji];
     if (!g) { g = by[emoji] = { emoji: emoji, names: [], anon: 0 }; groups.push(g); }
-    const rest = String(m[2] || '').trim();
-    if (/^\d+$/.test(rest)) { g.anon += parseInt(rest, 10); return; }
-    rest.split(/[,、/]+/).map(s => s.trim()).filter(Boolean).forEach(n => { if (!g.names.includes(n)) g.names.push(n); });
+    last = g;
+    put(g, m[2]);
   });
   return groups.filter(g => g.names.length || g.anon);
 }
