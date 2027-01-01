@@ -13,14 +13,14 @@
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
   },
-  "updated_at": "2027-01-02T04:58:00+09:00",
-  "updated_at_unix": 1798833480,
+  "updated_at": "2027-01-02T05:13:06+09:00",
+  "updated_at_unix": 1798834386,
   "current": {
-    "time": "2027-01-02T04:45",
+    "time": "2027-01-02T05:00",
     "temp": 1,
-    "temp_raw": 0.9,
+    "temp_raw": 1.1,
     "feels": -4,
-    "humidity": 69,
+    "humidity": 67,
     "code": 0,
     "condition": "clear",
     "intensity": "none",
@@ -29,7 +29,7 @@
     "icon": "☀️",
     "precip": 0.0,
     "precip_prob": 0,
-    "cloud": 5,
+    "cloud": 7,
     "wind_speed": 13.6,
     "wind_dir_deg": 258.0,
     "wind_dir": "서남서",
@@ -38,29 +38,29 @@
   "today": {
     "date": "2027-01-02",
     "min": 1,
-    "max": 6,
+    "max": 7,
     "min_raw": 1.0,
-    "max_raw": 6.3,
+    "max_raw": 6.7,
     "precip_prob_max": 0,
     "sunrise": "07:05",
     "sunset": "16:58",
-    "code": 71
+    "code": 51
   },
   "tomorrow": {
     "date": "2027-01-03",
     "min": 0,
     "max": 6,
-    "min_raw": 0.0,
+    "min_raw": -0.0,
     "max_raw": 6.2,
     "precip_prob_max": 0,
-    "humidity": 63,
+    "humidity": 64,
     "sunrise": "07:05",
     "sunset": "16:58",
-    "code": 2,
-    "condition": "partly",
+    "code": 1,
+    "condition": "clear",
     "intensity": "none",
-    "label_ko": "구름 조금",
-    "label_ja": "晴れ時々くもり",
-    "icon": "⛅"
+    "label_ko": "대체로 맑음",
+    "label_ja": "晴れ",
+    "icon": "🌤️"
   }
 }
