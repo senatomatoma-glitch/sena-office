@@ -549,7 +549,8 @@ def browser_smoke(run, assets, pin, secret_pin):
                 # Verify actual rendered content, not only the existence of
                 # an empty container. Return booleans only, never business data.
                 tabs = {"queue": "#queue-summary", "realestate": "#real-estate-board",
-                        "airbnb": "#goal-board", "clean": "#clean-summary", "homecare": "#hc-board"}
+                        "airbnb": "#goal-board", "clean": "#clean-summary", "homecare": "#hc-board",
+                        "oshiste": "#oshiste-board"}
                 for tab, selector in tabs.items():
                     page.locator('button[data-tab="' + tab + '"]').click(timeout=10000)
                     page.locator("#tab-" + tab).wait_for(state="visible", timeout=10000)

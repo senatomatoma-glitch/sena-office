@@ -49,11 +49,13 @@ const el = (text, children={}) => ({
 });
 const opinions={'.empty-card':el('empty')}, lounge={'.empty-card':el('empty')};
 const briefing={'.card .t-title':el('waiting')};
-const document = el('', {
+const docChildren = {
     '#tab-queue.active #opinions-list':el('',opinions),
     '#tab-meeting.active #lounge-list':el('',lounge),
-    '#tab-briefing.active #ceo-briefing-list':el('',briefing)
-});
+    '#tab-briefing.active #ceo-briefing-list':el('',briefing),
+    '#lounge-chatter-list .lng-row':[]
+};
+const document = el('', docChildren);
 for (const panel of ['opinions','lounge','briefing']) assert.equal(matches(panel),true);
 DATA.opinions.push({topic:'Item',date:'',miyu:'a\nb',conclusion:'ok'});
 const op={'.op-topic':el('Item'),'.op-who':el('💬 팀'),'.op-done':el('✅ 결론 · ok'),
@@ -68,10 +70,17 @@ window._liveLounge.push({time:'2026-12-20 11:00',name:'Team',text:'Now',live:tru
 pending.push({time:'2026-12-20 09:00',name:'Team',text:'Earlier'});
 const msg=(tag,time,text)=>el('',{'.lng-head b':el('Team'),'.lng-time':el(time),
                                   '.lng-tag':el(tag),'.lng-text':el(text)});
+// 자동 잡담(live:true)은 기본 피드가 아니라 접힘 영역에만 있어야 한다
+lounge['.lng-row']=[msg('잡담','12-20 10:00','Hi'),msg('잡담','12-20 09:00','Earlier')];
+docChildren['#lounge-chatter-list .lng-row']=[msg('☕ 라운지 톡','12-20 11:00','Now')];
+assert.equal(matches('lounge'),true);
+// 기본 피드에 자동 잡담이 섞이면 실패
 lounge['.lng-row']=[msg('☕ 라운지 톡','12-20 11:00','Now'),msg('잡담','12-20 10:00','Hi'),
                     msg('잡담','12-20 09:00','Earlier')];
+assert.equal(matches('lounge'),false);
+lounge['.lng-row']=[msg('잡담','12-20 10:00','Hi'),msg('잡담','12-20 09:00','Earlier')];
 assert.equal(matches('lounge'),true);
-lounge['.lng-row'].splice(1,1);
+lounge['.lng-row'].splice(0,1);
 assert.equal(matches('lounge'),false);
 DATA.ceo_briefings.push({title:'[CEO 브리핑] 2026-12-20',date:'2026-12-20 12:00',author:'Team'},
                         {title:'Hidden'}, {title:'Other',date:'2026-12-20 09:00'});

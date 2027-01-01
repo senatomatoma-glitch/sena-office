@@ -2040,7 +2040,162 @@ def _lounge_entries(l_rows):
     return entries
 
 
-def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None, *, archive_records=None) -> dict:
+# ───────── 🎤 오시스테 탭 — oshiste.com 공개 요약 JSON 읽기 전용 (0 크레딧) ─────────
+OSHISTE_PUBLIC_BASE = "https://oshiste.com/data/"
+OSHISTE_SOURCES = {
+    "events": "idol_availability.json",
+    "profile": "targets/missing_profiles.json",
+    "sns": "idol_sns_totals.json",
+    "followers": "idol_member_followers.json",
+    "teams": "idol_teams.json",
+}
+
+
+def _oshiste_fetch_json(path: str, timeout: int = 25):
+    """oshiste.com 공개 JSON 하나를 읽는다. 저장소는 건드리지 않는다(read-only)."""
+    url = OSHISTE_PUBLIC_BASE + path
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "MintOfficeSync/1.0 (read-only summary)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        status = getattr(resp, "status", 200)
+        if status != 200:
+            raise RuntimeError("http_%s" % status)
+        raw = resp.read(8 * 1024 * 1024)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _os_int(value):
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _os_num(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
+def _os_str(value):
+    return value.strip() if isinstance(value, str) else ""
+
+
+def build_oshiste_board(fetcher=None) -> dict:
+    """oshiste.com 공개 요약 JSON → 오시스테 탭 표시값.
+
+    읽기 전용 · 추정/대체 숫자 없음. 원천별로 실패를 분리해 실패한 항목은 None 으로 둔다
+    (화면은 None 을 '확인 불가'로 표시한다).
+    """
+    fetch = fetcher or _oshiste_fetch_json
+    docs, errors = {}, {}
+    for key, path in OSHISTE_SOURCES.items():
+        try:
+            docs[key] = fetch(path)
+        except Exception as exc:
+            errors[key] = type(exc).__name__
+            docs[key] = None
+
+    events = {"ok": False, "total": None, "open": None, "full": None, "na": None,
+              "as_of": "", "today": "", "window_from": "", "window_to": ""}
+    doc = docs.get("events")
+    if isinstance(doc, dict) and isinstance(doc.get("summary"), dict):
+        summary = doc["summary"]
+        total = _os_int(summary.get("events"))
+        if total is not None:
+            events.update({
+                "ok": True, "total": total,
+                "open": _os_int(summary.get("open")),
+                "full": _os_int(summary.get("full")),
+                "na": _os_int(summary.get("na")),
+                "as_of": _os_str(doc.get("generatedAt")),
+                "today": _os_str(doc.get("today")),
+            })
+            win = doc.get("sourceWindow") if isinstance(doc.get("sourceWindow"), dict) else {}
+            events["window_from"] = _os_str(win.get("from"))
+            events["window_to"] = _os_str(win.get("to"))
+
+    profile = {"ok": False, "pct": None, "covered": None, "total": None,
+               "empty": None, "actionable": None, "hold_kids": None, "updated_at": ""}
+    doc = docs.get("profile")
+    if isinstance(doc, dict):
+        pct = _os_num(doc.get("coveragePct"))
+        total = _os_int(doc.get("totalIdolTeams"))
+        covered = _os_int(doc.get("coveredIdolTeams"))
+        if pct is not None and total is not None and covered is not None:
+            profile.update({
+                "ok": True, "pct": round(float(pct), 2), "covered": covered, "total": total,
+                "empty": _os_int(doc.get("totalEmpty")),
+                "actionable": _os_int(doc.get("actionableCount")),
+                "hold_kids": _os_int(doc.get("holdKidsCount")),
+                "updated_at": _os_str(doc.get("updatedAt")),
+            })
+
+    sns_keys = ("x", "youtube", "instagram", "tiktok")
+    sns = {"ok": False, "totals": {k: None for k in sns_keys}, "total": None,
+           "teams": None, "team_counts": {k: None for k in sns_keys}, "as_of": ""}
+    doc = docs.get("sns")
+    if isinstance(doc, dict) and isinstance(doc.get("teams"), list) and doc["teams"]:
+        sums = {k: 0 for k in sns_keys}
+        seen = False
+        for row in doc["teams"]:
+            if not isinstance(row, dict):
+                continue
+            got = False
+            for key in sns_keys:
+                val = _os_int(row.get(key))
+                if val is not None:
+                    sums[key] += val
+                    got = True
+            seen = seen or got
+        if seen:
+            counts = doc.get("counts") if isinstance(doc.get("counts"), dict) else {}
+            sns.update({
+                "ok": True, "totals": sums, "total": sum(sums.values()),
+                "teams": _os_int(counts.get("teams")),
+                "team_counts": {k: _os_int(counts.get(k)) for k in sns_keys},
+                "as_of": _os_str(doc.get("generatedAt")),
+            })
+
+    followers = {"ok": False, "members": None, "total_members": None, "teams": None,
+                 "checked_at": "", "as_of": ""}
+    doc = docs.get("followers")
+    if isinstance(doc, dict) and isinstance(doc.get("counts"), dict):
+        counts = doc["counts"]
+        members = _os_int(counts.get("members"))
+        total_members = _os_int(counts.get("totalMembers"))
+        if members is not None and total_members is not None:
+            followers.update({
+                "ok": True, "members": members, "total_members": total_members,
+                "teams": _os_int(counts.get("teams")),
+                "checked_at": _os_str(doc.get("checkedAtLabel")) or _os_str(doc.get("checkedAt")),
+                "as_of": _os_str(doc.get("generatedAt")),
+            })
+
+    teams = {"ok": False, "registered": None, "idol": None, "as_of": ""}
+    doc = docs.get("teams")
+    if isinstance(doc, dict) and isinstance(doc.get("counts"), dict):
+        counts = doc["counts"]
+        registered = _os_int(counts.get("teams"))
+        if registered is not None:
+            tt = counts.get("target_type") if isinstance(counts.get("target_type"), dict) else {}
+            teams.update({"ok": True, "registered": registered,
+                          "idol": _os_int(tt.get("idol")),
+                          "as_of": _os_str(doc.get("generatedAt"))})
+
+    ok_count = sum(1 for section in (events, profile, sns, followers, teams) if section.get("ok"))
+    return {
+        "ok": ok_count == len(OSHISTE_SOURCES),
+        "partial": 0 < ok_count < len(OSHISTE_SOURCES),
+        "errors": errors,
+        "events": events,
+        "profile": profile,
+        "sns": sns,
+        "followers": followers,
+        "teams": teams,
+    }
+
+
+def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None, cleaning: dict = None, real_estate: dict = None, airbnb_rows: list = None, today_ops: dict = None, airbnb_board: dict = None, cleaning_pay: dict = None, cleaning_revenue: dict = None, homecare_board: dict = None, airbnb_insights: dict = None, *, archive_records=None, oshiste_board: dict = None) -> dict:
     h_idx = 0
     for idx, r in enumerate(q_rows):
         if any("상태" in str(c) for c in r) and any("티켓" in str(c) for c in r):
@@ -2219,6 +2374,7 @@ def build_payload(q_rows: list, o_rows: list, d_rows: list, l_rows: list = None,
         "airbnb_board": airbnb_board or {},
         "airbnb_insights": airbnb_insights or {},
         "homecare_board": homecare_board or {},
+        "oshiste": oshiste_board or {},
     }
 
 
@@ -3115,10 +3271,24 @@ def main():
          "err": homecare_board.get("error")},
         ensure_ascii=False))
 
+    try:
+        oshiste_board = build_oshiste_board()
+    except Exception as e:
+        print("OSHISTE_BOARD_ERR", type(e).__name__, str(e)[:160])
+        oshiste_board = {"ok": False, "partial": False, "errors": {"board": type(e).__name__}}
+    print("OSHISTE_BOARD", json.dumps({
+        "ok": oshiste_board.get("ok"),
+        "errors": sorted((oshiste_board.get("errors") or {}).keys()),
+        "events": (oshiste_board.get("events") or {}).get("total"),
+        "coverage": (oshiste_board.get("profile") or {}).get("pct"),
+        "sns_total": (oshiste_board.get("sns") or {}).get("total"),
+    }, ensure_ascii=False, sort_keys=True))
+
     archive_records = []
     payload = build_payload(q_rows, o_rows, d_rows, l_rows, cleaning, real_estate,
                             airbnb_monthly, today_ops, airbnb_board, cleaning_pay, cleaning_revenue,
-                            homecare_board, airbnb_insights, archive_records=archive_records)
+                            homecare_board, airbnb_insights, archive_records=archive_records,
+                            oshiste_board=oshiste_board)
     payload["source_health"] = summarize_source_health(payload)
     retain_business_snapshots(payload, previous)
     print("SOURCE_HEALTH", json.dumps(payload["source_health"], ensure_ascii=False, sort_keys=True))

@@ -32,8 +32,10 @@ PANEL_MATCH = r"""panel => {
         const list = document.querySelector('#tab-meeting.active #lounge-list');
         if (!shown(list) || !Array.isArray(DATA.lounge)) return false;
         // A later local message may replace an identical sheet message.
+        // ☕ 자동 잡담(live:true)은 기본 피드에 섞지 않고 맨 아래 접힘 영역에만 센다.
+        const liveAll = window._liveLounge || [];
         const items = DATA.lounge.map((m, i) => ({m, i, ts:loungeParseTs(m.time)}));
-        for (const [local, offset] of [[window._liveLounge || [], 100000], [loadLoungePending(), 200000]]) {
+        for (const [local, offset] of [[liveAll.filter(m => m && !m.live), 100000], [loadLoungePending(), 200000]]) {
             local.forEach((m, i) => items.push({m, i:i+offset, ts:m.ts ?? loungeParseTs(m.time)}));
         }
         const seen = new Set();
@@ -54,6 +56,10 @@ PANEL_MATCH = r"""panel => {
         });
         const cards = list.querySelectorAll('.lng-row');
         if (cards.length !== flat.length) return false;
+        if (list.querySelector('.lng-tag.live')) return false;
+        const chatter = liveAll.filter(m => m && m.live);
+        const chatterRows = document.querySelectorAll('#lounge-chatter-list .lng-row');
+        if (chatter.length ? chatterRows.length !== chatter.length : chatterRows.length) return false;
         if (!flat.length) return empty(list);
         return flat.every((m, i) => {
             const card = cards[i];

@@ -180,8 +180,8 @@
   /* ───────────── 탭 네비게이션 (sticky 불투명 바) ───────────── */
   nav {
     position: sticky; top: 0; z-index: 45;
-    /* 탭 8개(비밀은 헤더 🌿 로 이동) → 4열 × 2줄. */
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+    /* 탭 9개(비밀은 헤더 🌿 로 이동) → 1줄 4개 + 사업부 5개 한 줄 = 20칸 그리드(4개는 각 5칸, 5개는 각 4칸). */
+    display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px;
     margin: 0 12px 10px; padding: 4px;
     background: #FBFAF5;
     border: 1px solid #EEE8DC; border-radius: 16px;
@@ -203,6 +203,8 @@
   @media (max-width: 430px) {
     .tab-btn { font-size: 10px; gap: 2px; padding: 6px 1px; letter-spacing: -.6px; }
   }
+  nav > .tab-btn:nth-child(-n+4) { grid-column: span 5; }
+  nav > .tab-btn:nth-child(n+5):nth-child(-n+9) { grid-column: span 4; }
   .tab-btn:active { transform: scale(.97); }
   @media (max-width: 899px) {
     .tab-btn { min-height: 44px; }
@@ -872,9 +874,10 @@
   .bgm-bars i:nth-child(2) { animation-delay: .3s; }
   .bgm-bars i:nth-child(3) { animation-delay: .6s; }
   @keyframes bgmBar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+  #tab-meeting.section { padding-top: 8px; }
   .lounge-write {
     background: linear-gradient(140deg, #FFFCF3 0%, #FFF7E8 100%);
-    border: 1px solid #EFDDB8; border-radius: var(--r-lg); padding: 12px 13px; margin-bottom: 14px;
+    border: 1px solid #EFDDB8; border-radius: var(--r-lg); padding: 12px 13px; margin: 0 0 14px;
     box-shadow: 0 14px 30px -26px rgba(180,113,15,.9), inset 0 1px 0 #fff;
   }
   /* 멤버별 현황 카드 (상시/단발 분리) */
@@ -1940,7 +1943,7 @@
   .lng-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 7px; background: rgba(255,255,255,.78); color: #4A6A60; }
   .lng-tag.live { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; }
   .lng-time { margin-left: auto; font-size: 10px; color: #8AA096; font-weight: 700; }
-  .lng-text { font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; color: #1E293B; }
+  .lng-text { font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; color: #1E293B; overflow-wrap: anywhere; }
   .lng-thread { display: flex; flex-direction: column; gap: 6px; }
   .lng-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
   .rx-badge {
@@ -1980,7 +1983,24 @@
     resize: vertical; line-height: 1.45;
   }
   .lng-reply-hint { margin: 0 0 0 33px; font-size: 10px; color: #9A8B6C; font-weight: 700; line-height: 1.4; }
-  .lounge-legend { font-size: 10px; color: #9A8B6C; font-weight: 700; margin: -6px 2px 9px; line-height: 1.5; }
+  .lounge-legend {
+    font-size: 10px; color: #9A8B6C; font-weight: 700; margin: -6px 2px 9px; line-height: 1.5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1px 8px;
+  }
+  .lounge-legend > span { display: inline-block; white-space: nowrap; }
+  /* ☕ 라운지 톡 자동 잡담은 기본 피드 아래 접힘 영역에만 둔다 */
+  .lounge-chatter {
+    margin: 2px 0 16px; background: #FBF8F1; border: 1px dashed #E3D8C0;
+    border-radius: 14px; padding: 8px 10px;
+  }
+  .lounge-chatter > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 900; color: #8A6A3B; line-height: 1.4;
+  }
+  .lounge-chatter > summary::-webkit-details-marker { display: none; }
+  .lounge-chatter > summary .lc-chev { margin-left: auto; font-size: 10px; color: #A8997C; transition: transform .15s; }
+  .lounge-chatter[open] > summary .lc-chev { transform: rotate(90deg); }
+  .lounge-chatter-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
   .op-card {
     background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg);
@@ -2140,6 +2160,73 @@
     .section.anim-in > *, .section.anim-in .cv-card, .section.anim-in .dept-card,
     .section.anim-in .cl-row, .section.anim-in .q-card, .section.anim-in .bf-tbl tbody tr { animation: none; }
   }
+
+  /* ───────────── 🎤 오시스테 탭 (클레이 파스텔 톤) ───────────── */
+  .os-wrap { display: flex; flex-direction: column; gap: 10px; padding-bottom: 18px; }
+  .os-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 700px) { .os-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .os-kpi {
+    background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg);
+    padding: 10px 11px; box-shadow: var(--sh-1); min-width: 0;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .os-kpi-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .os-kpi-ico { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; flex: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+  .os-kpi-k { font-size: 10.5px; font-weight: 900; color: #4A6A60; letter-spacing: -.3px; }
+  .os-kpi-v { font-size: 20px; font-weight: 900; line-height: 1.14; letter-spacing: -.7px; color: #1D4038; }
+  .os-kpi-v.long { font-size: 15.5px; letter-spacing: -.3px; }
+  .os-kpi-v em { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 2px; color: #55766C; }
+  .os-kpi-v.na { font-size: 14px; color: #A05252; }
+  .os-kpi-s { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: break-word; }
+  .os-card { background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 11px 12px; box-shadow: var(--sh-1); min-width: 0; }
+  .os-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .os-card-hd h3 { font-size: 13px; font-weight: 900; letter-spacing: -.4px; color: #1D4038; }
+  .os-card-hd span { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .os-gauge-val { display: flex; align-items: baseline; gap: 4px 9px; flex-wrap: wrap; margin-bottom: 5px; }
+  .os-gauge-val b { font-size: 26px; font-weight: 900; letter-spacing: -.9px; color: var(--green); line-height: 1.05; }
+  .os-gauge-val span { font-size: 10.5px; font-weight: 800; color: #55766C; }
+  .os-gauge { position: relative; height: 12px; border-radius: 999px; background: #EAF1ED; margin: 5px 0 12px; }
+  .os-gauge-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7FD9BE, #0F9B7F); }
+  .os-gauge-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #E58A3A; border-radius: 2px; }
+  .os-gauge-target em { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 9px; font-weight: 900; color: #B4710F; white-space: nowrap; }
+  .os-gauge-foot { display: flex; gap: 3px 12px; flex-wrap: wrap; font-size: 10.5px; font-weight: 800; color: #4A6A60; line-height: 1.45; }
+  .os-sns-list { display: flex; flex-direction: column; gap: 8px; }
+  .os-sns-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
+  .os-sns-name { font-size: 10.5px; font-weight: 900; color: #33564D; }
+  .os-sns-name em { font-style: normal; font-weight: 800; color: #8AA096; margin-left: 3px; font-size: 9.5px; }
+  .os-sns-val { font-size: 10.5px; font-weight: 900; color: #1D4038; text-align: right; white-space: nowrap; }
+  .os-sns-bar { grid-column: 1 / -1; height: 9px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
+  .os-sns-bar i { display: block; height: 100%; border-radius: 999px; }
+  .os-sns-note { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .os-rule-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  @media (min-width: 700px) { .os-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .os-rule { display: flex; align-items: flex-start; gap: 8px; background: #F8FBF9; border: 1px solid #E1EDE6; border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .os-rule-n { width: 20px; height: 20px; border-radius: 7px; background: #E1F5EC; color: #0A7A65; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; flex: none; }
+  .os-rule-b { min-width: 0; }
+  .os-rule-b b { display: block; font-size: 11.5px; font-weight: 900; color: #1D4038; letter-spacing: -.3px; }
+  .os-rule-b p { font-size: 10.5px; font-weight: 800; color: #55766C; line-height: 1.5; margin-top: 1px; }
+  .os-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #16A34A; margin-right: 3px; box-shadow: 0 0 0 2px rgba(22,163,74,.15); }
+  .os-chip { display: inline-block; background: #FFF3DF; border: 1px solid #F2D3A1; color: #92580E; border-radius: 999px; padding: 0 6px; font-size: 9.5px; font-weight: 900; margin-left: 4px; white-space: nowrap; line-height: 1.55; }
+  .os-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .os-link {
+    flex: 1 1 calc(50% - 6px); display: flex; align-items: center; justify-content: center; gap: 4px;
+    text-decoration: none; text-align: center; background: linear-gradient(145deg, #F1FBF6, #E2F6EC);
+    border: 1px solid #BFE9D9; border-radius: 12px; padding: 9px 6px; font-size: 11px; font-weight: 900;
+    color: #0A6F5B; min-height: 38px; box-shadow: var(--sh-1);
+  }
+  @media (min-width: 700px) { .os-link { flex: 1 1 0; } }
+  .os-link:active { transform: scale(.985); }
+  .os-tk-list { display: flex; flex-direction: column; gap: 5px; }
+  .os-tk {
+    display: flex; align-items: flex-start; gap: 6px; width: 100%; text-align: left; font-family: inherit;
+    background: #FBFCFB; border: 1px solid #E3EEE8; border-radius: 11px; padding: 7px 9px; cursor: pointer; min-width: 0;
+  }
+  .os-tk:active { background: #F1F9F5; }
+  .os-tk-id { flex: none; font-size: 10px; font-weight: 900; color: #0A6F5B; background: #E6F7F0; border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+  .os-tk-t { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; color: #2C4A43; line-height: 1.45; word-break: break-word; }
+  .os-tk-m { flex: none; font-size: 9.5px; font-weight: 800; color: #7D948C; white-space: nowrap; }
+  .os-na-note { background: #FFF7F5; border: 1px solid #F2D2CB; border-radius: 12px; padding: 9px 11px; font-size: 11px; font-weight: 800; color: #9F4A3F; line-height: 1.5; }
+  .os-more { width: 100%; margin-top: 7px; border: 1px solid #CFEADF; background: #F1FBF6; color: #0A6F5B; border-radius: 11px; padding: 8px 10px; font-family: inherit; font-size: 11px; font-weight: 900; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="game/team-care.css?v=7">
 <link rel="stylesheet" href="assets/mint-ux.css?v=56">
@@ -2196,6 +2283,7 @@
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-airbnb" data-tab="airbnb" onclick="showTab('airbnb', this)">🛏️ 숙박사업</button>
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-clean" data-tab="clean" onclick="showTab('clean', this)">🧹 청소사업</button>
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-homecare" data-tab="homecare" onclick="showTab('homecare', this)">🏥 개호사업</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-oshiste" data-tab="oshiste" onclick="showTab('oshiste', this)">🎤 오시스테</button>
     <button class="nav-tc" id="nav-tc" type="button" onclick="window.TeamCare&&TeamCare.open()" title="팀 육성 — 멤버에게 지시하고 간식 주기">🎮 팀 육성</button>
   </nav>
 
@@ -2367,8 +2455,9 @@
         <button class="f-btn active" id="lounge-send-btn" onclick="sendLoungeMsg()" style="padding:9px 13px;font-size:12px;">보내기</button>
       </div>
     </div>
-    <div class="lounge-legend">👀 읽음 · ✅ 확인/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사 <span id="lounge-v2-note">· 리액션·답글은 지금 이 화면에만 임시 저장돼</span></div>
-    <div id="lounge-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+    <div class="lounge-legend"><span>👀 읽음 · ✅ 확인/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사</span><span id="lounge-v2-note">리액션·답글은 지금 이 화면에만 임시 저장돼</span></div>
+    <div id="lounge-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+    <div id="lounge-chatter-wrap"></div>
   </div>
   <div id="tab-realestate" class="section">
     <div class="banner">
@@ -2421,6 +2510,17 @@
       <p>介護グループ　管理シート의 統計照合·請求データ·月別集計(利用月 매출·입금 정산)와 訪問介護利用者(진행 상태·지역·소개자)를 5분마다 읽어서 모았어요.</p>
     </div>
     <div id="hc-board"></div>
+  </div>
+  <div id="tab-oshiste" class="section">
+    <div class="banner">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div class="banner-tag">🎤 오시스테 · 推しステ</div>
+        <div class="weather-pill" id="os-asof">🔄 확인 중</div>
+      </div>
+      <h2>오시스테 공연·프로필·SNS 현황</h2>
+      <p>oshiste.com 공개 데이터를 5분마다 읽어서 총 공연 수·프로필 커버리지·4대 SNS 합계와 2027 운영 4원칙을 한눈에 보여줘요.</p>
+    </div>
+    <div id="oshiste-board" class="os-wrap"></div>
   </div>
   <div id="tab-secret" class="section">
     <div id="secret-lock" class="lock-box" style="margin:12px auto;">
@@ -2708,7 +2808,7 @@ async function unlock(autoPw) {
     renderPrecisionAudit();
     tryXmasAutoplay();
     applyMochiBoost();
-    renderBriefing(); renderMapBubbles(); renderApproval(); renderTodaySummary(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
+    renderBriefing(); renderMapBubbles(); renderApproval(); renderTodaySummary(); renderQueue(); renderLounge(); renderOpinions(); renderMembers(); renderCleaning(); renderOfficeClean(); renderOfficeHomecare(); renderBizSummary(); renderRealEstateBoard(); renderAirbnbBoard(); renderHomecareTab(); renderOshisteTab(); renderTodayOps(); startLiveOffice(); loadOsakaWeather(); applyMvpPins();
     try {
       const _a0 = document.querySelector('.section.active');
       if (_a0) {
@@ -3926,6 +4026,172 @@ function renderHomecareTab() {
     + `<div class="hc-sec"><h3>🧭 이용자 파이프라인</h3><span>전체 ${(hc.pipeline || {}).total || 0}명</span></div>`
     + '<div class="hc-empty">그래프는 잠시 후 자동으로 그려져요.</div>';
 }
+/* ───────── 🎤 오시스테 탭 — DATA.oshiste (oshiste.com 공개 요약, 5분 동기화) 렌더 ───────── */
+function osNum(v) {
+  const n = Number(v);
+  if (v === null || v === undefined || v === '' || !isFinite(n)) return '';
+  return n.toLocaleString('ko-KR');
+}
+function osShort(n) {
+  const v = Number(n);
+  if (n === null || n === undefined || n === '' || !isFinite(v)) return '';
+  if (v >= 1e8) {
+    const eok = Math.floor(v / 1e8);
+    const man = Math.floor((v % 1e8) / 1e4);
+    return man ? `${eok}억 ${osNum(man)}만` : `${eok}억`;
+  }
+  if (v >= 1e4) return `${Math.floor(v / 1e4).toLocaleString('ko-KR')}만`;
+  return osNum(v);
+}
+function osDateShort(s) {
+  const t = String(s || '');
+  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (m) return `${m[2]}-${m[3]} ${m[4]}:${m[5]}`;
+  const d = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return d ? `${d[2]}-${d[3]}` : t;
+}
+function osTicketRank(t) {
+  const s = String((t && t.status) || '');
+  if (s.includes('실행')) return 0;
+  if (s.includes('검증')) return 1;
+  if (s.includes('결정')) return 2;
+  if (s.includes('접수') || !s.trim()) return 3;
+  if (s.includes('대기')) return 4;
+  if (s.includes('보류')) return 5;
+  return 6;
+}
+function osTickets() {
+  const list = (DATA && DATA.tickets) || [];
+  const out = [];
+  list.forEach((t, i) => {
+    const blob = `${(t && t.area) || ''} ${(t && t.title) || ''}`;
+    if (!/오시스테|oshiste/i.test(blob)) return;
+    if (/완료|보관/.test(String((t && t.status) || ''))) return;
+    out.push({ t: t, i: i });
+  });
+  out.sort((a, b) => (osTicketRank(a.t) - osTicketRank(b.t))
+    || String(a.t.deadline || '').localeCompare(String(b.t.deadline || '')));
+  return out;
+}
+function renderOshisteTab() {
+  const box = document.getElementById('oshiste-board');
+  if (!box) return;
+  const d = (DATA && DATA.oshiste) || {};
+  const ev = d.events || {}, pf = d.profile || {}, sns = d.sns || {}, fl = d.followers || {}, tm = d.teams || {};
+  const anyOk = Boolean(ev.ok || pf.ok || sns.ok || fl.ok || tm.ok);
+  const NA = '<div class="os-kpi-v na">확인 불가</div>';
+  const asof = document.getElementById('os-asof');
+  if (asof) asof.textContent = anyOk
+    ? '🔄 oshiste.com · ' + (ev.ok ? '공연 ' + osDateShort(ev.as_of) : '일부 확인 불가')
+    : '⚠️ 확인 불가';
+
+  const evRange = (ev.window_from && ev.window_to)
+    ? `공개 일정 ${esc(ev.window_from.slice(5))}~${esc(ev.window_to.slice(5))} · ` : '';
+  const eventsCard = `<div class="os-kpi">
+    <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#E6F7F0;color:#0A7A65;">🎤</span><span class="os-kpi-k">총 공연 수</span></div>
+    ${ev.ok ? `<div class="os-kpi-v">${osNum(ev.total)}<em>건</em></div>` : NA}
+    <div class="os-kpi-s">${ev.ok ? `${evRange}${esc(osDateShort(ev.as_of))} 기준` : '공연 데이터를 확인할 수 없어요'}</div>
+  </div>`;
+
+  const rosterSub = [];
+  if (fl.ok) rosterSub.push(`멤버 ${osNum(fl.total_members)}명 (SNS 집계 ${osNum(fl.members)}명)`);
+  if (tm.ok && tm.idol !== null && tm.idol !== undefined) rosterSub.push(`아이돌 ${osNum(tm.idol)}팀`);
+  const rosterCard = `<div class="os-kpi">
+    <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#FFF0F5;color:#C2477A;">👥</span><span class="os-kpi-k">등록 팀·멤버</span></div>
+    ${(tm.ok || fl.ok) ? `<div class="os-kpi-v">${tm.ok ? osNum(tm.registered) + '<em>팀</em>' : '팀 확인 불가'}</div>` : NA}
+    <div class="os-kpi-s">${rosterSub.length ? esc(rosterSub.join(' · ')) : '팀·멤버 데이터를 확인할 수 없어요'}</div>
+  </div>`;
+
+  const pfPct = pf.ok ? Number(pf.pct) : null;
+  const profileCard = `<div class="os-kpi">
+    <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#EEF4FF;color:#3D6FB4;">🖼️</span><span class="os-kpi-k">프로필 커버리지</span></div>
+    ${pf.ok ? `<div class="os-kpi-v">${pfPct.toFixed(2)}<em>%</em></div>` : NA}
+    <div class="os-kpi-s">${pf.ok ? `${osNum(pf.covered)} / ${osNum(pf.total)}팀 · 빈 팀 ${osNum(pf.empty)}` : '프로필 데이터를 확인할 수 없어요'}</div>
+  </div>`;
+
+  const snsCard = `<div class="os-kpi">
+    <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#FFF6E6;color:#B4710F;">📣</span><span class="os-kpi-k">4대 SNS 합계</span></div>
+    ${sns.ok ? `<div class="os-kpi-v long">${osNum(sns.total)}</div>` : NA}
+    <div class="os-kpi-s">${sns.ok ? `X ${osShort(sns.totals.x)} · YT ${osShort(sns.totals.youtube)} · IG ${osShort(sns.totals.instagram)} · TT ${osShort(sns.totals.tiktok)}` : 'SNS 합계를 확인할 수 없어요'}</div>
+  </div>`;
+
+  const gaugePct = pf.ok ? Math.max(0, Math.min(100, Number(pf.pct))) : 0;
+  const gaugeCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🖼️ 프로필 커버리지 게이지</h3><span>${pf.ok ? '기준 ' + esc(pf.updated_at || '-') : '확인 불가'}</span></div>
+    ${pf.ok ? `<div class="os-gauge-val"><b>${pfPct.toFixed(2)}%</b><span>${osNum(pf.covered)} / ${osNum(pf.total)} 아이돌 팀</span></div>
+    <div class="os-gauge" role="img" aria-label="프로필 커버리지 ${pfPct.toFixed(2)}% · 목표 98%">
+      <div class="os-gauge-fill" style="width:${gaugePct.toFixed(2)}%;"></div>
+      <div class="os-gauge-target" style="left:98%;"><em>목표 98%</em></div>
+    </div>
+    <div class="os-gauge-foot"><span>빈 팀 ${osNum(pf.empty)}</span><span>보완 가능 ${osNum(pf.actionable)}</span><span>보류 ${osNum(pf.hold_kids)}</span></div>`
+    : '<div class="os-na-note">프로필 커버리지를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
+  const snsTotals = sns.totals || {};
+  const snsRows = [['X', 'x', '#4E9C86'], ['YouTube', 'youtube', '#F2789B'], ['Instagram', 'instagram', '#F0A35E'], ['TikTok', 'tiktok', '#6C8FD6']];
+  const snsMax = sns.ok ? Math.max(1, ...snsRows.map(r => Number(snsTotals[r[1]] || 0))) : 0;
+  const snsBars = snsRows.map(r => {
+    const val = Number(snsTotals[r[1]] || 0);
+    const cnt = sns.team_counts ? sns.team_counts[r[1]] : null;
+    const w = snsMax ? Math.max(2, Math.round(val / snsMax * 100)) : 0;
+    return `<div class="os-sns-row">
+      <span class="os-sns-name">${r[0]}${cnt !== null && cnt !== undefined ? `<em>${osNum(cnt)}팀</em>` : ''}</span>
+      <span class="os-sns-val">${osNum(val)}</span>
+      <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
+    </div>`;
+  }).join('');
+  const snsBarsCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>📣 4대 SNS 실측 합계</h3><span>${sns.ok ? (sns.teams ? osNum(sns.teams) + '팀 집계 · ' : '') + esc(osDateShort(sns.as_of)) + ' 기준' : '확인 불가'}</span></div>
+    ${sns.ok ? `<div class="os-sns-list">${snsBars}</div>
+    <div class="os-sns-note">X(그룹 멤버 합계) + YouTube 구독자 + Instagram 팔로워 + TikTok 팔로워의 실측 합계예요. 수집하지 않은 플랫폼은 0이 아니라 합계에서 뺐어요.</div>`
+    : '<div class="os-na-note">SNS 합계를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
+  const rules = [
+    ['1', '새 공연 갱신', `<span class="os-dot"></span>5분 자동 · ${anyOk ? '가동 중' : '확인 불가'}`],
+    ['2', '지난 공연 숨김', '종료 시각 기준'],
+    ['3', '새 팀·SNS 수집', '6시간 파이썬<span class="os-chip">월·수·금·일 09:00 자동 티켓</span>'],
+    ['4', '월간 졸업·해산 정리', '매월 1일 11:00<span class="os-chip">솔로/2명 미만 이관</span>'],
+  ];
+  const rulesCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>📌 2027 4원칙 가동 현황</h3><span>오시스테 운영</span></div>
+    <div class="os-rule-grid">${rules.map(r => `<div class="os-rule"><span class="os-rule-n">${r[0]}</span><div class="os-rule-b"><b>${esc(r[1])}</b><p>${r[2]}</p></div></div>`).join('')}</div>
+  </div>`;
+
+  const linksCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🔗 바로가기</h3><span>oshiste.com</span></div>
+    <div class="os-links">
+      <a class="os-link" href="https://oshiste.com/" target="_blank" rel="noopener noreferrer">🌐 oshiste.com</a>
+      <a class="os-link" href="https://oshiste.com/ranking.html" target="_blank" rel="noopener noreferrer">🏆 랭킹</a>
+      <a class="os-link" href="https://oshiste.com/board.html" target="_blank" rel="noopener noreferrer">🎟️ 게시판</a>
+      <a class="os-link" href="https://oshiste.com/shop.html" target="_blank" rel="noopener noreferrer">🛍 굿즈</a>
+    </div>
+  </div>`;
+
+  const tk = osTickets();
+  let tkCard = '';
+  if (tk.length) {
+    const cntBy = {};
+    tk.forEach(x => { const s = String((x.t && x.t.status) || '').trim() || '접수'; cntBy[s] = (cntBy[s] || 0) + 1; });
+    const countsTxt = Object.keys(cntBy).map(k => `${k} ${cntBy[k]}`).join(' · ');
+    const top = tk.slice(0, 6);
+    tkCard = `<div class="os-card">
+      <div class="os-card-hd"><h3>📋 오시스테 진행 티켓</h3><span>${tk.length}건 · ${esc(countsTxt)}</span></div>
+      <div class="os-tk-list">${top.map(x => `<button type="button" class="os-tk" onclick="openTicket(${x.i})" title="접수큐에서 열기">
+        <span class="os-tk-id">${esc((x.t && x.t.ticket) || '티켓')}</span>
+        <span class="os-tk-t">${esc(String((x.t && x.t.title) || '').replace(/^\[[^\]]+\]\s*/, ''))}</span>
+        <span class="os-tk-m">${esc((x.t && x.t.owner) || '-')}${x.t && x.t.status ? ' · ' + esc(x.t.status) : ''}</span>
+      </button>`).join('')}</div>
+      ${tk.length > top.length ? `<button type="button" class="os-more" onclick="goTab('queue')">접수큐에서 나머지 ${tk.length - top.length}건 보기 →</button>` : ''}
+    </div>`;
+  }
+
+  const notice = anyOk ? '' : '<div class="os-na-note">oshiste.com 공개 데이터를 불러오지 못했어요. 숫자는 확인 불가로 두었고, 다음 5분 동기화에서 다시 확인합니다.</div>';
+  box.innerHTML = notice
+    + `<div class="os-kpis">${eventsCard}${rosterCard}${profileCard}${snsCard}</div>`
+    + gaugeCard + snsBarsCard + rulesCard + linksCard + tkCard;
+  box.dataset.rendered = '1';
+}
 function renderRealEstateBoard() {
   const box = document.getElementById('re-board');
   if (!box) return;
@@ -5001,6 +5267,11 @@ function loungeSendReply(rkey) {
     loungeFlash('답글은 이 기기에만 임시 저장됨 · 시트 저장은 아직 연결 전');
   }
 }
+let loungeChatterOpen = (function () { try { return localStorage.getItem('sena_lounge_chatter_open') === '1'; } catch (e) { return false; } })();
+function loungeChatterToggle(open) {
+  loungeChatterOpen = Boolean(open);
+  try { localStorage.setItem('sena_lounge_chatter_open', loungeChatterOpen ? '1' : '0'); } catch (e) {}
+}
 function renderLounge() {
   const el = document.getElementById('lounge-list');
   if (!el) return;
@@ -5010,7 +5281,12 @@ function renderLounge() {
   if (v2note) v2note.style.display = LOUNGE_SAVE_V2 ? 'none' : '';
   const sheetMsgs = ((DATA && DATA.lounge) || []).map((m, i) => ({ m: m, i: i, ts: loungeParseTs(m.time) }));
   const pendMsgs = loadLoungePending().map((m, i) => ({ m: m, i: i + 200000, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)) }));
-  const liveMsgs = (window._liveLounge || []).map((m, i) => ({ m: m, i: i + 100000, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)) }));
+  const liveAll = (window._liveLounge || []);
+  // 세나가 방금 올린 글·답글(live:false)은 실제 피드에 두고, 멤버 자동 잡담(☕ 라운지 톡, live:true)은
+  // 기본 피드에 섞지 않고 맨 아래 접힘 '자동 잡담 보기'에만 따로 보여 준다.
+  const liveMsgs = liveAll.filter(m => m && !m.live).map((m, i) => ({ m: m, i: i + 100000, ts: (m.ts != null ? m.ts : loungeParseTs(m.time)) }));
+  const chatter = liveAll.filter(m => m && m.live).slice().sort((a, b) =>
+    ((b.ts != null ? b.ts : loungeParseTs(b.time)) - (a.ts != null ? a.ts : loungeParseTs(a.time))));
   const seen = {};
   const msgs = [...sheetMsgs, ...pendMsgs, ...liveMsgs]
     .sort((a, b) => (b.ts - a.ts) || (b.i - a.i))
@@ -5023,8 +5299,7 @@ function renderLounge() {
     });
   window._loungeView = msgs;
   if (!msgs.length) {
-    el.innerHTML = '<div class="empty-card"><div class="empty-ico">☕</div><b>아직 올라온 잡담이 없어</b><p>위 입력창에 한마디 남기면 팀이 바로 답해요.</p></div>';
-    return;
+    el.innerHTML = '<div class="empty-card"><div class="empty-ico">💬</div><b>아직 라운지에 올라온 글이 없어</b><p>위 입력창에 한마디 남기면 팀이 바로 답해요.</p></div>';
   }
   const palette = {
     '세나': { bg: '#FFF9EA', bd: '#F6D98A', ava: '#FDE9B8', emoji: '👑' },
@@ -5044,7 +5319,7 @@ function renderLounge() {
     const tagHtml = isLive
       ? '<span class="lng-tag live">☕ 라운지 톡</span>'
       : `<span class="lng-tag">${esc(m.tag || '잡담')}</span>`;
-    const groups = loungeRxEffective(m, rxPending);
+    const groups = opt.chatter ? [] : loungeRxEffective(m, rxPending);
     const badges = groups.map((g, gi) => {
       const total = g.names.length + g.anon;
       if (!total) return '';
@@ -5054,12 +5329,12 @@ function renderLounge() {
       return `<button type="button" class="rx-badge${mine ? ' on' : ''}" title="${escAttr(label)}" onclick="loungeClickRx(${idx},${gi})">${esc(g.emoji)} ${total}</button>`;
     }).join('');
     const hasRow = Boolean(m.row);
-    const foot = `<div class="lng-foot">${badges}`
+    const foot = opt.chatter ? '' : `<div class="lng-foot">${badges}`
       + `<button type="button" class="rx-add-btn" title="리액션 달기" aria-label="리액션 달기" onclick="loungeToggleRxPicker(${idx})">＋</button>`
       + (hasRow && !opt.isReply && opt.replies ? `<button type="button" class="lng-reply-btn" onclick="loungeToggleThread('R${m.row}')">↳ 답글 ${opt.replies} ${opt.isCollapsed ? '▸' : '▾'}</button>` : '')
       + (hasRow && !opt.isReply ? `<button type="button" class="lng-reply-btn" onclick="loungeOpenReply('R${m.row}')">✎ 답글 달기</button>` : '')
       + `</div>`;
-    const pick = (loungeRxPickIdx === idx) ? '<div class="rx-pick">' + LOUNGE_RX_EMOJI.map(e => {
+    const pick = (!opt.chatter && loungeRxPickIdx === idx) ? '<div class="rx-pick">' + LOUNGE_RX_EMOJI.map(e => {
       const on = groups.some(g => g.emoji === e && g.names.includes('세나'));
       return `<button type="button" class="rx-pick-btn${on ? ' on' : ''}" title="${escAttr(LOUNGE_RX_LABEL[e])}" onclick="loungeSetRx(${idx}, '${e}')">${e}<span>${esc(LOUNGE_RX_LABEL[e])}</span></button>`;
     }).join('') + '</div>' : '';
@@ -5072,6 +5347,7 @@ function renderLounge() {
       </div>
     </div>`;
   };
+  if (msgs.length) {
   const threads = loungeThreads(msgs);
   el.innerHTML = threads.map(t => {
     const m = t.root;
@@ -5091,6 +5367,19 @@ function renderLounge() {
     }
     return `<div class="lng-thread"${rkey ? ` data-thread="${escAttr(rkey)}"` : ''}>${html}</div>`;
   }).join('');
+  }
+  renderLoungeChatter(chatter, bubbleHtml);
+}
+/* ☕ 라운지 톡 자동 잡담 — 기본 피드(#lounge-list) 밖 아래 접힘 영역에만 그린다. */
+function renderLoungeChatter(chatter, bubbleHtml) {
+  const wrap = document.getElementById('lounge-chatter-wrap');
+  if (!wrap) return;
+  if (!chatter || !chatter.length) { wrap.innerHTML = ''; return; }
+  if (typeof bubbleHtml !== 'function') return;
+  wrap.innerHTML = `<details class="lounge-chatter" id="lounge-chatter"${loungeChatterOpen ? ' open' : ''} ontoggle="loungeChatterToggle(this.open)">
+    <summary>☕ 자동 잡담 ${chatter.length}건 보기<span class="lc-chev" aria-hidden="true">▸</span></summary>
+    <div class="lounge-chatter-list" id="lounge-chatter-list">${chatter.map(m => bubbleHtml(m, -1, { chatter: true })).join('')}</div>
+  </details>`;
 }
 function renderOpinions() {
   const el = document.getElementById('opinions-list');
