@@ -33,8 +33,8 @@ function mount(data) {
   const document = { getElementById: id => id === 'oshiste-board' ? box : (id === 'os-asof' ? asof : null) };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const factory = new Function('document', 'DATA', 'esc', 'escAttr',
-    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'renderOshisteTab'].map(grab).join('\n')
-    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, renderOshisteTab };');
+    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'osRgnDefs', 'osRgnList', 'osRgnPick', 'osRgnChips', 'osSnsRgn', 'osMsRgn', 'osSnsCard', 'osMsCard', 'renderOshisteTab'].map(grab).join('\n')
+    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, osSnsCard, osMsCard, osSnsRgn, osMsRgn, renderOshisteTab };');
   const env = factory(document, { tickets: [], ...data }, esc, esc);
   return { env, box, asof };
 }
@@ -44,8 +44,25 @@ const LIVE = {
     ok: true,
     events: { ok: true, total: 2934, open: 441, full: 84, na: 2409, window_from: '2026-12-31', window_to: '2027-07-25', as_of: '2027-01-01T10:55:07+09:00' },
     profile: { ok: true, pct: 91.37, covered: 3450, total: 3776, empty: 326, actionable: 324, hold_kids: 2, updated_at: '2027-01-01' },
-    sns: { ok: true, total: 104861296, totals: { x: 59044144, youtube: 20027757, instagram: 9001614, tiktok: 16787781 }, teams: 1385, team_counts: { x: 1385, youtube: 1031, instagram: 648, tiktok: 634 }, as_of: '2027-01-01T09:46:15+09:00' },
-    member_sns: { ok: true, members: 6944, counts: { x: 6944, instagram: 2956, tiktok: 2878 }, followers: { x: 58559933, instagram: 52683862, tiktok: 60404934 }, uncollected: { instagram: 3988, tiktok: 4066 }, as_of: '2027-01-01T09:44:48+09:00' },
+    sns: { ok: true, total: 104861296, totals: { x: 59044144, youtube: 20027757, instagram: 9001614, tiktok: 16787781 }, teams: 1385, team_counts: { x: 1385, youtube: 1031, instagram: 648, tiktok: 634 }, as_of: '2027-01-01T09:46:15+09:00',
+      // 지역별 집계 — 지역별 프로필 커버리지의 지역별 팀 수(denom)와 합이 전체와 일치한다
+      by_region: {
+        tokyo: { key: 'tokyo', label: '도쿄', denom: 2996, teams: 1049, team_counts: { x: 1049, youtube: 800, instagram: 502, tiktok: 480 }, totals: { x: 45000000, youtube: 15000000, instagram: 6000000, tiktok: 10000000 }, total: 76000000 },
+        osaka: { key: 'osaka', label: '오사카', denom: 476, teams: 174, team_counts: { x: 174, youtube: 150, instagram: 80, tiktok: 70 }, totals: { x: 7000000, youtube: 2000000, instagram: 900000, tiktok: 1500000 }, total: 11400000 },
+        nagoya: { key: 'nagoya', label: '나고야', denom: 73, teams: 68, team_counts: { x: 68, youtube: 40, instagram: 25, tiktok: 20 }, totals: { x: 3000000, youtube: 1000000, instagram: 500000, tiktok: 800000 }, total: 5300000 },
+        fukuoka: { key: 'fukuoka', label: '후쿠오카', denom: 33, teams: 32, team_counts: { x: 32, youtube: 15, instagram: 10, tiktok: 9 }, totals: { x: 1500000, youtube: 500000, instagram: 300000, tiktok: 400000 }, total: 2700000 },
+        other: { key: 'other', label: '기타', denom: 62, teams: 39, team_counts: { x: 39, youtube: 20, instagram: 8, tiktok: 32 }, totals: { x: 2000000, youtube: 1000000, instagram: 1100000, tiktok: 3000000 }, total: 7100000 },
+        unknown: { key: 'unknown', label: '미분류', denom: 136, teams: 23, team_counts: { x: 23, youtube: 6, instagram: 23, tiktok: 23 }, totals: { x: 544144, youtube: 527757, instagram: 201614, tiktok: 1087781 }, total: 2361296 },
+      } },
+    member_sns: { ok: true, members: 6944, counts: { x: 6944, instagram: 2956, tiktok: 2878 }, followers: { x: 58559933, instagram: 52683862, tiktok: 60404934 }, uncollected: { instagram: 3988, tiktok: 4066 }, as_of: '2027-01-01T09:44:48+09:00',
+      by_region: {
+        tokyo: { key: 'tokyo', label: '도쿄', total_members: 6121, members: 5277, counts: { x: 5277, instagram: 2400, tiktok: 2300 }, followers: { x: 45000000, instagram: 40000000, tiktok: 45000000 }, uncollected: { instagram: 2877, tiktok: 2977 } },
+        osaka: { key: 'osaka', label: '오사카', total_members: 906, members: 762, counts: { x: 762, instagram: 300, tiktok: 280 }, followers: { x: 6000000, instagram: 5000000, tiktok: 6000000 }, uncollected: { instagram: 462, tiktok: 482 } },
+        nagoya: { key: 'nagoya', label: '나고야', total_members: 433, members: 404, counts: { x: 404, instagram: 100, tiktok: 90 }, followers: { x: 3000000, instagram: 3000000, tiktok: 3500000 }, uncollected: { instagram: 304, tiktok: 314 } },
+        fukuoka: { key: 'fukuoka', label: '후쿠오카', total_members: 202, members: 190, counts: { x: 190, instagram: 60, tiktok: 58 }, followers: { x: 1500000, instagram: 1200000, tiktok: 1300000 }, uncollected: { instagram: 130, tiktok: 132 } },
+        other: { key: 'other', label: '기타', total_members: 264, members: 208, counts: { x: 208, instagram: 50, tiktok: 50 }, followers: { x: 2000000, instagram: 2500000, tiktok: 3000000 }, uncollected: { instagram: 158, tiktok: 158 } },
+        unknown: { key: 'unknown', label: '미분류', total_members: 151, members: 103, counts: { x: 103, instagram: 46, tiktok: 100 }, followers: { x: 1059933, instagram: 983862, tiktok: 1604934 }, uncollected: { instagram: 57, tiktok: 3 } },
+      } },
     followers: { ok: true, members: 6944, total_members: 8077, teams: 1385, checked_at: '2026-12-31 23:55 JST', as_of: '2027-01-01T09:44:48+09:00' },
     teams: { ok: true, registered: 5325, idol: 3776, as_of: '2027-01-01T11:52:02+09:00' },
     event_regions: {
@@ -452,4 +469,178 @@ test('KPI 3종 갱신 시각이 없으면 시각 미상으로 정직하게 표�
   assert.ok(box.innerHTML.includes('⏱ 팀 시각 미상 · 멤버 시각 미상'));
   assert.ok(box.innerHTML.includes('⏱ 시각 미상 기준'));
   assert.ok(!/⏱ 팀 \d{2}-\d{2}/.test(box.innerHTML));
+});
+
+const chipLabels = s => [...s.matchAll(/class="os-rgn-chip[^"]*"[^>]*>([^<]+)</g)].map(m => m[1]);
+const teamCardOf = html => html.slice(html.indexOf('📣 4대 SNS 실측 합계'), html.indexOf('👤 멤버 3대 SNS 보유 현황'));
+const memberCardOf = html => html.slice(html.indexOf('👤 멤버 3대 SNS 보유 현황'), html.indexOf('📌 2027 5원칙 가동 현황'));
+
+test('지역 칩: 두 카드 모두 전체·오사카·도쿄·나고야·후쿠오카·기타·미분류 순으로 그려지고 실측 없는 지역은 빠진다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  assert.deepEqual(chipLabels(teamCardOf(box.innerHTML)), ['전체', '오사카', '도쿄', '나고야', '후쿠오카', '기타', '미분류']);
+  assert.deepEqual(chipLabels(memberCardOf(box.innerHTML)), ['전체', '오사카', '도쿄', '나고야', '후쿠오카', '기타', '미분류']);
+  assert.match(teamCardOf(box.innerHTML), /class="os-rgn-chip active" role="tab" aria-selected="true" data-sns-rgn="all" onclick="osSnsRgn\('all'\)">전체</);
+  assert.match(memberCardOf(box.innerHTML), /data-ms-rgn="osaka" onclick="osMsRgn\('osaka'\)">오사카</);
+  // 실측이 없는 지역(항목 없음·denom/teams 모두 0)은 칩을 만들지 않는다
+  const partial = JSON.parse(JSON.stringify(LIVE));
+  delete partial.oshiste.sns.by_region.fukuoka;
+  partial.oshiste.sns.by_region.nagoya.denom = 0;
+  partial.oshiste.sns.by_region.nagoya.teams = 0;
+  const p = mount(partial);
+  p.env.renderOshisteTab();
+  assert.deepEqual(chipLabels(teamCardOf(p.box.innerHTML)), ['전체', '오사카', '도쿄', '기타', '미분류']);
+});
+
+test('지역별 집계가 없는 예전 payload 에서는 칩 없이 전체 숫자만 그린다', () => {
+  const old = JSON.parse(JSON.stringify(LIVE));
+  delete old.oshiste.sns.by_region;
+  delete old.oshiste.member_sns.by_region;
+  const { env, box } = mount(old);
+  env.renderOshisteTab();
+  assert.ok(!box.innerHTML.includes('os-rgn-chip'));
+  assert.ok(box.innerHTML.includes('전체 아이돌 3,776팀 기준 · 1,385팀 집계'));
+  assert.ok(box.innerHTML.includes('총 멤버 8,077명 기준'));
+});
+
+test('팀 카드 오사카 칩: 분모·보유 팀 수·비율·막대·실측 합계·안내문이 오사카 값으로 갱신된다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  env.osSnsRgn('osaka');
+  assert.equal(box.dataset.snsRgn, 'osaka');
+  let c = teamCardOf(box.innerHTML);
+  assert.ok(c.includes('오사카 아이돌 476팀 기준 · 174팀 집계 · 01-01 09:46 기준'));
+  assert.match(c, /class="os-rgn-chip active" role="tab" aria-selected="true" data-sns-rgn="osaka"/);
+  assert.ok(c.includes('<span class="os-sns-name">X<em>174팀 · 36.6%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-name">YouTube<em>150팀 · 31.5%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-name">Instagram<em>80팀 · 16.8%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-name">TikTok<em>70팀 · 14.7%</em></span>'));
+  assert.ok(c.includes('width:36.6%;background:#4E9C86;'));
+  assert.ok(c.includes('width:31.5%;background:#F2789B;'));
+  assert.ok(c.includes('width:16.8%;background:#F0A35E;'));
+  assert.ok(c.includes('width:14.7%;background:#6C8FD6;'));
+  for (const v of ['7,000,000', '2,000,000', '900,000', '1,500,000']) assert.ok(c.includes(`<span class="os-sns-val">${v}</span>`), v);
+  assert.ok(!c.includes('59,044,144'), '전체 합계가 지역 값에 남으면 안 된다');
+  assert.ok(c.includes('막대는 오사카 아이돌 476팀 중 그 플랫폼을 보유한 팀 수 비율'));
+  assert.ok(c.includes('지역별 프로필 커버리지와 같은 분류예요'));
+  assert.ok(!c.includes('전체 아이돌 3,776팀 중 그 플랫폼을 보유한 팀 수 비율'));
+  // 멤버 카드는 그대로 전체를 본다
+  assert.ok(box.innerHTML.includes('총 멤버 8,077명 기준'));
+  // 전체로 돌리면 원래 숫자로 돌아온다
+  env.osSnsRgn('all');
+  c = teamCardOf(box.innerHTML);
+  assert.ok(c.includes('전체 아이돌 3,776팀 기준 · 1,385팀 집계 · 01-01 09:46 기준'));
+  assert.ok(c.includes('<span class="os-sns-name">X<em>1,385팀 · 36.7%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-val">59,044,144</span>'));
+});
+
+test('실측 팀이 없는 지역은 합계를 0으로 지어내지 않고 — 로 두며 안내한다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  live.oshiste.sns.by_region.other = { key: 'other', label: '기타', denom: 62, teams: 0, team_counts: { x: 0, youtube: 0, instagram: 0, tiktok: 0 }, totals: { x: null, youtube: null, instagram: null, tiktok: null }, total: null };
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  env.osSnsRgn('other');
+  const c = teamCardOf(box.innerHTML);
+  assert.ok(c.includes('기타 아이돌 62팀 기준 · 01-01 09:46 기준'));
+  assert.equal((c.match(/<span class="os-sns-val">—<\/span>/g) || []).length, 4);
+  assert.ok(!c.includes('<span class="os-sns-val">0</span>'));
+  assert.ok(c.includes('이 지역은 아직 SNS 실측이 집계된 팀이 없어요'));
+  assert.equal((c.match(/<em>미수집<\/em>/g) || []).length, 4, '0팀을 0으로 그리지 않고 미수집으로 표시');
+});
+
+test('지역에서 한 플랫폼을 실측한 팀이 0팀이면 0 대신 미수집·— 로 두고 안내한다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  live.oshiste.sns.by_region.osaka.team_counts.youtube = 0;
+  live.oshiste.sns.by_region.osaka.totals.youtube = null;
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  env.osSnsRgn('osaka');
+  const c = teamCardOf(box.innerHTML);
+  const yt = c.slice(c.indexOf('<span class="os-sns-name">YouTube'));
+  assert.match(yt, /^<span class="os-sns-name">YouTube<em>미수집<\/em><\/span>/);
+  assert.equal((yt.match(/<span class="os-sns-val">—<\/span>/) || []).length, 1);
+  assert.ok(yt.includes('width:0%;background:#F2789B;'));
+  assert.ok(!c.includes('<em>0팀'));
+  assert.ok(c.includes('실측하지 못한 플랫폼은 0이 아니라 미수집(—)으로 두었어요'));
+  // 나머지 플랫폼 숫자는 그대로
+  assert.ok(c.includes('<span class="os-sns-name">X<em>174팀 · 36.6%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-val">7,000,000</span>'));
+});
+
+test('멤버 카드에서 실측 인원이 0명인 플랫폼은 0명 대신 미수집·— 로 둔다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  live.oshiste.member_sns.by_region.unknown.counts.instagram = 0;
+  live.oshiste.member_sns.by_region.unknown.followers.instagram = null;
+  live.oshiste.member_sns.by_region.unknown.uncollected.instagram = 103;
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  env.osMsRgn('unknown');
+  const c = memberCardOf(box.innerHTML);
+  const ig = c.slice(c.indexOf('<span class="os-sns-name">Instagram'));
+  assert.match(ig, /^<span class="os-sns-name">Instagram<em>미수집<\/em><\/span>/);
+  assert.equal((ig.match(/<span class="os-sns-val">—<\/span>/) || []).length, 1);
+  assert.ok(!c.includes('<em>0명'));
+  assert.ok(c.includes('미수집 멤버(Instagram 103명 · TikTok 3명)'));
+});
+
+test('멤버 카드 지역 칩: 총 멤버 분모·보유 인원·비율·막대·팔로워 합계·미수집이 지역 값으로 갱신된다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  env.osMsRgn('osaka');
+  assert.equal(box.dataset.msRgn, 'osaka');
+  const c = memberCardOf(box.innerHTML);
+  assert.ok(c.includes('오사카 멤버 906명 기준 · 01-01 09:44 기준'));
+  assert.match(c, /class="os-rgn-chip active" role="tab" aria-selected="true" data-ms-rgn="osaka"/);
+  assert.ok(c.includes('<span class="os-sns-name">X<em>762명 · 84.1%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-name">Instagram<em>300명 · 33.1%</em></span>'));
+  assert.ok(c.includes('<span class="os-sns-name">TikTok<em>280명 · 30.9%</em></span>'));
+  assert.ok(c.includes('width:84.1%;background:#4E9C86;'));
+  assert.ok(c.includes('width:33.1%;background:#F0A35E;'));
+  assert.ok(c.includes('width:30.9%;background:#6C8FD6;'));
+  for (const v of ['6,000,000', '5,000,000']) assert.ok(c.includes(`<span class="os-sns-val">${v}</span>`), v);
+  assert.ok(!c.includes('58,559,933'));
+  assert.ok(c.includes('미수집 멤버(Instagram 462명 · TikTok 482명)는 0으로 세지 않고 뺐어요.'));
+  assert.ok(c.includes('지역별 프로필 커버리지와 같은 분류예요'));
+  // 팀 카드는 전체 그대로
+  assert.ok(box.innerHTML.includes('전체 아이돌 3,776팀 기준 · 1,385팀 집계'));
+});
+
+test('실측 멤버가 없는 지역은 0명으로 만들지 않고 미수집·— 로 둔다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  live.oshiste.member_sns.by_region.unknown = { key: 'unknown', label: '미분류', total_members: 151, members: 0, counts: { x: null, instagram: null, tiktok: null }, followers: { x: null, instagram: null, tiktok: null }, uncollected: { instagram: null, tiktok: null } };
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  env.osMsRgn('unknown');
+  const c = memberCardOf(box.innerHTML);
+  assert.ok(c.includes('미분류 멤버 151명 기준 · 01-01 09:44 기준'));
+  assert.equal((c.match(/<em>미수집<\/em>/g) || []).length, 3);
+  assert.equal((c.match(/<span class="os-sns-val">—<\/span>/g) || []).length, 3);
+  assert.ok(!c.includes('0명'));
+  assert.ok(c.includes('width:0%;background:#4E9C86;'));
+});
+
+test('지역 칩 CSS: 칩 줄바꿈은 칩 경계에서만, 칩 안쪽은 nowrap, 안내문은 keep-all', () => {
+  assert.match(HTML, /\.os-rgn-chips \{ display: flex; flex-wrap: wrap; gap: 3px;/);
+  assert.match(HTML, /\.os-rgn-chip \{[^}]*white-space: nowrap; word-break: keep-all;/);
+  assert.match(HTML, /\.os-rgn-chip\.active \{/);
+  assert.match(HTML, /\.os-sns-note \{[^}]*word-break: keep-all;/);
+});
+
+test('실측 합계의 지역별 by_region 합은 전체 숫자와 정확히 같다 (fixture 정합)', () => {
+  const o = LIVE.oshiste, by = o.sns.by_region, mb = o.member_sns.by_region;
+  const sum = (obj, f) => Object.values(obj).reduce((a, v) => a + f(v), 0);
+  assert.equal(sum(by, v => v.denom), o.profile.total);
+  assert.equal(sum(by, v => v.teams), o.sns.teams);
+  assert.equal(sum(by, v => v.total), o.sns.total);
+  for (const p of ['x', 'youtube', 'instagram', 'tiktok']) {
+    assert.equal(sum(by, v => v.team_counts[p]), o.sns.team_counts[p], p);
+    assert.equal(sum(by, v => v.totals[p]), o.sns.totals[p], p);
+  }
+  assert.equal(sum(mb, v => v.total_members), o.followers.total_members);
+  assert.equal(sum(mb, v => v.members), o.member_sns.members);
+  for (const p of ['x', 'instagram', 'tiktok']) {
+    assert.equal(sum(mb, v => v.counts[p]), o.member_sns.counts[p], p);
+    assert.equal(sum(mb, v => v.followers[p]), o.member_sns.followers[p], p);
+  }
+  for (const p of ['instagram', 'tiktok']) assert.equal(sum(mb, v => v.uncollected[p]), o.member_sns.uncollected[p], p);
 });

@@ -2051,6 +2051,8 @@ OSHISTE_SOURCES = {
     "member_sns": "idol_member_sns.json",
     "followers": "idol_member_followers.json",
     "teams": "idol_teams.json",
+    # 팀 프로필(memberProfiles) — 지역별 총 멤버(분모) 실측. idol_member_followers.json counts.totalMembers 와 같은 원천.
+    "team_profiles": "idol_team_profiles.json",
     # 지역별 프로필 커버리지 — 팀 활동 거점(base)이 빈 팀은 공연 지역으로 실측 보완한다.
     "portal_events": "idol_portal_events.json",
     "auto_events": "idol_events_auto.json",
@@ -2278,7 +2280,186 @@ def _os_cov_row(key, label, covered, empty):
     }
 
 
-def _os_build_breakdown(teams_doc, profile_doc, event_docs):
+OS_SNS_PLATFORMS = ("x", "youtube", "instagram", "tiktok")
+OS_MEMBER_SNS_PLATFORMS = ("x", "instagram", "tiktok")
+
+
+def _os_team_region_index(teams_doc, event_docs):
+    """idol 팀 지역 분류 색인 — 지역별 프로필 커버리지·지역별 SNS 집계가 함께 쓰는 단 하나의 규칙.
+
+    · 지역: 팀의 활동 거점(base/baseKo) → 없으면 공연 출연 이벤트의 region 최빈값(primary) → 그래도 없으면 unknown.
+    · regions 는 idol_teams 순서와 같은 지역 목록, by_key/by_name 은 다른 원천의 같은 팀을 찾는 색인,
+      counts 는 지역별 idol 팀 수다.
+    """
+    teams = teams_doc.get("teams") if isinstance(teams_doc, dict) else None
+    if not isinstance(teams, list):
+        return None
+    idol_teams = [t for t in teams
+                  if isinstance(t, dict) and _os_str(t.get("target_type")) == "idol" and _os_str(t.get("name"))]
+    if not idol_teams:
+        return None
+    ev_regions, event_map_ok = _os_event_regions(event_docs)
+    regions = []
+    sources = {"direct": 0, "event": 0, "unknown": 0}
+    counts = {k: 0 for k in OS_REGION_ORDER}
+    by_key, by_name = {}, {}
+    for team in idol_teams:
+        name = _os_str(team.get("name"))
+        key = _os_team_key(name)
+        region = _os_region_from_base(team)
+        if region:
+            sources["direct"] += 1
+        else:
+            counts_ev = ev_regions.get(key)
+            if counts_ev:
+                region = max(counts_ev.items(), key=lambda kv: (kv[1], -OS_REGION_ORDER.index(kv[0])))[0]
+                sources["event"] += 1
+            else:
+                region = "unknown"
+                sources["unknown"] += 1
+        regions.append(region)
+        counts[region] += 1
+        if key and key not in by_key:
+            by_key[key] = region
+        if name not in by_name:
+            by_name[name] = region
+    return {"teams": idol_teams, "regions": regions, "counts": counts, "sources": sources,
+            "event_map": event_map_ok, "by_key": by_key, "by_name": by_name}
+
+
+def _os_region_lookup(index, name="", team_key=""):
+    """지역 색인에서 팀 지역을 찾는다. 없으면 '' — 호출부가 근거 있는 필드로만 보완한다."""
+    if not index:
+        return ""
+    for key in (_os_team_key(name) if name else "", _os_team_key(team_key) if team_key else "", team_key or ""):
+        if key and key in index["by_key"]:
+            return index["by_key"][key]
+    if name and name in index["by_name"]:
+        return index["by_name"][name]
+    return ""
+
+
+def _os_row_region(index, row, name=None):
+    """색인에 없는 팀 행의 지역 — 활동 거점(base) → 그 행의 지역 필드(있으면) → unknown."""
+    nm = _os_str(row.get("name")) if name is None else _os_str(name)
+    found = _os_region_lookup(index, nm, _os_str(row.get("teamKey")))
+    if found:
+        return found
+    base = _os_region_from_base(row)
+    if base:
+        return base
+    own = _os_str(row.get("region"))
+    if own in OS_REGION_ORDER:
+        return own
+    return "unknown"
+
+
+def _os_build_sns_by_region(index, sns_doc):
+    """📣 4대 SNS 실측 합계의 지역별 집계 — 지역별 프로필 커버리지와 같은 지역 분류를 쓴다.
+
+    · denom = 그 지역 idol 팀 수(커버리지 카드의 지역별 total 과 같은 숫자).
+    · teams = SNS 값이 하나라도 실측된 팀 수, team_counts = 플랫폼별 보유 팀 수, totals = 실측 합계.
+    · 실측 행이 하나도 없는 지역은 totals 를 0 이 아니라 None 으로 둔다.
+    """
+    rows = sns_doc.get("teams") if isinstance(sns_doc, dict) else None
+    if not index or not isinstance(rows, list) or not rows:
+        return {}
+    out = {}
+    for k in OS_REGION_ORDER:
+        out[k] = {"key": k, "label": OS_REGION_LABELS[k], "denom": index["counts"].get(k, 0),
+                  "teams": 0, "team_counts": {p: 0 for p in OS_SNS_PLATFORMS},
+                  "totals": {p: 0 for p in OS_SNS_PLATFORMS}, "total": 0}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        exp = out[_os_row_region(index, row)]
+        got = False
+        for p in OS_SNS_PLATFORMS:
+            val = _os_int(row.get(p))
+            if val is not None:
+                exp["totals"][p] += val
+                exp["team_counts"][p] += 1
+                got = True
+        if got:
+            exp["teams"] += 1
+    for exp in out.values():
+        if exp["teams"]:
+            # 그 플랫폼을 실측한 팀이 한 팀도 없으면 합계는 0 이 아니라 None(미수집)이다.
+            exp["totals"] = {p: (exp["totals"][p] if exp["team_counts"][p] else None) for p in OS_SNS_PLATFORMS}
+            vals = [v for v in exp["totals"].values() if v is not None]
+            exp["total"] = sum(vals) if vals else None
+        else:
+            exp["totals"] = {p: None for p in OS_SNS_PLATFORMS}
+            exp["total"] = None
+    return out
+
+
+def _os_build_member_sns_by_region(index, profiles_doc, followers_doc, member_sns_doc):
+    """👤 멤버 3대 SNS 보유 현황의 지역별 집계.
+
+    · total_members = 그 지역 팀 프로필(idol_team_profiles.json memberProfiles)의 총 멤버 수(분모).
+      전 지역 합 = idol_member_followers.json counts.totalMembers 와 같은 숫자다.
+    · counts/followers/uncollected = idol_member_sns.json 멤버별 실측값을 팀 지역으로 나눠 센 값.
+      팔로워가 하나도 없는 플랫폼은 0 이 아니라 None, 실측 멤버가 없는 지역은 counts 도 None.
+    """
+    rows = member_sns_doc.get("members") if isinstance(member_sns_doc, dict) else None
+    prof_teams = profiles_doc.get("teams") if isinstance(profiles_doc, dict) else None
+    fl_members = followers_doc.get("members") if isinstance(followers_doc, dict) else None
+    if (not index or not isinstance(rows, list) or not rows
+            or not isinstance(prof_teams, list) or not prof_teams
+            or not isinstance(fl_members, list) or not fl_members):
+        return {}
+    out = {}
+    for k in OS_REGION_ORDER:
+        out[k] = {"key": k, "label": OS_REGION_LABELS[k], "total_members": 0, "members": 0,
+                  "counts": {p: 0 for p in OS_MEMBER_SNS_PLATFORMS},
+                  "followers": {p: 0 for p in OS_MEMBER_SNS_PLATFORMS},
+                  "uncollected": {p: 0 for p in ("instagram", "tiktok")}}
+    for team in prof_teams:
+        if not isinstance(team, dict):
+            continue
+        mp = team.get("memberProfiles")
+        n = len(mp) if isinstance(mp, list) else 0
+        if n:
+            out[_os_row_region(index, team)]["total_members"] += n
+    handle_region = {}
+    for m in fl_members:
+        if not isinstance(m, dict):
+            continue
+        handle = _os_str(m.get("handle")).lower()
+        if not handle:
+            continue
+        r = _os_region_lookup(index, _os_str(m.get("team")), _os_str(m.get("teamKey")))
+        if not r:
+            own = _os_str(m.get("region"))
+            r = own if own in OS_REGION_ORDER else (_os_region_from_base(m) or "unknown")
+        handle_region[handle] = r
+    seen = {p: {k: 0 for k in OS_REGION_ORDER} for p in OS_MEMBER_SNS_PLATFORMS}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        exp = out[handle_region.get(_os_str(row.get("handle")).lower(), "unknown")]
+        exp["members"] += 1
+        for p in OS_MEMBER_SNS_PLATFORMS:
+            val = _os_int(row.get(p))
+            if val is not None:
+                exp["counts"][p] += 1
+                exp["followers"][p] += val
+                seen[p][exp["key"]] += 1
+            elif p in exp["uncollected"]:
+                exp["uncollected"][p] += 1
+    for exp in out.values():
+        if not exp["members"]:
+            exp["counts"] = {p: None for p in OS_MEMBER_SNS_PLATFORMS}
+            exp["followers"] = {p: None for p in OS_MEMBER_SNS_PLATFORMS}
+            exp["uncollected"] = {p: None for p in ("instagram", "tiktok")}
+            continue
+        exp["followers"] = {p: (exp["followers"][p] if seen[p][exp["key"]] else None)
+                             for p in OS_MEMBER_SNS_PLATFORMS}
+    return out
+
+
+def _os_build_breakdown(teams_doc, profile_doc, event_docs, region_index=None):
     """idol 팀 목록·빈 프로필 items·공연 지역으로 지역별/구분별 커버리지를 실측 집계한다.
 
     · 지역: 팀의 활동 거점(base) → 없으면 공연 출연 이벤트의 region 최빈값(primary) → 그래도 없으면 미분류.
@@ -2297,25 +2478,15 @@ def _os_build_breakdown(teams_doc, profile_doc, event_docs):
                   if isinstance(t, dict) and _os_str(t.get("target_type")) == "idol" and _os_str(t.get("name"))]
     if not idol_teams:
         return None
-    ev_regions, event_map_ok = _os_event_regions(event_docs)
+    index = region_index or _os_team_region_index(teams_doc, event_docs)
+    if not index or len(index["regions"]) != len(idol_teams):
+        return None
     reg_counts = {k: [0, 0] for k in OS_REGION_ORDER}
     tier_counts = {k: [0, 0] for k in OS_TIER_ORDER}
     other_detail = {"artist": 0, "unclassified": 0}
-    sources = {"direct": 0, "event": 0, "unknown": 0}
-    for team in idol_teams:
+    for team, region in zip(idol_teams, index["regions"]):
         name = _os_str(team.get("name"))
         slot = 1 if name in empty_names else 0  # [covered, empty]
-        region = _os_region_from_base(team)
-        if region:
-            sources["direct"] += 1
-        else:
-            counts = ev_regions.get(_os_team_key(name))
-            if counts:
-                region = max(counts.items(), key=lambda kv: (kv[1], -OS_REGION_ORDER.index(kv[0])))[0]
-                sources["event"] += 1
-            else:
-                region = "unknown"
-                sources["unknown"] += 1
         reg_counts[region][slot] += 1
         cat = _os_str(team.get("category")).lower()
         if cat == "major":
@@ -2338,7 +2509,7 @@ def _os_build_breakdown(teams_doc, profile_doc, event_docs):
     tier_rows = [_os_cov_row(k, OS_TIER_LABELS[k], tier_counts[k][0], tier_counts[k][1])
                  for k in OS_TIER_ORDER if sum(tier_counts[k])]
     return (
-        {"ok": True, "rows": rows, "sources": sources, "event_map": event_map_ok},
+        {"ok": True, "rows": rows, "sources": dict(index["sources"]), "event_map": index["event_map"]},
         {"ok": True, "rows": tier_rows, "other_detail": other_detail},
     )
 
@@ -2395,7 +2566,7 @@ def build_oshiste_board(fetcher=None) -> dict:
 
     sns_keys = ("x", "youtube", "instagram", "tiktok")
     sns = {"ok": False, "totals": {k: None for k in sns_keys}, "total": None,
-           "teams": None, "team_counts": {k: None for k in sns_keys}, "as_of": ""}
+           "teams": None, "team_counts": {k: None for k in sns_keys}, "as_of": "", "by_region": {}}
     doc = docs.get("sns")
     if isinstance(doc, dict) and isinstance(doc.get("teams"), list) and doc["teams"]:
         sums = {k: 0 for k in sns_keys}
@@ -2422,7 +2593,7 @@ def build_oshiste_board(fetcher=None) -> dict:
     member_sns = {"ok": False, "members": None,
                   "counts": {"x": None, "instagram": None, "tiktok": None},
                   "followers": {"x": None, "instagram": None, "tiktok": None},
-                  "uncollected": {"instagram": None, "tiktok": None}, "as_of": ""}
+                  "uncollected": {"instagram": None, "tiktok": None}, "as_of": "", "by_region": {}}
     doc = docs.get("member_sns")
     if isinstance(doc, dict) and isinstance(doc.get("counts"), dict):
         counts = doc["counts"]
@@ -2474,12 +2645,21 @@ def build_oshiste_board(fetcher=None) -> dict:
                           "idol": _os_int(tt.get("idol")),
                           "as_of": _os_str(doc.get("generatedAt"))})
 
+    # 지역 분류 색인은 한 번만 만들어 지역별 커버리지·지역별 SNS 집계가 같은 값을 쓰게 한다.
+    event_docs = [docs.get("portal_events"), docs.get("auto_events")]
+    region_index = _os_team_region_index(docs.get("teams"), event_docs)
+    if sns.get("ok") and region_index:
+        sns["by_region"] = _os_build_sns_by_region(region_index, docs.get("sns"))
+    if member_sns.get("ok") and region_index:
+        member_sns["by_region"] = _os_build_member_sns_by_region(
+            region_index, docs.get("team_profiles"), docs.get("followers"), docs.get("member_sns"))
+
     regions = {"ok": False, "rows": [], "sources": {"direct": None, "event": None, "unknown": None},
                "event_map": False}
     tiers = {"ok": False, "rows": [], "other_detail": {"artist": None, "unclassified": None}}
     if teams.get("ok") and profile.get("ok"):
         built = _os_build_breakdown(docs.get("teams"), docs.get("profile"),
-                                    [docs.get("portal_events"), docs.get("auto_events")])
+                                    event_docs, region_index=region_index)
         if built:
             regions, tiers = built
 
@@ -3679,6 +3859,8 @@ def main():
         "coverage": (oshiste_board.get("profile") or {}).get("pct"),
         "sns_total": (oshiste_board.get("sns") or {}).get("total"),
         "member_sns": (oshiste_board.get("member_sns") or {}).get("counts"),
+        "sns_by_region": {k: [v.get("denom"), v.get("teams")] for k, v in ((oshiste_board.get("sns") or {}).get("by_region") or {}).items()},
+        "member_sns_by_region": {k: [v.get("total_members"), v.get("members")] for k, v in ((oshiste_board.get("member_sns") or {}).get("by_region") or {}).items()},
         "event_regions": {r.get("key"): r.get("count") for r in ((oshiste_board.get("event_regions") or {}).get("rows") or [])},
         "regions": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("regions") or {}).get("rows") or [])},
         "tiers": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("tiers") or {}).get("rows") or [])},

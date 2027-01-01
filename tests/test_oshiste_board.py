@@ -53,10 +53,10 @@ def fixture_docs():
         },
         "idol_sns_totals.json": {
             "generatedAt": "2027-01-01T09:46:15+09:00",
-            "counts": {"teams": 2, "x": 2, "youtube": 1, "instagram": 1, "tiktok": 1},
+            "counts": {"teams": 2, "x": 2, "youtube": 1, "instagram": 2, "tiktok": 2},
             "teams": [
-                {"name": "A", "x": 100, "youtube": 50, "instagram": 30, "tiktok": 20, "total": 200},
-                {"name": "B", "x": 10, "youtube": None, "instagram": 3, "tiktok": 4, "total": 17},
+                {"name": "TokyoMajor", "teamKey": "tokyomajor", "x": 100, "youtube": 50, "instagram": 30, "tiktok": 20, "total": 200},
+                {"name": "OsakaUnder", "teamKey": "osakaunder", "x": 10, "youtube": None, "instagram": 3, "tiktok": 4, "total": 17},
             ],
         },
         "idol_member_sns.json": {
@@ -71,7 +71,26 @@ def fixture_docs():
         "idol_member_followers.json": {
             "generatedAt": "2027-01-01T09:44:48+09:00",
             "checkedAtLabel": "2026-12-31 23:55 JST",
-            "counts": {"members": 6944, "totalMembers": 8077, "teams": 1385},
+            "counts": {"members": 2, "totalMembers": 12, "teams": 2},
+            "members": [
+                {"handle": "a", "team": "TokyoMajor", "teamKey": "tokyomajor", "region": "tokyo", "followers": 100},
+                {"handle": "b", "team": "OsakaUnder", "teamKey": "osakaunder", "region": "osaka", "followers": 10},
+            ],
+        },
+        # 팀 프로필 memberProfiles 12명 = idol_member_followers.json counts.totalMembers(12) 와 같은 원천
+        "idol_team_profiles.json": {
+            "version": 1,
+            "teams": [
+                {"name": "TokyoMajor", "base": "東京", "memberProfiles": [{"name": "tm1"}, {"name": "tm2"}, {"name": "tm3"}]},
+                {"name": "TokyoUnder", "base": "東京都", "memberProfiles": [{"name": "tu1"}]},
+                {"name": "OsakaUnder", "base": "大阪", "memberProfiles": [{"name": "os1"}, {"name": "os2"}]},
+                {"name": "EventOnly", "memberProfiles": [{"name": "ev1"}]},
+                {"name": "EventAuto", "memberProfiles": [{"name": "ea1"}]},
+                {"name": "Nowhere", "memberProfiles": [{"name": "nw1"}]},
+                {"name": "ArtistIdol", "base": "福岡", "memberProfiles": [{"name": "ai1"}]},
+                {"name": "ExtraGhost", "base": "北海道", "memberProfiles": [{"name": "eg1"}, {"name": "eg2"}]},
+                {"name": "EmptyProfileTeam", "base": "東京"},
+            ],
         },
         "idol_teams.json": {
             "generatedAt": "2027-01-01T10:55:07+09:00",
@@ -136,7 +155,7 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(board["sns"]["totals"], {"x": 110, "youtube": 50, "instagram": 33, "tiktok": 24})
         self.assertEqual(board["sns"]["total"], 217)
         self.assertEqual(board["sns"]["teams"], 2)
-        self.assertEqual(board["sns"]["team_counts"], {"x": 2, "youtube": 1, "instagram": 1, "tiktok": 1})
+        self.assertEqual(board["sns"]["team_counts"], {"x": 2, "youtube": 1, "instagram": 2, "tiktok": 2})
         # 멤버 3대 SNS 보유 현황 — counts 와 멤버별 팔로워 합계를 그대로 옮긴다(null 은 0으로 바꾸지 않는다)
         self.assertTrue(board["member_sns"]["ok"])
         self.assertEqual(board["member_sns"]["members"], 2)
@@ -144,9 +163,9 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(board["member_sns"]["followers"], {"x": 110, "instagram": 50, "tiktok": 4})
         self.assertEqual(board["member_sns"]["uncollected"], {"instagram": 1, "tiktok": 1})
         self.assertEqual(board["member_sns"]["as_of"], "2027-01-01T09:44:48+09:00")
-        self.assertEqual(board["followers"]["members"], 6944)
-        self.assertEqual(board["followers"]["total_members"], 8077)
-        self.assertEqual(board["followers"]["teams"], 1385)
+        self.assertEqual(board["followers"]["members"], 2)
+        self.assertEqual(board["followers"]["total_members"], 12)
+        self.assertEqual(board["followers"]["teams"], 2)
         self.assertEqual(board["teams"]["registered"], 8)
         self.assertEqual(board["teams"]["idol"], 7)
         er = board["event_regions"]
@@ -198,6 +217,101 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(sum(r["total"] for r in reg["rows"]), 7)
         self.assertEqual(sum(r["covered"] for r in reg["rows"]), 5)
         self.assertEqual(sum(r["empty"] for r in reg["rows"]), 2)
+
+    def test_sns_by_region_reuses_region_breakdown_and_sums_to_totals(self):
+        board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
+        by = board["sns"]["by_region"]
+        self.assertEqual(sorted(by), sorted(office.OS_REGION_ORDER))
+        cov = {r["key"]: r["total"] for r in board["regions"]["rows"]}
+        self.assertEqual({k: v["denom"] for k, v in by.items()},
+                         {"tokyo": 3, "osaka": 1, "nagoya": 0, "fukuoka": 1, "other": 1, "unknown": 1})
+        # 지역별 커버리지 카드의 같은 지역 팀 수와 정확히 일치한다
+        for k, total in cov.items():
+            self.assertEqual(by[k]["denom"], total)
+        self.assertEqual(sum(v["denom"] for v in by.values()), board["profile"]["total"])
+        self.assertEqual(sum(v["teams"] for v in by.values()), board["sns"]["teams"])
+        for p in ("x", "youtube", "instagram", "tiktok"):
+            self.assertEqual(sum(v["team_counts"][p] for v in by.values()), board["sns"]["team_counts"][p])
+            self.assertEqual(sum(v["totals"][p] for v in by.values() if v["totals"][p] is not None),
+                             board["sns"]["totals"][p])
+        self.assertEqual(sum(v["total"] for v in by.values() if v["total"] is not None), board["sns"]["total"])
+        self.assertEqual(by["tokyo"], {"key": "tokyo", "label": "도쿄", "denom": 3, "teams": 1,
+                                       "team_counts": {"x": 1, "youtube": 1, "instagram": 1, "tiktok": 1},
+                                       "totals": {"x": 100, "youtube": 50, "instagram": 30, "tiktok": 20},
+                                       "total": 200})
+        self.assertEqual(by["osaka"]["team_counts"], {"x": 1, "youtube": 0, "instagram": 1, "tiktok": 1})
+        # YouTube 실측 팀이 0팀인 오사카는 youtube 합계를 0이 아니라 None(미수집)으로 둔다
+        self.assertEqual(by["osaka"]["totals"], {"x": 10, "youtube": None, "instagram": 3, "tiktok": 4})
+        self.assertEqual(by["osaka"]["total"], 17)
+        # 실측 행이 하나도 없는 지역은 0 이 아니라 None
+        for k in ("nagoya", "fukuoka", "other", "unknown"):
+            self.assertEqual(by[k]["teams"], 0)
+            self.assertIsNone(by[k]["total"])
+            self.assertEqual(by[k]["totals"], {"x": None, "youtube": None, "instagram": None, "tiktok": None})
+
+    def test_member_sns_by_region_uses_team_region_and_member_profile_denominator(self):
+        board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
+        by = board["member_sns"]["by_region"]
+        # 분모 = 팀 프로필 memberProfiles 의 지역별 합. 공연 지역 보완(EventOnly→tokyo)과
+        # 색인에 없는 팀의 거점 보완(ExtraGhost 北海道→other)까지 지역별 커버리지와 같은 규칙이다.
+        self.assertEqual({k: v["total_members"] for k, v in by.items()},
+                         {"tokyo": 5, "osaka": 2, "nagoya": 0, "fukuoka": 1, "other": 3, "unknown": 1})
+        self.assertEqual(sum(v["total_members"] for v in by.values()), board["followers"]["total_members"])
+        self.assertEqual(by["tokyo"], {"key": "tokyo", "label": "도쿄", "total_members": 5, "members": 1,
+                                       "counts": {"x": 1, "instagram": 1, "tiktok": 0},
+                                       "followers": {"x": 100, "instagram": 50, "tiktok": None},
+                                       "uncollected": {"instagram": 0, "tiktok": 1}})
+        self.assertEqual(by["osaka"], {"key": "osaka", "label": "오사카", "total_members": 2, "members": 1,
+                                       "counts": {"x": 1, "instagram": 0, "tiktok": 1},
+                                       "followers": {"x": 10, "instagram": None, "tiktok": 4},
+                                       "uncollected": {"instagram": 1, "tiktok": 0}})
+        # total_members 가 있어도 실측 멤버가 없는 지역은 counts 를 0 이 아니라 None 으로 둔다
+        self.assertEqual(by["other"]["total_members"], 3)
+        self.assertEqual(by["other"]["members"], 0)
+        for k in ("nagoya", "fukuoka", "other", "unknown"):
+            self.assertEqual(by[k]["counts"], {"x": None, "instagram": None, "tiktok": None})
+            self.assertEqual(by[k]["followers"], {"x": None, "instagram": None, "tiktok": None})
+            self.assertEqual(by[k]["uncollected"], {"instagram": None, "tiktok": None})
+        # 전 지역 합 = 전체 카드 숫자
+        for p in ("x", "instagram", "tiktok"):
+            self.assertEqual(sum(v["counts"][p] for v in by.values() if v["counts"][p] is not None),
+                             board["member_sns"]["counts"][p])
+            self.assertEqual(sum(v["followers"][p] for v in by.values() if v["followers"][p] is not None),
+                             board["member_sns"]["followers"][p])
+        for p in ("instagram", "tiktok"):
+            self.assertEqual(sum(v["uncollected"][p] for v in by.values() if v["uncollected"][p] is not None),
+                             board["member_sns"]["uncollected"][p])
+        self.assertEqual(sum(v["members"] for v in by.values()), board["member_sns"]["members"])
+
+    def test_by_region_follows_event_fallback_when_event_sources_fail(self):
+        docs = fixture_docs()
+        board = office.build_oshiste_board(fetcher=make_fetcher(
+            docs, fail=("idol_portal_events.json", "idol_events_auto.json")))
+        sns_by = board["sns"]["by_region"]
+        # 공연 지역을 못 읽으면 활동 거점만 → EventOnly·EventAuto·Nowhere 가 미분류로 간다
+        self.assertEqual({k: v["denom"] for k, v in sns_by.items()},
+                         {"tokyo": 2, "osaka": 1, "nagoya": 0, "fukuoka": 1, "other": 0, "unknown": 3})
+        cov = {r["key"]: r["total"] for r in board["regions"]["rows"]}
+        for k, total in cov.items():
+            self.assertEqual(sns_by[k]["denom"], total)
+        self.assertEqual(sns_by["tokyo"]["teams"], 1)
+        ms_by = board["member_sns"]["by_region"]
+        self.assertEqual({k: v["total_members"] for k, v in ms_by.items()},
+                         {"tokyo": 4, "osaka": 2, "nagoya": 0, "fukuoka": 1, "other": 2, "unknown": 3})
+        self.assertEqual(sum(v["total_members"] for v in ms_by.values()), 12)
+
+    def test_by_region_empty_when_team_profiles_or_teams_missing(self):
+        docs = fixture_docs()
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs, fail=("idol_team_profiles.json",)))
+        self.assertTrue(board["sns"]["ok"])
+        self.assertEqual(len(board["sns"]["by_region"]), 6, "팀 SNS 지역별 집계는 팀 프로필 없이도 계산된다")
+        self.assertTrue(board["member_sns"]["ok"])
+        self.assertEqual(board["member_sns"]["by_region"], {}, "총 멤버 분모를 확인할 수 없으면 지역별 멤버 집계는 비운다")
+
+        docs = fixture_docs()
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs, fail=("idol_teams.json",)))
+        self.assertEqual(board["sns"]["by_region"], {})
+        self.assertEqual(board["member_sns"]["by_region"], {})
 
     def test_tier_breakdown_uses_real_category_field(self):
         board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
@@ -313,6 +427,8 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(board["member_sns"]["followers"], {"x": None, "instagram": None, "tiktok": None})
         self.assertIsNone(board["teams"]["registered"])
         self.assertEqual(board["regions"]["rows"], [])
+        self.assertEqual(board["sns"]["by_region"], {})
+        self.assertEqual(board["member_sns"]["by_region"], {})
 
     def test_invalid_or_missing_values_are_not_treated_as_zero(self):
         docs = fixture_docs()
@@ -351,6 +467,7 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertIn("idol_member_followers.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_member_sns.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_teams.json", office.OSHISTE_SOURCES.values())
+        self.assertIn("idol_team_profiles.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_portal_events.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_events_auto.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_planner_events.json", office.OSHISTE_SOURCES.values())
