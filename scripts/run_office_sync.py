@@ -7,6 +7,7 @@ import os
 import re
 import ssl
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -2048,7 +2049,32 @@ OSHISTE_SOURCES = {
     "sns": "idol_sns_totals.json",
     "followers": "idol_member_followers.json",
     "teams": "idol_teams.json",
+    # 지역별 프로필 커버리지 — 팀 활동 거점(base)이 빈 팀은 공연 지역으로 실측 보완한다.
+    "portal_events": "idol_portal_events.json",
+    "auto_events": "idol_events_auto.json",
+    # 지역별 공연 수 — availability 이벤트 id 에 공연 지역(region)을 붙인다.
+    "planner_events": "idol_planner_events.json",
 }
+
+# 지역·구분(티어) 커버리지 — 오시스테 ranking/멤버 팔로워와 같은 지역 분류 규칙(추측 금지)
+OS_REGION_ORDER = ("tokyo", "osaka", "nagoya", "fukuoka", "other", "unknown")
+OS_REGION_LABELS = {
+    "tokyo": "도쿄", "osaka": "오사카", "nagoya": "나고야",
+    "fukuoka": "후쿠오카", "other": "기타", "unknown": "미분류",
+}
+OS_TIER_ORDER = ("major", "underground", "other")
+OS_TIER_LABELS = {"major": "메이저", "underground": "지하아이돌", "other": "그 외"}
+# 공연 지역 슬러그 → 오시스테 공연 필터와 같은 표시 이름(ranking 팀 지역 버킷과는 별개)
+OS_EVENT_REGION_ORDER = ("tokyo", "osaka", "kobe", "other", "korea", "unknown")
+OS_EVENT_REGION_LABELS = {
+    "tokyo": "도쿄·요코하마", "osaka": "오사카", "kobe": "고베",
+    "other": "나고야·후쿠오카", "korea": "서울·부산", "unknown": "지역 미상",
+}
+_OS_TEAM_NORM_RE = re.compile(r"[^0-9a-z\u3041-\u30ff\u4e00-\u9fff\uac00-\ud7a3]+")
+_OS_NAGOYA_KEYS = ("愛知", "名古屋", "아이치", "나고야")
+_OS_FUKUOKA_KEYS = ("福岡", "博多", "후쿠오카", "하카타")
+# 공연 이벤트 region 슬러그 → 지역 버킷. 고베·기타·한국은 ranking 의 '기타' 버킷으로 모은다.
+_OS_EVENT_REGION = {"tokyo": "tokyo", "osaka": "osaka", "kobe": "other", "other": "other", "korea": "other"}
 
 
 def _oshiste_fetch_json(path: str, timeout: int = 25):
@@ -2060,7 +2086,7 @@ def _oshiste_fetch_json(path: str, timeout: int = 25):
         status = getattr(resp, "status", 200)
         if status != 200:
             raise RuntimeError("http_%s" % status)
-        raw = resp.read(8 * 1024 * 1024)
+        raw = resp.read(16 * 1024 * 1024)
     return json.loads(raw.decode("utf-8"))
 
 
@@ -2078,6 +2104,241 @@ def _os_num(value):
 
 def _os_str(value):
     return value.strip() if isinstance(value, str) else ""
+
+
+def _os_team_key(name) -> str:
+    """공연 출연진 ↔ 팀 이름 비교용 — 오시스테 norm_team_key 와 같은 규칙(NFKC 소문자, 문자·숫자만)."""
+    s = unicodedata.normalize("NFKC", str(name or "")).lower()
+    return _OS_TEAM_NORM_RE.sub("", s)
+
+
+def _os_region_from_base(team: dict) -> str:
+    """팀 프로필의 활동 거점(base/baseKo) 표기만으로 지역 분류 — 오시스테 region_of 와 같은 규칙."""
+    raw = _os_str(team.get("base")) or _os_str(team.get("baseKo"))
+    if not raw:
+        return ""
+    s = unicodedata.normalize("NFKC", raw)
+    if "大阪" in s or "오사카" in s:
+        return "osaka"
+    if "東京" in s or "도쿄" in s:
+        return "tokyo"
+    if any(k in s for k in _OS_NAGOYA_KEYS):
+        return "nagoya"
+    if any(k in s for k in _OS_FUKUOKA_KEYS):
+        return "fukuoka"
+    return "other"
+
+
+def _os_event_regions(docs) -> tuple:
+    """공연 문서들 → ({정규화 팀명: {지역: 횟수}}, 모든 공연 문서를 읽었는지)."""
+    out, all_ok = {}, True
+    for doc in docs:
+        events = doc.get("events") if isinstance(doc, dict) else None
+        if not isinstance(events, list):
+            all_ok = False
+            continue
+        for ev in events:
+            if not isinstance(ev, dict):
+                continue
+            reg = _OS_EVENT_REGION.get(_os_str(ev.get("region")))
+            if not reg:
+                continue
+            names = []
+            lineup = ev.get("lineup")
+            if isinstance(lineup, list):
+                names.extend(x for x in lineup if isinstance(x, str))
+            # portal·auto 이벤트의 artist 는 팀명이 아니라 공연 제목이라 출연진(lineup)만 쓴다.
+            for nm in names:
+                key = _os_team_key(nm)
+                if not key:
+                    continue
+                counts = out.setdefault(key, {})
+                counts[reg] = counts.get(reg, 0) + 1
+    return out, all_ok
+
+
+OS_TOP_REGION_LABELS = {
+    "all": "전체", "tokyo": "도쿄·요코하마", "osaka": "오사카", "kobe": "고베",
+    "other": "나고야·후쿠오카", "korea": "서울·부산",
+}
+OS_TOP_N = 10
+
+
+def _os_build_top_teams(teams_doc, avail_doc, event_docs):
+    """지하아이돌(category=underground) 팀별 출연 이벤트 수 — 전체·지역별 TOP 10.
+
+    · 공연 = idol_availability.json 이벤트 id 와 일치하는 idol_portal_events.json · idol_events_auto.json.
+    · 공연 문서 하나라도 못 읽으면 빠진 이벤트로 순위가 기울므로 집계하지 않는다(ok=False).
+    · 출연진은 lineup 필드만 센다(같은 이벤트에 같은 팀이 두 번 적혀도 1회).
+    """
+    teams = teams_doc.get("teams") if isinstance(teams_doc, dict) else None
+    avail = avail_doc.get("events") if isinstance(avail_doc, dict) else None
+    if not isinstance(teams, list) or not isinstance(avail, list) or not avail:
+        return None
+    for doc in event_docs:
+        if not (isinstance(doc, dict) and isinstance(doc.get("events"), list)):
+            return None
+    und = {}
+    for t in teams:
+        if (isinstance(t, dict) and _os_str(t.get("target_type")) == "idol"
+                and _os_str(t.get("category")).lower() == "underground"):
+            name = _os_str(t.get("name"))
+            key = _os_team_key(name)
+            if name and key:
+                und[key] = name
+    if not und:
+        return None
+    avail_ids = {_os_str(ev.get("id")) for ev in avail if isinstance(ev, dict) and _os_str(ev.get("id"))}
+    all_counts = {}
+    region_counts = {k: {} for k in OS_EVENT_REGION_ORDER if k != "unknown"}
+    seen_events, used_events = set(), 0
+    for doc in event_docs:
+        for ev in doc.get("events"):
+            if not isinstance(ev, dict):
+                continue
+            eid = _os_str(ev.get("id"))
+            lineup = ev.get("lineup")
+            if not eid or eid not in avail_ids or eid in seen_events or not isinstance(lineup, list):
+                continue
+            seen_events.add(eid)
+            used_events += 1
+            keys = {_os_team_key(x) for x in lineup if isinstance(x, str)}
+            keys = [k for k in keys if k in und]
+            if not keys:
+                continue
+            reg = _os_str(ev.get("region"))
+            for k in keys:
+                all_counts[k] = all_counts.get(k, 0) + 1
+                if reg in region_counts:
+                    region_counts[reg][k] = region_counts[reg].get(k, 0) + 1
+    if not all_counts:
+        return None
+
+    def top(counter):
+        items = sorted(counter.items(), key=lambda kv: (-kv[1], und[kv[0]]))
+        return [{"name": und[k], "count": n} for k, n in items[:OS_TOP_N]]
+
+    regions = [{"key": "all", "label": OS_TOP_REGION_LABELS["all"], "teams": top(all_counts)}]
+    for k in OS_EVENT_REGION_ORDER:
+        if k != "unknown" and region_counts.get(k):
+            regions.append({"key": k, "label": OS_TOP_REGION_LABELS[k], "teams": top(region_counts[k])})
+    return {"ok": True, "events": used_events, "teams": len(all_counts), "regions": regions}
+
+
+def _os_build_event_regions(avail_doc, region_docs):
+    """idol_availability.json 공연 이벤트 id → 공연 지역별 건수 집계.
+
+    · availability 이벤트에는 지역이 없으므로 id 로 idol_planner_events.json(주) ·
+      idol_portal_events.json · idol_events_auto.json 의 region 을 찾아 붙인다.
+    · 못 찾은 이벤트는 지어내지 않고 '지역 미상'(unknown)으로 따로 센다.
+    """
+    events = avail_doc.get("events") if isinstance(avail_doc, dict) else None
+    if not isinstance(events, list) or not events:
+        return None
+    by_id = {}
+    for doc in region_docs:
+        evs = doc.get("events") if isinstance(doc, dict) else None
+        if not isinstance(evs, list):
+            continue
+        for ev in evs:
+            if not isinstance(ev, dict):
+                continue
+            eid = _os_str(ev.get("id"))
+            reg = _os_str(ev.get("region"))
+            if eid and reg and eid not in by_id:
+                by_id[eid] = reg
+    counts = {k: 0 for k in OS_EVENT_REGION_ORDER}
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        reg = by_id.get(_os_str(ev.get("id")), "")
+        bucket = reg if reg in OS_EVENT_REGION_LABELS and reg != "unknown" else "unknown"
+        counts[bucket] += 1
+    total = sum(counts.values())
+    if not total or counts["unknown"] == total:
+        return {"ok": False, "total": total, "rows": [],
+                "unknown": counts["unknown"], "mapped": 0}
+    rows = [{"key": k, "label": OS_EVENT_REGION_LABELS[k], "count": counts[k],
+             "pct": round(counts[k] / total * 100, 1)}
+            for k in OS_EVENT_REGION_ORDER if counts[k]]
+    rows.sort(key=lambda r: (1 if r["key"] == "unknown" else 0, -r["count"],
+                             OS_EVENT_REGION_ORDER.index(r["key"])))
+    return {"ok": True, "total": total, "rows": rows,
+            "unknown": counts["unknown"], "mapped": total - counts["unknown"]}
+
+
+def _os_cov_row(key, label, covered, empty):
+    total = covered + empty
+    return {
+        "key": key, "label": label, "covered": covered, "total": total,
+        "empty": empty,
+        "pct": round(covered / total * 100, 2) if total else None,
+    }
+
+
+def _os_build_breakdown(teams_doc, profile_doc, event_docs):
+    """idol 팀 목록·빈 프로필 items·공연 지역으로 지역별/구분별 커버리지를 실측 집계한다.
+
+    · 지역: 팀의 활동 거점(base) → 없으면 공연 출연 이벤트의 region 최빈값(primary) → 그래도 없으면 미분류.
+    · 구분: idol_teams.json category (major / underground / 그 외=artist·미분류).
+    · 커버(covered) = missing_profiles.json items 에 없는 idol 팀 (빈 팀 = items 에 있는 팀).
+    """
+    teams = teams_doc.get("teams") if isinstance(teams_doc, dict) else None
+    items = profile_doc.get("items") if isinstance(profile_doc, dict) else None
+    if not isinstance(teams, list) or not isinstance(items, list):
+        return None
+    empty_names = set()
+    for it in items:
+        if isinstance(it, dict) and _os_str(it.get("name")):
+            empty_names.add(_os_str(it.get("name")))
+    idol_teams = [t for t in teams
+                  if isinstance(t, dict) and _os_str(t.get("target_type")) == "idol" and _os_str(t.get("name"))]
+    if not idol_teams:
+        return None
+    ev_regions, event_map_ok = _os_event_regions(event_docs)
+    reg_counts = {k: [0, 0] for k in OS_REGION_ORDER}
+    tier_counts = {k: [0, 0] for k in OS_TIER_ORDER}
+    other_detail = {"artist": 0, "unclassified": 0}
+    sources = {"direct": 0, "event": 0, "unknown": 0}
+    for team in idol_teams:
+        name = _os_str(team.get("name"))
+        slot = 1 if name in empty_names else 0  # [covered, empty]
+        region = _os_region_from_base(team)
+        if region:
+            sources["direct"] += 1
+        else:
+            counts = ev_regions.get(_os_team_key(name))
+            if counts:
+                region = max(counts.items(), key=lambda kv: (kv[1], -OS_REGION_ORDER.index(kv[0])))[0]
+                sources["event"] += 1
+            else:
+                region = "unknown"
+                sources["unknown"] += 1
+        reg_counts[region][slot] += 1
+        cat = _os_str(team.get("category")).lower()
+        if cat == "major":
+            tier = "major"
+        elif cat == "underground":
+            tier = "underground"
+        else:
+            tier = "other"
+            if cat == "artist":
+                other_detail["artist"] += 1
+            else:
+                other_detail["unclassified"] += 1
+        tier_counts[tier][slot] += 1
+    rows = [_os_cov_row(k, OS_REGION_LABELS[k], reg_counts[k][0], reg_counts[k][1])
+            for k in OS_REGION_ORDER if sum(reg_counts[k])]
+    # 미분류는 맨 아래, 나머지는 커버리지 낮은 순(같으면 팀 수 많은 순)
+    rows.sort(key=lambda r: (1 if r["key"] == "unknown" else 0,
+                             r["pct"] if r["pct"] is not None else 999.0,
+                             -r["total"], OS_REGION_ORDER.index(r["key"])))
+    tier_rows = [_os_cov_row(k, OS_TIER_LABELS[k], tier_counts[k][0], tier_counts[k][1])
+                 for k in OS_TIER_ORDER if sum(tier_counts[k])]
+    return (
+        {"ok": True, "rows": rows, "sources": sources, "event_map": event_map_ok},
+        {"ok": True, "rows": tier_rows, "other_detail": other_detail},
+    )
 
 
 def build_oshiste_board(fetcher=None) -> dict:
@@ -2182,16 +2443,41 @@ def build_oshiste_board(fetcher=None) -> dict:
                           "idol": _os_int(tt.get("idol")),
                           "as_of": _os_str(doc.get("generatedAt"))})
 
-    ok_count = sum(1 for section in (events, profile, sns, followers, teams) if section.get("ok"))
+    regions = {"ok": False, "rows": [], "sources": {"direct": None, "event": None, "unknown": None},
+               "event_map": False}
+    tiers = {"ok": False, "rows": [], "other_detail": {"artist": None, "unclassified": None}}
+    if teams.get("ok") and profile.get("ok"):
+        built = _os_build_breakdown(docs.get("teams"), docs.get("profile"),
+                                    [docs.get("portal_events"), docs.get("auto_events")])
+        if built:
+            regions, tiers = built
+
+    ok_count = len(OSHISTE_SOURCES) - len(errors)
+    event_regions = {"ok": False, "total": None, "rows": [], "unknown": None, "mapped": None}
+    if events.get("ok"):
+        built_ev = _os_build_event_regions(docs.get("events"),
+                                           [docs.get("planner_events"), docs.get("portal_events"), docs.get("auto_events")])
+        if built_ev:
+            event_regions = built_ev
+    top_teams = {"ok": False, "events": None, "teams": None, "regions": []}
+    if events.get("ok") and teams.get("ok"):
+        built_top = _os_build_top_teams(docs.get("teams"), docs.get("events"),
+                                        [docs.get("portal_events"), docs.get("auto_events")])
+        if built_top:
+            top_teams = built_top
     return {
         "ok": ok_count == len(OSHISTE_SOURCES),
         "partial": 0 < ok_count < len(OSHISTE_SOURCES),
         "errors": errors,
         "events": events,
+        "event_regions": event_regions,
         "profile": profile,
         "sns": sns,
         "followers": followers,
         "teams": teams,
+        "regions": regions,
+        "tiers": tiers,
+        "top_teams": top_teams,
     }
 
 
@@ -3282,6 +3568,10 @@ def main():
         "events": (oshiste_board.get("events") or {}).get("total"),
         "coverage": (oshiste_board.get("profile") or {}).get("pct"),
         "sns_total": (oshiste_board.get("sns") or {}).get("total"),
+        "event_regions": {r.get("key"): r.get("count") for r in ((oshiste_board.get("event_regions") or {}).get("rows") or [])},
+        "regions": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("regions") or {}).get("rows") or [])},
+        "tiers": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("tiers") or {}).get("rows") or [])},
+        "top_teams_events": (oshiste_board.get("top_teams") or {}).get("events"),
     }, ensure_ascii=False, sort_keys=True))
 
     archive_records = []

@@ -33,8 +33,8 @@ function mount(data) {
   const document = { getElementById: id => id === 'oshiste-board' ? box : (id === 'os-asof' ? asof : null) };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const factory = new Function('document', 'DATA', 'esc', 'escAttr',
-    ['osNum', 'osShort', 'osDateShort', 'osTicketRank', 'osTickets', 'renderOshisteTab'].map(grab).join('\n')
-    + '\nreturn { osNum, osShort, osDateShort, osTicketRank, osTickets, renderOshisteTab };');
+    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'renderOshisteTab'].map(grab).join('\n')
+    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, renderOshisteTab };');
   const env = factory(document, { tickets: [], ...data }, esc, esc);
   return { env, box, asof };
 }
@@ -45,8 +45,51 @@ const LIVE = {
     events: { ok: true, total: 2934, open: 441, full: 84, na: 2409, window_from: '2026-12-31', window_to: '2027-07-25', as_of: '2027-01-01T10:55:07+09:00' },
     profile: { ok: true, pct: 91.37, covered: 3450, total: 3776, empty: 326, actionable: 324, hold_kids: 2, updated_at: '2027-01-01' },
     sns: { ok: true, total: 104861296, totals: { x: 59044144, youtube: 20027757, instagram: 9001614, tiktok: 16787781 }, teams: 1385, team_counts: { x: 1385, youtube: 1031, instagram: 648, tiktok: 634 }, as_of: '2027-01-01T09:46:15+09:00' },
-    followers: { ok: true, members: 6944, total_members: 8077, teams: 1385 },
-    teams: { ok: true, registered: 5325, idol: 3776 },
+    followers: { ok: true, members: 6944, total_members: 8077, teams: 1385, checked_at: '2026-12-31 23:55 JST', as_of: '2027-01-01T09:44:48+09:00' },
+    teams: { ok: true, registered: 5325, idol: 3776, as_of: '2027-01-01T11:52:02+09:00' },
+    event_regions: {
+      ok: true, total: 2934, unknown: 0, mapped: 2934,
+      rows: [
+        { key: 'tokyo', label: '도쿄·요코하마', count: 2311, pct: 78.8 },
+        { key: 'osaka', label: '오사카', count: 525, pct: 17.9 },
+        { key: 'other', label: '나고야·후쿠오카', count: 35, pct: 1.2 },
+        { key: 'korea', label: '서울·부산', count: 34, pct: 1.2 },
+        { key: 'kobe', label: '고베', count: 29, pct: 1 },
+      ],
+    },
+    top_teams: {
+      ok: true, events: 2715, teams: 3077,
+      regions: [
+        { key: 'all', label: '전체', teams: [
+          { name: 'Claire♡Dolls', count: 26 }, { name: 'Sistersあにま', count: 24 },
+          { name: '蓋然性オルトイズム', count: 23 }, { name: '点染テンセイ少女。', count: 21 },
+          { name: 'TEARS-ティアーズ-', count: 20 }, { name: 'メモワールパルファム', count: 20 },
+          { name: '縷々', count: 19 }, { name: 'AFTERS', count: 18 },
+          { name: 'KAIJU ON THE STAGE', count: 18 }, { name: 'あいすなっつ', count: 18 },
+        ] },
+        { key: 'tokyo', label: '도쿄·요코하마', teams: [{ name: 'Claire♡Dolls', count: 26 }] },
+        { key: 'osaka', label: '오사카', teams: [{ name: '脳内パステル', count: 17 }, { name: 'KAMuRO', count: 15 }] },
+      ],
+    },
+    regions: {
+      ok: true, event_map: true, sources: { direct: 1937, event: 1703, unknown: 136 },
+      rows: [
+        { key: 'osaka', label: '오사카', covered: 426, total: 476, empty: 50, pct: 89.5 },
+        { key: 'tokyo', label: '도쿄', covered: 2721, total: 2996, empty: 275, pct: 90.82 },
+        { key: 'other', label: '기타', covered: 61, total: 62, empty: 1, pct: 98.39 },
+        { key: 'nagoya', label: '나고야', covered: 73, total: 73, empty: 0, pct: 100 },
+        { key: 'fukuoka', label: '후쿠오카', covered: 33, total: 33, empty: 0, pct: 100 },
+        { key: 'unknown', label: '미분류', covered: 136, total: 136, empty: 0, pct: 100 },
+      ],
+    },
+    tiers: {
+      ok: true, other_detail: { artist: 2, unclassified: 27 },
+      rows: [
+        { key: 'major', label: '메이저', covered: 464, total: 464, empty: 0, pct: 100 },
+        { key: 'underground', label: '지하아이돌', covered: 2958, total: 3283, empty: 325, pct: 90.1 },
+        { key: 'other', label: '그 외', covered: 28, total: 29, empty: 1, pct: 96.55 },
+      ],
+    },
   },
   tickets: [
     { ticket: 'T-450', area: '오시스테', status: '검증 중', owner: '유키', deadline: '2027-01-01 5:00', title: '[미카→유키] 새해 4시간 QC/QA 파트D' },
@@ -88,6 +131,9 @@ test('숫자·날짜·티켓 포맷터가 실측값을 그대로 보여준다', 
   assert.equal(env.osShort(9001614), '900만');
   assert.equal(env.osDateShort('2027-01-01T10:55:07+09:00'), '01-01 10:55');
   assert.equal(env.osDateShort('2027-01-01'), '01-01');
+  assert.equal(env.osDateShort('2026-12-31 23:55 JST'), '12-31 23:55');
+  assert.equal(env.osWhen(''), '시각 미상');
+  assert.equal(env.osWhen('2027-01-01'), '01-01');
 });
 
 test('오시스테 진행 티켓만 골라 상태 순으로 정렬하고 완료를 뺀다', () => {
@@ -102,6 +148,19 @@ test('실측 데이터로 KPI·게이지·SNS 바·4원칙·바로가기·티켓
   assert.equal(box.dataset.rendered, '1');
   for (const text of ['2,934', '91.37%', '104,861,296', '5,325', '8,077', '3,450 / 3,776', '빈 팀 326',
     '목표 98%', '5,904만', '2,002만', '900만', '1,678만',
+    '⏱ 팀 01-01 11:52 · 멤버 12-31 23:55', '⏱ 01-01 기준', '⏱ 01-01 09:46 기준',
+    '지역별 공연 수', '도쿄·요코하마', '2,311건 · 78.8%', '525건 · 17.9%', '29건 · 1.0%',
+    '지역 미상 0건', 'idol_planner_events.json region',
+    '지역별 지하아이돌 출연 TOP 10', '공연 2,715건 · 3,077팀', 'Claire♡Dolls', '26회',
+    '전체', '오사카',
+    '지역별 프로필 커버리지', '구분별 프로필 커버리지',
+    '오사카', '89.50%', '완료 426 / 476', '빈 팀 50',
+    '도쿄', '90.82%', '완료 2,721 / 2,996', '빈 팀 275',
+    '기타', '98.39%', '나고야', '후쿠오카', '미분류',
+    '활동 거점 1,937팀 + 공연 지역 보완 1,703팀', '지역 미분류 136팀',
+    '메이저', '100.00%', '완료 464 / 464',
+    '지하아이돌', '90.10%', '완료 2,958 / 3,283', '빈 팀 325',
+    '그 외', '96.55%', '완료 28 / 29', 'artist 2 + 미분류 27',
     '2027 4원칙 가동 현황', '새 공연 갱신', '5분 자동 · 가동 중', '지난 공연 숨김', '종료 시각 기준',
     '6시간 파이썬', '월·수·금·일 09:00 자동 티켓', '매월 1일 11:00', '솔로/2명 미만 이관',
     'https://oshiste.com/', 'https://oshiste.com/ranking.html', 'https://oshiste.com/board.html', 'https://oshiste.com/shop.html',
@@ -128,9 +187,113 @@ test('데이터가 없거나 실패하면 숫자 대신 확인 불가를 보여�
 test('일부 원천만 실패하면 그 카드만 확인 불가로 둔다', () => {
   const partial = JSON.parse(JSON.stringify(LIVE));
   partial.oshiste.profile = { ok: false, pct: null, covered: null, total: null, empty: null, actionable: null, hold_kids: null, updated_at: '' };
+  partial.oshiste.regions = { ok: false, rows: [], sources: { direct: null, event: null, unknown: null }, event_map: false };
+  partial.oshiste.tiers = { ok: false, rows: [], other_detail: { artist: null, unclassified: null } };
+  partial.oshiste.event_regions = { ok: false, total: null, rows: [], unknown: null, mapped: null };
+  partial.oshiste.top_teams = { ok: false, events: null, teams: null, regions: [] };
   const { env, box } = mount(partial);
   env.renderOshisteTab();
   assert.ok(box.innerHTML.includes('확인 불가'));
   assert.ok(box.innerHTML.includes('2,934'));
   assert.ok(!box.innerHTML.includes('91.37%'));
+  assert.ok(box.innerHTML.includes('지역별 커버리지를 확인할 수 없어요'));
+  assert.ok(box.innerHTML.includes('구분별 커버리지를 확인할 수 없어요'));
+  assert.ok(!box.innerHTML.includes('89.50%'));
+  assert.ok(box.innerHTML.includes('지역별 공연 수를 확인할 수 없어요'));
+  assert.ok(box.innerHTML.includes('지역별 지하아이돌 출연 TOP 10을 확인할 수 없어요'));
+  assert.ok(!box.innerHTML.includes('Claire♡Dolls'));
+});
+
+test('지역별·구분별 커버리지 바는 완료/전체·%·빈 팀과 98% 목표선을 그리고 낮은 커버리지는 강조한다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  const rows = [...box.innerHTML.matchAll(/<div class="os-cov-row">[\s\S]*?<\/div>\s*<\/div>/g)].map(m => m[0]);
+  assert.equal(rows.length, 9, '지역 6 + 구분 3');
+  const osakaRow = box.innerHTML.slice(box.innerHTML.indexOf('오사카'));
+  assert.match(osakaRow, /class="os-cov-val low">89\.50%/);
+  assert.match(osakaRow, /width:89\.50%;background:linear-gradient/);
+  assert.match(osakaRow, /<u style="left:98%;"><\/u>/);
+  assert.match(osakaRow, /완료 426 \/ 476/);
+  assert.match(osakaRow, /빈 팀 50/);
+  // 100% 구간은 강조하지 않는다
+  const majorRow = box.innerHTML.slice(box.innerHTML.indexOf('메이저'));
+  assert.match(majorRow, /class="os-cov-val">100\.00%/);
+  assert.doesNotMatch(majorRow.slice(0, 300), /os-cov-val low/);
+});
+
+test('지역별 안내는 활동 거점·공연 지역 보완·미분류를 구분하고, 이벤트 매핑 실패를 표시한다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  assert.ok(box.innerHTML.includes('활동 거점 1,937팀 + 공연 지역 보완 1,703팀'));
+  assert.ok(box.innerHTML.includes('지역 미분류 136팀'));
+  assert.ok(!box.innerHTML.includes('공연 지역 매핑 확인 불가'));
+  live.oshiste.regions.event_map = false;
+  live.oshiste.regions.sources = { direct: 1937, event: 0, unknown: 1839 };
+  env.renderOshisteTab();
+  assert.ok(box.innerHTML.includes('공연 지역 매핑 확인 불가'));
+  assert.ok(box.innerHTML.includes('지역 미분류 1,839팀'));
+});
+
+test('KPI 부제 줄바꿈: 등록 팀·멤버는 단어 묶음(keep-all+span), 4대 SNS는 두 줄(X·YT / IG·TT)로 나눈다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  // CSS: 단어 중간 잘림 방지
+  assert.match(HTML, /\.os-kpi-s \{[^}]*word-break: keep-all;/);
+  assert.match(HTML, /\.os-kpi-s \.os-seg \{ display: inline-block; \}/);
+  assert.match(HTML, /\.os-kpi-s \.os-sub-line \{ display: block; \}/);
+  // 등록 팀·멤버 부제: 아이돌 팀 문구가 한 span(.os-seg)으로 묶여 통째로 줄바꿈된다
+  assert.ok(box.innerHTML.includes('<span class="os-seg">멤버 8,077명 (SNS 집계 6,944명) ·</span>'));
+  assert.ok(box.innerHTML.includes('<span class="os-seg">아이돌 3,776팀</span>'));
+  // 4대 SNS 부제: 두 줄로 명시 줄바꿈, 줄 첫머리에 가운뎃점이 떨어지지 않는다
+  assert.ok(box.innerHTML.includes('<span class="os-sub-line">X 5,904만 · YT 2,002만</span>'));
+  assert.ok(box.innerHTML.includes('<span class="os-sub-line">IG 900만 · TT 1,678만</span>'));
+  assert.ok(!box.innerHTML.includes('<span class="os-sub-line">· '));
+  assert.ok(!box.innerHTML.includes('<span class="os-seg">· '));
+});
+
+test('지역별 공연 수는 가장 많은 지역 대비 막대와 건수·비율을 그린다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  assert.ok(box.innerHTML.includes('공연 2,934건 · 01-01 10:55 기준'));
+  assert.ok(box.innerHTML.includes('<span class="os-sns-name">도쿄·요코하마</span>'));
+  assert.ok(box.innerHTML.includes('2,311건 · 78.8%'));
+  const erCard = box.innerHTML.slice(box.innerHTML.indexOf('지역별 공연 수'), box.innerHTML.indexOf('프로필 커버리지 게이지'));
+  assert.match(erCard, /width:100%;background:linear-gradient/);
+  assert.match(erCard, /width:23%;background:linear-gradient/);
+  assert.ok(erCard.includes('지역 미상 0건'));
+});
+
+test('지하아이돌 TOP 10 은 지역 칩·순위·출연 횟수·막대를 그리고 osTopList 로 지역을 바꿀 수 있다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  assert.ok(box.innerHTML.includes('data-tt-region="all"'));
+  assert.ok(box.innerHTML.includes('onclick="osTopRgn(\'tokyo\')"'));
+  assert.ok(box.innerHTML.includes('id="os-top-list"'));
+  assert.ok(box.innerHTML.includes('<span class="os-tt-rank top">1</span>'));
+  assert.ok(box.innerHTML.includes('<span class="os-tt-rank">4</span>'));
+  assert.ok(box.innerHTML.includes('26회'));
+  // 전체 리스트 10행
+  const allList = env.osTopList(LIVE.oshiste.top_teams.regions[0]);
+  assert.equal((allList.match(/class="os-tt-row"/g) || []).length, 10);
+  // 지역 리스트로 교체
+  const osaka = env.osTopList(LIVE.oshiste.top_teams.regions[2]);
+  assert.ok(osaka.includes('脳内パステル'));
+  assert.ok(osaka.includes('17회'));
+  assert.ok(!osaka.includes('Claire♡Dolls'));
+  assert.ok(env.osTopList({ teams: [] }).includes('없어요'));
+});
+
+test('KPI 3종 갱신 시각이 없으면 시각 미상으로 정직하게 표시한다', () => {
+  const live = JSON.parse(JSON.stringify(LIVE));
+  live.oshiste.teams.as_of = '';
+  live.oshiste.followers.checked_at = '';
+  live.oshiste.followers.as_of = '';
+  live.oshiste.profile.updated_at = '';
+  live.oshiste.sns.as_of = '';
+  const { env, box } = mount(live);
+  env.renderOshisteTab();
+  assert.ok(box.innerHTML.includes('⏱ 팀 시각 미상 · 멤버 시각 미상'));
+  assert.ok(box.innerHTML.includes('⏱ 시각 미상 기준'));
+  assert.ok(!/⏱ 팀 \d{2}-\d{2}/.test(box.innerHTML));
 });

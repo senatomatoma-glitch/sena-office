@@ -2177,7 +2177,10 @@
   .os-kpi-v.long { font-size: 15.5px; letter-spacing: -.3px; }
   .os-kpi-v em { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 2px; color: #55766C; }
   .os-kpi-v.na { font-size: 14px; color: #A05252; }
-  .os-kpi-s { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: break-word; }
+  .os-kpi-s { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; overflow-wrap: break-word; }
+  .os-kpi-s .os-seg { display: inline-block; }
+  .os-kpi-s .os-sub-line { display: block; }
+  .os-kpi-t { font-size: 9px; font-weight: 800; color: #8AA096; line-height: 1.35; word-break: keep-all; overflow-wrap: break-word; }
   .os-card { background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 11px 12px; box-shadow: var(--sh-1); min-width: 0; }
   .os-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 8px; flex-wrap: wrap; }
   .os-card-hd h3 { font-size: 13px; font-weight: 900; letter-spacing: -.4px; color: #1D4038; }
@@ -2198,6 +2201,29 @@
   .os-sns-bar { grid-column: 1 / -1; height: 9px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
   .os-sns-bar i { display: block; height: 100%; border-radius: 999px; }
   .os-sns-note { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .os-cov-list { display: flex; flex-direction: column; gap: 9px; }
+  .os-cov-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+  .os-cov-name { font-size: 10.5px; font-weight: 900; color: #33564D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .os-cov-name em { font-style: normal; font-weight: 800; color: #8AA096; margin-left: 3px; font-size: 9.5px; }
+  .os-cov-val { font-size: 10.5px; font-weight: 900; color: #0A7A65; text-align: right; white-space: nowrap; }
+  .os-cov-val.low { color: #C2477A; }
+  .os-cov-bar { grid-column: 1 / -1; position: relative; height: 9px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
+  .os-cov-bar i { display: block; height: 100%; border-radius: 999px; }
+  .os-cov-bar u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(229,138,58,.9); border-radius: 2px; }
+  .os-cov-sub { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 6px; font-size: 9.5px; font-weight: 800; color: var(--muted); line-height: 1.35; }
+  .os-cov-note { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .os-tt-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .os-tt-tab { border: 1px solid #D9E9E2; background: #F6FBF8; color: #4A6A60; border-radius: 999px; padding: 3px 9px; font-family: inherit; font-size: 10px; font-weight: 900; cursor: pointer; line-height: 1.5; white-space: nowrap; }
+  .os-tt-tab.active { background: linear-gradient(145deg, #FFE6EF, #FFD0E0); border-color: #F4B3CA; color: #A83A66; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .os-tt-list { display: flex; flex-direction: column; gap: 6px; }
+  .os-tt-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; }
+  .os-tt-rank { width: 18px; height: 18px; border-radius: 7px; background: #EEF3F0; color: #55766C; display: grid; place-items: center; font-size: 9.5px; font-weight: 900; }
+  .os-tt-rank.top { background: #FFF0E2; color: #B4621A; }
+  .os-tt-name { font-size: 10.5px; font-weight: 900; color: #2C4A43; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .os-tt-cnt { font-size: 10px; font-weight: 900; color: #1D4038; white-space: nowrap; }
+  .os-tt-bar { grid-column: 2 / -1; height: 5px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
+  .os-tt-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FFC3D3, #F2789B); }
+  .os-tt-empty { font-size: 10.5px; font-weight: 800; color: var(--muted); padding: 6px 0; }
   .os-rule-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   @media (min-width: 700px) { .os-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .os-rule { display: flex; align-items: flex-start; gap: 8px; background: #F8FBF9; border: 1px solid #E1EDE6; border-radius: 12px; padding: 8px 10px; min-width: 0; }
@@ -4045,10 +4071,15 @@ function osShort(n) {
 }
 function osDateShort(s) {
   const t = String(s || '');
-  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
   if (m) return `${m[2]}-${m[3]} ${m[4]}:${m[5]}`;
   const d = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return d ? `${d[2]}-${d[3]}` : t;
+}
+function osWhen(s) {
+  const t = String(s || '').trim();
+  if (!t) return '시각 미상';
+  return osDateShort(t) || '시각 미상';
 }
 function osTicketRank(t) {
   const s = String((t && t.status) || '');
@@ -4073,11 +4104,62 @@ function osTickets() {
     || String(a.t.deadline || '').localeCompare(String(b.t.deadline || '')));
   return out;
 }
+function osSegs(parts) {
+  const arr = (parts || []).filter(s => s !== null && s !== undefined && String(s) !== '');
+  return arr.map((s, i) => `<span class="os-seg">${esc(s)}${i < arr.length - 1 ? ' ·' : ''}</span>`).join(' ');
+}
+function osCovRow(row, grad) {
+  const label = esc((row && row.label) || '');
+  const total = Number(row && row.total);
+  const covered = Number(row && row.covered);
+  const empty = Number(row && row.empty);
+  const pct = Number(row && row.pct);
+  const hasPct = row && row.pct !== null && row.pct !== undefined && isFinite(pct);
+  const w = hasPct ? Math.max(1, Math.min(100, pct)) : 0;
+  const pctTxt = hasPct ? pct.toFixed(2) + '%' : '확인 불가';
+  return `<div class="os-cov-row">
+    <span class="os-cov-name">${label}<em>${osNum(total)}팀</em></span>
+    <span class="os-cov-val${hasPct && pct >= 98 ? '' : ' low'}">${pctTxt}</span>
+    <div class="os-cov-bar" role="img" aria-label="${label} 커버리지 ${pctTxt} · 목표 98%"><i style="width:${w.toFixed(2)}%;background:${grad || 'linear-gradient(90deg,#FFD1B8,#F0A35E)'};"></i><u style="left:98%;"></u></div>
+    <div class="os-cov-sub"><span>완료 ${osNum(covered)} / ${osNum(total)}</span><span>빈 팀 ${osNum(empty)}</span></div>
+  </div>`;
+}
+function osTopList(r) {
+  const rows = (r && Array.isArray(r.teams)) ? r.teams : [];
+  if (!rows.length) return '<div class="os-tt-empty">이 지역에 집계된 지하아이돌 출연이 없어요.</div>';
+  const max = Math.max(1, ...rows.map(x => Number(x.count) || 0));
+  return rows.map((x, i) => {
+    const cnt = Number(x.count) || 0;
+    const w = Math.max(4, Math.round(cnt / max * 100));
+    return `<div class="os-tt-row">
+      <span class="os-tt-rank${i < 3 ? ' top' : ''}">${i + 1}</span>
+      <span class="os-tt-name" title="${esc(x.name || '')}">${esc(x.name || '')}</span>
+      <span class="os-tt-cnt">${osNum(cnt)}회</span>
+      <div class="os-tt-bar"><i style="width:${w}%;"></i></div>
+    </div>`;
+  }).join('');
+}
+function osTopRgn(key) {
+  const d = (typeof DATA !== 'undefined' && DATA && DATA.oshiste) || {};
+  const tt = d.top_teams || {};
+  const regions = Array.isArray(tt.regions) ? tt.regions : [];
+  const reg = regions.find(r => r.key === key) || regions[0];
+  const box = document.getElementById('oshiste-board');
+  if (!box) return;
+  const list = document.getElementById('os-top-list');
+  if (list) list.innerHTML = osTopList(reg);
+  box.querySelectorAll('.os-tt-tab').forEach(b => {
+    const on = b.getAttribute('data-tt-region') === (reg && reg.key);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
 function renderOshisteTab() {
   const box = document.getElementById('oshiste-board');
   if (!box) return;
   const d = (DATA && DATA.oshiste) || {};
   const ev = d.events || {}, pf = d.profile || {}, sns = d.sns || {}, fl = d.followers || {}, tm = d.teams || {};
+  const rg = d.regions || {}, tr = d.tiers || {}, erg = d.event_regions || {}, tt = d.top_teams || {};
   const anyOk = Boolean(ev.ok || pf.ok || sns.ok || fl.ok || tm.ok);
   const NA = '<div class="os-kpi-v na">확인 불가</div>';
   const asof = document.getElementById('os-asof');
@@ -4096,10 +4178,13 @@ function renderOshisteTab() {
   const rosterSub = [];
   if (fl.ok) rosterSub.push(`멤버 ${osNum(fl.total_members)}명 (SNS 집계 ${osNum(fl.members)}명)`);
   if (tm.ok && tm.idol !== null && tm.idol !== undefined) rosterSub.push(`아이돌 ${osNum(tm.idol)}팀`);
+  const rosterTime = (tm.ok || fl.ok)
+    ? `⏱ 팀 ${osWhen(tm.ok ? tm.as_of : '')} · 멤버 ${osWhen(fl.ok ? (fl.checked_at || fl.as_of) : '')}` : '';
   const rosterCard = `<div class="os-kpi">
     <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#FFF0F5;color:#C2477A;">👥</span><span class="os-kpi-k">등록 팀·멤버</span></div>
     ${(tm.ok || fl.ok) ? `<div class="os-kpi-v">${tm.ok ? osNum(tm.registered) + '<em>팀</em>' : '팀 확인 불가'}</div>` : NA}
-    <div class="os-kpi-s">${rosterSub.length ? esc(rosterSub.join(' · ')) : '팀·멤버 데이터를 확인할 수 없어요'}</div>
+    <div class="os-kpi-s">${rosterSub.length ? osSegs(rosterSub) : '팀·멤버 데이터를 확인할 수 없어요'}</div>
+    ${rosterTime ? `<div class="os-kpi-t">${esc(rosterTime)}</div>` : ''}
   </div>`;
 
   const pfPct = pf.ok ? Number(pf.pct) : null;
@@ -4107,12 +4192,40 @@ function renderOshisteTab() {
     <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#EEF4FF;color:#3D6FB4;">🖼️</span><span class="os-kpi-k">프로필 커버리지</span></div>
     ${pf.ok ? `<div class="os-kpi-v">${pfPct.toFixed(2)}<em>%</em></div>` : NA}
     <div class="os-kpi-s">${pf.ok ? `${osNum(pf.covered)} / ${osNum(pf.total)}팀 · 빈 팀 ${osNum(pf.empty)}` : '프로필 데이터를 확인할 수 없어요'}</div>
+    ${pf.ok ? `<div class="os-kpi-t">⏱ ${esc(osWhen(pf.updated_at))} 기준</div>` : ''}
   </div>`;
 
   const snsCard = `<div class="os-kpi">
     <div class="os-kpi-top"><span class="os-kpi-ico" style="background:#FFF6E6;color:#B4710F;">📣</span><span class="os-kpi-k">4대 SNS 합계</span></div>
     ${sns.ok ? `<div class="os-kpi-v long">${osNum(sns.total)}</div>` : NA}
-    <div class="os-kpi-s">${sns.ok ? `X ${osShort(sns.totals.x)} · YT ${osShort(sns.totals.youtube)} · IG ${osShort(sns.totals.instagram)} · TT ${osShort(sns.totals.tiktok)}` : 'SNS 합계를 확인할 수 없어요'}</div>
+    <div class="os-kpi-s">${sns.ok ? `<span class="os-sub-line">X ${osShort(sns.totals.x)} · YT ${osShort(sns.totals.youtube)}</span><span class="os-sub-line">IG ${osShort(sns.totals.instagram)} · TT ${osShort(sns.totals.tiktok)}</span>` : 'SNS 합계를 확인할 수 없어요'}</div>
+    ${sns.ok ? `<div class="os-kpi-t">⏱ ${esc(osWhen(sns.as_of))} 기준</div>` : ''}
+  </div>`;
+
+  const erRows = Array.isArray(erg.rows) ? erg.rows : [];
+  const erGrad = {
+    tokyo: 'linear-gradient(90deg,#FFC3D3,#F2789B)', osaka: 'linear-gradient(90deg,#FFD1B8,#F0A35E)',
+    kobe: 'linear-gradient(90deg,#BFEBD8,#5FBF9C)', other: 'linear-gradient(90deg,#F6E3A8,#E2B04A)',
+    korea: 'linear-gradient(90deg,#CFE0FA,#6C8FD6)', unknown: 'linear-gradient(90deg,#D8E2DD,#A9BDB4)',
+  };
+  const erMax = erRows.length ? Math.max(1, ...erRows.map(r => Number(r.count) || 0)) : 0;
+  const erBars = erRows.map(r => {
+    const cnt = Number(r.count) || 0;
+    const pct = Number(r.pct);
+    const w = erMax ? Math.max(2, Math.round(cnt / erMax * 100)) : 0;
+    return `<div class="os-sns-row">
+      <span class="os-sns-name">${esc(r.label || '')}</span>
+      <span class="os-sns-val">${osNum(cnt)}건${isFinite(pct) ? ' · ' + pct.toFixed(1) + '%' : ''}</span>
+      <div class="os-sns-bar"><i style="width:${w}%;background:${erGrad[r.key] || 'linear-gradient(90deg,#FFD1B8,#F0A35E)'};"></i></div>
+    </div>`;
+  }).join('');
+  const erNote = `idol_availability.json 공연 ${osNum(erg.total)}건을 공연 지역(idol_planner_events.json region)으로 나눈 실측 수예요. `
+    + (Number(erg.unknown) ? `지역 미상 ${osNum(erg.unknown)}건 포함 · ` : '지역 미상 0건 · ') + '막대는 가장 많은 지역 대비 비율.';
+  const eventRegionCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🎤 지역별 공연 수</h3><span>${erg.ok ? '공연 ' + osNum(erg.total) + '건 · ' + esc(osWhen(ev.as_of)) + ' 기준' : '확인 불가'}</span></div>
+    ${erg.ok && erRows.length ? `<div class="os-sns-list">${erBars}</div>
+    <div class="os-sns-note">${esc(erNote)}</div>`
+    : '<div class="os-na-note">지역별 공연 수를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
   </div>`;
 
   const gaugePct = pf.ok ? Math.max(0, Math.min(100, Number(pf.pct))) : 0;
@@ -4186,10 +4299,50 @@ function renderOshisteTab() {
     </div>`;
   }
 
+  const regRows = Array.isArray(rg.rows) ? rg.rows : [];
+  const regGrad = {
+    tokyo: 'linear-gradient(90deg,#FFC3D3,#F2789B)', osaka: 'linear-gradient(90deg,#FFD1B8,#F0A35E)',
+    nagoya: 'linear-gradient(90deg,#F6E3A8,#E2B04A)', fukuoka: 'linear-gradient(90deg,#BFEBD8,#5FBF9C)',
+    other: 'linear-gradient(90deg,#E2D4F4,#B79AD8)', unknown: 'linear-gradient(90deg,#D8E2DD,#A9BDB4)',
+  };
+  const regSrc = rg.sources || {};
+  const regNote = `활동 거점 ${osNum(regSrc.direct)}팀 + 공연 지역 보완 ${osNum(regSrc.event)}팀`
+    + (rg.event_map === false ? ' (공연 지역 매핑 확인 불가)' : '')
+    + ` · 지역 미분류 ${osNum(regSrc.unknown)}팀 · 막대 세로선 = 목표 98%`;
+  const regionCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>📍 지역별 프로필 커버리지</h3><span>${pf.ok && pf.updated_at ? '기준 ' + esc(pf.updated_at) : '확인 불가'}</span></div>
+    ${rg.ok && regRows.length ? `<div class="os-cov-list">${regRows.map(r => osCovRow(r, regGrad[r.key])).join('')}</div>
+    <div class="os-cov-note">${esc(regNote)}</div>`
+    : '<div class="os-na-note">지역별 커버리지를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
+  const tierRows = Array.isArray(tr.rows) ? tr.rows : [];
+  const tierGrad = {
+    major: 'linear-gradient(90deg,#FFD9A8,#F0A35E)', underground: 'linear-gradient(90deg,#FFC3D3,#F2789B)',
+    other: 'linear-gradient(90deg,#E2D4F4,#B79AD8)',
+  };
+  const trDet = tr.other_detail || {};
+  const tierNote = `idol_teams.json category 실측 기준 · 그 외 = artist ${osNum(trDet.artist)} + 미분류 ${osNum(trDet.unclassified)} · 막대 세로선 = 목표 98%`;
+  const tierCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🏷️ 구분별 프로필 커버리지</h3><span>${pf.ok && pf.updated_at ? '기준 ' + esc(pf.updated_at) : '확인 불가'}</span></div>
+    ${tr.ok && tierRows.length ? `<div class="os-cov-list">${tierRows.map(r => osCovRow(r, tierGrad[r.key])).join('')}</div>
+    <div class="os-cov-note">${esc(tierNote)}</div>`
+    : '<div class="os-na-note">구분별 커버리지를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
+  const ttRegions = Array.isArray(tt.regions) ? tt.regions : [];
+  const topCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🏆 지역별 지하아이돌 출연 TOP 10</h3><span>${tt.ok ? '공연 ' + osNum(tt.events) + '건 · ' + osNum(tt.teams) + '팀' : '확인 불가'}</span></div>
+    ${tt.ok && ttRegions.length ? `<div class="os-tt-tabs" role="tablist" aria-label="지역 선택">${ttRegions.map((r, i) => `<button type="button" class="os-tt-tab${i === 0 ? ' active' : ''}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" data-tt-region="${esc(r.key)}" onclick="osTopRgn('${esc(r.key)}')">${esc(r.label)}</button>`).join('')}</div>
+    <div id="os-top-list" class="os-tt-list">${osTopList(ttRegions[0])}</div>
+    <div class="os-sns-note">${esc('idol_availability.json 공연 중 출연진(lineup)이 공개된 ' + osNum(tt.events) + '건에서 idol_teams.json 지하아이돌(category=underground) 팀의 출연 횟수를 센 실측값이에요.')}</div>`
+    : '<div class="os-na-note">지역별 지하아이돌 출연 TOP 10을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
   const notice = anyOk ? '' : '<div class="os-na-note">oshiste.com 공개 데이터를 불러오지 못했어요. 숫자는 확인 불가로 두었고, 다음 5분 동기화에서 다시 확인합니다.</div>';
   box.innerHTML = notice
     + `<div class="os-kpis">${eventsCard}${rosterCard}${profileCard}${snsCard}</div>`
-    + gaugeCard + snsBarsCard + rulesCard + linksCard + tkCard;
+    + eventRegionCard + gaugeCard + regionCard + tierCard + topCard + snsBarsCard + rulesCard + linksCard + tkCard;
   box.dataset.rendered = '1';
 }
 function renderRealEstateBoard() {
