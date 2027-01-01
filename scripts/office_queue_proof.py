@@ -47,9 +47,11 @@ def prepare_proof():
     """Only the dedicated Sheets step gets the service account key."""
     try:
         from run_office_sync import fetch_ranges, get_google_token, expected_core_projection
-        from office_source_audit import CORE_RANGES
+        from office_source_audit import CORE_RANGES, normalize_queue_rows
         token = get_google_token(json.loads(os.environ.pop("GOOGLE_SA_JSON")))
-        batch = fetch_ranges(token, list(CORE_RANGES))
+        batch = list(fetch_ranges(token, list(CORE_RANGES)))
+        # run_office_sync.main()과 같은 정규화를 여기에도 적용해야 지문이 맞는다.
+        batch[0], _ = normalize_queue_rows(batch[0])
         projection, _ = expected_core_projection(*batch)
         proof = queue_proof(batch[0])
         proof.update(panel_proof(batch, projection))

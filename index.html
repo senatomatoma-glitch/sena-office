@@ -3263,8 +3263,9 @@ function ticketDueDate(t) {
   return '';
 }
 function ticketDueTime(t) {
-  const m = ticketDueRaw(t).match(/(\d{1,2}:\d{2})/);
-  return m ? m[1] : '';
+  const m = ticketDueRaw(t).match(/(\d{1,2}):(\d{2})/);
+  // 한 자리 시('5:00')를 '05:00'으로 0패딩 — 문자열 비교(기한 초과 판정)가 Python deadline_is_overdue와 같아지게.
+  return m ? String(m[1]).padStart(2, '0') + ':' + m[2] : '';
 }
 function ticketIsDone(t) { return /완료/.test(String((t && t.status) || '')); }
 /* `보류`는 세나·담당 판단을 기다리는 상태라 마감이 지나도 '지연'으로 세지 않는다(2026-12-13 세나 승인).

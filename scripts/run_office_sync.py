@@ -22,7 +22,8 @@ from form_regions import REGION_META, classify as classify_form_region
 from office_airbnb_core import NOOK_ROOMS, _pct, _month_key_shift, _room_no, _month_room_split, _nook_calendar, _num, _ops_who, audit_reservation_ledger, ledger_header_matches, ledger_room, ledger_status, audit_payment_totals
 from office_queue_proof import queue_proof, panel_proof, digest as queue_digest
 from office_source_audit import (IncompleteBatch, read_core_batch, core_row_counts,
-                                 archive_projection, briefing_projection)
+                                 archive_projection, briefing_projection,
+                                 normalize_queue_rows, normalize_deadline)
 from office_source_health import summarize_source_health, retain_business_snapshots
 from office_bundle import bundle_html, extract_published_envelope, is_split_ready, render_ciphertext
 from office_homecare_core import (_parse_num, _hc_key, _hc_shift_key, _hc_num, _hc_label,
@@ -1814,7 +1815,7 @@ def deadline_is_overdue(raw, now_str: str) -> bool:
     전부 기한 초과로 잡힌다(2026-12-05 정리). 규칙 6 개정으로 `상시` 티켓은
     마감을 비우므로, 마감이 없거나 날짜가 아니면 기한 초과가 아니다.
     """
-    v = str(raw or "").strip()
+    v = str(normalize_deadline(raw) or "").strip()
     if not v:
         return False
     m = DEADLINE_FULL_RE.match(v)
@@ -3383,6 +3384,40 @@ def report_office_check(status: str, payload: dict, core_hash: str):
             print("OFFICE_CHECK_SUMMARY_ERR", type(exc).__name__)
 
 
+QUEUE_NOTE_TEXT = {
+    "deadline_serial": "N열 마감이 시트 날짜 시리얼 숫자였음 — YYYY-MM-DD HH:MM으로 정규화",
+    "deadline_hour": "N열 마감의 한 자리 시 — 0패딩 정규화",
+    "deadline_not_date": "N열에 마감이 아닌 값(제목 등) — 열 밀림 의심",
+    "ticket_in_memo": "Q열 티켓 번호가 비었는데 P열이 T-번호로 시작 — 열 밀림 의심",
+}
+
+
+def report_queue_normalization(notes):
+    """접수 큐 N열 정규화·열 밀림 감지를 로그·워크플로 경고·요약에 남긴다(동기화는 계속)."""
+    for note in notes:
+        print("QUEUE_NOTE " + json.dumps(note, ensure_ascii=False, sort_keys=True))
+    shifted = [n for n in notes if n["kind"] in ("deadline_not_date", "ticket_in_memo")]
+    normalized = [n for n in notes if n["kind"] in ("deadline_serial", "deadline_hour")]
+    if not notes:
+        print("QUEUE_NORMALIZE ok")
+        return
+    print("QUEUE_NORMALIZE normalized=%d shifted=%d" % (len(normalized), len(shifted)))
+    for note in shifted:
+        print("::warning title=접수 큐 데이터 정합::%d행 %s — 시트 원본을 확인해 주세요."
+              % (note["row"], QUEUE_NOTE_TEXT.get(note["kind"], note["kind"])))
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if summary_path:
+        try:
+            with open(summary_path, "a", encoding="utf-8") as fp:
+                fp.write("\n### 📝 접수 큐 마감·열 정합 점검\n")
+                fp.write("| 행 | 종류 | 내용 |\n|---:|---|---|\n")
+                for note in notes:
+                    fp.write("| %s | %s | %s |\n" % (note["row"], note["kind"],
+                             QUEUE_NOTE_TEXT.get(note["kind"], note["kind"])))
+        except OSError:
+            print("QUEUE_NORMALIZE_SUMMARY_WRITE_UNAVAILABLE")
+
+
 def main():
     sa_raw = os.environ.get("GOOGLE_SA_JSON", "").strip()
     pin = os.environ.get("OFFICE_PIN", "").strip()
@@ -3401,6 +3436,8 @@ def main():
         # No unverified, plaintext or wrong-key snapshot is ever used.
         previous = {}
     q_rows, o_rows, d_rows, l_rows = read_core_batch(token, fetch_ranges, previous)
+    q_rows, queue_notes = normalize_queue_rows(q_rows)
+    report_queue_normalization(queue_notes)
 
     now_jst = datetime.now(JST)
     try:

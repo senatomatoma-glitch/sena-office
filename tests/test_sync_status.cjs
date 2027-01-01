@@ -217,6 +217,33 @@ test('사무실 요약·기한 지난 건 필터에 보류 제외가 들어 있�
   assert.match(INDEX_HTML, /const holdCnt = tickets\.filter\(t => t\.status === '보류' \|\| t\.status === '접수'\)\.length;/);
 });
 
+/* ── 한 자리 시 마감('2027-01-01 5:00') 0패딩 — Python deadline_is_overdue와 같은 판정 ──
+   2027-01-01 사고: '5:00'을 0패딩 없이 돌려줘 '2027-01-01 5:00' < '2027-01-01 13:06'이
+   false가 되면서 T-447~449 세 건이 지연 목록에서 숨었다. */
+const LATE_CTX = vm.createContext({ DATA: { today: '2027-01-01' }, Date, String, Math, console });
+for (const name of ['jstToday', 'ticketDueRaw', 'ticketDueDate', 'ticketDueTime', 'ticketIsDone', 'ticketIsHold', 'ticketIsLate']) {
+  vm.runInContext(grabFn(name), LATE_CTX);
+}
+LATE_CTX.jstNowStr = () => '2027-01-01 13:06';
+const lateAt = t => vm.runInContext(`ticketIsLate(${JSON.stringify(t)})`, LATE_CTX);
+const dueTime = t => vm.runInContext(`ticketDueTime(${JSON.stringify(t)})`, LATE_CTX);
+
+test('한 자리 시 마감은 05:00으로 0패딩된다', () => {
+  assert.equal(dueTime({ due: '2027-01-01 5:00' }), '05:00');
+  assert.equal(dueTime({ due: '2027-01-01 0:58' }), '00:58');
+  assert.equal(dueTime({ due: '2027-01-01 05:00' }), '05:00');
+  assert.equal(dueTime({ due: '상시' }), '');
+});
+
+test('한 자리 시 마감도 13:06 기준이면 기한 초과로 잡힌다', () => {
+  for (const status of ['검증 중', '대기', '실행 중', '접수']) {
+    assert.equal(lateAt({ due: '2027-01-01 5:00', status }), true, status);
+  }
+  assert.equal(lateAt({ due: '2027-01-01 05:00', status: '검증 중' }), true);
+  assert.equal(lateAt({ due: '2027-01-01 23:59', status: '검증 중' }), false);
+  assert.equal(lateAt({ due: '2027-01-02 5:00', status: '검증 중' }), false);
+});
+
 /* ── 숙박사업 인사이트 기간 비교(전일·전주·전월·전분기) 표 ──
    시트 `기간 비교` 블록(airbnb_insights.compare)을 그대로 받아 그린다.
    값이 없으면 지어내지 않고 '—'/'미제공'으로 남긴다. */
