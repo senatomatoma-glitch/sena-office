@@ -127,10 +127,12 @@ test('렌더러는 뱃지·답글 버튼·접힘/펼침·답글 입력을 그린
   assert.match(HTML, /👀 읽음 · ✅ 확인\/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사/);
 });
 
-test('저장 분기가 준비되기 전에는 리액션·답글을 시트로 POST하지 않는다', () => {
-  assert.match(HTML, /const LOUNGE_SAVE_V2 = false;/);
+test('저장 분기가 켜져 있으면(LOUNGE_SAVE_V2=true) 리액션·답글을 시트로 POST한다', () => {
+  assert.match(HTML, /const LOUNGE_SAVE_V2 = true;/);
   const send = grab('loungeSendReply');
   assert.match(send, /if \(LOUNGE_SAVE_V2\)/);
+  assert.match(send, /postLoungeWebhook\(\{ kind: 'lounge', name: '세나', tag: '답글', text: text, time: time, replyTo: rkey \}\)/);
   const setRx = grab('loungeSetRx');
   assert.match(setRx, /if \(LOUNGE_SAVE_V2 && m\.row\)/);
+  assert.match(setRx, /postLoungeWebhook\(\{ kind: 'lounge_reaction', row: m\.row, emoji: emoji, name: '세나', on: next \}\)/);
 });

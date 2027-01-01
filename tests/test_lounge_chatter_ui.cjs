@@ -49,7 +49,7 @@ test('기본 피드는 시트 글·답글만 쓰고 자동 잡담(live)은 따�
 test('범례는 항목 단위 줄바꿈으로 정리해 "돼" 외톨이를 없앤다', () => {
   assert.match(HTML, /\.lounge-legend \{[^}]*display: flex; flex-wrap: wrap;/);
   assert.match(HTML, /\.lounge-legend > span \{ display: inline-block; white-space: nowrap; \}/);
-  assert.match(HTML, /<div class="lounge-legend"><span>👀 읽음 · ✅ 확인\/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사<\/span><span id="lounge-v2-note">리액션·답글은 지금 이 화면에만 임시 저장돼<\/span><\/div>/);
+  assert.match(HTML, /<div class="lounge-legend"><span>👀 읽음 · ✅ 확인\/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사<\/span><span id="lounge-v2-note">리액션·답글은 시트에 바로 저장돼<\/span><\/div>/);
 });
 
 test('긴 URL도 390px에서 줄바꿈돼 가로 넘침을 만들지 않는다', () => {

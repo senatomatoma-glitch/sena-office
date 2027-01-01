@@ -2455,7 +2455,7 @@
         <button class="f-btn active" id="lounge-send-btn" onclick="sendLoungeMsg()" style="padding:9px 13px;font-size:12px;">보내기</button>
       </div>
     </div>
-    <div class="lounge-legend"><span>👀 읽음 · ✅ 확인/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사</span><span id="lounge-v2-note">리액션·답글은 지금 이 화면에만 임시 저장돼</span></div>
+    <div class="lounge-legend"><span>👀 읽음 · ✅ 확인/완료 · 👍 좋아요 · 🔥 응원 · ❤️ 감사</span><span id="lounge-v2-note">리액션·답글은 시트에 바로 저장돼</span></div>
     <div id="lounge-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
     <div id="lounge-chatter-wrap"></div>
   </div>
@@ -5092,8 +5092,8 @@ async function sendLoungeMsg() {
 /* ───────── 라운지 리액션(E열)·스레드 답글(F열) ───────── */
 const LOUNGE_RX_EMOJI = ['👀', '✅', '👍', '🔥', '❤️'];
 const LOUNGE_RX_LABEL = { '👀': '읽음', '✅': '확인·완료', '👍': '좋아요', '🔥': '응원', '❤️': '감사' };
-/* Apps Script doPost에 리액션·답글 저장 분기가 들어가면 true — 그 전에는 브라우저 로컬 미리보기만 */
-const LOUNGE_SAVE_V2 = false;
+/* Apps Script doPost에 리액션(E열)·답글(F열) 저장 분기 배포 완료(2027-01-01) — 세나의 리액션·답글을 시트에 바로 저장 */
+const LOUNGE_SAVE_V2 = true;
 let loungeRxPickIdx = -1;
 let loungeReplyOpenKey = '';
 let loungeReplyDrafts = {};
