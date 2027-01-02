@@ -10,27 +10,33 @@
   var anchor = Number(q.get('anchor') || '8');
   var f = document.getElementById('f390');
   var tries = 0;
-  function ready() {
+  function step() {
     try {
       var w = f.contentWindow, d = f.contentDocument;
-      if (!d || !w.DATA || !w.DATA.oshiste || !w.DATA.oshiste.sns_status) return false;
+      if (!d) return false;
+      var app = d.getElementById('app');
+      if (!app || !app.classList.contains('unlocked')) return false;
       var btn = d.querySelector('.tab-btn[data-tab="oshiste"]');
-      if (btn && !d.getElementById('tab-oshiste').classList.contains('active')) btn.click();
+      var tab = d.getElementById('tab-oshiste');
+      if (!btn || !tab) return false;
+      if (!tab.classList.contains('active')) { btn.click(); return false; }
       if (rgn !== 'all') { w.osSnsRgn(rgn); w.osMsRgn(rgn); }
       var cards = d.querySelectorAll('#oshiste-board .os-card');
       var team = null, mem = null;
       for (var i = 0; i < cards.length; i++) {
         var h = cards[i].querySelector('h3');
-        if (h && h.textContent.indexOf('4대 SNS 보유 현황') >= 0) team = cards[i];
-        if (h && h.textContent.indexOf('멤버 3대 SNS 보유 현황') >= 0) mem = cards[i];
+        if (!h) continue;
+        if (h.textContent.indexOf('4대 SNS 보유 현황') >= 0) team = cards[i];
+        if (h.textContent.indexOf('멤버 3대 SNS 보유 현황') >= 0) mem = cards[i];
       }
-      if (!team) return false;
-      var top = team.getBoundingClientRect().top + w.scrollY - anchor;
+      if (!team || !mem) return false;
+      var tr = team.getBoundingClientRect(), mr = mem.getBoundingClientRect();
+      var top = tr.top + w.scrollY - anchor;
       w.scrollTo(0, Math.max(0, top));
-      document.title = 'READY rgn=' + rgn + ' team=' + Math.round(team.getBoundingClientRect().height) + ' mem=' + (mem ? Math.round(mem.getBoundingClientRect().height) : 0) + ' gap=' + (mem ? Math.round(mem.getBoundingClientRect().top - team.getBoundingClientRect().bottom) : 0);
+      document.title = 'READY rgn=' + rgn + ' teamTop=' + Math.round(tr.top) + ' teamH=' + Math.round(tr.height) + ' memH=' + Math.round(mr.height) + ' memTop=' + Math.round(mr.top) + ' sw=' + d.documentElement.scrollWidth + ' cw=' + d.documentElement.clientWidth;
       return true;
     } catch (e) { document.title = 'ERR ' + e; return false; }
   }
-  var iv = setInterval(function () { tries++; if (ready() || tries > 160) clearInterval(iv); }, 400);
+  var iv = setInterval(function () { tries++; if (step() || tries > 200) clearInterval(iv); }, 400);
 })();
 </script></body></html>
