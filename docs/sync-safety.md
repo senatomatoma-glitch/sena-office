@@ -56,3 +56,7 @@ GitHub 저장소 Actions secret `SECRET_CACHE_KEY`에 별도로 생성한 32바�
 화면은 대기 시작·실행 시작 이후 30분이 지나면 각각 대기 지연·실행 지연으로 표시한다. 최신 실행의 시각이 잘못됐거나 API를 조회할 수 없으면 이전 성공을 현재 정상으로 표시하지 않는다. 상태 조회의 기존 5분 캐시는 유지한다.
 
 운영 확인용 비민감 로그는 `SECRET_CACHE_CONFIG`, `SECRET_CACHE restore=`, `SECRET_CACHE save=`, `SECRET_CONTENT`, `SECRET_REQUESTS`, `OFFICE_CHECK`이다. 키·원시 데이터·개별 이름을 진단 자료에 복사하지 않는다.
+
+## 동기화 정지 경보
+
+Sync Guard(30분, `scripts/check_sync_freshness.py`)는 Office 5분 자동 실행 경로 지연과 함께 Secret Sync가 조용히 멈춘 경우도 같은 ntfy 경로로 세나님께 알린다. 마지막 성공 완료가 `SECRET_MAX_AGE_MIN`(기본 60분, 정상 간격은 약 25분) 이상 없거나 최근 3회 완료 실행이 모두 실패(`secret_streak`)하면 경보한다. 같은 이상은 복구되거나 새 종류의 이상이 생길 때만 다시 보낸다. 경보 본문에는 마지막 Secret 성공 시각(분 전)과 최근 3회 결과, `SECRET_COLLECTION`·`SECRET_TRANSPORT`(예: `reader_http_401`) 확인 안내를 담는다. 실패 실행은 게시 전에 차단되어 이전 게시본이 유지된다.

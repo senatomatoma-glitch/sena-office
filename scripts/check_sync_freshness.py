@@ -17,6 +17,7 @@
   REPO            기본 senatomatoma-glitch/sena-office
   WF              기본 office-sync.yml
   MAX_AGE_MIN     기본 30
+  SECRET_MAX_AGE_MIN  Secret Sync 마지막 성공 완료 경보 기준(기본 60분). 최근 3회 완료가 모두 실패여도 즉시 경보
   STATE_FILE      기본 .sync-guard-state.json
   FORCE=1         상태와 무관하게 테스트 경고 1회 발송
   RUNS_JSON_FILE  (테스트용) API 대신 이 파일의 실행 목록 JSON을 사용
@@ -38,7 +39,10 @@ from datetime import datetime, timedelta, timezone
 JST = timezone(timedelta(hours=9))
 OFFICE_WORKFLOW = "office-sync.yml"
 OFFICE_PATH = ".github/workflows/office-sync.yml"
+SECRET_WORKFLOW = "secret-sync.yml"
 SECRET_PATH = ".github/workflows/secret-sync.yml"
+SECRET_MAX_AGE_MIN = 60      # Secret 성공 완료가 이보다 오래되면 경보(정상 간격은 약 25분)
+SECRET_FAIL_STREAK = 3       # 최근 완료 실행이 모두 실패면 즉시 경보
 OFFICE_GAP_SECONDS = 450
 OFFICE_URL = "https://senatomatoma-glitch.github.io/sena-office/"
 DASH_SCOPE = "https://script.google.com/home/projects/1j2ZZ3AaHiKlmOLhew1jIdPdFdR1urJO9RHdoMuWxMwUbbRli1yaXTN45/edit"
@@ -269,7 +273,41 @@ REASON_LABELS = {
     "run": "새 실행 요청 없음",
     "dispatch": "5분 자동 실행 요청 지연",
     "success": "성공 완료 기록 지연",
+    "secret_success": "Secret Sync 성공 완료 기록 지연",
+    "secret_streak": "Secret Sync 연속 실패",
 }
+
+
+def _secret_stale_reasons(runs: list[dict], now: datetime, max_age_min: int = SECRET_MAX_AGE_MIN,
+                          streak: int = SECRET_FAIL_STREAK) -> set[str]:
+    """Secret Sync 가 조용히 멈춘 상태(장기간 성공 없음·연속 실패)를 경보 사유로 돌려준다.
+
+    Office 감시와 같은 저장소·알림 경로를 쓰며, main 브랜치의 완료 실행만 본다.
+    """
+    main_runs = [r for r in runs if isinstance(r, dict) and r.get("head_branch", "main") == "main"]
+    if not main_runs:
+        return set()  # 실행 기록 자체가 없으면 판단 보류(오탐 방지)
+    completed = [r for r in main_runs if r.get("status") == "completed" and r.get("conclusion")]
+    reasons: set[str] = set()
+    success_last = _latest(completed, lambda r: r.get("conclusion") == "success", "updated_at")
+    age = _ago_minutes(success_last, now)
+    if age is None or age >= max_age_min:
+        reasons.add("secret_success")
+    finished = sorted(completed, key=lambda r: _parse(r.get("updated_at")) or now, reverse=True)
+    recent = finished[:streak]
+    if len(recent) == streak and all(r.get("conclusion") != "success" for r in recent):
+        reasons.add("secret_streak")
+    return reasons
+
+
+def _secret_summary(runs: list[dict], now: datetime) -> str:
+    main_runs = [r for r in runs if isinstance(r, dict) and r.get("head_branch", "main") == "main"]
+    completed = [r for r in main_runs if r.get("status") == "completed" and r.get("conclusion")]
+    success_last = _latest(completed, lambda r: r.get("conclusion") == "success", "updated_at")
+    finished = sorted(completed, key=lambda r: _parse(r.get("updated_at")) or now, reverse=True)
+    age = _ago_minutes(success_last, now)
+    tail = ", ".join(str(r.get("conclusion")) for r in finished[:SECRET_FAIL_STREAK]) or "기록 없음"
+    return f"마지막 Secret 성공 {_fmt_jst(success_last)} ({'기록 없음' if age is None else f'{max(0, int(age))}분 전'}) · 최근 {SECRET_FAIL_STREAK}회: {tail}"
 
 
 def _stale_reasons(ages: dict, max_age: int) -> set[str]:
@@ -413,6 +451,18 @@ def main() -> int:
         return 0
 
     alerted = _alerted_reasons(_read_state(state_file))
+
+    # Secret Sync 가 조용히 멈춘 경우(성공 기록 장기 없음·연속 실패)도 같은 알림 경로로 알린다.
+    secret_runs = None
+    secret_reasons: set[str] = set()
+    if not force:
+        try:
+            secret_runs = _load_runs(repo, SECRET_WORKFLOW)
+            secret_reasons = _secret_stale_reasons(
+                secret_runs, now, _env_int("SECRET_MAX_AGE_MIN", SECRET_MAX_AGE_MIN))
+        except Exception as exc:  # Secret 조회 실패가 Office 감시를 막지 않는다
+            _emit_output("SECRET_GUARD_LOOKUP_ERROR " + type(exc).__name__)
+    active = active | secret_reasons
     # Persist silent recovery so a later recurrence can be reported.
     retained = alerted & active
     if not active:
@@ -432,14 +482,22 @@ def main() -> int:
 
     # A missing dispatch route is not a stale successful workflow.
     dispatch_only = active == {"dispatch"}
+    secret_only = bool(active) and active <= {"secret_success", "secret_streak"}
+    secret_note = _secret_summary(secret_runs, now) if secret_reasons and secret_runs is not None else None
     title = ("⚠️ MINT Office 5분 자동 실행 경로 확인 필요" if dispatch_only
+             else "⛔ Secret Sync 갱신 정지 — 수집 실패 확인 필요" if secret_only
              else "⛔ MINT Office 실행 기록 지연")
     body_lines = [
-        summary,
+        secret_note if secret_only else summary,
         "신규 이상: " + ", ".join(REASON_LABELS[k] for k in sorted(new)),
         "기준: " + str(max_age) + "분",
         "",
     ]
+    if secret_note and not secret_only:
+        body_lines.append(secret_note)
+    if secret_reasons:
+        body_lines.append("Secret Sync 는 실패 실행을 게시하지 않고 이전 게시본을 유지합니다. "
+                          "실행 로그의 SECRET_COLLECTION·SECRET_TRANSPORT(예: reader_http_401)를 확인하세요.")
     if dispatch_only:
         body_lines.append("최근 성공 완료 기록은 있습니다. 자동 실행 요청 경로를 점검하세요.")
     else:
