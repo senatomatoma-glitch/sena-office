@@ -2210,6 +2210,15 @@
   .os-gauge-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #E58A3A; border-radius: 2px; }
   .os-gauge-target em { position: absolute; top: -14px; left: auto; right: 2px; transform: none; font-style: normal; font-size: 9px; font-weight: 900; color: #B4710F; white-space: nowrap; }
   .os-gauge-foot { display: flex; gap: 3px 12px; flex-wrap: wrap; font-size: 10.5px; font-weight: 800; color: #4A6A60; line-height: 1.45; }
+  .os-poster-periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 9px; }
+  .os-poster-period { background: #F8FBF9; border: 1px solid #E1EDE6; border-radius: 12px; padding: 7px 9px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .os-poster-period span { font-size: 9.5px; font-weight: 900; color: #4A6A60; line-height: 1.35; word-break: keep-all; }
+  .os-poster-period b { font-size: 16px; font-weight: 900; letter-spacing: -.4px; color: #1D4038; line-height: 1.15; }
+  .os-poster-period b.na { font-size: 13px; color: #8AA096; }
+  .os-poster-period em { font-style: normal; font-size: 9.5px; font-weight: 800; color: #55766C; line-height: 1.35; }
+  .os-poster-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin: 6px 0 0; font-size: 9px; font-weight: 800; color: #4A6A60; line-height: 1.4; }
+  .os-poster-legend .os-lg { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; word-break: keep-all; }
+  .os-poster-legend .os-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; flex: none; }
   .os-sns-list { display: flex; flex-direction: column; gap: 8px; }
   .os-sns-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
   .os-sns-name { font-size: 10.5px; font-weight: 900; color: #33564D; }
@@ -4417,6 +4426,58 @@ function osMsCard(sel) {
   const body = osRgnChips('ms', list, key) + legend + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
   return { head, body, key };
 }
+function osPosterCard() {
+  // 🖼️ 이벤트 포스터 수집률 — 지원 티켓 도메인 공연 대비 공개 포스터 확보 현황(실측 사이드카·state).
+  const d = (DATA && DATA.oshiste) || {};
+  const ps = d.posters || {};
+  if (!ps.ok || ps.pct === null || ps.pct === undefined || !isFinite(Number(ps.pct))) {
+    return { head: '확인 불가', body: '<div class="os-na-note">포스터 수집률을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>' };
+  }
+  const total = Number(ps.total);
+  const pct = Number(ps.pct);
+  if (!(total > 0) || !isFinite(pct)) {
+    return { head: '확인 불가', body: '<div class="os-na-note">포스터 수집률을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>' };
+  }
+  const w = Math.max(1, Math.min(100, pct));
+  const st = ps.statuses || {};
+  const meta = {
+    ok: ['완료', '#0F9B7F'], no_poster: ['포스터 없음', '#94A3B8'], pending: ['대기', '#CBD5E1'],
+    failed: ['일시 실패', '#F59E0B'], blocked: ['차단', '#EF4444'],
+  };
+  const order = ['ok', 'no_poster', 'pending', 'failed', 'blocked'];
+  let segs = '', legend = [], aria = [];
+  order.forEach(k => {
+    const v = Number(st[k]);
+    if (st[k] === null || st[k] === undefined || !isFinite(v) || v < 0) return;
+    if (v > 0) segs += `<i style="width:${(v / total * 100).toFixed(2)}%;background:${meta[k][1]};"></i>`;
+    legend.push(`<span class="os-lg"><i style="background:${meta[k][1]};"></i>${meta[k][0]} ${osNum(v)}</span>`);
+    aria.push(`${meta[k][0]} ${osNum(v)}`);
+  });
+  const period = (label, o) => {
+    const t = (o && o.total !== null && o.total !== undefined) ? Number(o.total) : null;
+    if (t === null || !isFinite(t)) {
+      return `<div class="os-poster-period"><span>${esc(label)}</span><b class="na">—</b><em>집계 없음</em></div>`;
+    }
+    if (!t) return `<div class="os-poster-period"><span>${esc(label)}</span><b class="na">—</b><em>대상 0건</em></div>`;
+    const p = Number(o.pct);
+    return `<div class="os-poster-period"><span>${esc(label)}</span><b>${isFinite(p) ? p.toFixed(1) + '%' : '—'}</b><em>${osNum(o.covered)} / ${osNum(t)}건</em></div>`;
+  };
+  const td = ps.today || {}, wn = ps.window || {};
+  const totalTxt = (ps.ticket_url_total !== null && ps.ticket_url_total !== undefined)
+    ? `티켓 URL 보유 ${osNum(ps.ticket_url_total)}건 중 지원 도메인 ${osNum(total)}건`
+    : `지원 도메인 ${osNum(total)}건`;
+  const note = `지원 도메인(티켓다이브·라이브포켓·티겟·e+ 등 10개 티켓사) 공연 기준이에요. ${totalTxt}이며, 이미 끝난 공연과 미지원 도메인은 뺐어요. 완료 = 공개 포스터 확보, 대기 = 아직 수집 전, 일시 실패·차단 = 다시 시도 대기예요.`;
+  const head = (ps.generated_at ? '기준 ' + osDateShort(ps.generated_at) + ' JST · ' : '') + '지원 도메인 기준';
+  const body = `<div class="os-gauge-val"><b>${pct.toFixed(2)}%</b><span>${osNum(ps.covered)} / ${osNum(total)} 지원 도메인 공연</span></div>
+    <div class="os-gauge" role="img" aria-label="이벤트 포스터 수집률 ${pct.toFixed(2)}% · 지원 도메인 공연 ${osNum(total)}건 중 ${osNum(ps.covered)}건">
+      <div class="os-gauge-fill" style="width:${w.toFixed(2)}%;"></div>
+    </div>
+    <div class="os-poster-periods">${period('오늘 (+0일)', td)}${period('오늘~+7일', wn)}</div>
+    <div class="os-sns-bar os-sns-bar6" role="img" aria-label="포스터 상태 ${esc(aria.join(' · '))}">${segs}</div>
+    <div class="os-poster-legend">${legend.join('')}</div>
+    <div class="os-sns-note">${esc(note)}</div>`;
+  return { head, body };
+}
 function renderOshisteTab() {
   const box = document.getElementById('oshiste-board');
   if (!box) return;
@@ -4501,6 +4562,12 @@ function renderOshisteTab() {
     </div>
     <div class="os-gauge-foot"><span>빈 팀 ${osNum(pf.empty)}</span><span>보완 가능 ${osNum(pf.actionable)}</span><span>보류 ${osNum(pf.hold_kids)}</span></div>`
     : '<div class="os-na-note">프로필 커버리지를 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>'}
+  </div>`;
+
+  const posterView = osPosterCard();
+  const posterCard = `<div class="os-card">
+    <div class="os-card-hd"><h3>🖼️ 이벤트 포스터 수집률</h3><span>${esc(posterView.head)}</span></div>
+    ${posterView.body}
   </div>`;
 
   // 📣 4대 SNS 보유 현황 · 👤 멤버 3대 SNS 보유 현황 — 카드별 지역 칩 선택(box.dataset)에 따라 지역별 집계를 그린다.
@@ -4598,7 +4665,7 @@ function renderOshisteTab() {
   const notice = anyOk ? '' : '<div class="os-na-note">oshiste.com 공개 데이터를 불러오지 못했어요. 숫자는 확인 불가로 두었고, 다음 5분 동기화에서 다시 확인합니다.</div>';
   box.innerHTML = notice
     + `<div class="os-kpis">${eventsCard}${rosterCard}${profileCard}${snsCard}</div>`
-    + eventRegionCard + gaugeCard + regionCard + tierCard + topCard + snsBarsCard + memberSnsCard + rulesCard + linksCard + tkCard;
+    + eventRegionCard + gaugeCard + posterCard + regionCard + tierCard + topCard + snsBarsCard + memberSnsCard + rulesCard + linksCard + tkCard;
   box.dataset.rendered = '1';
 }
 function renderRealEstateBoard() {

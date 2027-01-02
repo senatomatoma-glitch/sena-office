@@ -33,8 +33,8 @@ function mount(data) {
   const document = { getElementById: id => id === 'oshiste-board' ? box : (id === 'os-asof' ? asof : null) };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const factory = new Function('document', 'DATA', 'esc', 'escAttr',
-    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'osRgnDefs', 'osRgnList', 'osRgnPick', 'osRgnChips', 'osSnsRgn', 'osMsRgn', 'osStDefs', 'osStLegend', 'osStCell', 'osStackRow', 'osSnsCard', 'osMsCard', 'renderOshisteTab'].map(grab).join('\n')
-    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, osStDefs, osStLegend, osStCell, osStackRow, osSnsCard, osMsCard, osSnsRgn, osMsRgn, renderOshisteTab };');
+    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'osRgnDefs', 'osRgnList', 'osRgnPick', 'osRgnChips', 'osSnsRgn', 'osMsRgn', 'osStDefs', 'osStLegend', 'osStCell', 'osStackRow', 'osSnsCard', 'osMsCard', 'osPosterCard', 'renderOshisteTab'].map(grab).join('\n')
+    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, osStDefs, osStLegend, osStCell, osStackRow, osSnsCard, osMsCard, osPosterCard, osSnsRgn, osMsRgn, renderOshisteTab };');
   const env = factory(document, { tickets: [], ...data }, esc, esc);
   return { env, box, asof };
 }
@@ -65,6 +65,16 @@ const LIVE = {
       } },
     followers: { ok: true, members: 6944, total_members: 8077, teams: 1385, checked_at: '2026-12-31 23:55 JST', as_of: '2027-01-01T09:44:48+09:00' },
     teams: { ok: true, registered: 5325, idol: 3776, as_of: '2027-01-01T11:52:02+09:00' },
+    // 🖼️ 이벤트 포스터 수집률 — oshiste.com/data/idol_event_posters(.json·_state.json) + planner 실측의 축소판
+    posters: {
+      ok: true, pct: 94.17, covered: 1405, total: 1492, ticket_url_total: 1535,
+      statuses: { ok: 1405, no_poster: 62, pending: 14, failed: 7, blocked: 4 },
+      status_order: ['ok', 'no_poster', 'pending', 'failed', 'blocked'],
+      status_labels: { ok: '완료', no_poster: '포스터 없음', pending: '대기', failed: '일시 실패', blocked: '차단' },
+      today: { date: '2027-01-02', covered: 5, total: 5, pct: 100.0 },
+      window: { from: '2027-01-02', to: '2027-01-09', covered: 447, total: 470, pct: 95.11 },
+      generated_at: '2027-01-02T20:52:46+09:00', state_updated_at: '2027-01-02T20:52:46+09:00',
+    },
     event_regions: {
       ok: true, total: 2934, unknown: 0, mapped: 2934,
       rows: [
@@ -745,4 +755,56 @@ test('실측 합계의 지역별 by_region 합은 전체 숫자와 정확히 같
     assert.equal(sum(mb, v => v.followers[p]), o.member_sns.followers[p], p);
   }
   for (const p of ['instagram', 'tiktok']) assert.equal(sum(mb, v => v.uncollected[p]), o.member_sns.uncollected[p], p);
+});
+
+test('🖼️ 이벤트 포스터 수집률 카드: 지원 도메인 기준 전체·오늘·+7일·상태 요약·기준 시각을 실측값 그대로 그린다', () => {
+  const { env, box } = mount(LIVE);
+  env.renderOshisteTab();
+  const html = box.innerHTML;
+  assert.ok(html.includes('🖼️ 이벤트 포스터 수집률'));
+  assert.ok(html.includes('94.17%'));
+  assert.ok(html.includes('1,405 / 1,492 지원 도메인 공연'));
+  assert.match(html, /aria-label="이벤트 포스터 수집률 94\.17% · 지원 도메인 공연 1,492건 중 1,405건"/);
+  assert.match(html, /os-gauge-fill" style="width:94\.17%;"/);
+  assert.ok(html.includes('오늘 (+0일)'));
+  assert.ok(html.includes('100.0%'));
+  assert.ok(html.includes('5 / 5건'));
+  assert.ok(html.includes('오늘~+7일'));
+  assert.ok(html.includes('95.1%'));
+  assert.ok(html.includes('447 / 470건'));
+  for (const text of ['완료 1,405', '포스터 없음 62', '대기 14', '일시 실패 7', '차단 4']) {
+    assert.ok(html.includes(text), '누락: ' + text);
+  }
+  assert.match(html, /aria-label="포스터 상태 완료 1,405 · 포스터 없음 62 · 대기 14 · 일시 실패 7 · 차단 4"/);
+  assert.ok(html.includes('기준 01-02 20:52 JST · 지원 도메인 기준'));
+  assert.ok(html.includes('티켓 URL 보유 1,535건 중 지원 도메인 1,492건'));
+  // 프로필 커버리지 게이지 바로 뒤에 놓인다
+  assert.ok(html.indexOf('프로필 커버리지 게이지') < html.indexOf('이벤트 포스터 수집률'));
+  assert.ok(html.indexOf('이벤트 포스터 수집률') < html.indexOf('지역별 프로필 커버리지'));
+});
+
+test('포스터 수집률 데이터가 없거나 비어 있으면 0%를 지어내지 않고 확인 불가를 보여준다', () => {
+  const none = JSON.parse(JSON.stringify(LIVE));
+  delete none.oshiste.posters;
+  const r1 = mount(none);
+  r1.env.renderOshisteTab();
+  assert.ok(r1.box.innerHTML.includes('포스터 수집률을 확인할 수 없어요'));
+  assert.ok(!r1.box.innerHTML.includes('94.17%'));
+  const empty = JSON.parse(JSON.stringify(LIVE));
+  empty.oshiste.posters = { ok: false, pct: null, covered: null, total: null, statuses: {}, status_order: [], status_labels: {}, today: { date: '', covered: null, total: null, pct: null }, window: { from: '', to: '', covered: null, total: null, pct: null }, generated_at: '', state_updated_at: '' };
+  const r2 = mount(empty);
+  r2.env.renderOshisteTab();
+  const i = r2.box.innerHTML.indexOf('이벤트 포스터 수집률');
+  const j = r2.box.innerHTML.indexOf('<div class="os-card">', i);
+  const card = r2.box.innerHTML.slice(i, j);
+  assert.ok(card.includes('포스터 수집률을 확인할 수 없어요'));
+  assert.ok(!card.includes('0.00%'));
+  assert.ok(!card.includes('os-gauge-fill'));
+});
+
+test('포스터 수집률 카드 CSS: 두 기간 박스 2열·범례 줄바꿈·오른쪽 라벨 잘림 없음', () => {
+  assert.match(HTML, /\.os-poster-periods \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(HTML, /\.os-poster-period \{[^}]*min-width: 0;/);
+  assert.match(HTML, /\.os-poster-legend \{ display: flex; flex-wrap: wrap;/);
+  assert.match(HTML, /\.os-poster-legend \.os-lg \{[^}]*white-space: nowrap; word-break: keep-all;/);
 });

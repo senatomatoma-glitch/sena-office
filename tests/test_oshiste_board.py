@@ -112,12 +112,38 @@ def fixture_docs():
         },
         "idol_planner_events.json": {
             "generatedAt": "2027-01-01T10:55:07+09:00",
-            "count": 5,
+            "count": 9,
             "events": [
-                {"id": "e1", "region": "tokyo"}, {"id": "e2", "region": "osaka"},
-                {"id": "a1", "region": "kobe"}, {"id": "x1", "region": "other"},
-                {"id": "x2", "region": "korea"},
+                {"id": "e1", "region": "tokyo", "start": "2027-01-01", "end": "2027-01-01", "cat": "chika", "ticketUrl": "https://ticketdive.com/event/e1"},
+                {"id": "e2", "region": "osaka", "start": "2027-01-03", "end": "2027-01-03", "cat": "chika", "ticketUrl": "https://livepocket.jp/e/e2"},
+                {"id": "a1", "region": "kobe", "start": "2027-01-20", "end": "2027-01-20", "cat": "chika", "ticketUrl": "https://livepocket.jp/e/a1"},
+                {"id": "x1", "region": "other", "start": "2027-01-05", "end": "2027-01-05", "cat": "chika", "ticketUrl": "https://ticketdive.com/event/x1"},
+                {"id": "x2", "region": "korea", "start": "2027-01-02", "end": "2027-01-02", "cat": "kpop", "ticketUrl": "https://world.nol.com/en/ticket/products/x2"},
+                {"id": "y1", "region": "tokyo", "start": "2027-01-04", "end": "2027-01-04", "cat": "chika", "ticketUrl": "https://tiget.net/events/y1"},
+                {"id": "y2", "region": "tokyo", "start": "2027-01-06", "end": "2027-01-06", "cat": "chika", "ticketUrl": "https://eplus.jp/sf/detail/y2"},
+                {"id": "y3", "region": "tokyo", "start": "2026-12-31", "end": "2026-12-31", "cat": "chika", "ticketUrl": "https://ticketdive.com/event/y3"},
+                {"id": "y4", "region": "tokyo", "start": "2027-02-10", "end": "2027-02-10", "cat": "chika", "ticketUrl": "https://ticketvillage.jp/y4"},
             ],
+        },
+        # 이벤트 포스터 수집률 — 공개 사이드카(ok 이벤트 posters) + 수집 캐시 state(상태별).
+        "idol_event_posters.json": {
+            "schema": "oshiste-event-posters-v1",
+            "generatedAt": "2027-01-01T10:50:00+09:00",
+            "count": 3,
+            "posters": {
+                "e1": {"thumb": "https://example.test/e1_line.jpeg", "full": "https://example.test/e1.webp", "source": "TicketDive"},
+                "e2": {"thumb": "https://example.test/e2.webp", "full": "https://example.test/e2.webp", "source": "LivePocket"},
+                "y2": {"thumb": "https://example.test/y2.jpg", "full": "https://example.test/y2.jpg", "source": "e+"},
+            },
+        },
+        "idol_event_posters_state.json": {
+            "schema": "oshiste-event-posters-state-v1",
+            "updatedAt": "2027-01-01T10:40:00+09:00",
+            "entries": {
+                "e1": {"status": "ok"}, "e2": {"status": "ok"}, "y2": {"status": "ok"},
+                "x1": {"status": "no_poster"}, "x2": {"status": "failed"}, "y1": {"status": "blocked"},
+                "y3": {"status": "ok"}, "y4": {"status": "ok"},
+            },
         },
         # 6칸 SNS 상태 스냅샷 — 팀 분모(지역 3·1·1·1·1 = 7) · 멤버 분모(5·2·1·3·1 = 12), 6칸 합 == 분모.
         "targets/sns_status_summary.json": fixture_sns_status(),
@@ -460,7 +486,7 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertFalse(board["ok"])
         self.assertFalse(board["partial"])
         self.assertEqual(sorted(board["errors"]), sorted(office.OSHISTE_SOURCES))
-        for name in ("events", "profile", "sns", "member_sns", "followers", "teams", "regions", "tiers", "event_regions", "top_teams"):
+        for name in ("events", "profile", "sns", "member_sns", "followers", "teams", "regions", "tiers", "event_regions", "top_teams", "posters"):
             self.assertFalse(board[name]["ok"])
         self.assertIsNone(board["events"]["total"])
         self.assertIsNone(board["sns"]["total"])
@@ -564,6 +590,57 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertIn("idol_events_auto.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_planner_events.json", office.OSHISTE_SOURCES.values())
         self.assertIn("targets/sns_status_summary.json", office.OSHISTE_SOURCES.values())
+        self.assertIn("idol_event_posters.json", office.OSHISTE_SOURCES.values())
+        self.assertIn("idol_event_posters_state.json", office.OSHISTE_SOURCES.values())
+
+    def test_posters_coverage_counts_supported_domains_statuses_and_windows(self):
+        board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
+        ps = board["posters"]
+        self.assertTrue(ps["ok"])
+        self.assertEqual(ps["covered"], 3)
+        self.assertEqual(ps["total"], 7)
+        self.assertEqual(ps["pct"], 42.86)
+        # 지원 도메인·비종료 공연 7건: e1·e2·y2 완료, x1 포스터 없음, a1 대기(state 없음), x2 일시 실패, y1 차단
+        self.assertEqual(ps["statuses"], {"ok": 3, "no_poster": 1, "pending": 1, "failed": 1, "blocked": 1})
+        self.assertEqual(sum(ps["statuses"].values()), ps["total"])
+        self.assertEqual(ps["status_order"], ["ok", "no_poster", "pending", "failed", "blocked"])
+        self.assertEqual(ps["status_labels"]["ok"], "완료")
+        self.assertEqual(ps["ticket_url_total"], 8, "끝난 y3 는 빠지고 미지원 y4 는 티켓 URL 합계에 남는다")
+        self.assertEqual(ps["today"], {"date": "2027-01-01", "covered": 1, "total": 1, "pct": 100.0})
+        self.assertEqual(ps["window"], {"from": "2027-01-01", "to": "2027-01-08",
+                                         "covered": 3, "total": 6, "pct": 50.0})
+        self.assertEqual(ps["generated_at"], "2027-01-01T10:50:00+09:00")
+        self.assertEqual(ps["state_updated_at"], "2027-01-01T10:40:00+09:00")
+
+    def test_posters_missing_empty_or_unverified_sources_never_show_zero(self):
+        # state 원천 실패 → 수집률은 확인 불가(None), 게시판 전체는 partial
+        board = office.build_oshiste_board(
+            fetcher=make_fetcher(fixture_docs(), fail=("idol_event_posters_state.json",)))
+        self.assertFalse(board["ok"])
+        self.assertTrue(board["partial"])
+        self.assertIn("poster_state", board["errors"])
+        self.assertFalse(board["posters"]["ok"])
+        for key in ("pct", "covered", "total"):
+            self.assertIsNone(board["posters"][key])
+        self.assertEqual(board["posters"]["statuses"],
+                         {"ok": None, "no_poster": None, "pending": None, "failed": None, "blocked": None})
+        self.assertIsNone(board["posters"]["today"]["pct"])
+        self.assertIsNone(board["posters"]["window"]["pct"])
+        # 사이드카·state 가 있어도 비어 있으면 0% 를 지어내지 않고 확인 불가
+        docs = fixture_docs()
+        docs["idol_event_posters.json"] = {"generatedAt": "2027-01-01T10:50:00+09:00", "posters": {}}
+        docs["idol_event_posters_state.json"] = {"updatedAt": "2027-01-01T10:40:00+09:00", "entries": {}}
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs))
+        self.assertFalse(board["posters"]["ok"])
+        self.assertIsNone(board["posters"]["pct"])
+        # 지원 도메인 공연이 0건이어도 0% 가 아니라 확인 불가
+        docs = fixture_docs()
+        for ev in docs["idol_planner_events.json"]["events"]:
+            ev["ticketUrl"] = "https://ticketvillage.jp/x"
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs))
+        self.assertFalse(board["posters"]["ok"])
+        self.assertIsNone(board["posters"]["pct"])
+        self.assertEqual(board["posters"]["ticket_url_total"], 8)
 
 
 if __name__ == "__main__":

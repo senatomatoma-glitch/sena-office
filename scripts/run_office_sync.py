@@ -2060,7 +2060,26 @@ OSHISTE_SOURCES = {
     "planner_events": "idol_planner_events.json",
     # 6칸 SNS 상태 스냅샷(실측 완료·비공개·정지·계정 없음·미확인·대상 아님) — 팀/멤버 × 지역 × 플랫폼.
     "sns_status": "targets/sns_status_summary.json",
+    # 이벤트 포스터 수집률 — 공개 포스터 사이드카(ok 이벤트)와 수집 캐시 state(상태별 건수).
+    "event_posters": "idol_event_posters.json",
+    "poster_state": "idol_event_posters_state.json",
 }
+
+# 🖼️ 이벤트 포스터 수집률 — 지원 도메인은 oshiste scripts/collect_event_posters.py 의
+# SOURCE_BY_HOST + BLOCKED_HOSTS 와 같은 목록이다(추정·축약 없이 그대로 둔다).
+OS_POSTER_SOURCE_HOSTS = (
+    "ticketdive.com", "t-dv.com", "livepocket.jp", "tiget.net",
+    "ticketlink.co.kr", "world.nol.com", "ticket.melon.com", "eplus.jp",
+)
+OS_POSTER_BLOCKED_HOSTS = ("w.pia.jp", "t.pia.jp")
+OS_POSTER_SUPPORTED_HOSTS = OS_POSTER_SOURCE_HOSTS + OS_POSTER_BLOCKED_HOSTS
+# 상태 순서 — 화면 범례·막대 순서와 같다. 대기는 state 에 아직 항목이 없는(수집 전) 공연.
+OS_POSTER_STATUS_ORDER = ("ok", "no_poster", "pending", "failed", "blocked")
+OS_POSTER_STATUS_LABELS = {
+    "ok": "완료", "no_poster": "포스터 없음", "pending": "대기",
+    "failed": "일시 실패", "blocked": "차단",
+}
+OS_POSTER_WINDOW_DAYS = 7
 
 # 지역·구분(티어) 커버리지 — 오시스테 ranking/멤버 팔로워와 같은 지역 분류 규칙(추측 금지)
 OS_REGION_ORDER = ("tokyo", "osaka", "nagoya", "fukuoka", "other", "unknown")
@@ -2564,6 +2583,131 @@ def _os_build_sns_status(doc):
     return out
 
 
+def _os_host(url) -> str:
+    try:
+        host = (urllib.parse.urlparse(str(url or "")).hostname or "").strip().lower()
+    except Exception:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def _os_posters_skeleton() -> dict:
+    return {
+        "ok": False, "pct": None, "covered": None, "total": None,
+        "statuses": {k: None for k in OS_POSTER_STATUS_ORDER},
+        "status_order": list(OS_POSTER_STATUS_ORDER),
+        "status_labels": dict(OS_POSTER_STATUS_LABELS),
+        "ticket_url_total": None,
+        "today": {"date": "", "covered": None, "total": None, "pct": None},
+        "window": {"from": "", "to": "", "covered": None, "total": None, "pct": None},
+        "generated_at": "", "state_updated_at": "",
+    }
+
+
+def _os_build_posters(posters_doc, state_doc, planner_doc, today: str = "") -> dict:
+    """🖼️ 이벤트 포스터 수집률 — 지원 티켓 도메인 공연 대비 공개 포스터 확보 건수.
+
+    · 분모 = 오늘 기준 아직 끝나지 않은(종료일 >= 오늘) 공연 중 ticketUrl 호스트가 지원 도메인
+      (티켓다이브·t-dv·라이브포켓·티겟·e+·티켓링크·NOL World·Melon Ticket·피아)인 공연.
+      이미 끝난 공연과 미지원 도메인은 분모에서 뺀다.
+    · 완료 = 공개 사이드카 `idol_event_posters.json` posters 에 실제로 등재된 이벤트.
+    · 나머지는 state 항목의 status(no_poster · failed · blocked), 항목이 없으면 pending(대기).
+    · 오늘(+0일) = 오늘 진행 중(시작일 <= 오늘 <= 종료일), 오늘~+7일 = 기간이 오늘~오늘+7일에 걸친 공연.
+    · 원천이 없거나 지원 도메인 공연이 0건이면 ok=False, 숫자는 None(화면 '확인 불가').
+    """
+    out = _os_posters_skeleton()
+    posts = posters_doc.get("posters") if isinstance(posters_doc, dict) else None
+    entries = state_doc.get("entries") if isinstance(state_doc, dict) else None
+    events = planner_doc.get("events") if isinstance(planner_doc, dict) else None
+    if (not isinstance(posts, dict) or not posts
+            or not isinstance(entries, dict) or not entries
+            or not isinstance(events, list) or not events):
+        # 사이드카·state 중 하나가 비어 있으면 아직 수집 전(데이터 확인 중)으로 두고 0%를 지어내지 않는다.
+        return out
+    today_s = _os_str(today)[:10]
+    if not today_s:
+        today_s = _os_str(planner_doc.get("generatedAt"))[:10]
+    today_d = None
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", today_s):
+        try:
+            today_d = datetime.strptime(today_s, "%Y-%m-%d").date()
+        except ValueError:
+            today_d = None
+    window_to = (today_d + timedelta(days=OS_POSTER_WINDOW_DAYS)).isoformat() if today_d else ""
+    window_end_d = (today_d + timedelta(days=OS_POSTER_WINDOW_DAYS)) if today_d else None
+
+    counts = {k: 0 for k in OS_POSTER_STATUS_ORDER}
+    ticket_url_total = 0
+    today_total = today_covered = 0
+    window_total = window_covered = 0
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        url = _os_str(ev.get("ticketUrl"))
+        if not url:
+            continue
+        start = _os_str(ev.get("start"))[:10]
+        end = _os_str(ev.get("end"))[:10] or start
+        s_d = e_d = None
+        try:
+            s_d = datetime.strptime(start, "%Y-%m-%d").date() if start else None
+        except ValueError:
+            s_d = None
+        try:
+            e_d = datetime.strptime(end, "%Y-%m-%d").date() if end else None
+        except ValueError:
+            e_d = None
+        if today_d and e_d and e_d < today_d:
+            continue  # 끝난 공연은 포스터가 필요 없다(티켓 URL 합계에서도 제외)
+        ticket_url_total += 1
+        if _os_host(url) not in OS_POSTER_SUPPORTED_HOSTS:
+            continue
+        eid = _os_str(ev.get("id"))
+        ent = entries.get(eid) if eid else None
+        st = _os_str(ent.get("status")) if isinstance(ent, dict) else ""
+        if eid and eid in posts:
+            status = "ok"
+        elif st in ("no_poster", "failed", "blocked"):
+            status = st
+        else:
+            # state 가 없거나 ok 인데 공개 사이드카에 없으면 아직 화면에 없으므로 대기로 센다.
+            status = "pending"
+        counts[status] += 1
+        if today_d and s_d and e_d:
+            if s_d <= today_d <= e_d:
+                today_total += 1
+                if status == "ok":
+                    today_covered += 1
+            if window_end_d and s_d <= window_end_d and e_d >= today_d:
+                window_total += 1
+                if status == "ok":
+                    window_covered += 1
+
+    total = sum(counts.values())
+
+    def _pct(c, t):
+        return round(c / t * 100, 2) if t else None
+
+    out.update({
+        "ok": total > 0,
+        "pct": _pct(counts["ok"], total),
+        "covered": counts["ok"] if total else None,
+        "total": total if total else None,
+        "statuses": counts if total else {k: None for k in OS_POSTER_STATUS_ORDER},
+        "ticket_url_total": ticket_url_total,
+        "today": {"date": today_s, "covered": today_covered if today_d else None,
+                  "total": today_total if today_d else None,
+                  "pct": _pct(today_covered, today_total) if today_d else None},
+        "window": {"from": today_s, "to": window_to,
+                   "covered": window_covered if today_d else None,
+                   "total": window_total if today_d else None,
+                   "pct": _pct(window_covered, window_total) if today_d else None},
+        "generated_at": _os_str(posters_doc.get("generatedAt")),
+        "state_updated_at": _os_str(state_doc.get("updatedAt")),
+    })
+    return out
+
+
 def build_oshiste_board(fetcher=None) -> dict:
     """oshiste.com 공개 요약 JSON → 오시스테 탭 표시값.
 
@@ -2729,6 +2873,10 @@ def build_oshiste_board(fetcher=None) -> dict:
                                         [docs.get("portal_events"), docs.get("auto_events")])
         if built_top:
             top_teams = built_top
+    events_doc = docs.get("events") if isinstance(docs.get("events"), dict) else {}
+    posters = _os_build_posters(docs.get("event_posters"), docs.get("poster_state"),
+                                docs.get("planner_events"),
+                                _os_str(events_doc.get("today")))
     return {
         "ok": ok_count == len(OSHISTE_SOURCES),
         "partial": 0 < ok_count < len(OSHISTE_SOURCES),
@@ -2744,6 +2892,7 @@ def build_oshiste_board(fetcher=None) -> dict:
         "regions": regions,
         "tiers": tiers,
         "top_teams": top_teams,
+        "posters": posters,
     }
 
 
@@ -3920,6 +4069,8 @@ def main():
         "regions": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("regions") or {}).get("rows") or [])},
         "tiers": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("tiers") or {}).get("rows") or [])},
         "top_teams_events": (oshiste_board.get("top_teams") or {}).get("events"),
+        "posters": {k: (oshiste_board.get("posters") or {}).get(k)
+                    for k in ("ok", "pct", "covered", "total", "statuses")},
     }, ensure_ascii=False, sort_keys=True))
 
     archive_records = []
