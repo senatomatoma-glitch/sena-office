@@ -2219,6 +2219,18 @@
   .os-sns-bar { grid-column: 1 / -1; height: 9px; border-radius: 999px; background: #EEF3F0; overflow: hidden; }
   .os-sns-bar i { display: block; height: 100%; border-radius: 999px; }
   .os-sns-note { margin-top: 8px; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; overflow-wrap: break-word; }
+  .os-sns-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin: 0 0 7px; font-size: 9px; font-weight: 800; color: #4A6A60; line-height: 1.4; }
+  .os-sns-legend .os-lg { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; word-break: keep-all; }
+  .os-sns-legend .os-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .os-sns-bar.os-sns-bar6 { display: flex; align-items: stretch; }
+  .os-sns-bar.os-sns-bar6 i { display: block; height: 100%; border-radius: 0; flex: none; }
+  .os-sns-bar.os-sns-bar6 i:first-child { border-radius: 999px 0 0 999px; }
+  .os-sns-bar.os-sns-bar6 i:last-child { border-radius: 0 999px 999px 0; }
+  .os-sns-bar.os-sns-bar6 i:only-child { border-radius: 999px; }
+  .os-sns-sum { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 1px 4px; margin-top: 1px; font-size: 9px; font-weight: 800; color: #5E7A72; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .os-sns-sum .os-sm { white-space: nowrap; word-break: keep-all; }
+  .os-sns-sum .os-sm.on { color: #1D4038; font-weight: 900; }
+  .os-sns-sum .os-sm-sep { color: #B7C7C0; font-weight: 700; }
   .os-cov-list { display: flex; flex-direction: column; gap: 9px; }
   .os-cov-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
   .os-cov-name { font-size: 10.5px; font-weight: 900; color: #33564D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4222,10 +4234,86 @@ function osMsRgn(key) {
   box.dataset.msRgn = key || 'all';
   renderOshisteTab();
 }
+function osStDefs() {
+  return {
+    order: ['measured', 'private', 'suspended', 'no_account', 'unchecked', 'excluded'],
+    names: { measured: '실측 완료', private: '비공개', suspended: '정지', no_account: '계정 없음', unchecked: '미확인', excluded: '대상 아님' },
+    short: { measured: '실측', private: '비공개', suspended: '정지', no_account: '없음', unchecked: '미확인', excluded: '대상아님' },
+    colors: { private: '#f59e0b', suspended: '#ef4444', no_account: '#94a3b8', unchecked: '#e2e8f0', excluded: '#a78bfa' },
+  };
+}
+function osStLegend(grad) {
+  // 한눈 범례 — 실측 완료는 플랫폼 색(그라데이션), 나머지 다섯 칸은 고정색.
+  const n = osStDefs();
+  const items = [['measured', grad], ['private', n.colors.private], ['suspended', n.colors.suspended],
+    ['no_account', n.colors.no_account], ['unchecked', n.colors.unchecked], ['excluded', n.colors.excluded]];
+  return '<div class="os-sns-legend" aria-hidden="true">' + items.map(it =>
+    `<span class="os-lg"><i style="background:${it[1]};"></i>${n.names[it[0]]}</span>`).join('') + '</div>';
+}
+function osStCell(status, scope, key, p) {
+  // 6칸 상태 셀(스냅샷) — 없거나 6칸 합이 분모와 다르면 null(호출부가 실측 + 미확인 2칸으로 그린다).
+  if (!status || !status.ok) return null;
+  const reg = status[scope] && status[scope][key];
+  if (!reg || !reg.platforms) return null;
+  const c = reg.platforms[p];
+  if (!c) return null;
+  const n = osStDefs();
+  const out = {};
+  let sum = 0;
+  for (const s of n.order) {
+    const v = Number(c[s]);
+    if (c[s] === null || c[s] === undefined || !isFinite(v) || v < 0) return null;
+    out[s] = v;
+    sum += v;
+  }
+  const denom = Number(reg.denom);
+  if (!denom || sum !== denom) return null;
+  out.denom = denom;
+  return out;
+}
+function osStackRow(name, color, unit, denom, cnt, cell) {
+  // 6칸 누적 막대 한 줄 — 실측 완료(플랫폼색) + 비공개 · 정지 · 계정 없음 · 미확인 · 대상 아님.
+  // cell 이 없으면(6칸 분류 전) 정직하게 실측 완료 + 미확인 두 칸으로만 나눈다.
+  const n = osStDefs();
+  const c = cell || null;
+  const total = c ? Number(c.denom) : (denom || 0);
+  const meas = c ? Number(c.measured) : cnt;
+  const hasMeas = meas !== null && meas !== undefined && isFinite(Number(meas));
+  const held = hasMeas && Number(meas) > 0;
+  const pct = (total && hasMeas) ? Number(meas) / total * 100 : null;
+  const valTxt = !held ? '미수집'
+    : (total ? `${osNum(Number(meas))} / ${osNum(total)}${unit} · ${pct.toFixed(1)}%` : `${osNum(Number(meas))}${unit}`);
+  const vals = {};
+  n.order.forEach(s => {
+    if (c) vals[s] = Number(c[s]);
+    else if (s === 'measured') vals[s] = hasMeas ? Number(meas) : 0;
+    else if (s === 'unchecked') vals[s] = hasMeas ? Math.max(0, total - Number(meas)) : 0;
+    else vals[s] = 0;
+  });
+  let segs = '', parts = [];
+  n.order.forEach(s => {
+    const v = vals[s];
+    if (total > 0 && hasMeas && v > 0) {
+      const w = v / total * 100;
+      const bg = s === 'measured' ? color : n.colors[s];
+      segs += `<i style="width:${Math.max(0.3, w).toFixed(2)}%;background:${bg};"></i>`;
+    }
+    if (hasMeas && (v > 0 || (s === 'measured' && held))) {
+      parts.push(`<span class="os-sm${s === 'measured' ? ' on' : ''}">${n.short[s]} ${osNum(v)}</span>`);
+    }
+  });
+  const aria = `${name} ` + n.order.map(s => `${n.names[s]} ${osNum(vals[s])}`).join(' · ');
+  return `<div class="os-sns-row">
+      <span class="os-sns-name">${esc(name)}</span>
+      <span class="os-sns-val${held ? '' : ' miss'}">${valTxt}</span>
+      <div class="os-sns-bar os-sns-bar6" role="img" aria-label="${esc(aria)}">${segs}</div>
+      ${parts.length ? `<div class="os-sns-sum">${parts.join('<span class="os-sm-sep">·</span>')}</div>` : ''}
+    </div>`;
+}
 function osSnsCard(sel) {
-  // 📣 4대 SNS 보유 현황 — 선택 지역의 총 팀 수(분모)와 플랫폼별 보유 팀 수·비율. 전체는 기존 분모 그대로.
+  // 📣 4대 SNS 보유 현황 — 선택 지역의 총 팀 수(분모)와 플랫폼별 6칸 누적 막대(실측 완료 · 비공개 · 정지 · 계정 없음 · 미확인 · 대상 아님).
   const d = (DATA && DATA.oshiste) || {};
-  const sns = d.sns || {}, pf = d.profile || {}, tm = d.teams || {};
+  const sns = d.sns || {}, pf = d.profile || {}, tm = d.teams || {}, stt = d.sns_status || {};
   if (!sns.ok) return { head: '확인 불가', body: '<div class="os-na-note">SNS 보유 현황을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>', key: 'all' };
   const by = sns.by_region || {};
   const list = osRgnList(by);
@@ -4247,6 +4335,9 @@ function osSnsCard(sel) {
   const bars = rowsDef.map(r => {
     const rawCnt = counts[r[1]];
     const cnt = (rawCnt === null || rawCnt === undefined || !isFinite(Number(rawCnt))) ? null : Number(rawCnt);
+    const cell = osStCell(stt, 'team', key, r[1]);
+    if (cell) return osStackRow(r[0], r[2], '팀', denom, cnt, cell);
+    if (denom && cnt !== null && cnt <= denom) return osStackRow(r[0], r[2], '팀', denom, cnt, null);
     const pct = (denom && cnt !== null) ? cnt / denom * 100 : null;
     const w = (pct !== null && pct > 0) ? Math.max(2, Math.round(pct * 10) / 10) : 0;
     const held = cnt !== null && cnt > 0;
@@ -4254,12 +4345,13 @@ function osSnsCard(sel) {
     return `<div class="os-sns-row">
       <span class="os-sns-name">${r[0]}</span>
       <span class="os-sns-val${held ? '' : ' miss'}">${valTxt}</span>
-      <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
+      <div class="os-sns-bar os-sns-bar6" role="img" aria-label="${esc(r[0] + ' ' + valTxt)}"><i style="width:${w}%;background:${r[2]};"></i></div>
     </div>`;
   }).join('');
   let note;
   if (denom) {
     note = `막대와 오른쪽 숫자는 ${denomTxt} 중 그 플랫폼을 보유한 팀 수와 비율이에요. 수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었고, 한 팀이 여러 플랫폼을 함께 보유하면 비율 합계는 100%를 넘을 수 있어요.`;
+    note += ' 6칸 막대는 전체를 실측 완료·비공개·정지·계정 없음·미확인·대상 아님으로 나눈 것이고, 아직 세부 분류가 없는 플랫폼·지역은 실측 완료와 미확인 두 칸으로만 나눠요.';
     if (key !== 'all') {
       if (teamsCnt === 0) note += ' 이 지역은 아직 SNS 실측이 집계된 팀이 없어요.';
       note += ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.';
@@ -4268,13 +4360,15 @@ function osSnsCard(sel) {
     note = '전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요. 수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었어요.';
   }
   const head = (denomTxt ? denomTxt + ' 기준 · ' : '') + (teamsCnt ? osNum(teamsCnt) + '팀 집계 · ' : '') + esc(osDateShort(sns.as_of)) + ' 기준';
-  const body = osRgnChips('sns', list, key) + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
+  const grad = 'linear-gradient(90deg,#4E9C86 0 25%,#F2789B 25% 50%,#F0A35E 50% 75%,#6C8FD6 75% 100%)';
+  const legend = (denom || stt.ok) ? osStLegend(grad) : '';
+  const body = osRgnChips('sns', list, key) + legend + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
   return { head, body, key };
 }
 function osMsCard(sel) {
-  // 👤 멤버 3대 SNS 보유 현황 — 선택 지역의 총 멤버(분모)와 SNS별 보유 멤버 수·비율·미수집. 전체는 기존 분모 그대로.
+  // 👤 멤버 3대 SNS 보유 현황 — 선택 지역의 총 멤버(분모)와 SNS별 6칸 누적 막대(실측 완료 · 비공개 · 정지 · 계정 없음 · 미확인 · 대상 아님).
   const d = (DATA && DATA.oshiste) || {};
-  const ms = d.member_sns || {}, fl = d.followers || {};
+  const ms = d.member_sns || {}, fl = d.followers || {}, stt = d.sns_status || {};
   if (!ms.ok) return { head: '확인 불가', body: '<div class="os-na-note">멤버 SNS 보유 현황을 확인할 수 없어요. 다음 동기화에서 다시 확인합니다.</div>', key: 'all' };
   const by = ms.by_region || {};
   const list = osRgnList(by);
@@ -4294,6 +4388,9 @@ function osMsCard(sel) {
   const bars = rowsDef.map(r => {
     const rawCnt = counts[r[1]];
     const cnt = (rawCnt === null || rawCnt === undefined || !isFinite(Number(rawCnt))) ? null : Number(rawCnt);
+    const cell = osStCell(stt, 'member', key, r[1]);
+    if (cell) return osStackRow(r[0], r[2], '명', denom, cnt, cell);
+    if (denom && cnt !== null && cnt <= denom) return osStackRow(r[0], r[2], '명', denom, cnt, null);
     const pct = (denom && cnt !== null) ? cnt / denom * 100 : null;
     const w = (pct !== null && pct > 0) ? Math.max(2, Math.round(pct * 10) / 10) : 0;
     const held = cnt !== null && cnt > 0;
@@ -4301,7 +4398,7 @@ function osMsCard(sel) {
     return `<div class="os-sns-row">
       <span class="os-sns-name">${r[0]}</span>
       <span class="os-sns-val${held ? '' : ' miss'}">${valTxt}</span>
-      <div class="os-sns-bar"><i style="width:${w}%;background:${r[2]};"></i></div>
+      <div class="os-sns-bar os-sns-bar6" role="img" aria-label="${esc(r[0] + ' ' + valTxt)}"><i style="width:${w}%;background:${r[2]};"></i></div>
     </div>`;
   }).join('');
   const uncolTxt = [
@@ -4310,10 +4407,14 @@ function osMsCard(sel) {
   ].filter(Boolean).join(' · ');
   const uncolNote = uncolTxt ? ` 미수집 멤버(${uncolTxt})는 0으로 세지 않고 뺐어요.` : ' 수집하지 않은 SNS는 0으로 세지 않고 미수집으로 두었어요.';
   const note = denom
-    ? `막대와 오른쪽 숫자는 ${denomTxt} 중 그 SNS를 보유(실측 확인)한 멤버 수와 비율이에요.` + uncolNote + (key === 'all' ? '' : ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.')
+    ? `막대와 오른쪽 숫자는 ${denomTxt} 중 그 SNS를 보유(실측 확인)한 멤버 수와 비율이에요.` + uncolNote
+      + ' 6칸 막대는 전체를 실측 완료·비공개·정지·계정 없음·미확인·대상 아님으로 나눈 것이고, 아직 세부 분류가 없는 플랫폼·지역은 실측 완료와 미확인 두 칸으로만 나눠요.'
+      + (key === 'all' ? '' : ' 지역 구분은 활동 거점(없으면 공연 지역) 기준으로 지역별 프로필 커버리지와 같은 분류예요.')
     : '총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요.' + uncolNote;
   const head = (denomTxt ? denomTxt + ' 기준 · ' : '') + esc(osWhen(ms.as_of)) + ' 기준';
-  const body = osRgnChips('ms', list, key) + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
+  const grad = 'linear-gradient(90deg,#4E9C86 0 33.33%,#F0A35E 33.33% 66.66%,#6C8FD6 66.66% 100%)';
+  const legend = (denom || stt.ok) ? osStLegend(grad) : '';
+  const body = osRgnChips('ms', list, key) + legend + `<div class="os-sns-list">${bars}</div>` + `<div class="os-sns-note">${esc(note)}</div>`;
   return { head, body, key };
 }
 function renderOshisteTab() {

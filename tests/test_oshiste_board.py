@@ -119,6 +119,48 @@ def fixture_docs():
                 {"id": "x2", "region": "korea"},
             ],
         },
+        # 6칸 SNS 상태 스냅샷 — 팀 분모(지역 3·1·1·1·1 = 7) · 멤버 분모(5·2·1·3·1 = 12), 6칸 합 == 분모.
+        "targets/sns_status_summary.json": fixture_sns_status(),
+    }
+
+
+def _st(denom, measured=0, **kw):
+    c = {"measured": measured, "private": 0, "suspended": 0, "no_account": 0, "unchecked": 0, "excluded": 0}
+    c.update(kw)
+    c["unchecked"] = denom - (c["measured"] + c["private"] + c["suspended"] + c["no_account"] + c["excluded"])
+    return c
+
+
+def fixture_sns_status():
+    def team_region(denom, counts, **kw):
+        return {"denom": denom, "platforms": {p: _st(denom, counts.get(p, 0), **kw.get(p, {})) for p in ("x", "youtube", "instagram", "tiktok")}}
+
+    def member_region(denom, counts, **kw):
+        return {"denom": denom, "platforms": {p: _st(denom, counts.get(p, 0), **kw.get(p, {})) for p in ("x", "instagram", "tiktok")}}
+
+    team = {
+        "all": team_region(7, {"x": 2, "youtube": 1, "instagram": 2, "tiktok": 2}, youtube={"no_account": 1}),
+        "tokyo": team_region(3, {"x": 1, "youtube": 1, "instagram": 1, "tiktok": 1}),
+        "osaka": team_region(1, {"x": 1, "youtube": 0, "instagram": 1, "tiktok": 1}, youtube={"no_account": 1}),
+        "fukuoka": team_region(1, {}),
+        "other": team_region(1, {}),
+        "unknown": team_region(1, {}),
+    }
+    member = {
+        "all": member_region(12, {"x": 2, "instagram": 1, "tiktok": 1}),
+        "tokyo": member_region(5, {"x": 1, "instagram": 1, "tiktok": 0}),
+        "osaka": member_region(2, {"x": 1, "instagram": 0, "tiktok": 1}),
+        "fukuoka": member_region(1, {}),
+        "other": member_region(3, {}),
+        "unknown": member_region(1, {}),
+    }
+    return {
+        "schema": "oshiste-sns-status-summary/1", "version": 1,
+        "generatedAt": "2027-01-01T11:30:00+09:00",
+        "statusOrder": ["measured", "private", "suspended", "no_account", "unchecked", "excluded"],
+        "statusLabels": {"measured": "실측 완료", "private": "비공개", "suspended": "정지",
+                         "no_account": "계정 없음", "unchecked": "미확인", "excluded": "대상 아님"},
+        "team": team, "member": member,
     }
 
 
@@ -447,6 +489,56 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertEqual(board["member_sns"]["counts"], {"x": None, "instagram": None, "tiktok": None})
         self.assertEqual(board["member_sns"]["followers"], {"x": None, "instagram": None, "tiktok": None})
 
+    def test_sns_status_six_segment_snapshot_is_passed_through(self):
+        board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
+        st = board["sns_status"]
+        self.assertTrue(st["ok"])
+        self.assertEqual(st["statuses"], ["measured", "private", "suspended", "no_account", "unchecked", "excluded"])
+        self.assertEqual(st["labels"]["measured"], "실측 완료")
+        self.assertEqual(st["as_of"], "2027-01-01T11:30:00+09:00")
+        # 팀 전체 — 실측은 team_counts 와 같은 수, 6칸 합 == 분모 7
+        t = st["team"]["all"]
+        self.assertEqual(t["denom"], 7)
+        self.assertEqual(t["platforms"]["x"], {"measured": 2, "private": 0, "suspended": 0, "no_account": 0, "unchecked": 5, "excluded": 0})
+        self.assertEqual(t["platforms"]["youtube"], {"measured": 1, "private": 0, "suspended": 0, "no_account": 1, "unchecked": 5, "excluded": 0})
+        self.assertEqual(st["team"]["tokyo"]["denom"], 3)
+        self.assertEqual(st["team"]["osaka"]["platforms"]["youtube"]["no_account"], 1)
+        # 멤버 전체 — 분모 12 · X 실측 2 · 미확인 10
+        m = st["member"]["all"]
+        self.assertEqual(m["denom"], 12)
+        self.assertEqual(m["platforms"]["x"]["measured"], 2)
+        self.assertEqual(m["platforms"]["x"]["unchecked"], 10)
+        for scope in ("team", "member"):
+            for r, reg in st[scope].items():
+                for p, cell in reg["platforms"].items():
+                    self.assertEqual(sum(cell.values()), reg["denom"], (scope, r, p))
+
+    def test_sns_status_rejects_inconsistent_snapshot_instead_of_guessing(self):
+        docs = fixture_docs()
+        bad = docs["targets/sns_status_summary.json"]
+        bad["team"]["all"]["platforms"]["x"] = {"measured": 2, "private": 0, "suspended": 0, "no_account": 0, "unchecked": 99, "excluded": 0}
+        bad["team"]["all"]["platforms"]["youtube"]["measured"] = -1
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs))
+        st = board["sns_status"]
+        # 합이 분모와 다른 셀·음수 셀은 버린다(다른 플랫폼은 유지)
+        self.assertTrue(st["ok"])
+        self.assertNotIn("x", st["team"]["all"]["platforms"])
+        self.assertNotIn("youtube", st["team"]["all"]["platforms"])
+        self.assertIn("instagram", st["team"]["all"]["platforms"])
+        # 팀 전체가 통째로 비면 ok=False (화면은 fallback — 실측+미확인만)
+        docs2 = fixture_docs()
+        del docs2["targets/sns_status_summary.json"]
+        board2 = office.build_oshiste_board(fetcher=make_fetcher(docs2))
+        self.assertFalse(board2["sns_status"]["ok"])
+        self.assertEqual(board2["sns_status"]["team"], {})
+
+    def test_sns_status_missing_or_wrong_order_is_unverified(self):
+        docs = fixture_docs()
+        docs["targets/sns_status_summary.json"] = {"generatedAt": "x", "statusOrder": ["measured", "private"], "team": {}, "member": {}}
+        board = office.build_oshiste_board(fetcher=make_fetcher(docs))
+        self.assertFalse(board["sns_status"]["ok"])
+        self.assertEqual(board["sns_status"]["team"], {})
+
     def test_core_hash_and_payload_carry_oshiste_section(self):
         board = office.build_oshiste_board(fetcher=make_fetcher(fixture_docs()))
         base = {"updated": "2027-01-01 11:00 JST", "tickets": []}
@@ -471,6 +563,7 @@ class OshisteBoardTests(unittest.TestCase):
         self.assertIn("idol_portal_events.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_events_auto.json", office.OSHISTE_SOURCES.values())
         self.assertIn("idol_planner_events.json", office.OSHISTE_SOURCES.values())
+        self.assertIn("targets/sns_status_summary.json", office.OSHISTE_SOURCES.values())
 
 
 if __name__ == "__main__":

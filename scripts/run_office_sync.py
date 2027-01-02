@@ -2058,6 +2058,8 @@ OSHISTE_SOURCES = {
     "auto_events": "idol_events_auto.json",
     # 지역별 공연 수 — availability 이벤트 id 에 공연 지역(region)을 붙인다.
     "planner_events": "idol_planner_events.json",
+    # 6칸 SNS 상태 스냅샷(실측 완료·비공개·정지·계정 없음·미확인·대상 아님) — 팀/멤버 × 지역 × 플랫폼.
+    "sns_status": "targets/sns_status_summary.json",
 }
 
 # 지역·구분(티어) 커버리지 — 오시스테 ranking/멤버 팔로워와 같은 지역 분류 규칙(추측 금지)
@@ -2514,6 +2516,54 @@ def _os_build_breakdown(teams_doc, profile_doc, event_docs, region_index=None):
     )
 
 
+OS_SNS_STATUS_ORDER = ("measured", "private", "suspended", "no_account", "unchecked", "excluded")
+
+
+def _os_build_sns_status(doc):
+    """🎤 6칸 SNS 상태 스냅샷 → 팀/멤버 × 지역 × 플랫폼별 6칸 수(공개 JSON 그대로, 추정 0).
+
+    구조가 어긋나면(6칸 합 ≠ 분모 등) 그 지역/플랫폼을 버리고, 팀·멤버 전체(all)가 없으면 None(확인 불가).
+    """
+    if not isinstance(doc, dict):
+        return None
+    order = doc.get("statusOrder")
+    if not isinstance(order, list) or set(order) != set(OS_SNS_STATUS_ORDER) or len(order) != len(OS_SNS_STATUS_ORDER):
+        return None
+    labels = doc.get("statusLabels") if isinstance(doc.get("statusLabels"), dict) else {}
+    out = {"ok": False, "as_of": _os_str(doc.get("generatedAt")),
+           "statuses": list(OS_SNS_STATUS_ORDER),
+           "labels": {k: (_os_str(labels.get(k)) or k) for k in OS_SNS_STATUS_ORDER},
+           "team": {}, "member": {}}
+    for scope in ("team", "member"):
+        block = doc.get(scope)
+        if not isinstance(block, dict):
+            return None
+        for r in ("all",) + OS_REGION_ORDER:
+            row = block.get(r)
+            if not isinstance(row, dict):
+                continue
+            denom = _os_int(row.get("denom"))
+            plats = row.get("platforms")
+            if denom is None or denom <= 0 or not isinstance(plats, dict):
+                continue
+            cells = {}
+            for p in OS_SNS_PLATFORMS if scope == "team" else OS_MEMBER_SNS_PLATFORMS:
+                cell = plats.get(p)
+                if not isinstance(cell, dict):
+                    continue
+                vals = {st: _os_int(cell.get(st)) for st in OS_SNS_STATUS_ORDER}
+                if any(v is None or v < 0 for v in vals.values()):
+                    continue
+                if sum(vals.values()) != denom:
+                    continue
+                cells[p] = vals
+            if cells:
+                out[scope][r] = {"denom": denom, "platforms": cells}
+    if out["team"].get("all") and out["member"].get("all"):
+        out["ok"] = True
+    return out
+
+
 def build_oshiste_board(fetcher=None) -> dict:
     """oshiste.com 공개 요약 JSON → 오시스테 탭 표시값.
 
@@ -2663,6 +2713,9 @@ def build_oshiste_board(fetcher=None) -> dict:
         if built:
             regions, tiers = built
 
+    sns_status = _os_build_sns_status(docs.get("sns_status")) or {
+        "ok": False, "as_of": "", "statuses": list(OS_SNS_STATUS_ORDER),
+        "labels": {}, "team": {}, "member": {}}
     ok_count = len(OSHISTE_SOURCES) - len(errors)
     event_regions = {"ok": False, "total": None, "rows": [], "unknown": None, "mapped": None}
     if events.get("ok"):
@@ -2685,6 +2738,7 @@ def build_oshiste_board(fetcher=None) -> dict:
         "profile": profile,
         "sns": sns,
         "member_sns": member_sns,
+        "sns_status": sns_status,
         "followers": followers,
         "teams": teams,
         "regions": regions,
@@ -3860,6 +3914,7 @@ def main():
         "sns_total": (oshiste_board.get("sns") or {}).get("total"),
         "member_sns": (oshiste_board.get("member_sns") or {}).get("counts"),
         "sns_by_region": {k: [v.get("denom"), v.get("teams")] for k, v in ((oshiste_board.get("sns") or {}).get("by_region") or {}).items()},
+        "sns_status": (oshiste_board.get("sns_status") or {}).get("ok"),
         "member_sns_by_region": {k: [v.get("total_members"), v.get("members")] for k, v in ((oshiste_board.get("member_sns") or {}).get("by_region") or {}).items()},
         "event_regions": {r.get("key"): r.get("count") for r in ((oshiste_board.get("event_regions") or {}).get("rows") or [])},
         "regions": {r.get("key"): r.get("pct") for r in ((oshiste_board.get("regions") or {}).get("rows") or [])},

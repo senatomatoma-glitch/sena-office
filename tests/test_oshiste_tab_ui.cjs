@@ -33,8 +33,8 @@ function mount(data) {
   const document = { getElementById: id => id === 'oshiste-board' ? box : (id === 'os-asof' ? asof : null) };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const factory = new Function('document', 'DATA', 'esc', 'escAttr',
-    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'osRgnDefs', 'osRgnList', 'osRgnPick', 'osRgnChips', 'osSnsRgn', 'osMsRgn', 'osSnsCard', 'osMsCard', 'renderOshisteTab'].map(grab).join('\n')
-    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, osSnsCard, osMsCard, osSnsRgn, osMsRgn, renderOshisteTab };');
+    ['osNum', 'osShort', 'osDateShort', 'osWhen', 'osTicketRank', 'osTickets', 'osSegs', 'osCovRow', 'osTopList', 'osTopRgn', 'osRgnDefs', 'osRgnList', 'osRgnPick', 'osRgnChips', 'osSnsRgn', 'osMsRgn', 'osStDefs', 'osStLegend', 'osStCell', 'osStackRow', 'osSnsCard', 'osMsCard', 'renderOshisteTab'].map(grab).join('\n')
+    + '\nreturn { osNum, osShort, osDateShort, osWhen, osTicketRank, osTickets, osSegs, osCovRow, osTopList, osTopRgn, osStDefs, osStLegend, osStCell, osStackRow, osSnsCard, osMsCard, osSnsRgn, osMsRgn, renderOshisteTab };');
   const env = factory(document, { tickets: [], ...data }, esc, esc);
   return { env, box, asof };
 }
@@ -121,6 +121,60 @@ const LIVE = {
     { ticket: 'T-100', area: '블로그·맛집', status: '실행 중', owner: '미유', title: '블로그 글' },
   ],
 };
+
+/* 6칸 SNS 상태 스냅샷 — oshiste.com/data/targets/sns_status_summary.json 의 축소판.
+   분모(지역별 팀 수·총 멤버)는 위 by_region 과 같고, 실측 칸은 team_counts / counts 와 같다.
+   지역별 6칸 합 == 그 지역 분모, 전체(all) == 지역 합. */
+function stCell(denom, measured, extra) {
+  const c = { measured, private: 0, suspended: 0, no_account: 0, unchecked: 0, excluded: 0, ...(extra || {}) };
+  c.unchecked = denom - (c.measured + c.private + c.suspended + c.no_account + c.excluded);
+  return c;
+}
+(function attachSnsStatus() {
+  const o = LIVE.oshiste;
+  const REG = ['tokyo', 'osaka', 'nagoya', 'fukuoka', 'other', 'unknown'];
+  const team = {}, member = {};
+  const teamExtra = {
+    tokyo: { youtube: { private: 5, suspended: 2, no_account: 30, excluded: 3 } },
+    osaka: { youtube: { no_account: 24 } },
+  };
+  const memExtra = {
+    tokyo: { x: { private: 20, suspended: 3, no_account: 10, excluded: 2 }, instagram: { private: 1, no_account: 5 } },
+    osaka: { tiktok: { no_account: 12 } },
+  };
+  for (const r of REG) {
+    const tr = o.sns.by_region[r], mr = o.member_sns.by_region[r];
+    team[r] = { denom: tr.denom, platforms: {} };
+    for (const p of ['x', 'youtube', 'instagram', 'tiktok']) {
+      team[r].platforms[p] = stCell(tr.denom, tr.team_counts[p], (teamExtra[r] || {})[p]);
+    }
+    member[r] = { denom: mr.total_members, platforms: {} };
+    for (const p of ['x', 'instagram', 'tiktok']) {
+      member[r].platforms[p] = stCell(mr.total_members, mr.counts[p], (memExtra[r] || {})[p]);
+    }
+  }
+  team.all = { denom: o.profile.total, platforms: {} };
+  for (const p of ['x', 'youtube', 'instagram', 'tiktok']) {
+    const c = stCell(0, 0);
+    for (const r of REG) for (const s of Object.keys(c)) if (s !== 'unchecked') c[s] += team[r].platforms[p][s];
+    c.total = o.profile.total; delete c.total;
+    c.unchecked = o.profile.total - (c.measured + c.private + c.suspended + c.no_account + c.excluded);
+    team.all.platforms[p] = c;
+  }
+  member.all = { denom: o.followers.total_members, platforms: {} };
+  for (const p of ['x', 'instagram', 'tiktok']) {
+    const c = stCell(0, 0);
+    for (const r of REG) for (const s of Object.keys(c)) if (s !== 'unchecked') c[s] += member[r].platforms[p][s];
+    c.unchecked = o.followers.total_members - (c.measured + c.private + c.suspended + c.no_account + c.excluded);
+    member.all.platforms[p] = c;
+  }
+  o.sns_status = {
+    ok: true, as_of: '2027-01-02T12:30:00+09:00',
+    statuses: ['measured', 'private', 'suspended', 'no_account', 'unchecked', 'excluded'],
+    labels: { measured: '실측 완료', private: '비공개', suspended: '정지', no_account: '계정 없음', unchecked: '미확인', excluded: '대상 아님' },
+    team, member,
+  };
+})();
 
 test('탭 바에 🎤 오시스테가 사업부 줄 마지막(9번째)으로 들어간다', () => {
   const nav = HTML.slice(HTML.indexOf('<nav role="tablist"'), HTML.indexOf('</nav>'));
@@ -271,58 +325,74 @@ test('KPI 부제 줄바꿈: 등록 팀·멤버는 단어 묶음(keep-all+span), 
   assert.ok(!box.innerHTML.includes('<span class="os-seg">· '));
 });
 
-test('4대 SNS 보유 현황: 전체 아이돌팀(pf.total) 기준 보유 팀 수 / 총 팀 수 · 비율을 오른쪽에 두고 팔로워 합계는 그리지 않는다', () => {
+test('4대 SNS 보유 현황: 전체 아이돌팀(pf.total) 기준 6칸 누적 막대 — 실측 완료·비공개·정지·계정 없음·미확인·대상 아님 + 범례 + 숫자 요약', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
-  const start = box.innerHTML.indexOf('📣 4대 SNS 보유 현황');
-  assert.ok(start > 0);
-  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'));
+  const card = teamCardOf(box.innerHTML);
   // 분모 = 프로필 커버리지의 전체 아이돌팀 3,776팀 (sns.teams 1,385팀이 분모가 아니다)
   assert.ok(card.includes('전체 아이돌 3,776팀 기준'));
   assert.ok(card.includes('1,385팀 집계'));
-  // 왼쪽은 플랫폼명만
-  assert.ok(card.includes('<span class="os-sns-name">X</span>'));
-  assert.ok(card.includes('<span class="os-sns-name">YouTube</span>'));
-  assert.ok(card.includes('<span class="os-sns-name">Instagram</span>'));
-  assert.ok(card.includes('<span class="os-sns-name">TikTok</span>'));
-  // 오른쪽은 보유 팀 수 / 총 팀 수 · 비율
+  for (const n of ['X', 'YouTube', 'Instagram', 'TikTok']) assert.ok(card.includes(`<span class="os-sns-name">${n}</span>`), n);
+  // 오른쪽 숫자는 실측 완료 수 / 분모 · 비율 (6칸 스냅샷의 measured)
   assert.ok(card.includes('<span class="os-sns-val">1,385 / 3,776팀 · 36.7%</span>'));
   assert.ok(card.includes('<span class="os-sns-val">1,031 / 3,776팀 · 27.3%</span>'));
   assert.ok(card.includes('<span class="os-sns-val">648 / 3,776팀 · 17.2%</span>'));
   assert.ok(card.includes('<span class="os-sns-val">634 / 3,776팀 · 16.8%</span>'));
-  // 막대 길이 = 보유 팀 수 / 전체 아이돌팀 — X 가 100%로 꽉 차지 않는다
-  assert.ok(card.includes('width:36.7%;background:#4E9C86;'));
-  assert.ok(card.includes('width:27.3%;background:#F2789B;'));
-  assert.ok(card.includes('width:17.2%;background:#F0A35E;'));
-  assert.ok(card.includes('width:16.8%;background:#6C8FD6;'));
-  assert.ok(!card.includes('width:100%;background:#4E9C86;'));
+  // 한눈 범례 6칸 — 실측 완료(플랫폼색) + 다섯 상태색
+  assert.ok(card.includes('class="os-sns-legend"'));
+  for (const l of ['실측 완료', '비공개', '정지', '계정 없음', '미확인', '대상 아님']) assert.ok(card.includes(l), l);
+  for (const c of ['#f59e0b', '#ef4444', '#94a3b8', '#e2e8f0', '#a78bfa']) assert.ok(card.includes(c), c);
+  // X 막대 = 실측 1,385(36.68%, 플랫폼색) + 미확인 2,391(63.32%) — 0인 칸(비공개 등)은 숫자 요약에서 숨김
+  const xRow = card.slice(card.indexOf('<span class="os-sns-name">X</span>'), card.indexOf('<span class="os-sns-name">YouTube</span>'));
+  assert.ok(xRow.includes('class="os-sns-bar os-sns-bar6"'));
+  assert.ok(xRow.includes('width:36.68%;background:#4E9C86;'));
+  assert.ok(xRow.includes('width:63.32%;background:#e2e8f0;'));
+  assert.ok(xRow.includes('실측 1,385') && xRow.includes('미확인 2,391'));
+  assert.ok(!xRow.includes('>비공개'));   // 0인 칸은 숫자 요약에서 숨김(aria-label 에는 남는다)
+  // YouTube 막대 = 실측 + 비공개 5 + 정지 2 + 없음 54 + 대상아님 3 + 미확인 2,681
+  const ytRow = card.slice(card.indexOf('<span class="os-sns-name">YouTube</span>'), card.indexOf('<span class="os-sns-name">Instagram</span>'));
+  assert.ok(ytRow.includes('실측 1,031'));
+  for (const t of ['비공개 5', '정지 2', '없음 54', '미확인 2,681', '대상아님 3']) assert.ok(ytRow.includes(t), t);
+  for (const c of ['background:#F2789B;', 'background:#f59e0b;', 'background:#ef4444;', 'background:#94a3b8;', 'background:#a78bfa;']) assert.ok(ytRow.includes(c), c);
   // 팔로워·구독자 합계는 행 오른쪽에도 안내문에도 남지 않는다
   for (const v of ['59,044,144', '20,027,757', '9,001,614', '16,787,781', '104,861,296']) assert.ok(!card.includes(v), v);
   assert.ok(!card.includes('실측 합계'));
   assert.ok(!card.includes('팔로워'));
   assert.ok(!card.includes('<em>'));
-  // 하단 안내: 분모·비율·미수집 기준 + 단어 중간 줄바꿈 방지(keep-all)
+  // 하단 안내: 분모·비율·미수집 기준 + 6칸 설명 + 단어 중간 줄바꿈 방지(keep-all)
   assert.ok(card.includes('막대와 오른쪽 숫자는 전체 아이돌 3,776팀 중 그 플랫폼을 보유한 팀 수와 비율이에요'));
   assert.ok(card.includes('수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었고'));
   assert.ok(card.includes('한 팀이 여러 플랫폼을 함께 보유하면 비율 합계는 100%를 넘을 수 있어요'));
+  assert.ok(card.includes('실측 완료·비공개·정지·계정 없음·미확인·대상 아님으로 나눈 것이고'));
   assert.match(HTML, /\.os-sns-note \{[^}]*word-break: keep-all;/);
   // 오른쪽 값 CSS: 한 줄 고정 + 숫자 폭 고정(tabular-nums) + 미수집 흐린 색
   assert.match(HTML, /\.os-sns-val \{[^}]*white-space: nowrap;[^}]*font-variant-numeric: tabular-nums;/);
   assert.match(HTML, /\.os-sns-val\.miss \{[^}]*color: #8AA096;/);
+  // 6칸 막대·범례·숫자 요약 CSS (390px 가로 넘침 방지: wrap + nowrap + keep-all)
+  assert.match(HTML, /\.os-sns-bar\.os-sns-bar6 \{ display: flex;/);
+  assert.match(HTML, /\.os-sns-legend \{[^}]*flex-wrap: wrap;/);
+  assert.match(HTML, /\.os-sns-legend \.os-lg \{[^}]*white-space: nowrap; word-break: keep-all;/);
+  assert.match(HTML, /\.os-sns-sum \{[^}]*flex-wrap: wrap;[^}]*font-variant-numeric: tabular-nums;/);
+  assert.match(HTML, /\.os-sns-sum \.os-sm \{[^}]*white-space: nowrap; word-break: keep-all;/);
 });
-
-test('4대 SNS 보유 현황: 팀 수가 없으면 0으로 그리지 않고, 전체 아이돌팀 수가 없으면 보유 팀 수만 표시한다', () => {
+test('4대 SNS 보유 현황: 미수집 칸은 0으로 그리지 않고, 6칸 스냅샷이 없으면 실측 + 미확인 두 칸으로만 나눈다', () => {
   const noCnt = JSON.parse(JSON.stringify(LIVE));
+  delete noCnt.oshiste.sns_status;   // 6칸 스냅샷 없음 → fallback
   noCnt.oshiste.sns.team_counts.tiktok = null;
   const a = mount(noCnt);
   a.env.renderOshisteTab();
-  const tiktokRow = a.box.innerHTML.slice(a.box.innerHTML.indexOf('<span class="os-sns-name">TikTok'));
+  const tiktokRow = teamCardOf(a.box.innerHTML).slice(teamCardOf(a.box.innerHTML).indexOf('<span class="os-sns-name">TikTok'));
   assert.match(tiktokRow, /^<span class="os-sns-name">TikTok<\/span>\s*<span class="os-sns-val miss">미수집<\/span>/);
   assert.doesNotMatch(tiktokRow.slice(0, 300), /0팀 · 0\.0%/);
-  assert.match(tiktokRow, /<div class="os-sns-bar"><i style="width:0%;background:#6C8FD6;"><\/i><\/div>/);
+  // fallback 막대: 실측 완료(플랫폼색) + 미확인 두 칸만 — 분류 안 된 상태색(비공개 등)은 그리지 않는다
+  const card = teamCardOf(a.box.innerHTML);
+  const xRow = card.slice(card.indexOf('<span class="os-sns-name">X</span>'), card.indexOf('<span class="os-sns-name">YouTube</span>'));
+  assert.ok(xRow.includes('width:36.68%;background:#4E9C86;'));
+  assert.ok(xRow.includes('width:63.32%;background:#e2e8f0;'));
+  assert.ok(!xRow.includes('>비공개'));   // 0인 칸은 숫자 요약에서 숨김(aria-label 에는 남는다)
 
   // 프로필 커버리지가 실패하면 같은 전체 아이돌팀 숫자(등록 팀의 idol 수)로 분모를 잇는다
-  const onlyTm = JSON.parse(JSON.stringify(LIVE));
+  const onlyTm = JSON.parse(JSON.stringify(noCnt));
   onlyTm.oshiste.profile = { ok: false, pct: null, covered: null, total: null, empty: null, actionable: null, hold_kids: null, updated_at: '' };
   const t = mount(onlyTm);
   t.env.renderOshisteTab();
@@ -330,28 +400,25 @@ test('4대 SNS 보유 현황: 팀 수가 없으면 0으로 그리지 않고, 전
   assert.ok(t.box.innerHTML.includes('<span class="os-sns-val">1,385 / 3,776팀 · 36.7%</span>'));
 
   // 전체 아이돌팀 수(pf.total·tm.idol)가 없으면 sns.teams(1,385)를 분모로 쓰지 않고 비율·막대를 비운다
-  const noDenom = JSON.parse(JSON.stringify(LIVE));
+  const noDenom = JSON.parse(JSON.stringify(noCnt));
   noDenom.oshiste.profile = { ok: false, pct: null, covered: null, total: null, empty: null, actionable: null, hold_kids: null, updated_at: '' };
   noDenom.oshiste.teams.idol = null;
   const b = mount(noDenom);
   b.env.renderOshisteTab();
-  const card = b.box.innerHTML.slice(b.box.innerHTML.indexOf('📣 4대 SNS 보유 현황'), b.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'));
-  assert.ok(card.includes('<span class="os-sns-val">1,385팀</span>'));
-  assert.ok(card.includes('<span class="os-sns-val">1,031팀</span>'));
-  assert.ok(!card.includes('%</span>'));
-  assert.ok(!card.includes(' / '));
-  assert.ok(!card.includes('width:100%;background:#4E9C86;'));
-  assert.ok(card.includes('width:0%;background:#4E9C86;'));
-  assert.ok(card.includes('전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
-  assert.ok(!card.includes('59,044,144'));
+  const card2 = teamCardOf(b.box.innerHTML);
+  assert.ok(card2.includes('<span class="os-sns-val">1,385팀</span>'));
+  assert.ok(card2.includes('<span class="os-sns-val">1,031팀</span>'));
+  assert.ok(!card2.includes('%</span>'));
+  assert.ok(!card2.includes(' / '));
+  assert.ok(!card2.includes('width:100%'));
+  assert.ok(!card2.includes('width:36.68%'));
+  assert.ok(card2.includes('전체 아이돌팀 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
+  assert.ok(!card2.includes('59,044,144'));
 });
-
-test('멤버 3대 SNS 보유 현황은 총 멤버(pf 없이 fl.total_members) 기준 3개 플랫폼 막대와 보유 멤버 수 / 총 멤버 · 비율을 그린다', () => {
+test('멤버 3대 SNS 보유 현황은 총 멤버(pf 없이 fl.total_members) 기준 6칸 누적 막대와 보유 멤버 수 / 총 멤버 · 비율을 그린다', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
-  const start = box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황');
-  assert.ok(start > 0);
-  const card = box.innerHTML.slice(start, box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card = memberCardOf(box.innerHTML);
   // 분모 = 총 멤버 8,077명 (SNS 집계 멤버 6,944명이 아니다)
   assert.ok(card.includes('총 멤버 8,077명 기준'));
   assert.ok(card.includes('01-01 09:44 기준'));
@@ -364,40 +431,48 @@ test('멤버 3대 SNS 보유 현황은 총 멤버(pf 없이 fl.total_members) �
   assert.ok(card.includes('<span class="os-sns-val">6,944 / 8,077명 · 86.0%</span>'));
   assert.ok(card.includes('<span class="os-sns-val">2,956 / 8,077명 · 36.6%</span>'));
   assert.ok(card.includes('<span class="os-sns-val">2,878 / 8,077명 · 35.6%</span>'));
-  // 막대 길이 = 보유 멤버 수 / 총 멤버
-  assert.ok(card.includes('width:86%;background:#4E9C86;'));
-  assert.ok(card.includes('width:36.6%;background:#F0A35E;'));
-  assert.ok(card.includes('width:35.6%;background:#6C8FD6;'));
+  // 범례 6칸 + 막대는 실측 완료(플랫폼색)부터 누적
+  assert.ok(card.includes('class="os-sns-legend"'));
+  const xRow = card.slice(card.indexOf('<span class="os-sns-name">X</span>'), card.indexOf('<span class="os-sns-name">Instagram</span>'));
+  assert.ok(xRow.includes('width:85.97%;background:#4E9C86;'));
+  for (const t of ['실측 6,944', '비공개 20', '정지 3', '없음 10', '미확인 1,098', '대상아님 2']) assert.ok(xRow.includes(t), t);
+  for (const c of ['background:#f59e0b;', 'background:#ef4444;', 'background:#94a3b8;', 'background:#e2e8f0;', 'background:#a78bfa;']) assert.ok(xRow.includes(c), c);
+  // Instagram 단독(실측 + 비공개 1 + 없음 5 + 미확인 5,115)
+  const igRow = card.slice(card.indexOf('<span class="os-sns-name">Instagram</span>'), card.indexOf('<span class="os-sns-name">TikTok</span>'));
+  assert.ok(igRow.includes('실측 2,956') && igRow.includes('비공개 1') && igRow.includes('없음 5') && igRow.includes('미확인 5,115'));
   // 보유 멤버 팔로워 합계는 카드에 남지 않는다
   for (const v of ['58,559,933', '52,683,862', '60,404,934']) assert.ok(!card.includes(v), v);
   assert.ok(!card.includes('팔로워'));
   assert.ok(!card.includes('<em>'));
   // 미수집은 0으로 세지 않고 안내에 그대로 표시
   assert.ok(card.includes('미수집 멤버(Instagram 3,988명 · TikTok 4,066명)는 0으로 세지 않고 뺐어요'));
+  assert.ok(card.includes('실측 완료·비공개·정지·계정 없음·미확인·대상 아님으로 나눈 것이고'));
 });
-
-test('멤버 3대 SNS 보유 현황은 미수집 플랫폼을 0으로 만들지 않고, 총 멤버 수가 없으면 보유 멤버 수만 표시한다', () => {
+test('멤버 3대 SNS 보유 현황은 미수집 플랫폼을 0으로 만들지 않고, 6칸 스냅샷이 없으면 실측 + 미확인 두 칸으로만 나눈다', () => {
   const noCnt = JSON.parse(JSON.stringify(LIVE));
+  delete noCnt.oshiste.sns_status;
   noCnt.oshiste.member_sns.counts.tiktok = null;
   noCnt.oshiste.member_sns.followers.tiktok = null;
   const a = mount(noCnt);
   a.env.renderOshisteTab();
-  const card = a.box.innerHTML.slice(a.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), a.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card = memberCardOf(a.box.innerHTML);
   assert.match(card, /<span class="os-sns-name">TikTok<\/span>\s*<span class="os-sns-val miss">미수집<\/span>/);
   assert.ok(!card.includes('0명'));
-  assert.ok(card.includes('width:0%;background:#6C8FD6;'));
+  // fallback: X = 실측 + 미확인 두 칸
+  const xRow = card.slice(card.indexOf('<span class="os-sns-name">X</span>'), card.indexOf('<span class="os-sns-name">Instagram</span>'));
+  assert.ok(xRow.includes('width:85.97%;background:#4E9C86;'));
+  assert.ok(!xRow.includes('>비공개'));   // 0인 칸은 숫자 요약에서 숨김(aria-label 에는 남는다)
 
   // 총 멤버 수(followers)가 없으면 비율·막대를 비운다 (SNS 집계 멤버 6,944명을 분모로 쓰지 않는다)
-  const noDenom = JSON.parse(JSON.stringify(LIVE));
+  const noDenom = JSON.parse(JSON.stringify(noCnt));
   noDenom.oshiste.followers = { ok: false, members: null, total_members: null, teams: null, checked_at: '', as_of: '' };
   const b = mount(noDenom);
   b.env.renderOshisteTab();
-  const card2 = b.box.innerHTML.slice(b.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), b.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card2 = memberCardOf(b.box.innerHTML);
   assert.ok(card2.includes('<span class="os-sns-val">6,944명</span>'));
   assert.ok(!card2.includes('%</span>'));
   assert.ok(!card2.includes(' / '));
-  assert.ok(!card2.includes('width:86%;background:#4E9C86;'));
-  assert.ok(card2.includes('width:0%;background:#4E9C86;'));
+  assert.ok(!card2.includes('width:85.97%'));
   assert.ok(card2.includes('총 멤버 수를 확인할 수 없어 막대 비율은 표시하지 않았어요'));
   assert.ok(!card2.includes('58,559,933'));
 
@@ -406,11 +481,10 @@ test('멤버 3대 SNS 보유 현황은 미수집 플랫폼을 0으로 만들지 
   srcFail.oshiste.member_sns = { ok: false, members: null, counts: { x: null, instagram: null, tiktok: null }, followers: { x: null, instagram: null, tiktok: null }, uncollected: { instagram: null, tiktok: null }, as_of: '' };
   const c = mount(srcFail);
   c.env.renderOshisteTab();
-  const card3 = c.box.innerHTML.slice(c.box.innerHTML.indexOf('👤 멤버 3대 SNS 보유 현황'), c.box.innerHTML.indexOf('📌 2027 5원칙 가동 현황'));
+  const card3 = memberCardOf(c.box.innerHTML);
   assert.ok(card3.includes('확인 불가'));
   assert.ok(card3.includes('멤버 SNS 보유 현황을 확인할 수 없어요'));
 });
-
 test('지역별 공연 수는 가장 많은 지역 대비 막대와 건수·비율을 그린다', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
@@ -517,7 +591,7 @@ test('지역별 집계가 없는 예전 payload 에서는 칩 없이 전체 숫�
   assert.ok(box.innerHTML.includes('총 멤버 8,077명 기준'));
 });
 
-test('팀 카드 오사카 칩: 총 팀 수·보유 팀 수·비율·막대·안내문이 오사카 값으로 갱신된다', () => {
+test('팀 카드 오사카 칩: 총 팀 수·실측 수·비율·6칸 막대·안내문이 오사카 값으로 갱신된다', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
   env.osSnsRgn('osaka');
@@ -530,10 +604,14 @@ test('팀 카드 오사카 칩: 총 팀 수·보유 팀 수·비율·막대·안
   assert.ok(c.includes('<span class="os-sns-val">150 / 476팀 · 31.5%</span>'));
   assert.ok(c.includes('<span class="os-sns-val">80 / 476팀 · 16.8%</span>'));
   assert.ok(c.includes('<span class="os-sns-val">70 / 476팀 · 14.7%</span>'));
-  assert.ok(c.includes('width:36.6%;background:#4E9C86;'));
-  assert.ok(c.includes('width:31.5%;background:#F2789B;'));
-  assert.ok(c.includes('width:16.8%;background:#F0A35E;'));
-  assert.ok(c.includes('width:14.7%;background:#6C8FD6;'));
+  assert.ok(c.includes('width:36.55%;background:#4E9C86;'));
+  assert.ok(c.includes('width:31.51%;background:#F2789B;'));
+  assert.ok(c.includes('width:16.81%;background:#F0A35E;'));
+  assert.ok(c.includes('width:14.71%;background:#6C8FD6;'));
+  // 오사카 YouTube 는 계정 없음 24팀이 분류돼 있다
+  const ytRow = c.slice(c.indexOf('<span class="os-sns-name">YouTube</span>'), c.indexOf('<span class="os-sns-name">Instagram</span>'));
+  assert.ok(ytRow.includes('없음 24'));
+  assert.ok(ytRow.includes('background:#94a3b8;'));
   // 지역 팔로워 합계·전체 합계는 그리지 않는다
   for (const v of ['7,000,000', '2,000,000', '900,000', '1,500,000']) assert.ok(!c.includes(v), '지역 팔로워 합계: ' + v);
   assert.ok(!c.includes('59,044,144'), '전체 값이 지역 값에 남으면 안 된다');
@@ -549,9 +627,9 @@ test('팀 카드 오사카 칩: 총 팀 수·보유 팀 수·비율·막대·안
   assert.ok(c.includes('<span class="os-sns-val">1,385 / 3,776팀 · 36.7%</span>'));
   assert.ok(!c.includes('59,044,144'));
 });
-
 test('실측 팀이 없는 지역은 보유 수를 0으로 지어내지 않고 미수집으로 두며 안내한다', () => {
   const live = JSON.parse(JSON.stringify(LIVE));
+  delete live.oshiste.sns_status;
   live.oshiste.sns.by_region.other = { key: 'other', label: '기타', denom: 62, teams: 0, team_counts: { x: 0, youtube: 0, instagram: 0, tiktok: 0 }, totals: { x: null, youtube: null, instagram: null, tiktok: null }, total: null };
   const { env, box } = mount(live);
   env.renderOshisteTab();
@@ -563,9 +641,9 @@ test('실측 팀이 없는 지역은 보유 수를 0으로 지어내지 않고 �
   assert.ok(!c.includes('0.0%'));
   assert.ok(c.includes('이 지역은 아직 SNS 실측이 집계된 팀이 없어요'));
 });
-
-test('지역에서 한 플랫폼을 실측한 팀이 0팀이면 0 대신 미수집으로 두고 안내한다', () => {
+test('지역에서 한 플랫폼을 실측한 팀이 0팀이면 0 대신 미수집으로 두고, 6칸 분류가 없으면 실측 + 미확인으로만 나눈다', () => {
   const live = JSON.parse(JSON.stringify(LIVE));
+  delete live.oshiste.sns_status;
   live.oshiste.sns.by_region.osaka.team_counts.youtube = 0;
   live.oshiste.sns.by_region.osaka.totals.youtube = null;
   const { env, box } = mount(live);
@@ -574,19 +652,26 @@ test('지역에서 한 플랫폼을 실측한 팀이 0팀이면 0 대신 미수�
   const c = teamCardOf(box.innerHTML);
   const yt = c.slice(c.indexOf('<span class="os-sns-name">YouTube'));
   assert.match(yt, /^<span class="os-sns-name">YouTube<\/span>\s*<span class="os-sns-val miss">미수집<\/span>/);
-  assert.ok(yt.includes('width:0%;background:#F2789B;'));
+  assert.ok(!yt.includes('background:#F2789B;'));
   assert.ok(!c.includes('">0 / 476팀'));
   assert.ok(c.includes('수집하지 않은 플랫폼은 0으로 세지 않고 미수집으로 두었고'));
   // 나머지 플랫폼 숫자는 그대로
   assert.ok(c.includes('<span class="os-sns-val">174 / 476팀 · 36.6%</span>'));
   assert.ok(!c.includes('7,000,000'));
+  // 6칸 스냅샷이 있으면 그 지역 YouTube 는 실측 0 + 계정 없음 24 로 그린다
+  const withSt = mount(LIVE);
+  withSt.env.renderOshisteTab();
+  withSt.env.osSnsRgn('osaka');
+  const ytRow = teamCardOf(withSt.box.innerHTML).slice(teamCardOf(withSt.box.innerHTML).indexOf('<span class="os-sns-name">YouTube</span>'), teamCardOf(withSt.box.innerHTML).indexOf('<span class="os-sns-name">Instagram</span>'));
+  assert.ok(ytRow.includes('없음 24') && ytRow.includes('미확인 302'));
+  assert.ok(ytRow.includes('width:5.04%;background:#94a3b8;'));   // 24 / 476
 });
-
 test('멤버 카드에서 실측 인원이 0명인 플랫폼은 0명 대신 미수집으로 둔다', () => {
   const live = JSON.parse(JSON.stringify(LIVE));
   live.oshiste.member_sns.by_region.unknown.counts.instagram = 0;
   live.oshiste.member_sns.by_region.unknown.followers.instagram = null;
   live.oshiste.member_sns.by_region.unknown.uncollected.instagram = 103;
+  live.oshiste.sns_status.member.unknown.platforms.instagram = { measured: 0, private: 0, suspended: 0, no_account: 0, unchecked: 151, excluded: 0 };
   const { env, box } = mount(live);
   env.renderOshisteTab();
   env.osMsRgn('unknown');
@@ -594,10 +679,11 @@ test('멤버 카드에서 실측 인원이 0명인 플랫폼은 0명 대신 미�
   const ig = c.slice(c.indexOf('<span class="os-sns-name">Instagram'));
   assert.match(ig, /^<span class="os-sns-name">Instagram<\/span>\s*<span class="os-sns-val miss">미수집<\/span>/);
   assert.ok(!c.includes('">0 / 151명'));
+  assert.ok(ig.includes('미확인 151'));
+  assert.ok(!ig.includes('실측 0'));
   assert.ok(c.includes('미수집 멤버(Instagram 103명 · TikTok 3명)'));
 });
-
-test('멤버 카드 지역 칩: 총 멤버 분모·보유 멤버 수·비율·막대·미수집이 지역 값으로 갱신된다', () => {
+test('멤버 카드 지역 칩: 총 멤버 분모·실측 멤버 수·비율·6칸 막대·미수집이 지역 값으로 갱신된다', () => {
   const { env, box } = mount(LIVE);
   env.renderOshisteTab();
   env.osMsRgn('osaka');
@@ -609,9 +695,12 @@ test('멤버 카드 지역 칩: 총 멤버 분모·보유 멤버 수·비율·�
   assert.ok(c.includes('<span class="os-sns-val">762 / 906명 · 84.1%</span>'));
   assert.ok(c.includes('<span class="os-sns-val">300 / 906명 · 33.1%</span>'));
   assert.ok(c.includes('<span class="os-sns-val">280 / 906명 · 30.9%</span>'));
-  assert.ok(c.includes('width:84.1%;background:#4E9C86;'));
-  assert.ok(c.includes('width:33.1%;background:#F0A35E;'));
-  assert.ok(c.includes('width:30.9%;background:#6C8FD6;'));
+  assert.ok(c.includes('width:84.11%;background:#4E9C86;'));
+  assert.ok(c.includes('width:33.11%;background:#F0A35E;'));
+  assert.ok(c.includes('width:30.91%;background:#6C8FD6;'));
+  // 오사카 TikTok 은 계정 없음 12명
+  const ttRow = c.slice(c.indexOf('<span class="os-sns-name">TikTok'));
+  assert.ok(ttRow.includes('없음 12') && ttRow.includes('background:#94a3b8;'));
   for (const v of ['6,000,000', '5,000,000']) assert.ok(!c.includes(v), '지역 팔로워 합계: ' + v);
   assert.ok(!c.includes('58,559,933'));
   assert.ok(c.includes('미수집 멤버(Instagram 462명 · TikTok 482명)는 0으로 세지 않고 뺐어요.'));
@@ -619,9 +708,9 @@ test('멤버 카드 지역 칩: 총 멤버 분모·보유 멤버 수·비율·�
   // 팀 카드는 전체 그대로
   assert.ok(box.innerHTML.includes('전체 아이돌 3,776팀 기준 · 1,385팀 집계'));
 });
-
 test('실측 멤버가 없는 지역은 0명으로 만들지 않고 미수집으로 둔다', () => {
   const live = JSON.parse(JSON.stringify(LIVE));
+  delete live.oshiste.sns_status;
   live.oshiste.member_sns.by_region.unknown = { key: 'unknown', label: '미분류', total_members: 151, members: 0, counts: { x: null, instagram: null, tiktok: null }, followers: { x: null, instagram: null, tiktok: null }, uncollected: { instagram: null, tiktok: null } };
   const { env, box } = mount(live);
   env.renderOshisteTab();
@@ -630,10 +719,8 @@ test('실측 멤버가 없는 지역은 0명으로 만들지 않고 미수집으
   assert.ok(c.includes('미분류 멤버 151명 기준 · 01-01 09:44 기준'));
   assert.equal((c.match(/<span class="os-sns-val miss">미수집<\/span>/g) || []).length, 3);
   assert.ok(!c.includes('0명'));
-  assert.ok(c.includes('width:0%;background:#4E9C86;'));
   assert.ok(c.includes('수집하지 않은 SNS는 0으로 세지 않고 미수집으로 두었어요'));
 });
-
 test('지역 칩 CSS: 칩 줄바꿈은 칩 경계에서만, 칩 안쪽은 nowrap, 안내문은 keep-all', () => {
   assert.match(HTML, /\.os-rgn-chips \{ display: flex; flex-wrap: wrap; gap: 3px;/);
   assert.match(HTML, /\.os-rgn-chip \{[^}]*white-space: nowrap; word-break: keep-all;/);
