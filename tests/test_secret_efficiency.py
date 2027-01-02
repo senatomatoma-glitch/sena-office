@@ -595,17 +595,33 @@ class WrapperFlowTests(unittest.TestCase):
         self.assertEqual((self.public.read_bytes(), self.protected.read_bytes()), original)
         self.assertFalse(self.cache_saved())
 
-    def test_coverage_gate_counts_all_pauses_and_rejects_bad_metadata(self):
+    def test_coverage_gate_counts_attempted_targets_and_rejects_bad_metadata(self):
         check = self.wrapper["report_collection_quality"]
         q = dict(state="partial", planned=100, ok=80, failed=0, deferred=10, cooldown=10, retained=1)
         with redirect_stdout(self.logs):
             self.assertEqual(check({"collection_quality": q}), q)
-            with self.assertRaises(SystemExit):
-                check({"collection_quality": dict(q, ok=79, cooldown=11)})
+            # The 80% guard compares ok against collectible targets (planned - unreleased - cooldown).
+            # Cooldown is still reported in full but cannot block on its own.
+            cooled = dict(q, ok=79, cooldown=11)
+            self.assertEqual(check({"collection_quality": cooled}), cooled)
             for bad in (None, dict(q, state="complete"), dict(q, ok=99), dict(q, ok=True),
                         dict(q, failed=-1), dict(q, retained=21)):
                 with self.assertRaises(ValueError):
                     check({"collection_quality": bad})
+            with self.assertRaises(SystemExit):
+                check({"collection_quality": dict(q, ok=70, failed=10, deferred=10, cooldown=10)})
+            # Shops that have not published shifts are external, not collectible targets.
+            external = dict(state="complete", planned=100, ok=75, failed=0, cooldown=0,
+                            deferred=0, retained=0, unreleased=25)
+            self.assertEqual(check({"collection_quality": external}), external)
+            for bad_external in (dict(q, unreleased=1), dict(external, unreleased=26),
+                                 dict(external, empty=76), dict(external, unreleased=-1)):
+                with self.assertRaises(ValueError):
+                    check({"collection_quality": bad_external})
+            # A reader that rejects this runner's IP (401) holds publication even above 80%.
+            with self.assertRaises(SystemExit):
+                check({"collection_quality": dict(external, reader_auth_blocked=True)})
+            self.assertIn("reader_auth_blocked=1", self.logs.getvalue())
 
     def test_incomplete_profile_loss_preserves_ciphertext_and_fails_before_publication(self):
         previous = payload_at()

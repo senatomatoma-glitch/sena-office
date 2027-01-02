@@ -117,15 +117,23 @@
   function collectionText(q) {
     if (!q || !['planned', 'ok', 'failed', 'cooldown', 'deferred', 'retained']
       .every(key => Number.isSafeInteger(q[key]) && q[key] >= 0)) return '';
+    const hasUnreleased = Object.prototype.hasOwnProperty.call(q, 'unreleased');
+    const hasEmpty = Object.prototype.hasOwnProperty.call(q, 'empty');
+    if ((hasUnreleased && !(Number.isSafeInteger(q.unreleased) && q.unreleased >= 0))
+        || (hasEmpty && !(Number.isSafeInteger(q.empty) && q.empty >= 0))) return '';
+    const unreleased = hasUnreleased ? q.unreleased : 0;
+    const empty = hasEmpty ? q.empty : 0;
     const missing = q.failed + q.cooldown + q.deferred;
-    if (!q.ok || q.ok + missing !== q.planned || q.retained > missing
-        || q.state !== (missing ? 'partial' : 'complete')) return '';
-    const summary = '갱신 당시 ' + (missing ? '부분 수집 ' : '전체 수집 ') + q.ok + '/' + q.planned + '건';
+    if (!q.ok || q.ok + missing + unreleased !== q.planned || q.retained > missing + unreleased
+        || empty > q.ok || q.state !== (missing ? 'partial' : 'complete')) return '';
+    const collectible = q.planned - unreleased;
+    const summary = '갱신 당시 ' + (missing ? '부분 수집 ' : '전체 수집 ') + q.ok + '/' + collectible + '건';
     const details = [];
     if (q.failed) details.push('실패 ' + q.failed + '건');
     if (q.cooldown) details.push('재시도 대기 ' + q.cooldown + '건');
     if (q.deferred) details.push('보류 ' + q.deferred + '건');
-    return summary + (missing ? '\n' + details.join(' · ') : '')
+    if (unreleased) details.push('미공개 ' + unreleased + '건');
+    return summary + (details.length ? '\n' + details.join(' · ') : '')
       + (q.retained ? '\n이 중 이전 기록 보존 ' + q.retained + '건' : '');
   }
 

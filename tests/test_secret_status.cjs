@@ -46,6 +46,22 @@ test('snapshot counts are secret-only and remain distinct from the latest workfl
   api.stop();
 });
 
+test('unreleased shops are external and never shown as collection failures', async () => {
+  const { api, coverage } = dashboard(async () => ({ ok: true, json: async () => ({ workflow_runs: [] }) }));
+  api.watch('secret', updated, { state: 'complete', planned: 100, ok: 75, failed: 0, cooldown: 0,
+    deferred: 0, retained: 0, unreleased: 25, empty: 3 });
+  assert.equal(coverage[0].textContent, '갱신 당시 전체 수집 75/75건\n미공개 25건');
+  api.watch('secret', updated, { ...partial, unreleased: 0, empty: 0 });
+  assert.equal(coverage[0].textContent,
+    '갱신 당시 부분 수집 255/259건\n실패 2건 · 재시도 대기 1건 · 보류 1건\n이 중 이전 기록 보존 3건');
+  for (const invalid of [{ ...partial, unreleased: 1 }, { ...partial, empty: 256 },
+    { ...partial, unreleased: -1 }, { ...partial, unreleased: 'x' }]) {
+    api.watch('secret', updated, invalid);
+    assert.equal(coverage.length, 0);
+  }
+  api.stop();
+});
+
 test('unavailable public status leaves the snapshot visible, legacy and inconsistent data clear it', async () => {
   const { api, secret, coverage } = dashboard(async () => ({ ok: false }));
   api.watch('secret', updated, partial);

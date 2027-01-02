@@ -17,20 +17,48 @@ from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 _HOST_SEM = {}
 _ESTAMA_BLOCK = {'fails': 0}   # 연속 혜잡 페이지 → 이번 실행에서는 에스타마 주간 뷰 중단
 _ESTAMA_PAUSE = [0]           # 혜잡으로 쉬었다 재시도한 횟수
-# r.jina.ai 는 무료 한도(분당 요청 수)가 있어 동시에 몰리면 403/429 를 준다 — 동시 2개·간격 유지로 편다
-_JINA_SEM = threading.Semaphore(int(os.environ.get('SECRET_JINA_PAR', '2')))
-_JINA_GAP = float(os.environ.get('SECRET_JINA_GAP', '2.2'))
+# r.jina.ai 익명 한도는 IP당 20회/60초(x-ratelimit-limit: 20, 20;w=60)다.
+# 2.2초 간격(≈27회/분)은 스스로 한도를 넘어 429 와 60초 일시정지를 만들었다 — 3.05초로 맞춘다.
+# JINA_API_KEY 가 있으면 인증 헤더(500 RPM)로 보내고 간격을 줄인다. 키는 출력·오류에 남기지 않는다.
+JINA_KEY = (os.environ.get('JINA_API_KEY') or '').strip()
+_JINA_SEM = threading.Semaphore(int(os.environ.get('SECRET_JINA_PAR', '4' if JINA_KEY else '2')))
+_JINA_GAP = float(os.environ.get('SECRET_JINA_GAP', '0.3' if JINA_KEY else '3.05'))
 _JINA_LOCK = threading.Lock()
 _JINA_LAST = [0.0]
 
-
 _READER_PAUSE_UNTIL = [0.0]
-_READER_QUEUE, _READER_PAUSED = -2, -3
+_READER_QUEUE, _READER_PAUSED, _READER_UNAUTHORIZED = -2, -3, 401
+# 401 은 대상 페이지가 아니라 리더가 이 러너의 egress IP 를 거부한 것이다
+# (AuthenticationRequiredError, IP 평판). 한 번 확인되면 이번 실행의 남은 리더 요청은 보내지 않고
+# 같은 실패로 기록한다. 리더 전용 호스트는 대기열(20 RPM)에서 기다릴 시간을 넉넉히 준다.
+_READER_AUTH_BLOCKED = [0.0]
+READER_AUTH_WINDOW = 300.0
+JINA_ONLY_BUDGET_SECONDS = 240
+JINA_REQUEST_MAX_SECONDS = 60
+
+# 이번 러너의 공유 경로(리더 IP 거부·레이트리밋·estama WAF 403)에서 오는 실패.
+# 대상 가게의 결함이 아니므로 소스별 연속 실패(30분 쿨다운)에 넣지 않는다.
+SHARED_TRANSPORT_CAUSES = frozenset({
+    'reader_http_401', 'reader_http_403', 'reader_http_429', 'reader_http_451',
+    'reader_denied', 'reader_limited', 'reader_queue', 'reader_paused',
+    'week_get_http_403', 'week_post_http_403', 'week_page_http_403',
+    'week_get_http_429', 'week_post_http_429', 'week_get_http_503', 'week_post_http_503',
+    'week_busy'})
+
+
+def jina_auth_headers():
+    return ['Authorization: Bearer ' + JINA_KEY] if JINA_KEY else []
+
+
+def _reader_auth_blocked():
+    return bool(_READER_AUTH_BLOCKED[0]) and time.monotonic() - _READER_AUTH_BLOCKED[0] < READER_AUTH_WINDOW
 
 
 def _jina_curl(url, timeout=45):
     """Queue time, provider cooldown and the HTTP request share one deadline."""
     started = time.monotonic()
+    if _reader_auth_blocked():
+        return '', 0.0, _READER_UNAUTHORIZED
     deadline = started + timeout
     if not _JINA_SEM.acquire(timeout=timeout):
         return '', timeout, _READER_QUEUE
@@ -40,6 +68,8 @@ def _jina_curl(url, timeout=45):
                 return '', timeout, _READER_QUEUE
             try:
                 now = time.monotonic()
+                if _reader_auth_blocked():
+                    return '', now - started, _READER_UNAUTHORIZED
                 if _READER_PAUSE_UNTIL[0] > now:
                     return '', now - started, _READER_PAUSED
                 wait = _JINA_LAST[0] + _JINA_GAP - now
@@ -55,9 +85,12 @@ def _jina_curl(url, timeout=45):
         remaining = int(deadline - time.monotonic())
         if remaining <= 0:
             return '', timeout, _READER_QUEUE
-        result = _curl(JINA + url, remaining)
+        result = _curl(JINA + url, max(1, min(remaining, JINA_REQUEST_MAX_SECONDS)),
+                       headers=jina_auth_headers())
         text, _, rc = result
-        if rc == 429 or '429 Too Many Requests' in text[:400] or 'Consecutive error' in text[:400]:
+        if rc == 401:
+            _READER_AUTH_BLOCKED[0] = time.monotonic()
+        elif rc == 429 or '429 Too Many Requests' in text[:400] or 'Consecutive error' in text[:400]:
             with _JINA_LOCK:
                 _READER_PAUSE_UNTIL[0] = max(_READER_PAUSE_UNTIL[0], time.monotonic() + 60)
         return result
@@ -178,12 +211,14 @@ class RunResponseCache:
         return copy.deepcopy(future.result())
 
 
-def _curl(url, timeout=25):
+def _curl(url, timeout=25, headers=None):
     t0 = time.time()
     try:
-        r = subprocess.run(['curl', '-sSL', '--compressed', '-m', str(timeout), '-A', UA,
-                            '-w', '%{http_code}', url],
-                           capture_output=True, timeout=timeout + 5)
+        command = ['curl', '-sSL', '--compressed', '-m', str(timeout), '-A', UA, '-w', '%{http_code}']
+        for header in headers or []:
+            command.extend(['-H', header])
+        command.append(url)
+        r = subprocess.run(command, capture_output=True, timeout=timeout + 5)
         body, status = r.stdout[:-3], r.stdout[-3:]
         if r.returncode or status != b'200':
             return '', time.time() - t0, r.returncode or int(status)
@@ -221,11 +256,13 @@ def http_get(url, timeout=20):
     host = re.sub(r'^https?://', '', url).split('/')[0]
     out = dict(url=url, method=None, status=None, text='', bytes=0, seconds=0.0, error=None)
     t0 = time.time()
-    deadline = time.monotonic() + GET_BUDGET_SECONDS
     if host in BLOCKED_HOSTS:
         order = ['jina']
+        # 리더 전용 호스트는 20 RPM 대기열을 기다릴 시간을 넉넉히 준다(대부분의 리더 작업은 여기서 나온다).
+        deadline = time.monotonic() + max(GET_BUDGET_SECONDS, JINA_ONLY_BUDGET_SECONDS)
     else:
         order = ['urllib', 'curl', 'jina']
+        deadline = time.monotonic() + GET_BUDGET_SECONDS
     # 호스트별 동시 접속 제한 (에스타마는 병렬 과다 시 900 혼잡 페이지)
     _HOST_SEM.setdefault(host, threading.Semaphore(3 if host in ('estama.jp', 'ranking-mensesthe.jp') else 8))
     attempts = 4 if host == 'estama.jp' else 2
@@ -277,7 +314,7 @@ def http_get(url, timeout=20):
                     # retry denial or a rate limit. Other hosts keep running.
                     if attempt >= 2:
                         continue
-                    txt, sec, rc = _jina_curl(url, min(remaining, max(timeout, 45)))
+                    txt, sec, rc = _jina_curl(url, remaining)
                     head = (txt or '')[:400]
                     if rc == 403 or 'OperationNotAllowed' in head:
                         return _failed_response(url, 'reader_denied', time.time() - t0)
@@ -1813,6 +1850,15 @@ def _transport_cause(error):
     return 'other'
 
 
+def shared_transport_failure(result):
+    """이번 러너의 공유 경로(리더 IP 거부·레이트리밋·estama WAF 403)에서 온 전송 실패인가.
+    그런 실패는 대상 가게의 결함이 아니므로 소스별 연속 실패(30분 쿨다운)에 넣지 않는다.
+    품질 집계에는 실패로 그대로 남는다(투명)."""
+    if result.get('status') == 200:
+        return False
+    return _transport_cause(result.get('error')) in SHARED_TRANSPORT_CAUSES
+
+
 def _week_request(stage, args, timeout):
     """Keep the HTTP code separate from the body. Never follow a redirect with session data."""
     try:
@@ -2684,6 +2730,61 @@ def _confirm_sazae_lists(batch, reports, now):
             r['_list_check'] = evidence
 
 
+_SAZAE_LIST = re.compile(r'<ul\b[^>]*\bid\s*=\s*["\']list["\'][^>]*>', re.I)
+
+
+def _sazae_empty_container(text, url, now):
+    """Sazae CMS 의 카드 목록 상자(id=list)가 이번 주 7일 내내 통째로 비어 있는 상태.
+
+    출근표를 사이트에 등록하지 않은 가게(외부 미공개)로 분류하는 근거로만 쓴다. 성공(0명)이 아니다.
+    같은 템플릿의 채워진 카드가 같은 실행에 있어야만 '확정 빈 일정'을 주장하는 _sazae_evidence 와 달리,
+    여기서는 ① 목록 상자가 있고 내용이 완전히 비었으며 ② 카드·시각·안내·오류 문구가 없고
+    ③ 날짜 탭이 오늘부터 7일과 맞는 경우에만 참이다. 하나라도 다르면 해당 없음.
+    """
+    if not isinstance(text, str):
+        return False
+    root, _, query = url.partition('?')
+    if not re.search(r'/schedule/?$', urllib.parse.urlsplit(root).path, re.I):
+        return False
+    if query and not re.fullmatch(r'p=[0-6]', query):
+        return False
+    if not _days_match(text, now):
+        return False
+    compact = re.sub(r'\s+', '', _schedule_body(text))
+    if ERROR_PAGE.search(compact) or _NOT_READY.search(compact) or _CALL_ONLY.search(compact):
+        return False
+    without_hours = re.sub(
+        r'(?:OPEN\.?|営業時間|電話受付時間|受付時間|受付)[：:.\s]*' + _SHIFT_RANGE.pattern, '', compact)
+    if _SHIFT_RANGE.search(without_hours) or 'list__item' in text or 'timedata' in text:
+        return False
+    opening = _SAZAE_LIST.search(text)
+    if not opening:
+        return False
+    rest = text[opening.end():]
+    if '</ul>' not in rest:
+        return False
+    inside = rest.split('</ul>', 1)[0]
+    if inside.strip() or '<li' in inside.lower():
+        return False
+    tabs = set()
+    for href in re.findall(r'''<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']''', text, re.I):
+        target, _, param = urllib.parse.urljoin(url, html.unescape(href)).partition('?')
+        if target.rstrip('/') == root.rstrip('/') and (not param or re.fullmatch(r'p=[0-6]', param)):
+            tabs.add(param or 'p=0')
+    return all(f'p={i}' in tabs for i in range(WEEK_DAYS))
+
+
+def _label_content(fragment, tag):
+    """<label class="label-pc"> 이후 내용을 같은 태그의 중첩(<span class="jp-day">)까지 세어 닫힐 때까지 반환."""
+    depth = 1
+    pattern = re.compile(r'<(/?)' + re.escape(tag) + r'\b[^>]*>', re.I)
+    for match in pattern.finditer(fragment):
+        depth += -1 if match.group(1) else 1
+        if depth == 0:
+            return fragment[:match.start()], fragment[match.end():]
+    return None, None
+
+
 def _week_grid_evidence(text, now):
     """All published members must have a dated cell for every day, without shifts."""
     if _NOT_READY.search(text) or re.search(r'\d{1,2}[:：]\d\d|時間未定|出勤予定|電話確認', text):
@@ -2700,13 +2801,22 @@ def _week_grid_evidence(text, now):
         # Reject unmapped content in a slot, even when it has no numeric hours.
         for cell in columns:
             label = _WEEK_LABEL.search(cell)
-            label_end = re.match(r'[^<]*</[a-z]+\s*>', cell[label.end():], re.I)
-            if not label_end or not re.fullmatch(
-                    r'(?:\d{1,2}\s*[/月]\s*)?\d{1,2}日?\s*(?:[（(]?[月火水木金土日祝](?:曜(?:日)?)?[)）]?)?',
-                    _schedule_body(label_end[0])):
+            if not label:
                 return 'label_format'
-            value, closing, _ = cell[label.end()+label_end.end():].partition('</div>')
-            if not closing or not re.fullmatch(r'(?:OFF|公休|休日|お休み|休|[−―—ー–-]+)?', _schedule_body(value)):
+            # 라벨은 <span class="label-pc">2<span class="jp-day">(土)</span></span> 처럼
+            # 요일을 중첩 span 으로 감싸기도 한다.
+            tag = re.match(r'<([a-zA-Z]+)', label.group(0))
+            head, rest = _label_content(cell[label.end():], tag.group(1)) if tag else (None, None)
+            if head is None or not re.fullmatch(
+                    r'(?:\d{1,2}\s*[/月]\s*)?\d{1,2}日?\s*(?:[（(]?[月火水木金土日祝](?:曜(?:日)?)?[)）]?)?',
+                    _schedule_body(head)):
+                return 'label_format'
+            rest = rest.lstrip()
+            if rest.startswith('</div>'):
+                # 날짜 라벨이 자기 div 안에 있고 값은 다음 div(sce-status)에 있다.
+                rest = rest[len('</div>'):]
+            value, closing, _ = rest.partition('</div>')
+            if not closing or not re.fullmatch(r'(?:OFF|公休|休日|お休み|休|[−―—ー–‐─━-]+)?', _schedule_body(value)):
                 return 'unknown_cell'
     return 'blank' if members else 'no_rows'
 
@@ -2742,7 +2852,9 @@ def _check_empty_schedule(text, task, now):
         return 'confirmed_empty'
     # A body with a time range may instead be a row we failed to parse.
     # Business hours are the only labelled range we can discard safely.
-    without_hours = re.sub(r'(?:営業時間|電話受付時間|受付時間)[：:]?' + _SHIFT_RANGE.pattern, '', compact)
+    # 'OPEN. 6:00～30:00' 처럼 사이트마다 다른 영업시간 표기도 버린다.
+    without_hours = re.sub(
+        r'(?:OPEN\.?|営業時間|電話受付時間|受付時間|受付)[：:.\s]*' + _SHIFT_RANGE.pattern, '', compact)
     if _SHIFT_RANGE.search(without_hours) or ERROR_PAGE.search(visible):
         return 'unconfirmed_empty'
     kind = task['kind']
@@ -2883,30 +2995,62 @@ def coverage_target(confirmed, planned):
     return 'met' if planned > 0 and 99 * planned <= 100 * confirmed <= 100 * planned else 'below'
 
 
+# 가게가 스스로 일정을 공개하지 않은 상태(전화 문의·조정 중 등) — 실패도 성공도 아닌 외부 사유.
+EXTERNAL_OUTCOME = {'unpublished': 'unreleased'}
+
+
+def source_outcome(result, rep):
+    """ok / unreleased(외부 미공개) / failed / (cooldown·deferred). 확정 빈 일정은 ok 안에 든다."""
+    skipped = result.get('_skipped')
+    if skipped:
+        return skipped
+    if _usable_source(result, rep):
+        return 'ok'
+    return EXTERNAL_OUTCOME.get(rep.get('reason'), 'failed')
+
+
 def record_source_outcomes(history, results, report, now):
-    """Record each planned task once, after any discovery replay. Never cache HTML."""
-    counts = dict(planned=len(results), ok=0, failed=0, cooldown=0, deferred=0, retained=0)
+    """Record each planned task once, after any discovery replay. Never cache HTML.
+
+    counts: planned = ok + failed + unreleased + cooldown + deferred.
+    `empty` is a subset of ok (confirmed zero posted shifts).
+    """
+    counts = dict(planned=len(results), ok=0, failed=0, unreleased=0, cooldown=0, deferred=0,
+                  retained=0, empty=0)
     stamp = _jst_stamp(now)
     for result, rep in zip(results, report, strict=True):
         key = result['_source_key']
         previous = history.get(key, {})
-        outcome = result.get('_skipped') or ('ok' if _usable_source(result, rep) else 'failed')
+        outcome = source_outcome(result, rep)
         rep['outcome'] = outcome
         counts[outcome] += 1
         if outcome == 'ok':
+            if rep.get('confirmed_empty') is True:
+                counts['empty'] += 1
             entry = dict(attempted_at=stamp, last_success_at=stamp, failures=0)
             if result.get('_snapshot'):
                 entry['snapshot'] = result['_snapshot']
             history[key] = entry
+        elif outcome == 'unreleased':
+            # 외부 미공개는 실패가 아니므로 연속 실패를 끊고 마지막 성공 스냅샷은 그대로 둔다.
+            history[key] = dict(previous, attempted_at=stamp, failures=0)
         elif outcome == 'failed':
-            history[key] = dict(previous, attempted_at=stamp,
-                                failures=min(FAILURE_THRESHOLD, previous.get('failures', 0) + 1))
+            if result.get('_shared_transport'):
+                # 리더 IP 거부·레이트리밋·estama WAF 403 — 이번 러너의 공유 경로 문제다.
+                # 실패로는 집계하지만 소스의 결함으로 몰아 30분 쿨다운에 넣지 않는다.
+                # (기존 스냅샷·성공 시각·연속 실패 횟수는 그대로 둔다)
+                entry = dict(previous)
+                entry.setdefault('failures', 0)
+                history[key] = entry
+            else:
+                history[key] = dict(previous, attempted_at=stamp,
+                                    failures=min(FAILURE_THRESHOLD, previous.get('failures', 0) + 1))
         # A skipped check never advances a timestamp or extends its own pause.
         if outcome != 'ok' and previous.get('snapshot') and previous.get('last_success_at'):
             counts['retained'] += 1
             rep['last_success_at'] = previous['last_success_at']
-    counts['state'] = ('failed' if not counts['ok'] else
-                       'complete' if counts['ok'] == counts['planned'] else 'partial')
+    missing = counts['failed'] + counts['cooldown'] + counts['deferred']
+    counts['state'] = ('failed' if not counts['ok'] else 'complete' if not missing else 'partial')
     return counts
 
 
@@ -3141,8 +3285,9 @@ def build_tasks(cache):
                 _sid = shop.get('estama_cast') or shop.get('estama')
                 tasks.append(dict(kind='estama_shop', shop=shop['key'], sid=_sid,
                                   url=f"https://estama.jp/shop/{_sid}/cast/"))
-                tasks.append(dict(kind='estama_schedule', shop=shop['key'], sid=_sid,
-                                  url=f"https://estama.jp/shop/{_sid}/schedule/"))
+                # 에스타마 '오늘' 출근표(일별 표)는 한 페이지에 5명씩만 주는 페이지네이션(POST)이라
+                # 하루 8~29명인 가게의 명단이 잘린다. 같은 가게의 주간표(estama_week, POST 1회)가
+                # 오늘 열을 포함해 전원을 주므로 일별 표 수집은 계획하지 않는다.
             continue
         if shop.get('adapter') == 'brand' and shop.get('cast_url'):
             tasks.append(dict(kind='official_brand', shop=shop['key'], adapter='brand', url=shop['cast_url']))
@@ -3159,8 +3304,8 @@ def build_tasks(cache):
         if shop.get('adapter') == 'estama' and shop.get('estama'):
             tasks.append(dict(kind='estama_shop', shop=shop['key'], sid=shop['estama'],
                               url=f"https://estama.jp/shop/{shop['estama']}/cast/"))
-            tasks.append(dict(kind='estama_schedule', shop=shop['key'], sid=shop['estama'],
-                              url=f"https://estama.jp/shop/{shop['estama']}/schedule/"))
+            # 일별 출근표(estama_schedule)는 5명씩 잘리는 페이지네이션 POST 라 계획하지 않는다.
+            # 같은 가게의 주간표(estama_week)가 오늘 열까지 전원을 준다.
             continue
         if shop.get('ms'):
             tasks.append(dict(kind='ms_cast', shop=shop['key'], ms=shop['ms'],
@@ -3199,11 +3344,9 @@ def build_tasks(cache):
         if shop.get('adapter') == 'orenoie':
             tasks.append(dict(kind='official_schedule', shop=shop['key'], adapter='orenoie',
                               url='https://ore-no-ie.com/schedule.php'))
-            # 공식 사이트가 응답하지 않을 때(SSL 타임아웃) 오늘 출근표는 에스타마 것으로 메운다
+            # 공식 사이트가 응답하지 않을 때(SSL 타임아웃) 오늘 출근표는 에스타마 주간표가 메운다.
+            # (일별 표는 5명씩 잘려 오므로 계획하지 않는다 — 주간표 estama_week 가 오늘 열을 포함한다.)
             if shop.get('estama'):
-                tasks.append(dict(kind='estama_schedule', shop=shop['key'], sid=shop['estama'],
-                                  url=f"https://estama.jp/shop/{shop['estama']}/schedule/"))
-                # 주간표가 캐치프레이즈만 쓰는 가게 → '【이름】캐치프레이즈' 대조표로 이름을 복원
                 tasks.append(dict(kind='estama_alias', shop=shop['key'], sid=shop['estama'],
                                   url=f"https://estama.jp/shop/{shop['estama']}/cast/"))
     return tasks
@@ -3869,6 +4012,9 @@ def main():
             r.pop('_snapshot', None)
             if r['status'] != 200:
                 rep['reason'] = r.get('_skipped') or 'transport'
+                # 리더 IP 거부(401)·레이트리밋·estama WAF 403 은 소스 결함이 아닌 공유 경로 실패.
+                if not r.get('_skipped'):
+                    r['_shared_transport'] = shared_transport_failure(r)
                 continue
             if ERROR_PAGE.search(r['text'][:8192]):
                 rep['reason'] = 'error_page'
@@ -3887,6 +4033,10 @@ def main():
                 parse_one(r, rep)
                 if kind in SCHEDULE_KINDS and rep.get('parsed') == 0 and not r.get('_snapshot'):
                     empty_status = _check_empty_schedule(r['text'], r, now0)
+                    if (empty_status == 'unconfirmed_empty' and r.get('adapter') == 'sazae'
+                            and _sazae_empty_container(r['text'], r['url'], now0)):
+                        # 목록 상자가 이번 주 내내 통째로 빈 sazae 페이지 — 출근표 미등록(외부 미공개)이다.
+                        empty_status = 'unpublished'
                     rep['confirmed_empty'] = empty_status == 'confirmed_empty'
                     if not rep['confirmed_empty']:
                         rep['reason'] = empty_status
@@ -4202,6 +4352,10 @@ def main():
                                                       prev_live, profile_meta, collected)
     profile_incomplete = sorted(incomplete_shops)
     quality = record_source_outcomes(history, results, report, collected)
+    if _READER_AUTH_BLOCKED[0]:
+        # 이 러너의 egress IP 로 리더가 401(anonymous 거부)을 준 실행 — 결과를 게시하지 않고
+        # 이전 데이터를 지키게 래퍼가 보류한다.
+        quality['reader_auth_blocked'] = True
     historical_notes(history, results, report, alias_map, people, shop_status)
     live = dict(
         meta=dict(fetched_at=now.isoformat(timespec='seconds'), elapsed_sec=round(elapsed, 2),
@@ -4239,10 +4393,17 @@ def main():
     print("SECRET_COLLECTION " + ' '.join(f"{k}={v}" for k, v in quality.items()))
     live_checks = [rep['outcome'] for task, rep in zip(results, report, strict=True)
                    if _quick_task(task) or task['kind'] in SCHEDULE_KINDS | RANK_KINDS]
-    print(f"SECRET_LIVE_CHECKS planned={len(live_checks)} ok={live_checks.count('ok')}")
-    strict = coverage_target(quality['ok'], quality['planned'])
-    current = coverage_target(live_checks.count('ok'), len(live_checks))
-    print(f"SECRET_TARGET threshold=99% overall={strict} live={current}")
+    live_ok = live_checks.count('ok')
+    live_collectible = sum(1 for value in live_checks if value != 'unreleased')
+    print(f"SECRET_LIVE_CHECKS planned={len(live_checks)} ok={live_ok} collectible={live_collectible}")
+    collectible = quality['planned'] - quality['unreleased']
+    strict = coverage_target(quality['ok'], collectible)
+    current = coverage_target(live_ok, live_collectible)
+    overall_rate = (100.0 * quality['ok'] / quality['planned']) if quality['planned'] else 0.0
+    collectible_rate = (100.0 * quality['ok'] / collectible) if collectible else 100.0
+    print(f"SECRET_TARGET threshold=99% overall={strict} live={current} "
+          f"overall_rate={overall_rate:.1f}% collectible_rate={collectible_rate:.1f}% "
+          f"unreleased={quality['unreleased']} empty={quality['empty']}")
     print(f"SECRET_REQUESTS unique_gets={len(get._requests)} reused_gets={get.reused} "
           f"profile_retry_sources={sum(1 for t in tasks if not full and _profile_task(t))} "
           f"discovery_refreshed_shops={len(discovered_shops)} "

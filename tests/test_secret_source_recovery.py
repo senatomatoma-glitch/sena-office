@@ -25,7 +25,8 @@ class SourceRecoveryTests(unittest.TestCase):
         self.run_data.get.reset_mock()
         live = self.run_data.collect()
         quality = live['meta']['collection_quality']
-        self.assertEqual(quality['planned'], sum(quality[k] for k in ('ok', 'failed', 'deferred', 'cooldown')))
+        self.assertEqual(quality['planned'],
+                         sum(quality[k] for k in ('ok', 'failed', 'unreleased', 'deferred', 'cooldown')))
         return live, quality
 
     def calls(self, url):
@@ -94,6 +95,39 @@ class SourceRecoveryTests(unittest.TestCase):
         self.assertEqual((quality['state'], quality['failed']), ('partial', 2))
         self.assertEqual((self.calls(self.today), self.calls(self.rank['url'])), (2, 1))
         self.assertNotIn('private marker', json.dumps(live))
+
+    def test_shared_transport_failure_is_counted_but_never_becomes_cooldown(self):
+        # 401(리더 IP 거부)·estama WAF 403 은 대상 가게의 결함이 아니다.
+        blocked = dict(url=self.today, method=None, status=0, text='', bytes=0, seconds=0.01,
+                       error='reader_http_401')
+        self.run_data.get.side_effect = lambda url, timeout=20: (
+            blocked if url == self.today else fx.response(url))
+        for i in range(4):
+            live, quality = self.collect(5)
+            self.assertEqual((quality['failed'], quality['cooldown'], quality['ok']),
+                             (2, 0, 2 if i == 0 else 1))
+            self.assertEqual(self.calls(self.today), 1)  # 매번 시도하되 실패 횟수는 쌓지 않는다
+        self.assertIsNone(live['people'][0]['today'])
+        self.run_data.get.side_effect = lambda url, timeout=20: fx.response(url)
+        live, quality = self.collect(1)
+        self.assertEqual((quality['state'], quality['failed'], quality['cooldown']), ('complete', 0, 0))
+
+    def test_unpublished_shop_is_external_unreleased_not_a_failure(self):
+        self.run_data.schedule.clear()
+        notice = '<p>出勤セラピストについては、お電話にてご確認ください。</p>'
+        self.run_data.get.side_effect = lambda url, timeout=20: fx.response(url, text=notice)
+        live, quality = self.collect()
+        self.assertEqual((quality['ok'], quality['failed'], quality['unreleased'], quality['cooldown']),
+                         (2, 0, 2, 0))
+        self.assertEqual(quality['state'], 'complete')
+        outcomes = [row['outcome'] for row in json.loads(
+            self.run_data.live.with_name('secret_fetch_report.json').read_text())['sources']]
+        self.assertEqual(sorted(outcomes), ['ok', 'ok', 'unreleased', 'unreleased'])
+        self.assertIsNone(live['people'][0]['today'])
+        for _ in range(4):  # 외부 미공개는 반복돼도 실패 횟수나 쿨다운을 만들지 않는다
+            _, quality = self.collect(5)
+            self.assertEqual((quality['unreleased'], quality['cooldown']), (2, 0))
+            self.assertEqual(self.calls(self.today), 1)
 
     def test_waiting_for_host_does_not_count_as_an_endpoint_failure(self):
         host = Mock()

@@ -135,6 +135,17 @@ class StructuredEvidenceTests(unittest.TestCase):
                      grid.replace('Example', ''), grid.replace('>-<','>123456<'),
                      grid.replace('19日', '19日調整中'), grid.replace('label-pc', 'old-format'), '<p>出勤表</p>']:
             self.assertFalse(fetch._blank_week_grid(text, fx.NOW))
+        # 주말 표는 요일을 중첩 span(<span class="jp-day">)으로 감싸고, 값은 다음 div(sce-status)에 둔다.
+        nested = ('<div class="cast-schedule-row"><span class="cast-name">\n\tExample\t(22)\t</span>'
+                  + ''.join('<div class="daily-row is-not-work"><div class="day-label">'
+                            f'<span class="label-pc">{n}<span class="jp-day">(土)</span></span></div>'
+                            '<div class="sce-status"><span class="work-date">'
+                            '<span class="color-white">─</span></span></div></div>' for n in range(13,20))
+                  + '</div>')
+        self.assertEqual(fetch._check_empty_schedule(nested, task, fx.NOW), 'confirmed_empty')
+        for bad in (nested.replace('>─<', '>未定<', 1), nested.replace('(土)', '(10)', 1),
+                    nested.replace('</span></div></div>', '</span>', 1)):
+            self.assertFalse(fetch._blank_week_grid(bad, fx.NOW))
 
     def test_shared_branch_never_takes_another_branches_shift(self):
         source = 'https://mikado-spa.com/schedule?day=5'
@@ -151,6 +162,31 @@ class StructuredEvidenceTests(unittest.TestCase):
         self.assertEqual(fetch.coverage_target(0,0), 'below')
         self.assertEqual(fetch.coverage_target(318,322), 'below')
         self.assertEqual(fetch.coverage_target(319,322), 'met')
+
+
+class SazaeEmptyContainerTests(unittest.TestCase):
+    week = ' '.join('12/' + str(n) for n in range(13, 20))
+    links = ('<a href="/schedule">day</a>' +
+             ''.join(f'<a href="/schedule?p={n}">day</a>' for n in range(1, 7)))
+    host = 'https://example.test/schedule'
+
+    def page(self, body=' ', extra='', links=None, week=None):
+        return (f'<p>OPEN.20:00-翌4:00</p><div>{(week or self.week)}{(links or self.links)}</div>'
+                f'<ul id="list" class="listswich gallist">{body}</ul>{extra}')
+
+    def test_only_intact_week_empty_list_container_counts_as_unreleased_evidence(self):
+        self.assertTrue(fetch._sazae_empty_container(self.page(), self.host + '?p=0', fx.NOW))
+        self.assertTrue(fetch._sazae_empty_container(self.page(), self.host + '/', fx.NOW))
+        for bad in (self.page('<li class="list__item">Example</li>'),
+                    self.page(' ', '<p>12:00～18:00</p>'),
+                    self.page(' ', week='12/06 12/07 12/08 12/09 12/10 12/11 12/12'),
+                    self.page(' ', '<p>出勤情報は準備中です</p>'),
+                    self.page(' ', '<p>出勤セラピストについてはお電話にてご確認ください</p>'),
+                    self.page(' ', links='<a href="/schedule?p=1">day</a>'),
+                    self.page(' ', '<!-- <li class="list__item">x</li> -->')):
+            self.assertFalse(fetch._sazae_empty_container(bad, self.host + '?p=0', fx.NOW), bad)
+        self.assertFalse(fetch._sazae_empty_container(self.page(), self.host + '?p=9', fx.NOW))
+        self.assertFalse(fetch._sazae_empty_container(self.page(), 'https://example.test/cast/?p=0', fx.NOW))
 
 
 class FutureSupplementTests(unittest.TestCase):

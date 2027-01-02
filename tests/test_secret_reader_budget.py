@@ -65,7 +65,39 @@ class ReaderBudgetTests(fx.NoNetworkTest):
 
     def test_backoff_cannot_extend_deadline(self):
         self.curl.return_value = ('', 0, 503)
-        with patch.object(f, 'GET_BUDGET_SECONDS', 3):
+        with patch.object(f, 'GET_BUDGET_SECONDS', 3), patch.object(f, 'JINA_ONLY_BUDGET_SECONDS', 3):
             result = f.http_get(self.url)
         self.assertEqual(result['error'], 'reader_http_503')
         self.curl.assert_called_once()
+
+    def test_api_key_becomes_bearer_header_and_never_appears_in_results(self):
+        with patch.object(f, 'JINA_KEY', 'synthetic-secret-key'):
+            self.assertEqual(f.jina_auth_headers(), ['Authorization: Bearer synthetic-secret-key'])
+            self.curl.return_value = (self.page, 0, 0)
+            result = f.http_get(self.url)
+            self.assertEqual(result['status'], 200)
+            self.assertEqual(self.curl.call_args.kwargs.get('headers'),
+                             ['Authorization: Bearer synthetic-secret-key'])
+            self.assertNotIn('synthetic-secret-key', repr(result))
+        self.assertEqual(f.jina_auth_headers(), [])
+        _ = self.page
+
+    def test_reader_auth_rejection_is_shared_transport_and_stops_remaining_calls(self):
+        # 401 = 리더가 이 러너의 egress IP 를 거부(AuthenticationRequiredError)한 것이다.
+        # 대상 페이지의 결함이 아니므로 소스별 실패 횟수를 올리지 않고, 남은 리더 호출도 보내지 않는다.
+        with patch.object(f, '_READER_AUTH_BLOCKED', [0.0]), \
+             patch.object(f.time, 'monotonic', side_effect=lambda: self.clock):
+            self.curl.return_value = ('', 0, 401)
+            first = f.http_get(self.url)
+            self.assertEqual(first['error'], 'reader_http_401')
+            self.assertTrue(f.shared_transport_failure(dict(status=0, error='reader_http_401')))
+            self.assertFalse(f.shared_transport_failure(dict(status=0, error='reader_http_404')))
+            self.assertEqual(f._transport_cause(first['error']), 'reader_http_401')
+            self.assertEqual(self.curl.call_count, 1)
+            second = f.http_get(self.url + '?day=1')
+            self.assertEqual(second['error'], 'reader_http_401')
+            self.assertEqual(self.curl.call_count, 1)
+            self.clock += f.READER_AUTH_WINDOW + 1
+            self.curl.return_value = (self.page, 0, 0)
+            self.assertEqual(f.http_get(self.url + '?day=2')['status'], 200)
+            self.assertEqual(self.curl.call_count, 2)

@@ -235,24 +235,43 @@ def missing_published_profiles(previous, live):
 
 
 def report_collection_quality(meta):
-    """Report source coverage separately from Git publication and cache mode."""
+    """Report source coverage separately from Git publication and cache mode.
+
+    planned = ok + failed + cooldown + deferred + unreleased.
+      ok          collected (includes confirmed empty schedules; `empty` is its subset)
+      failed      attempted but not usable this run (transport, parse, unconfirmed)
+      cooldown    skipped: the source failed recently and is backing off (reported, not blocking)
+      deferred    skipped: this run's capacity/congestion limit
+      unreleased  external: the shop itself has not published shifts (phone-only, 調整中)
+    The 80% publication guard compares ok against collectible targets
+    (planned - unreleased - cooldown). A run where the reader rejected this
+    runner's egress IP (reader_auth_blocked) holds publication outright.
+    """
     quality = meta.get("collection_quality")
     if not isinstance(quality, dict):
         raise ValueError("Missing collection quality")
     state = quality["state"]
-    counts = {key: quality[key] for key in
-              ("planned", "ok", "failed", "cooldown", "deferred", "retained")}
+    keys = ("planned", "ok", "failed", "cooldown", "deferred", "retained", "unreleased", "empty")
+    counts = {key: quality.get(key, 0) for key in keys}
     if any(type(v) is not int or v < 0 for v in counts.values()):
         raise ValueError("Invalid source counts")
     planned, ok = counts["planned"], counts["ok"]
     missing = counts["failed"] + counts["cooldown"] + counts["deferred"]
+    unreleased = counts["unreleased"]
     expected = "failed" if not ok else "partial" if missing else "complete"
-    if state != expected or planned != ok + missing or counts["retained"] > missing:
+    if (state != expected or planned != ok + missing + unreleased
+            or counts["retained"] > missing + unreleased or counts["empty"] > ok):
         raise ValueError("Inconsistent source coverage")
     # Compare integer counts, including paused and deferred tasks, before
     # writing either the published output or the good raw collection cache.
-    blocked = not ok or 100 * ok < 80 * planned
-    line = f"Secret Sync collection {state} " + " ".join(f"{k}={v}" for k, v in counts.items())
+    collectible = planned - unreleased - counts["cooldown"]
+    reader_blocked = bool(quality.get("reader_auth_blocked"))
+    blocked = (not ok or reader_blocked
+               or (collectible > 0 and 100 * ok < 80 * collectible))
+    line = (f"Secret Sync collection {state} "
+            + " ".join(f"{k}={v}" for k, v in counts.items()))
+    if reader_blocked:
+        line += " reader_auth_blocked=1"
     if blocked:
         line += " publication=blocked minimum_coverage=80%"
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -262,12 +281,21 @@ def report_collection_quality(meta):
                 handle.write(line + "\n")
         except OSError:
             print("SECRET_QUALITY summary=unavailable")
+    print(f"SECRET_COLLECT_COVERAGE ok={ok} attempted={ok + counts['failed'] + counts['deferred']} "
+          f"collectible={collectible} unreleased={unreleased} cooldown={counts['cooldown']} "
+          f"empty={counts['empty']}")
     if blocked:
         print("::error::" + line)
         raise SystemExit(1)
     if state == "partial":
         print("::warning::" + line)
-    return {"state": state, **counts}
+    result = {"state": state}
+    for key in keys:
+        if key in quality:
+            result[key] = counts[key]
+    if "reader_auth_blocked" in quality:
+        result["reader_auth_blocked"] = reader_blocked
+    return result
 
 
 def main():
