@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2027-01-02T21:28:03+09:00",
+ "generatedAt": "2027-01-02T21:53:04+09:00",
  "today": "2027-01-02",
  "inputHash": "b51259e9910b2a27",
  "source": "ics",
@@ -7231,14 +7231,8 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2"
-    },
     {
      "slug": "morning",
      "label": "누쿠하우스 5 · 아침 햇살",
@@ -7246,7 +7240,7 @@
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&check_out=2027-02-14&adults=2"
     }
    ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2",
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&check_out=2027-02-14&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-13&checkout=2027-02-14&adults=2"
   },
   {
@@ -7257,14 +7251,8 @@
     "nights": 1
    },
    "status": "open",
-   "freeCount": 2,
+   "freeCount": 1,
    "freeRooms": [
-    {
-     "slug": "balcony",
-     "label": "누쿠하우스 1 · 노을 지는 발코니",
-     "short": "누쿠하우스 1",
-     "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2"
-    },
     {
      "slug": "morning",
      "label": "누쿠하우스 5 · 아침 햇살",
@@ -7272,7 +7260,7 @@
      "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&check_out=2027-02-14&adults=2"
     }
    ],
-   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738341041853429094?check_in=2027-02-13&check_out=2027-02-14&adults=2",
+   "bookingUrl": "https://www.airbnb.co.kr/rooms/1738338540034444815?check_in=2027-02-13&check_out=2027-02-14&adults=2",
    "nearbySearchUrl": "https://www.airbnb.co.kr/s/Amerikamura%20Shinsaibashi%20Osaka%20Japan/homes?checkin=2027-02-13&checkout=2027-02-14&adults=2"
   },
   {
